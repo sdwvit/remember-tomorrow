@@ -1,0 +1,907 @@
+// Technology without Movie field falls into Applied category
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "PHYSICS"
+  Info "Физика"
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "BIOLOGY"
+  Info "Биология"
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "CHEMISTRY"
+  Info "Химия"
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "MATHEMATICS"
+  Info "Математика"
+
+[TECHNOLOGY] "MINIM"
+  Info "Миниатюризация"
+  Parents 1
+    "PHYSICS" 0
+
+[TECHNOLOGY] "CONSTENG"
+  Info "Автоматизация"
+  Parents 1
+    "MATHEMATICS" 10
+
+[TECHNOLOGY] "FORCEFIELDS"
+  Info "Силовые поля"
+  Parents 2
+    "MATHEMATICS" 5399
+    "PHYSICS" 10000
+
+[TECHNOLOGY] "LTPLASMA"
+  Info "Холодная плазма"
+  Parents 3
+    "BIOLOGY" 1030
+    "CHEMISTRY" 2160
+    "PHYSICS" 4599
+
+[TECHNOLOGY] "ULTPART"
+  Info "Элементарные частицы"
+  Parents 1
+    "PHYSICS" 358
+
+[TECHNOLOGY] "SUBSPACE"
+  Info "Подпространство"
+  Parents 2
+    "BIOLOGY" 1030
+    "MATHEMATICS" 2224
+
+[TECHNOLOGY] "FIELDTHEO"
+  Info "Теория поля"
+  Parents 2
+    "MATHEMATICS" 424
+    "CHEMISTRY" 216
+
+[TECHNOLOGY] "ANTIMAT"
+  Info "Антиматерия"
+  Parents 2
+    "BIOLOGY" 400
+    "CHEMISTRY" 400
+
+[TECHNOLOGY] "ADVBACT"
+  Info "Синтез бактерий"
+  Parents 1
+    "BIOLOGY" 17600
+
+[TECHNOLOGY] "STABREGS"
+  Info "Области стабильности"
+  Parents 3
+    "BIOLOGY" 103
+    "CHEMISTRY" 103
+    "MATHEMATICS" 103
+
+[TECHNOLOGY] "PLASMAALLOYS"
+  Info "Плазменные сплавы"
+  Parents 3
+    "BIOLOGY" 129
+    "CHEMISTRY" 251
+    "MATHEMATICS" 103
+
+[TECHNOLOGY] "HTSUPERCOND"
+  Info "Сверхпроводники"
+  Parents 2
+    "CHEMISTRY" 463
+    "PHYSICS" 744
+
+[TECHNOLOGY] "THERMONUC"
+  Info "Термоядерный синтез"
+  Parents 1
+    "PHYSICS" 0
+
+[TECHNOLOGY] "BIOALLOYS"
+  Info "Биологические сплавы"
+  Parents 1
+    "BIOLOGY" 10400
+
+[TECHNOLOGY] "FASTCALC"
+  Info "Быстрые вычисления"
+  Parents 1
+    "MATHEMATICS" 5000
+
+[TECHNOLOGY] "ANTIGRAV"
+  Info "Антигравитация"
+  Parents 4
+    "BIOLOGY" 50000
+    "CHEMISTRY" 3599
+    "MATHEMATICS" 3599
+    "PHYSICS" 50000
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "LIGHTCRUISER"
+  Info "Легкий крейсер"
+  Movie "ALAGA"
+  Parents 5
+    "CONSTENG" 3090
+    "PHYSICS" 5000
+    "CHEMISTRY" 5000
+    "MATHEMATICS" 5000
+    "BIOLOGY" 5000
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "HEAVYCRUISER"
+  Info "Тяжелый крейсер"
+  Movie "ALAGA"
+  Parents 5
+    "CONSTENG" 7500
+    "PHYSICS" 7000
+    "CHEMISTRY" 7000
+    "MATHEMATICS" 7000
+    "BIOLOGY" 7000
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "LINEARCRUISER"
+  Info "Линейный крейсер"
+  Movie "ALAGA"
+  Parents 5
+    "CONSTENG" 15900
+    "PHYSICS" 45000
+    "CHEMISTRY" 45000
+    "MATHEMATICS" 45000
+    "BIOLOGY" 45000
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "DREDNOUGHT"
+  Info "Дредноут"
+  Movie "ALAGA"
+  Parents 5
+    "CONSTENG" 45000
+    "PHYSICS" 100000
+    "CHEMISTRY" 100000
+    "MATHEMATICS" 100000
+    "BIOLOGY" 100000
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "BATTLEPLATFORM"
+  Info "Боевая платформа"
+  Movie "ALAGA"
+  Parents 5
+    "ADVBACT" 9000
+    "PHYSICS" 10000
+    "CHEMISTRY" 10000
+    "MATHEMATICS" 10000
+    "BIOLOGY" 10000
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "INTERCEPTOR"
+  Info "Перехватчик"
+  Movie "ALAGA"
+  Parents 1
+    "MINIM" 1500
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "HEAVYFIGHTER"
+  Info "Тяжелый истребитель"
+  Movie "ALAGA"
+  Parents 1
+    "MINIM" 4500
+
+// !!! NEITHER DELETE NOR RENAME THIS TECHNOLOGY!
+[TECHNOLOGY] "SHUTTLE"
+  Info "Штурмовой Шаттл"
+  Movie "ALAGA"
+  Parents 1
+    "MINIM" 10500
+
+[TECHNOLOGY] "SCDRNUK1"
+  Info "Атомный двигатель"
+  Movie "DRNUK1"
+  Parents 1
+    "THERMONUC" 0
+
+[TECHNOLOGY] "SCANG1"
+  Info "Ангар"
+  Movie "ANG1"
+  Parents 2
+    "THERMONUC" 0
+    "CONSTENG" 0
+
+[TECHNOLOGY] "SCANG2"
+  Info "Двухярусный ангар"
+  Movie "ANG2"
+  Parents 3
+    "CONSTENG" 4700
+    "THERMONUC" 600
+    "FASTCALC" 216
+
+[TECHNOLOGY] "SCANG3"
+  Info "Антигравитационный ангар"
+  Movie "ANG3"
+  Parents 1
+    "ANTIGRAV" 1399
+
+[TECHNOLOGY] "SCABUR0"
+  Info "Буриидиумная броня"
+  Movie "ABUR0"
+  Parents 1
+    "SUBSPACE" 30000
+
+[TECHNOLOGY] "SCABURA"
+  Info "Активная буриидиумная броня"
+  Movie "ABURA"
+  Parents 3
+    "SUBSPACE" 50599
+    "ANTIGRAV" 10000
+    "STABREGS" 10000
+
+[TECHNOLOGY] "SCALAG0"
+  Info "Лагоновая броня"
+  Movie "ALAG0"
+  Parents 1
+    "BIOALLOYS" 3500
+
+[TECHNOLOGY] "SCALAG2"
+  Info "Усиленая лагоновая броня"
+  Movie "ALAG2"
+  Parents 1
+    "BIOALLOYS" 5500
+
+[TECHNOLOGY] "SCALAGA"
+  Info "Активная лагоновая броня"
+  Movie "ALAGA"
+  Parents 2
+    "BIOALLOYS" 7500
+    "STABREGS" 6000
+
+[TECHNOLOGY] "SCARIID0"
+  Info "Риидиумная броня"
+  Movie "ARIID0"
+  Parents 3
+    "CONSTENG" 1006
+    "HTSUPERCOND" 2244
+    "ULTPART" 216
+
+[TECHNOLOGY] "SCARIID2"
+  Info "Усиленая риидиумная броня"
+  Movie "ARIID2"
+  Parents 4
+    "CONSTENG" 1006
+    "HTSUPERCOND" 4244
+    "ULTPART" 1216
+    "STABREGS" 636
+
+[TECHNOLOGY] "SCARIIDA"
+  Info "Активная риидиумная броня"
+  Movie "ARIIDA"
+  Parents 4
+    "HTSUPERCOND" 5023
+    "CONSTENG" 1006
+    "ULTPART" 1056
+    "STABREGS" 7040
+
+[TECHNOLOGY] "SCAALU"
+  Info "Алюминевая броня"
+  Movie "ASTEE"
+  Parents 1
+    "MINIM" 0
+
+[TECHNOLOGY] "SCASTEE"
+  Info "Стальная броня"
+  Movie "ASTEE"
+  Parents 1
+    "MINIM" 0
+
+[TECHNOLOGY] "SCASTEE2"
+  Info "Усиленая стальная броня"
+  Movie "ASTEE"
+  Parents 1
+    "CONSTENG" 216
+
+[TECHNOLOGY] "SCDRNUK2"
+  Info "Сдвоенный атомный двигатель"
+  Movie "DRNUK2"
+  Parents 1
+    "THERMONUC" 316
+
+[TECHNOLOGY] "SCDRIO"
+  Info "Ионный двигатель"
+  Movie "DRIO"
+  Parents 3
+    "SUBSPACE" 2400
+    "ULTPART" 3599
+    "FIELDTHEO" 5855
+
+[TECHNOLOGY] "SCDRIM"
+  Info "Импульсный двигатель"
+  Movie "DRIM"
+  Parents 2
+    "THERMONUC" 600
+    "ULTPART" 2500
+
+[TECHNOLOGY] "SCDRQA"
+  Info "Квазиволновой двигатель"
+  Movie "DRQA"
+  Parents 4
+    "THERMONUC" 6600
+    "SUBSPACE" 7599
+    "ULTPART" 2600
+    "LTPLASMA" 3096
+
+[TECHNOLOGY] "SCDRPZ"
+  Info "Плазменный двигатель"
+  Movie "DRPZ"
+  Parents 3
+    "SUBSPACE" 1399
+    "ULTPART" 744
+    "LTPLASMA" 4056
+
+[TECHNOLOGY] "SCDRG1"
+  Info "АГ двигатель"
+  Movie "DRG1"
+  Parents 1
+    "ANTIGRAV" 2000
+
+[TECHNOLOGY] "SCDRG2"
+  Info "АГ двигатель мод. 1"
+  Movie "DRG2"
+  Parents 1
+    "ANTIGRAV" 8000
+
+[TECHNOLOGY] "SCDRG3"
+  Info "АГ двигатель мод. 2"
+  Movie "DRG3"
+  Parents 1
+    "ANTIGRAV" 20000
+
+[TECHNOLOGY] "SCDRAM"
+  Info "Двигатель на антиматерии"
+  Movie "DRAM"
+  Parents 5
+    "THERMONUC" 6600
+    "SUBSPACE" 8400
+    "ULTPART" 3599
+    "LTPLASMA" 8784
+    "ANTIMAT" 18399
+
+[TECHNOLOGY] "SCGNAGR1"
+  Info "АГ генератор"
+  Movie "GNAGR1"
+  Parents 1
+    "ANTIGRAV" 3599
+
+[TECHNOLOGY] "SCGNG2"
+  Info "АГ генератор мод. 1"
+  Movie "GNG2"
+  Parents 1
+    "ANTIGRAV" 11256
+
+[TECHNOLOGY] "SCGNAGR3"
+  Info "АГ генератор мод. 2"
+  Movie "GNAGR3"
+  Parents 1
+    "ANTIGRAV" 33599
+
+[TECHNOLOGY] "SCGNAM"
+  Info "Генератор на антиматерии"
+  Movie "GNAM"
+  Parents 3
+    "THERMONUC" 7295
+    "ULTPART" 5935
+    "ANTIMAT" 18600
+
+[TECHNOLOGY] "SCGNEIT"
+  Info "Нейтронный генератор"
+  Movie "GNEIT"
+  Parents 3
+    "THERMONUC" 216
+    "ULTPART" 122
+    "SUBSPACE" 2022
+
+[TECHNOLOGY] "SCGNPLZ"
+  Info "Плазменный генератор"
+  Movie "GNPLZ"
+  Parents 2
+    "ULTPART" 2183
+    "LTPLASMA" 10599
+
+[TECHNOLOGY] "SCGNPR"
+  Info "Протонный генератор"
+  Movie "GNPR"
+  Parents 2
+    "THERMONUC" 600
+    "ULTPART" 3303
+
+[TECHNOLOGY] "SCGNYD"
+  Info "Ядерный генератор"
+  Movie "GNYD"
+  Parents 1
+    "THERMONUC" 0
+
+[TECHNOLOGY] "SCGNIO"
+  Info "Ионный генератор"
+  Movie "GNIO"
+  Parents 2
+    "THERMONUC" 1056
+    "FIELDTHEO" 6855
+
+[TECHNOLOGY] "SCGNQZ"
+  Info "Квазиволновой генератор"
+  Movie "GNQZ"
+  Parents 4
+    "THERMONUC" 5303
+    "ULTPART" 4704
+    "FIELDTHEO" 2623
+    "SUBSPACE" 14940
+
+[TECHNOLOGY] "SCMI1A"
+  Info "Атомный MIRV 6"
+  Movie "MI1A"
+  Parents 5
+    "THERMONUC" 1776
+    "CONSTENG" 1056
+    "FASTCALC" 5000
+    "FIELDTHEO" 744
+    "HTSUPERCOND" 463
+
+[TECHNOLOGY] "SCMIR1"
+  Info "Протонный MIRV 6"
+  Movie "MIR1"
+  Parents 5
+    "ULTPART" 8000
+    "CONSTENG" 2623
+    "FASTCALC" 6000
+    "FIELDTHEO" 1776
+    "HTSUPERCOND" 1056
+
+[TECHNOLOGY] "SCMIR3"
+  Info "MIRV 10 антиматерия"
+  Movie "MIR3"
+  Parents 4
+    "PLASMAALLOYS" 1399
+    "BIOALLOYS" 1399
+    "ANTIMAT" 29000
+    "FASTCALC" 15000
+
+[TECHNOLOGY] "SCRAM"
+  Info "Ракета с антиматерией"
+  Movie "RAM"
+  Parents 1
+    "ANTIMAT" 18623
+
+[TECHNOLOGY] "SCRPRT"
+  Info "Протонная ракета"
+  Movie "RPRT"
+  Parents 3
+    "THERMONUC" 336
+    "CONSTENG" 216
+    "ULTPART" 7000
+
+[TECHNOLOGY] "SCRYD"
+  Info "Ядерная ракета"
+  Movie "RYD"
+  Parents 1
+    "THERMONUC" 0
+
+[TECHNOLOGY] "SCTFT"
+  Info "Фотонная торпеда"
+  Movie "TFT"
+  Parents 4
+    "THERMONUC" 744
+    "CONSTENG" 463
+    "SUBSPACE" 2360
+    "FIELDTHEO" 5160
+
+[TECHNOLOGY] "SCTAMT"
+  Info "Торпеда с антиматерией"
+  Movie "TAMT"
+  Parents 1
+    "ANTIMAT" 21760
+
+[TECHNOLOGY] "SCTPLZ"
+  Info "Плазменная ракета"
+  Movie "TPLZ"
+  Parents 3
+    "THERMONUC" 1935
+    "PLASMAALLOYS" 2000
+    "LTPLASMA" 3000
+
+[TECHNOLOGY] "SCTYD"
+  Info "Ядерная торпеда"
+  Movie "TYD"
+  Parents 2
+    "THERMONUC" 181
+    "PLASMAALLOYS" 103
+
+[TECHNOLOGY] "SCSCAN1"
+  Info "Инфракрасный сканнер"
+  Movie "SCAN1"
+  Parents 1
+    "SUBSPACE" 0
+
+[TECHNOLOGY] "SCSCAN2"
+  Info "Квазиволновой сканнер"
+  Movie "SCAN2"
+  Parents 1
+    "SUBSPACE" 5599
+
+[TECHNOLOGY] "SCSHAG0"
+  Info "Антигравитационный щит"
+  Movie "SHAG0"
+  Parents 2
+    "ANTIGRAV" 13183
+    "FORCEFIELDS" 12984
+
+[TECHNOLOGY] "SCSHAG1"
+  Info "АГ щит мод. 1"
+  Movie "SHAG1"
+  Parents 2
+    "ANTIGRAV" 20000
+    "FORCEFIELDS" 15000
+
+[TECHNOLOGY] "SCSHAG2"
+  Info "АГ щит мод. 2"
+  Movie "SHAG2"
+  Parents 3
+    "FIELDTHEO" 20984
+    "FORCEFIELDS" 20984
+    "ANTIGRAV" 35599
+
+[TECHNOLOGY] "SCSHIO"
+  Info "Ионный щит"
+  Movie "SHIO"
+  Parents 4
+    "THERMONUC" 4704
+    "FIELDTHEO" 10399
+    "FORCEFIELDS" 10399
+    "STABREGS" 463
+
+[TECHNOLOGY] "SCSHNT"
+  Info "Неитронный щит"
+  Movie "SHNT"
+  Parents 3
+    "SUBSPACE" 6044
+    "FIELDTHEO" 3599
+    "FORCEFIELDS" 3000
+
+[TECHNOLOGY] "SCSHPR"
+  Info "Протонный щит"
+  Movie "SHPR"
+  Parents 3
+    "THERMONUC" 1776
+    "ULTPART" 9600
+    "FORCEFIELDS" 6000
+
+[TECHNOLOGY] "SCSHPZ"
+  Info "Плазменный щит"
+  Movie "SHPZ"
+  Parents 2
+    "LTPLASMA" 18000
+    "FORCEFIELDS" 600
+
+[TECHNOLOGY] "SCSHYD"
+  Info "Ядерный щит"
+  Movie "SHYD"
+  Parents 3
+    "THERMONUC" 336
+    "FIELDTHEO" 521
+    "FORCEFIELDS" 300
+
+[TECHNOLOGY] "SCWBR"
+  Info "Барионная пушка"
+  Movie "WBR"
+  Parents 4
+    "ULTPART" 3599
+    "SUBSPACE" 18599
+    "FASTCALC" 2623
+    "STABREGS" 6600
+
+[TECHNOLOGY] "SCWAPR"
+  Info "Антипротонная пушка"
+  Movie "WAPR"
+  Parents 2
+    "ULTPART" 15099
+    "STABREGS" 4016
+
+[TECHNOLOGY] "SCWANT"
+  Info "Антинейтринная пушка"
+  Movie "WANT"
+  Parents 7
+    "THERMONUC" 13990
+    "ULTPART" 13990
+    "LTPLASMA" 2183
+    "HTSUPERCOND" 9096
+    "FIELDTHEO" 40210
+    "FASTCALC" 10776
+    "STABREGS" 6600
+
+[TECHNOLOGY] "SCWANT1"
+  Info "Тяжелая антинейтринная пушка"
+  Movie "WANT"
+  Parents 7
+    "THERMONUC" 13990
+    "ULTPART" 13990
+    "LTPLASMA" 2183
+    "HTSUPERCOND" 9096
+    "FIELDTHEO" 55210
+    "FASTCALC" 10776
+    "STABREGS" 6600
+
+[TECHNOLOGY] "SCWPLZ"
+  Info "Плазменная пушка"
+  Movie "WPLZ"
+  Parents 1
+    "LTPLASMA" 1003
+
+[TECHNOLOGY] "SCWBZN"
+  Info "Бозонная пушка"
+  Movie "WBZN"
+  Parents 6
+    "THERMONUC" 6600
+    "ULTPART" 25099
+    "LTPLASMA" 9575
+    "HTSUPERCOND" 3599
+    "FASTCALC" 10143
+    "STABREGS" 3599
+
+[TECHNOLOGY] "SCWBST"
+  Info "Бластер"
+  Movie "WBST"
+  Parents 1
+    "THERMONUC" 0
+
+[TECHNOLOGY] "SCWBL2"
+  Info "Тяжелый бластер"
+  Movie "WBL2"
+  Parents 2
+    "THERMONUC" 103
+    "ULTPART" 216
+
+[TECHNOLOGY] "SCWBL3"
+  Info "Автоматический бластер"
+  Movie "WBL3"
+  Parents 2
+    "THERMONUC" 216
+    "FIELDTHEO" 163
+
+[TECHNOLOGY] "SCWAZA"
+  Info "Авт. антимезонная пушка"
+  Movie "WAZA"
+  Parents 2
+    "ANTIMAT" 19600
+    "ULTPART" 3599
+
+[TECHNOLOGY] "SCWAMZ"
+  Info "Антимезонная пушка"
+  Movie "WAMZ"
+  Parents 2
+    "ANTIMAT" 13600
+    "ULTPART" 1399
+
+[TECHNOLOGY] "SCWGRV"
+  Info "Гравитационная пушка"
+  Movie "WGRV"
+  Parents 1
+    "ANTIGRAV" 100
+
+[TECHNOLOGY] "SCLAFS"
+  Info "Автоматический фазер"
+  Movie "LAFS"
+  Parents 3
+    "THERMONUC" 744
+    "ULTPART" 463
+    "SUBSPACE" 1300
+
+[TECHNOLOGY] "SCLFTN"
+  Info "Фотонная пушка"
+  Movie "LFTN"
+  Parents 7
+    "THERMONUC" 10391
+    "ULTPART" 10345
+    "HTSUPERCOND" 6600
+    "FIELDTHEO" 23599
+    "STABREGS" 1399
+    "FASTCALC" 1399
+    "SUBSPACE" 1399
+
+[TECHNOLOGY] "SCLHIO"
+  Info "Тяжелая ионная пушка"
+  Movie "LHIO"
+  Parents 4
+    "THERMONUC" 3096
+    "ULTPART" 2776
+    "HTSUPERCOND" 1056
+    "FIELDTHEO" 8000
+
+[TECHNOLOGY] "SCLMES"
+  Info "Мезонная пушка"
+  Movie "LMES"
+  Parents 5
+    "THERMONUC" 10464
+    "ANTIMAT" 11783
+    "HTSUPERCOND" 4704
+    "FIELDTHEO" 2623
+    "STABREGS" 1399
+
+[TECHNOLOGY] "SCLHMS"
+  Info "Мезонный ускоритель"
+  Movie "LHMS"
+  Parents 6
+    "THERMONUC" 12600
+    "ANTIMAT" 14000
+    "HTSUPERCOND" 10016
+    "FIELDTHEO" 5076
+    "STABREGS" 3599
+    "FASTCALC" 5099
+
+[TECHNOLOGY] "SCLION"
+  Info "Ионная пушка"
+  Movie "LION"
+  Parents 4
+    "THERMONUC" 1704
+    "ULTPART" 2623
+    "HTSUPERCOND" 463
+    "FIELDTHEO" 5000
+
+[TECHNOLOGY] "SCLNTR"
+  Info "Ускоритель нейтрино"
+  Movie "LNTR"
+  Parents 7
+    "THERMONUC" 15000
+    "ULTPART" 15000
+    "HTSUPERCOND" 15000
+    "FIELDTHEO" 10000
+    "STABREGS" 20600
+    "FASTCALC" 20600
+    "SUBSPACE" 40000
+
+[TECHNOLOGY] "SCLNTR1"
+  Info "Тяжелый ускоритель нейтрино"
+  Movie "LNTR"
+  Parents 7
+    "THERMONUC" 17000
+    "ULTPART" 17000
+    "HTSUPERCOND" 17000
+    "FIELDTHEO" 15000
+    "STABREGS" 25600
+    "FASTCALC" 25600
+    "SUBSPACE" 55000
+
+[TECHNOLOGY] "SCLPR1"
+  Info "Протонная пушка"
+  Movie "LPR1"
+  Parents 6
+    "THERMONUC" 5000
+    "ULTPART" 14399
+    "HTSUPERCOND" 1399
+    "FIELDTHEO" 744
+    "STABREGS" 10399
+    "FASTCALC" 10399
+
+[TECHNOLOGY] "SCLPR2"
+  Info "Тяжелая протонная пушка"
+  Movie "LPR2"
+  Parents 6
+    "THERMONUC" 6600
+    "ULTPART" 17600
+    "HTSUPERCOND" 3599
+    "FIELDTHEO" 6600
+    "STABREGS" 12399
+    "FASTCALC" 12399
+
+[TECHNOLOGY] "SCLPHS"
+  Info "Фазер"
+  Movie "LPHS"
+  Parents 3
+    "THERMONUC" 744
+    "ULTPART" 463
+    "SUBSPACE" 300
+
+[TECHNOLOGY] "SCLLS2"
+  Info "Сдвоенный лазер"
+  Movie "LLS2"
+  Parents 2
+    "THERMONUC" 336
+    "ULTPART" 156
+
+[TECHNOLOGY] "SCLHVL"
+  Info "Тяжелый лазер"
+  Movie "LHVL"
+  Parents 2
+    "THERMONUC" 303
+    "ANTIMAT" 180
+
+[TECHNOLOGY] "SCLLSR"
+  Info "Лазер"
+  Movie "LLSR"
+  Parents 1
+    "THERMONUC" 0
+
+[TECHNOLOGY] "SCTWR1"
+  Info "Оружейный форт"
+  Movie "TWR1"
+  Parents 1
+    "CONSTENG" 0
+
+[TECHNOLOGY] "SCTWR2"
+  Info "Оружейный форт мод. 1"
+  Movie "TWR2"
+  Parents 1
+    "CONSTENG" 247
+
+[TECHNOLOGY] "SCTWR3"
+  Info "Оружейный форт мод. 2"
+  Movie "TWR3"
+  Parents 2
+    "FASTCALC" 1
+    "CONSTENG" 2670
+
+[TECHNOLOGY] "SCTWR4"
+  Info "Оружейный форт мод. 3"
+  Movie "TWR4"
+  Parents 2
+    "FASTCALC" 6623
+    "CONSTENG" 8670
+
+[TECHNOLOGY] "SCLLUG"
+  Info "Пилон для легкого оружия"
+  Movie "LLUG"
+  Parents 1
+    "CONSTENG" 0
+
+[TECHNOLOGY] "SCMLUG"
+  Info "Пилон"
+  Movie "MLUG"
+  Parents 2
+    "CONSTENG" 744
+    "MINIM" 1600
+
+[TECHNOLOGY] "SCHLUG"
+  Info "Пилон для тяжелого оружия"
+  Movie "HLUG"
+  Parents 2
+    "FASTCALC" 500
+    "MINIM" 4700
+
+[TECHNOLOGY] "SCCOLONY"
+  Info "Колонизационный модуль"
+  Movie "COLN"
+
+[TECHNOLOGY] "SCDESCENT"
+  Info "Десантный модуль"
+  Movie "DEST"
+
+[TECHNOLOGY] "SCCL0"
+  Info "Топливный бак"
+  Movie "CL0"
+  Parents 1
+    "CONSTENG" 0
+
+[TECHNOLOGY] "SCCL1"
+  Info "Топливный бак мод. 1"
+  Movie "CL1"
+  Parents 1
+    "CONSTENG" 293
+
+[TECHNOLOGY] "SCCL2"
+  Info "Топливный бак мод. 2"
+  Movie "CL2"
+  Parents 5
+    "CONSTENG" 5360
+    "SUBSPACE" 1216
+    "HTSUPERCOND" 1336
+    "LTPLASMA" 1216
+    "FASTCALC" 1216
+
+[TECHNOLOGY] "SCCL3"
+  Info "Топливный бак мод. 3"
+  Movie "CL3"
+  Parents 2
+    "CONSTENG" 5000
+    "ADVBACT" 2000
+
+[TECHNOLOGY] "SCCL4"
+  Info "Топливный бак мод. 4"
+  Movie "CL4"
+  Parents 7
+    "CONSTENG" 7099
+    "SUBSPACE" 3599
+    "HTSUPERCOND" 1399
+    "LTPLASMA" 2000
+    "FASTCALC" 2599
+    "PLASMAALLOYS" 6600
+    "ADVBACT" 7000
+
+[END]
