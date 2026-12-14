@@ -5,28 +5,90 @@ import { resolve } from "node:path";
 import { parseScenarioFull } from "../../game/scenarioFull";
 import { buildGalaxy } from "./galaxy";
 import { createFleet } from "./fleetops";
-import { applyPartnerRange, handleArrival, loadColonyModules, loadDescentModules, unwiredOrderHost, type OrderHost } from "./arrival";
+import {
+  applyPartnerRange,
+  handleArrival,
+  loadColonyModules,
+  loadDescentModules,
+  unwiredOrderHost,
+  type OrderHost,
+} from "./arrival";
 import { type Fleet, type ShipDesign, type ShipGroup } from "./model";
 
-const g0 = () => buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
-const d: ShipDesign = { id: 1, invasionModules: 2, colonyModules: 1, health: 10, shipClass: 2, attack: 4, defence: 2, range: 9, refs: 9, name: "", capacity: 0, costs: [0, 0, 0, 0, 0], sizeIndex: 0 };
-const grp = (kind: number, state: number, target: ShipGroup["target"] = null, extra: Partial<ShipGroup> = {}): ShipGroup =>
-  ({ kind, state, target, design: d, count: 5, modules: 0, children: [], loaded: 0, range: 5, owner: 1, ...extra });
+const g0 = () =>
+  buildGalaxy(
+    parseScenarioFull(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    ),
+    [],
+    6,
+  );
+const d: ShipDesign = {
+  id: 1,
+  invasionModules: 2,
+  colonyModules: 1,
+  health: 10,
+  shipClass: 2,
+  attack: 4,
+  defence: 2,
+  range: 9,
+  refs: 9,
+  name: "",
+  capacity: 0,
+  costs: [0, 0, 0, 0, 0],
+  sizeIndex: 0,
+};
+const grp = (
+  kind: number,
+  state: number,
+  target: ShipGroup["target"] = null,
+  extra: Partial<ShipGroup> = {},
+): ShipGroup => ({
+  kind,
+  state,
+  target,
+  design: d,
+  count: 5,
+  modules: 0,
+  children: [],
+  loaded: 0,
+  range: 5,
+  owner: 1,
+  ...extra,
+});
 const calls: string[] = [];
 const host: OrderHost = {
   ...unwiredOrderHost,
-  colonize: (_g, slot, star, owner, invaded) => { calls.push(`colonize ${slot} ${star.id} ${owner} ${invaded}`); },
-  startWar: (_g, a, b) => { calls.push(`war ${a} ${b}`); },
-  releaseHold: (_g, o) => { calls.push(`hold ${o}`); },
+  colonize: (_g, slot, star, owner, invaded) => {
+    calls.push(`colonize ${slot} ${star.id} ${owner} ${invaded}`);
+  },
+  startWar: (_g, a, b) => {
+    calls.push(`war ${a} ${b}`);
+  },
+  releaseHold: (_g, o) => {
+    calls.push(`hold ${o}`);
+  },
   selectedFleet: () => null,
   clearSelection: () => {},
-  fleetsChanged: () => { calls.push("changed"); },
+  fleetsChanged: () => {
+    calls.push("changed");
+  },
 };
 const rng = undefined as never;
 const world = undefined as never;
 
-const withPlanet = (g: ReturnType<typeof g0>, i: number, owner: number, s48: number, s50: number, s5c: number) => {
-  const p = Object.assign(new EconPlanet({ floats: { 0xac: 1, 0xb0: 1, 0xb4: 1 } }), { star: g.stars[i], owner, stock48: s48, stock50: s50, stock5c: s5c });
+const withPlanet = (
+  g: ReturnType<typeof g0>,
+  i: number,
+  owner: number,
+  s48: number,
+  s50: number,
+  s5c: number,
+) => {
+  const p = Object.assign(
+    new EconPlanet({ floats: { 0xac: 1, 0xb0: 1, 0xb4: 1 } }),
+    { star: g.stars[i], owner, stock48: s48, stock50: s50, stock5c: s5c },
+  );
   g.planets.length = 0;
   g.planets.push(p);
   return p;
@@ -34,12 +96,15 @@ const withPlanet = (g: ReturnType<typeof g0>, i: number, owner: number, s48: num
 
 describe("module loading (004aa520 / 004aa380)", () => {
   it("a colony module costs 1000 of +0x50 / +0x5c, a player also 10000 of +0x48", () => {
-    const g = g0(); const s = g.stars[0];
+    const g = g0();
+    const s = g.stars[0];
     const p = withPlanet(g, 0, 1, 16000, 1500, 2500);
     const f = createFleet(g, [grp(1, 6)], s);
     expect(loadColonyModules(g, f, 1)).toBe(true);
     expect(f.groups[0].modules).toBe(1);
-    expect(p.stock50).toBe(500); expect(p.stock5c).toBe(1500); expect(p.stock48).toBe(16000);
+    expect(p.stock50).toBe(500);
+    expect(p.stock5c).toBe(1500);
+    expect(p.stock48).toBe(16000);
     const q = withPlanet(g, 0, g.player, 16000, 1500, 2500);
     const f2 = createFleet(g, [grp(1, 6, null, { owner: g.player })], s);
     expect(loadColonyModules(g, f2, g.player)).toBe(true);
@@ -47,7 +112,8 @@ describe("module loading (004aa520 / 004aa380)", () => {
     expect(q.stock50).toBe(500);
   });
   it("nothing is loaded when the planets cannot pay", () => {
-    const g = g0(); const s = g.stars[0];
+    const g = g0();
+    const s = g.stars[0];
     const p = withPlanet(g, 0, 1, 0, 900, 2500);
     const f = createFleet(g, [grp(1, 6)], s);
     expect(loadColonyModules(g, f, 1)).toBe(false);
@@ -55,7 +121,8 @@ describe("module loading (004aa520 / 004aa380)", () => {
     expect(p.stock50).toBe(900);
   });
   it("descent modules load up to the design limit, taking from several planets", () => {
-    const g = g0(); const s = g.stars[0];
+    const g = g0();
+    const s = g.stars[0];
     const p = withPlanet(g, 0, 1, 0, 1600, 3000);
     const f = createFleet(g, [grp(6, 6)], s);
     expect(loadDescentModules(g, f, 1)).toBe(true);
@@ -68,8 +135,11 @@ describe("module loading (004aa520 / 004aa380)", () => {
 describe("0049cd80 arrival", () => {
   it("a colony ship in state 2 at its target takes the free slot and spends a module", () => {
     calls.length = 0;
-    const g = g0(); const s = g.stars[0];
-    s.slots.forEach((x) => { x.owner = 9; });
+    const g = g0();
+    const s = g.stars[0];
+    s.slots.forEach((x) => {
+      x.owner = 9;
+    });
     const f = createFleet(g, [grp(1, 2, s, { modules: 1, dpn: 0 })], s);
     f.owner = 1;
     expect(handleArrival(g, rng, 0, world, host, f)).toBe(true);
@@ -80,17 +150,21 @@ describe("0049cd80 arrival", () => {
     expect(f.groups[0].state).toBe(0);
   });
   it("kind 2 clears a finished order; unknown kinds are left alone", () => {
-    const g = g0(); const s = g.stars[0];
+    const g = g0();
+    const s = g.stars[0];
     const f = createFleet(g, [grp(2, 5, s, { dpn: 3 })], s);
     handleArrival(g, rng, 0, world, host, f);
-    expect(f.groups[0].state).toBe(0); expect(f.groups[0].target).toBeNull(); expect(f.groups[0].dpn).toBe(0);
+    expect(f.groups[0].state).toBe(0);
+    expect(f.groups[0].target).toBeNull();
+    expect(f.groups[0].dpn).toBe(0);
     const h = createFleet(g, [grp(3, 5, s)], s);
     handleArrival(g, rng, 0, world, host, h);
     expect(h.groups[0].state).toBe(5);
   });
   it("kind 8 merges into the other kind-8 fleet of the owner and dies", () => {
     calls.length = 0;
-    const g = g0(); const s = g.stars[0];
+    const g = g0();
+    const s = g.stars[0];
     const other = createFleet(g, [grp(8, 0)], s);
     const f = createFleet(g, [grp(8, 0), grp(8, 0)], s);
     expect(handleArrival(g, rng, 0, world, host, f)).toBe(false);
@@ -102,8 +176,11 @@ describe("0049cd80 arrival", () => {
   });
   it("an attacker arriving alone at a star with other owners declares war on those slots and is freed", () => {
     calls.length = 0;
-    const g = g0(); const s = g.stars[0];
-    s.slots.forEach((x, i) => { x.owner = i === 0 ? 2 : 9; });
+    const g = g0();
+    const s = g.stars[0];
+    s.slots.forEach((x, i) => {
+      x.owner = i === 0 ? 2 : 9;
+    });
     g.races[1].enemies = new Set();
     const f = createFleet(g, [grp(4, 4, s)], s);
     f.owner = 1;
@@ -113,10 +190,17 @@ describe("0049cd80 arrival", () => {
   });
   it("a troop ship landing takes the enemy slot of the best value", () => {
     calls.length = 0;
-    const g = g0(); const s = g.stars[0];
-    s.slots.forEach((x) => { x.owner = 9; });
-    s.slots[0].owner = 2; s.slots[0].value = 10;
-    if (s.slots.length > 1) { s.slots[1].owner = 2; s.slots[1].value = 50; }
+    const g = g0();
+    const s = g.stars[0];
+    s.slots.forEach((x) => {
+      x.owner = 9;
+    });
+    s.slots[0].owner = 2;
+    s.slots[0].value = 10;
+    if (s.slots.length > 1) {
+      s.slots[1].owner = 2;
+      s.slots[1].value = 50;
+    }
     g.races[1].enemies = new Set([2]);
     const f = createFleet(g, [grp(6, 4, s, { descent: 1 })], s);
     f.owner = 1;
@@ -130,9 +214,11 @@ describe("0049cd80 arrival", () => {
 
 describe("004aad70", () => {
   it("a partner at the star restores the jump range of the groups", () => {
-    const g = g0(); const s = g.stars[0];
+    const g = g0();
+    const s = g.stars[0];
     const f: Fleet = createFleet(g, [grp(1, 0, null, { range: 1 })], s);
-    g.races[1].partners = Array(9).fill(1); g.races[1].partners[2] = 3;
+    g.races[1].partners = Array(9).fill(1);
+    g.races[1].partners[2] = 3;
     s.presence = new Set([2]);
     applyPartnerRange(g, s, f);
     expect(f.groups[0].range).toBe(9);

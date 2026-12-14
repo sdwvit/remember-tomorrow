@@ -4,26 +4,105 @@ import type { BattleSides, SideEntry } from "./sides";
 import type { DesignCombat, WeaponMount } from "./combat";
 import type { ShipDesign, ShipGroup, Fleet } from "../ai/model";
 
-const laser: WeaponMount = { hullSlot: 0, damage: 3, damage2: 0, range: 600, range2: 0, speed: 20, reload: 40, count: 2, arcA: 0, arcB: 0, weaponKind: 0 };
-const rocket: WeaponMount = { hullSlot: 0, damage: 30, damage2: 0, range: 700, range2: 0, speed: 25, reload: 250, count: 1, arcA: 0, arcB: 0, weaponKind: 0 };
-const beam: WeaponMount = { hullSlot: 0, damage: 2, damage2: 0, range: 600, range2: 0, speed: 3000, reload: 15, count: 1, arcA: 0, arcB: 0, weaponKind: 0 };
+const laser: WeaponMount = {
+  hullSlot: 0,
+  damage: 3,
+  damage2: 0,
+  range: 600,
+  range2: 0,
+  speed: 20,
+  reload: 40,
+  count: 2,
+  arcA: 0,
+  arcB: 0,
+  weaponKind: 0,
+};
+const rocket: WeaponMount = {
+  hullSlot: 0,
+  damage: 30,
+  damage2: 0,
+  range: 700,
+  range2: 0,
+  speed: 25,
+  reload: 250,
+  count: 1,
+  arcA: 0,
+  arcB: 0,
+  weaponKind: 0,
+};
+const beam: WeaponMount = {
+  hullSlot: 0,
+  damage: 2,
+  damage2: 0,
+  range: 600,
+  range2: 0,
+  speed: 3000,
+  reload: 15,
+  count: 1,
+  arcA: 0,
+  arcB: 0,
+  weaponKind: 0,
+};
 
-const entry = (owner: number, name: string, count: number, mounts: WeaponMount[], health = 20, shield = 0): SideEntry => {
-  const combat: DesignCombat = { hullPoints: 300, armour: 5, shield, shieldInterval: 40, shieldPass: 0.5, speed: 3, mounts };
-  const design = { id: 1, invasionModules: 0, health, shipClass: 2, sizeIndex: 2, attack: 1, defence: 1, name, capacity: 1, costs: [0, 0, 0, 0, 0], range: 5, combat } as ShipDesign;
+const entry = (
+  owner: number,
+  name: string,
+  count: number,
+  mounts: WeaponMount[],
+  health = 20,
+  shield = 0,
+): SideEntry => {
+  const combat: DesignCombat = {
+    hullPoints: 300,
+    armour: 5,
+    shield,
+    shieldInterval: 40,
+    shieldPass: 0.5,
+    speed: 3,
+    mounts,
+  };
+  const design = {
+    id: 1,
+    invasionModules: 0,
+    health,
+    shipClass: 2,
+    sizeIndex: 2,
+    attack: 1,
+    defence: 1,
+    name,
+    capacity: 1,
+    costs: [0, 0, 0, 0, 0],
+    range: 5,
+    combat,
+  } as ShipDesign;
   const group = { design, count, children: [] } as unknown as ShipGroup;
-  return { group, fleet: { owner } as Fleet, design, count, carrier: null, canRetreat: true };
+  return {
+    group,
+    fleet: { owner } as Fleet,
+    design,
+    count,
+    carrier: null,
+    canRetreat: true,
+  };
 };
 const fight = (player: SideEntry[], enemy: SideEntry[]) => {
   let seed = 7;
   const rng = () => (seed = (seed * 1103515245 + 12345) & 0x7fff);
   const sides = { player, enemy } as BattleSides;
-  return createBattleSession({ starName: "Test", sides, rng, canRetreat: true });
+  return createBattleSession({
+    starName: "Test",
+    sides,
+    rng,
+    canRetreat: true,
+  });
 };
 
 describe("battle sim", () => {
   it("the stronger side wins and the loser has no ships left", () => {
-    const s = fight([entry(6, "Cruiser", 3, [laser, rocket, beam], 60)], [entry(2, "Scout", 1, [laser], 10)]);
+    const s = fight(
+      [entry(6, "Cruiser", 3, [laser, rocket, beam], 60)],
+      [entry(2, "Scout", 1, [laser], 10)],
+    );
     const v = s.step(6000);
     expect(v.result?.outcome).toBe("won");
     expect(v.result?.enemySurvivors).toEqual([]);
@@ -31,17 +110,32 @@ describe("battle sim", () => {
     expect(v.ships.find((x) => x.name === "Scout")!.action).toBe("destroyed");
   });
   it("the weaker player loses", () => {
-    const v = fight([entry(6, "Scout", 1, [laser], 10)], [entry(2, "Cruiser", 3, [laser, rocket, beam], 60)]).step(6000);
+    const v = fight(
+      [entry(6, "Scout", 1, [laser], 10)],
+      [entry(2, "Cruiser", 3, [laser, rocket, beam], 60)],
+    ).step(6000);
     expect(v.result?.outcome).toBe("lost");
     expect(v.result?.playerSurvivors).toEqual([]);
   });
   it("shield absorbs damage before the hull", () => {
-    const hullAfter = (shield: number) => fight([entry(6, "Target", 1, [], 1, shield)], [entry(2, "Raider", 1, [beam], 10)]).step(600).ships.find((x) => x.name === "Target")!;
+    const hullAfter = (shield: number) =>
+      fight(
+        [entry(6, "Target", 1, [], 1, shield)],
+        [entry(2, "Raider", 1, [beam], 10)],
+      )
+        .step(600)
+        .ships.find((x) => x.name === "Target")!;
     expect(hullAfter(0).action).toBe("destroyed");
-    expect(hullAfter(1000)).toMatchObject({ hp: 1, action: expect.not.stringMatching("destroyed") });
+    expect(hullAfter(1000)).toMatchObject({
+      hp: 1,
+      action: expect.not.stringMatching("destroyed"),
+    });
   });
   it("a move order sends the ship to the spot and then idles", () => {
-    const s = fight([entry(6, "Mover", 1, [], 20)], [entry(2, "Far", 1, [], 20)]);
+    const s = fight(
+      [entry(6, "Mover", 1, [], 20)],
+      [entry(2, "Far", 1, [], 20)],
+    );
     const id = s.view().ships[0].id;
     s.command({ type: "move", ships: [id], to: { x: 300, y: 300 } });
     s.step(2);
@@ -52,7 +146,10 @@ describe("battle sim", () => {
     expect(ship.action).toBe("idle");
   });
   it("hold keeps a ship in place while it fires at what is in range", () => {
-    const s = fight([entry(6, "Gun", 1, [laser], 20)], [entry(2, "Target", 1, [], 5)]);
+    const s = fight(
+      [entry(6, "Gun", 1, [laser], 20)],
+      [entry(2, "Target", 1, [], 5)],
+    );
     const gun = s.view().ships[0];
     s.command({ type: "hold", ships: [gun.id] });
     const before = { ...gun.pos };

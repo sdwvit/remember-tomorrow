@@ -1,20 +1,47 @@
 import { near } from "./approx";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { loadPlanet, loadPlannerData, loadTables, type EconSnapshot } from "./state";
+import {
+  loadPlanet,
+  loadPlannerData,
+  loadTables,
+  type EconSnapshot,
+} from "./state";
 import { tickEconomy } from "./tick";
 
 // First economy tick on KING.SCN: pre-tick records (data/king_economy.json) -> post-tick dump (fixtures/king_pretick.json "post").
 // Everything the tick changes; the idle planner is planner.ts.
-const rd = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
-const econ = rd("../data/king_economy.json") as EconSnapshot & { planets: { index: number }[] };
-const dump = rd("../fixtures/king_pretick.json") as { post: { planets: { index: number; empire: number; stock: number[]; food: number; f4c: number; f50: number; f54: number; f5c: number; f60: number; deficit: number; queueTypes: number[] }[] } };
+const rd = (p: string) =>
+  JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
+const econ = rd("../data/king_economy.json") as EconSnapshot & {
+  planets: { index: number }[];
+};
+const dump = rd("../fixtures/king_pretick.json") as {
+  post: {
+    planets: {
+      index: number;
+      empire: number;
+      stock: number[];
+      food: number;
+      f4c: number;
+      f50: number;
+      f54: number;
+      f5c: number;
+      f60: number;
+      deficit: number;
+      queueTypes: number[];
+    }[];
+  };
+};
 
 it("the first tick reproduces the post-tick planets (real planner)", () => {
   const t = loadTables(econ);
   const ordered = [...econ.planets].sort((a, b) => a.index - b.index);
   const planets = ordered.map(loadPlanet);
-  tickEconomy(t, planets, { localEmpire: econ.localEmpire, planner: loadPlannerData(econ) });
+  tickEconomy(t, planets, {
+    localEmpire: econ.localEmpire,
+    planner: loadPlannerData(econ),
+  });
   const post = [...dump.post.planets].sort((a, b) => a.index - b.index);
   expect(planets).toHaveLength(post.length);
   planets.forEach((p, i) => {
@@ -27,7 +54,12 @@ it("the first tick reproduces the post-tick planets (real planner)", () => {
     expect(near(p.getF(0x5c), a.f5c), tag + " f5c").toBe(true);
     expect(near(p.getF(0x60), a.f60), tag + " f60").toBe(true);
     expect(p.getI(0x64), tag + " deficit").toBe(a.deficit);
-    a.stock.forEach((v, k) => expect(near(p.getF(0x34 + 4 * k), v), `${tag} stock${k}`).toBe(true));
-    expect(p.items.map((it) => it.type), tag + " queue").toEqual(a.queueTypes);
+    a.stock.forEach((v, k) =>
+      expect(near(p.getF(0x34 + 4 * k), v), `${tag} stock${k}`).toBe(true),
+    );
+    expect(
+      p.items.map((it) => it.type),
+      tag + " queue",
+    ).toEqual(a.queueTypes);
   });
 });

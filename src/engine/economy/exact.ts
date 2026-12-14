@@ -4,14 +4,19 @@
 // (the x87 result equals the exact one unless the exact value is within 2^-64 relative of an integer or tie).
 const toRat = (x: number): [bigint, bigint] => {
   if (Number.isInteger(x)) return [BigInt(x), 1n];
-  let den = 1n, v = x;
-  while (!Number.isInteger(v)) { v *= 2; den *= 2n; }
+  let den = 1n,
+    v = x;
+  while (!Number.isInteger(v)) {
+    v *= 2;
+    den *= 2n;
+  }
   return [BigInt(v), den];
 };
 
 // trunc(a - b / c) as an int (the native _ftol of the x87 result); NaN / out of range follow ftol (0x80000000)
 export function truncSubDiv(a: number, b: number, c: number): number {
-  const [bn, bd] = toRat(b), [cn, cd] = toRat(c);
+  const [bn, bd] = toRat(b),
+    [cn, cd] = toRat(c);
   const num = BigInt(a) * bd * cn - bn * cd;
   const den = bd * cn;
   const q = den < 0n ? -num / -den : num / den; // BigInt division truncates toward zero
@@ -21,6 +26,7 @@ export function truncSubDiv(a: number, b: number, c: number): number {
 
 // a * c <= y exactly (a int, c and y doubles)
 export function mulLE(a: number, c: number, y: number): boolean {
-  const [cn, cd] = toRat(c), [yn, yd] = toRat(y);
+  const [cn, cd] = toRat(c),
+    [yn, yd] = toRat(y);
   return BigInt(a) * cn * yd <= yn * cd;
 }

@@ -5,8 +5,24 @@ import { newGameScienceModel } from "./science";
 import type { Galaxy, RaceRow } from "./model";
 import { readScriptText } from "./vm/scriptFile";
 
-const row = (): RaceRow => ({ enemies: new Set(), allies: new Set(), partners: Array(9).fill(0), knownBy: new Set(), scientific: new Set(), present: true, room: 0 });
-const newGalaxy = () => ({ races: Array.from({ length: 9 }, row), science: newGameScienceModel(), ai: Array.from({ length: 9 }, () => ({ invasions: [] })), planets: [], stars: [], fleets: [] }) as unknown as Galaxy;
+const row = (): RaceRow => ({
+  enemies: new Set(),
+  allies: new Set(),
+  partners: Array(9).fill(0),
+  knownBy: new Set(),
+  scientific: new Set(),
+  present: true,
+  room: 0,
+});
+const newGalaxy = () =>
+  ({
+    races: Array.from({ length: 9 }, row),
+    science: newGameScienceModel(),
+    ai: Array.from({ length: 9 }, () => ({ invasions: [] })),
+    planets: [],
+    stars: [],
+    fleets: [],
+  }) as unknown as Galaxy;
 
 describe("VM script host", () => {
   beforeAll(() => installScriptData({ text: readScriptText() }));

@@ -73,8 +73,15 @@ export interface EquipItem {
 
 export const EQUIPMENT = equipJson as unknown as EquipItem[];
 
-export const equipOfClass = (cls: number): EquipItem[] => EQUIPMENT.filter((e) => e.class === cls);
+export const equipOfClass = (cls: number): EquipItem[] =>
+  EQUIPMENT.filter((e) => e.class === cls);
 
 /** 0041ac00 style lookup by name for a hull class (the file lists one record per class under the same name). */
-export const findEquip = (cls: number, name: string, forClass: number): EquipItem | undefined =>
-  EQUIPMENT.find((e) => e.class === cls && e.name === name && e.forClass === forClass);
+export const findEquip = (
+  cls: number,
+  name: string,
+  forClass: number,
+): EquipItem | undefined =>
+  EQUIPMENT.find(
+    (e) => e.class === cls && e.name === name && e.forClass === forClass,
+  );

@@ -28,7 +28,10 @@ export type NativeFleet = {
   name: string; // +0x10
   race: string; // +0x4c
   ships: NativeShip[]; // file order (the native list is the reverse: each ship is pushed at the head)
-  position: { kind: "orbit"; star: string } | { kind: "move"; route: string[]; distance: number | null } | { kind: "auto"; from: string; to: string };
+  position:
+    | { kind: "orbit"; star: string }
+    | { kind: "move"; route: string[]; distance: number | null }
+    | { kind: "auto"; from: string; to: string };
 };
 
 function parseShipLine(t: Tokens): NativeShip {
@@ -36,9 +39,26 @@ function parseShipLine(t: Tokens): NativeShip {
   const designId = t.int();
   const n24 = t.int();
   const race = t.str();
-  const b0 = t.int(), b1 = t.int(), b2 = t.int(), b8 = t.int();
+  const b0 = t.int(),
+    b1 = t.int(),
+    b2 = t.int(),
+    b8 = t.int();
   const target = t.accept("NULL") ? null : t.str();
-  return { design, designId, n24, race, b0, b1, b2, b8, target, fuel: 0, colony: 0, descent: 0, fighters: [] };
+  return {
+    design,
+    designId,
+    n24,
+    race,
+    b0,
+    b1,
+    b2,
+    b8,
+    target,
+    fuel: 0,
+    colony: 0,
+    descent: 0,
+    fighters: [],
+  };
 }
 
 /** The fleets of a scenario / save GALAXY.SCN (decrypted bytes). A scenario without a [Fleets] section gives []. */
@@ -53,13 +73,17 @@ export function parseFleets(scenario: Uint8Array): NativeFleet[] {
   const fleets: NativeFleet[] = [];
   while (!t.done) {
     t.expect("fleet");
-    const name = t.str(), race = t.str();
+    const name = t.str(),
+      race = t.str();
     const ships: NativeShip[] = [];
     while (t.accept("ship")) {
       const s = parseShipLine(t);
-      t.expect("fuel"); s.fuel = t.int();
-      t.expect("colony"); s.colony = t.int();
-      t.expect("descent"); s.descent = t.int();
+      t.expect("fuel");
+      s.fuel = t.int();
+      t.expect("colony");
+      s.colony = t.int();
+      t.expect("descent");
+      s.descent = t.int();
       while (t.accept("fighter")) s.fighters.push(parseShipLine(t));
       t.expect("endship");
       ships.push(s);
@@ -69,9 +93,17 @@ export function parseFleets(scenario: Uint8Array): NativeFleet[] {
     else if (t.accept("move")) {
       const route = [t.str()];
       while (t.peek()?.startsWith('"')) route.push(t.str());
-      position = { kind: "move", route, distance: t.accept("distance") ? t.int() : null };
-    } else if (t.accept("auto")) position = { kind: "auto", from: t.str(), to: t.str() };
-    else throw new Error(`GALAXY.SCN [Fleets]: fleet ${name}: expected orbit, move or auto, found ${t.peek()}`);
+      position = {
+        kind: "move",
+        route,
+        distance: t.accept("distance") ? t.int() : null,
+      };
+    } else if (t.accept("auto"))
+      position = { kind: "auto", from: t.str(), to: t.str() };
+    else
+      throw new Error(
+        `GALAXY.SCN [Fleets]: fleet ${name}: expected orbit, move or auto, found ${t.peek()}`,
+      );
     t.expect("end");
     fleets.push({ name, race, ships, position });
   }

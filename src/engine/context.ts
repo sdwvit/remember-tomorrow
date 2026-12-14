@@ -7,7 +7,15 @@ import type { Diplomacy } from "./diplomacy";
 import type { EconPlanet, TickOutTables } from "./economy/tickOutput";
 import type { PlannerData } from "./economy/planner";
 import type { MsvcRng } from "./rng";
-import type { Command, EconSnapshot, EngineInit, GameDate, PlanetView, ResearchView, StarView } from "./types";
+import type {
+  Command,
+  EconSnapshot,
+  EngineInit,
+  GameDate,
+  PlanetView,
+  ResearchView,
+  StarView,
+} from "./types";
 import type { ScnFull } from "../game/scenarioFull";
 
 /**

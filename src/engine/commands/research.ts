@@ -3,10 +3,21 @@ import type { EngineCtx } from "../context";
 import { applyBars, dragBar, dragWeights, DISCIPLINES } from "../research";
 import { fail } from "./result";
 
-type ResearchCommand = Extract<Command, { type: "setScientistShare" | "setTechWeight" | "setTechShare" | "setTechLock" | "setDisciplineShare" }>;
+type ResearchCommand = Extract<
+  Command,
+  {
+    type:
+      | "setScientistShare"
+      | "setTechWeight"
+      | "setTechShare"
+      | "setTechLock"
+      | "setDisciplineShare";
+  }
+>;
 
 /** The four discipline bars (share * 10000) of a research state. */
-export const barsOf = (r: NonNullable<EngineCtx["research"]>): number[] => r.disciplineShares!.map((x) => Math.round(x * 10000));
+export const barsOf = (r: NonNullable<EngineCtx["research"]>): number[] =>
+  r.disciplineShares!.map((x) => Math.round(x * 10000));
 
 /**
  * Command-log coalescing: a slider drag dispatches many setDisciplineShare / setScientistShare in a row. A command that directly
@@ -14,37 +25,69 @@ export const barsOf = (r: NonNullable<EngineCtx["research"]>): number[] => r.dis
  * the bars from before its first command; a coalescing command starts from them again, which makes the live state equal to
  * replaying the one logged command. Any other committed command ends the run (ctx.commit).
  */
-export function researchCommand(ctx: EngineCtx, cmd: ResearchCommand): CommandResult {
+export function researchCommand(
+  ctx: EngineCtx,
+  cmd: ResearchCommand,
+): CommandResult {
   const { research, committed } = ctx;
-  if (!research) return fail(ctx, "no-economy", "no research state for this scenario");
+  if (!research)
+    return fail(ctx, "no-economy", "no research state for this scenario");
   ctx.refreshTotal();
   const bad = (m: string) => fail(ctx, "invalid-command", m);
-  const key = cmd.type === "setScientistShare" ? "s" : cmd.type === "setDisciplineShare" ? "d" + String(cmd.index) : cmd.type === "setTechShare" ? "t" + cmd.techId : "";
+  const key =
+    cmd.type === "setScientistShare"
+      ? "s"
+      : cmd.type === "setDisciplineShare"
+        ? "d" + String(cmd.index)
+        : cmd.type === "setTechShare"
+          ? "t" + cmd.techId
+          : "";
   const merge = key !== "" && ctx.run?.key === key && committed.length > 0;
-  const appliedIds = Object.keys(research.techs).filter((id) => !(DISCIPLINES as readonly string[]).includes(id));
-  const runBase = merge ? ctx.run!.base : cmd.type === "setTechShare" ? appliedIds.map((id) => research.techs[id].weight) : barsOf(research); // the bars before the first command of this run
+  const appliedIds = Object.keys(research.techs).filter(
+    (id) => !(DISCIPLINES as readonly string[]).includes(id),
+  );
+  const runBase = merge
+    ? ctx.run!.base
+    : cmd.type === "setTechShare"
+      ? appliedIds.map((id) => research.techs[id].weight)
+      : barsOf(research); // the bars before the first command of this run
   if (cmd.type === "setScientistShare") {
     if (!(cmd.share >= 0 && cmd.share <= 1)) return bad("share must be 0..1");
     research.share = cmd.share;
     applyBars(research, barsOf(research), research.scientistsTotal!);
   } else if (cmd.type === "setDisciplineShare") {
-    if (!Number.isInteger(cmd.index) || cmd.index < 0 || cmd.index > 3) return bad("discipline index must be 0..3");
+    if (!Number.isInteger(cmd.index) || cmd.index < 0 || cmd.index > 3)
+      return bad("discipline index must be 0..3");
     if (!(cmd.share >= 0 && cmd.share <= 1)) return bad("share must be 0..1");
-    applyBars(research, dragBar(runBase, cmd.index, cmd.share * 10000, research.locks), research.scientistsTotal!);
+    applyBars(
+      research,
+      dragBar(runBase, cmd.index, cmd.share * 10000, research.locks),
+      research.scientistsTotal!,
+    );
   } else if (cmd.type === "setTechShare") {
     const k = appliedIds.indexOf(cmd.techId);
     if (k < 0) return fail(ctx, "unknown-entity", "unknown tech " + cmd.techId);
     if (!(cmd.share >= 0 && cmd.share <= 1)) return bad("share must be 0..1");
-    if (research.techs[cmd.techId].open !== true) return bad("tech is not open: it takes no share");
-    const w = dragWeights(runBase, appliedIds.map((id) => research.techs[id].open === true), k, cmd.share);
-    appliedIds.forEach((id, j) => { research.techs[id].weight = w[j]; });
+    if (research.techs[cmd.techId].open !== true)
+      return bad("tech is not open: it takes no share");
+    const w = dragWeights(
+      runBase,
+      appliedIds.map((id) => research.techs[id].open === true),
+      k,
+      cmd.share,
+    );
+    appliedIds.forEach((id, j) => {
+      research.techs[id].weight = w[j];
+    });
   } else if (cmd.type === "setTechWeight") {
     const t = research.techs[cmd.techId];
     if (!t) return fail(ctx, "unknown-entity", "unknown tech " + cmd.techId);
-    if (!Number.isInteger(cmd.weight) || cmd.weight < 0 || cmd.weight > 20) return bad("weight must be an integer 0..20");
+    if (!Number.isInteger(cmd.weight) || cmd.weight < 0 || cmd.weight > 20)
+      return bad("weight must be an integer 0..20");
     t.weight = cmd.weight;
   } else {
-    if (!Number.isInteger(cmd.index) || cmd.index < 0 || cmd.index > 3) return bad("lock index must be 0..3");
+    if (!Number.isInteger(cmd.index) || cmd.index < 0 || cmd.index > 3)
+      return bad("lock index must be 0..3");
     research.locks[cmd.index] = !!cmd.locked;
   }
   if (merge) committed[committed.length - 1] = cmd;
@@ -53,5 +96,9 @@ export function researchCommand(ctx: EngineCtx, cmd: ResearchCommand): CommandRe
     if (key !== "") ctx.run = { key, base: runBase };
   }
   ctx.revision++;
-  return { ok: true, revision: ctx.revision, effects: [{ type: "message", text: "research" }] };
+  return {
+    ok: true,
+    revision: ctx.revision,
+    effects: [{ type: "message", text: "research" }],
+  };
 }

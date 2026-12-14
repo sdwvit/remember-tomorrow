@@ -5,12 +5,49 @@ import { parseScenarioFull } from "../../game/scenarioFull";
 import { buildGalaxy } from "./galaxy";
 import {} from "./model";
 import type { ShipDesign, ShipGroup } from "./model";
-import { addFleetToStar, createFleet, moveToTransit, removeFleet, setFleetRoute } from "./fleetops";
+import {
+  addFleetToStar,
+  createFleet,
+  moveToTransit,
+  removeFleet,
+  setFleetRoute,
+} from "./fleetops";
 import { logMessage } from "./messages";
 
-const g0 = () => buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
-const design = (range: number): ShipDesign => ({ id: 1, invasionModules: 0, health: 10, shipClass: 2, attack: 1, defence: 1, range, refs: 1, name: "", capacity: 0, costs: [0, 0, 0, 0, 0], sizeIndex: 0 });
-const grp = (d: ShipDesign, owner: number, state = 0): ShipGroup => ({ kind: 8, state, target: null, design: d, count: 1, modules: 0, children: [], loaded: 0, range: 0, owner });
+const g0 = () =>
+  buildGalaxy(
+    parseScenarioFull(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    ),
+    [],
+    6,
+  );
+const design = (range: number): ShipDesign => ({
+  id: 1,
+  invasionModules: 0,
+  health: 10,
+  shipClass: 2,
+  attack: 1,
+  defence: 1,
+  range,
+  refs: 1,
+  name: "",
+  capacity: 0,
+  costs: [0, 0, 0, 0, 0],
+  sizeIndex: 0,
+});
+const grp = (d: ShipDesign, owner: number, state = 0): ShipGroup => ({
+  kind: 8,
+  state,
+  target: null,
+  design: d,
+  count: 1,
+  modules: 0,
+  children: [],
+  loaded: 0,
+  range: 0,
+  owner,
+});
 
 describe("fleet ops", () => {
   it("createFleet: name counter bumps twice, head of list, tail of star, range for non-player", () => {
@@ -59,7 +96,7 @@ describe("fleet ops", () => {
     removeFleet(g, f);
     expect(s.transit).toEqual([]);
   });
-  it("a fleet that is already the head of the list is the native fatal_error(\"!\")", () => {
+  it('a fleet that is already the head of the list is the native fatal_error("!")', () => {
     const g = g0();
     const s = g.stars[0];
     const f = createFleet(g, [grp(design(1), 2)], s);

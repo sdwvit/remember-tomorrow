@@ -2,5 +2,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export const SCRIPT_TEXT_PATH = fileURLToPath(new URL("../../../../public/script/rtq.rtq", import.meta.url));
-export const readScriptText = (): string => readFileSync(SCRIPT_TEXT_PATH, "utf8");
+export const SCRIPT_TEXT_PATH = fileURLToPath(
+  new URL("../../../../public/script/rtq.rtq", import.meta.url),
+);
+export const readScriptText = (): string =>
+  readFileSync(SCRIPT_TEXT_PATH, "utf8");

@@ -4,7 +4,15 @@
 import { RACES } from "../races";
 import type { Galaxy } from "./model";
 
-export type AiTuningKey = "skill" | "freePayment" | "payMultiplier" | "sciencePause" | "designMode" | "secondaryAttack" | "turnDelayMin" | "turnDelaySpread";
+export type AiTuningKey =
+  | "skill"
+  | "freePayment"
+  | "payMultiplier"
+  | "sciencePause"
+  | "designMode"
+  | "secondaryAttack"
+  | "turnDelayMin"
+  | "turnDelaySpread";
 export type AiTuningValues = Record<AiTuningKey, number>;
 /** Race nativeName -> the values to change; unset values keep the native default. */
 export type AiTuning = Record<string, Partial<AiTuningValues>>;
@@ -20,45 +28,131 @@ export interface AiTuningParam {
 }
 
 export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
-  { key: "skill", label: "AI skill", help: "0 easy, 1 normal, 2 hard: state-7 fleets, design renewal, peace makers, and the start value of the next four (free payment, science pause, design mode, secondary attack) when they are not set", min: 0, max: 2, step: 1, default: 1 },
-  { key: "freePayment", label: "Free payment", help: "0 / 1, 0042587a: the race's projects get their missing stock for free (native: hard only)", min: 0, max: 1, step: 1, default: 0 },
-  { key: "payMultiplier", label: "Stock pay multiplier", help: "0042ccf0 stock pay: the race pays its project costs from stock while its production is below this multiple of its demand (native 2 easy / 3 normal / 5 hard)", min: 1, max: 10, step: 1, default: 3 },
-  { key: "sciencePause", label: "Science pause", help: "0 / 1, 0048a150: the race stops researching for a while after each tech it opens (native: easy only)", min: 0, max: 1, step: 1, default: 0 },
-  { key: "designMode", label: "Design mode", help: "0 / 1 / 2, 00406240: the design generator's mode byte: weapon choice and the cost divisor of the race's new designs (native: the difficulty)", min: 0, max: 2, step: 1, default: 1 },
-  { key: "secondaryAttack", label: "Secondary attacks", help: "0 / 1, 00494a60: the race plans a second attack next to an invasion (native: hard only)", min: 0, max: 1, step: 1, default: 0 },
-  { key: "turnDelayMin", label: "AI turn delay, minimum", help: "00493f90: steps the race waits between two AI turns, at least", min: 1, max: 200, step: 1, default: 0x20 },
-  { key: "turnDelaySpread", label: "AI turn delay, random part", help: "00493f90: random extra steps added to the minimum delay", min: 1, max: 200, step: 1, default: 64 },
+  {
+    key: "skill",
+    label: "AI skill",
+    help: "0 easy, 1 normal, 2 hard: state-7 fleets, design renewal, peace makers, and the start value of the next four (free payment, science pause, design mode, secondary attack) when they are not set",
+    min: 0,
+    max: 2,
+    step: 1,
+    default: 1,
+  },
+  {
+    key: "freePayment",
+    label: "Free payment",
+    help: "0 / 1, 0042587a: the race's projects get their missing stock for free (native: hard only)",
+    min: 0,
+    max: 1,
+    step: 1,
+    default: 0,
+  },
+  {
+    key: "payMultiplier",
+    label: "Stock pay multiplier",
+    help: "0042ccf0 stock pay: the race pays its project costs from stock while its production is below this multiple of its demand (native 2 easy / 3 normal / 5 hard)",
+    min: 1,
+    max: 10,
+    step: 1,
+    default: 3,
+  },
+  {
+    key: "sciencePause",
+    label: "Science pause",
+    help: "0 / 1, 0048a150: the race stops researching for a while after each tech it opens (native: easy only)",
+    min: 0,
+    max: 1,
+    step: 1,
+    default: 0,
+  },
+  {
+    key: "designMode",
+    label: "Design mode",
+    help: "0 / 1 / 2, 00406240: the design generator's mode byte: weapon choice and the cost divisor of the race's new designs (native: the difficulty)",
+    min: 0,
+    max: 2,
+    step: 1,
+    default: 1,
+  },
+  {
+    key: "secondaryAttack",
+    label: "Secondary attacks",
+    help: "0 / 1, 00494a60: the race plans a second attack next to an invasion (native: hard only)",
+    min: 0,
+    max: 1,
+    step: 1,
+    default: 0,
+  },
+  {
+    key: "turnDelayMin",
+    label: "AI turn delay, minimum",
+    help: "00493f90: steps the race waits between two AI turns, at least",
+    min: 1,
+    max: 200,
+    step: 1,
+    default: 0x20,
+  },
+  {
+    key: "turnDelaySpread",
+    label: "AI turn delay, random part",
+    help: "00493f90: random extra steps added to the minimum delay",
+    min: 1,
+    max: 200,
+    step: 1,
+    default: 64,
+  },
 ];
 
 /** The native pay multiplier of a difficulty (tickBalance mult): 2 easy, 3 normal, 5 hard. */
-export const nativePayMultiplier = (skill: number): number => (skill === 1 ? 3 : skill === 2 ? 5 : 2);
+export const nativePayMultiplier = (skill: number): number =>
+  skill === 1 ? 3 : skill === 2 ? 5 : 2;
 
 /** The value a parameter takes under a difficulty when the form leaves it alone (the native behaviour of that difficulty). */
 const nativeValue = (key: AiTuningKey, skill: number): number => {
   switch (key) {
-    case "skill": case "designMode": return skill;
-    case "freePayment": case "secondaryAttack": return skill > 1 ? 1 : 0;
-    case "sciencePause": return skill === 0 ? 1 : 0;
-    case "payMultiplier": return nativePayMultiplier(skill);
-    default: return AI_TUNING_PARAMS.find((p) => p.key === key)!.default;
+    case "skill":
+    case "designMode":
+      return skill;
+    case "freePayment":
+    case "secondaryAttack":
+      return skill > 1 ? 1 : 0;
+    case "sciencePause":
+      return skill === 0 ? 1 : 0;
+    case "payMultiplier":
+      return nativePayMultiplier(skill);
+    default:
+      return AI_TUNING_PARAMS.find((p) => p.key === key)!.default;
   }
 };
 
 /** All races with the default values of `skill` (the difficulty the form starts from): what the custom difficulty form shows before the player edits anything. */
 export const defaultAiTuning = (skill = 1): Record<string, AiTuningValues> =>
-  Object.fromEntries(RACES.map((r) => [r.nativeName, Object.fromEntries(AI_TUNING_PARAMS.map((p) => [p.key, nativeValue(p.key, skill)])) as AiTuningValues]));
+  Object.fromEntries(
+    RACES.map((r) => [
+      r.nativeName,
+      Object.fromEntries(
+        AI_TUNING_PARAMS.map((p) => [p.key, nativeValue(p.key, skill)]),
+      ) as AiTuningValues,
+    ]),
+  );
 
 /** A tuning clamped to the parameter ranges, unknown races and keys dropped (null when a race name is unknown). */
-export const validateAiTuning = (t: AiTuning): { ok: true; tuning: AiTuning } | { ok: false; error: string } => {
+export const validateAiTuning = (
+  t: AiTuning,
+): { ok: true; tuning: AiTuning } | { ok: false; error: string } => {
   const out: AiTuning = {};
   for (const [race, values] of Object.entries(t)) {
-    if (!RACES.some((r) => r.nativeName === race)) return { ok: false, error: `unknown race ${race}` };
+    if (!RACES.some((r) => r.nativeName === race))
+      return { ok: false, error: `unknown race ${race}` };
     const row: Partial<AiTuningValues> = {};
     for (const [key, v] of Object.entries(values)) {
       const p = AI_TUNING_PARAMS.find((x) => x.key === key);
       if (!p) return { ok: false, error: `unknown parameter ${key}` };
-      if (typeof v !== "number" || !Number.isFinite(v)) return { ok: false, error: `${race}.${key} is not a number` };
-      row[p.key] = Math.min(p.max, Math.max(p.min, Math.round(v / p.step) * p.step));
+      if (typeof v !== "number" || !Number.isFinite(v))
+        return { ok: false, error: `${race}.${key} is not a number` };
+      row[p.key] = Math.min(
+        p.max,
+        Math.max(p.min, Math.round(v / p.step) * p.step),
+      );
     }
     out[race] = row;
   }
@@ -71,11 +165,17 @@ export const applyAiTuning = (g: Galaxy, t: AiTuning): void => {
 };
 
 /** The difficulty the AI uses for empire `e`: its own skill, else the game's. */
-export const skillOf = (g: Galaxy, e: number): number => g.tuning?.[e]?.skill ?? g.aiSkill;
+export const skillOf = (g: Galaxy, e: number): number =>
+  g.tuning?.[e]?.skill ?? g.aiSkill;
 
 /** The value of a knob for empire `e`: the race's own, else the native behaviour of the race's skill. */
-const knob = (g: Galaxy, e: number, key: AiTuningKey): number => g.tuning?.[e]?.[key] ?? nativeValue(key, skillOf(g, e));
-export const freePaymentOf = (g: Galaxy, e: number): boolean => knob(g, e, "freePayment") !== 0;
-export const sciencePauseOf = (g: Galaxy, e: number): boolean => knob(g, e, "sciencePause") !== 0;
-export const secondaryAttackOf = (g: Galaxy, e: number): boolean => knob(g, e, "secondaryAttack") !== 0;
-export const designModeOf = (g: Galaxy, e: number): number => knob(g, e, "designMode");
+const knob = (g: Galaxy, e: number, key: AiTuningKey): number =>
+  g.tuning?.[e]?.[key] ?? nativeValue(key, skillOf(g, e));
+export const freePaymentOf = (g: Galaxy, e: number): boolean =>
+  knob(g, e, "freePayment") !== 0;
+export const sciencePauseOf = (g: Galaxy, e: number): boolean =>
+  knob(g, e, "sciencePause") !== 0;
+export const secondaryAttackOf = (g: Galaxy, e: number): boolean =>
+  knob(g, e, "secondaryAttack") !== 0;
+export const designModeOf = (g: Galaxy, e: number): number =>
+  knob(g, e, "designMode");

@@ -43,25 +43,29 @@ Files: `createDesign.ts` (00406240), `designList.ts` (design list nodes, pickers
 ## Refactor pass: worst offenders in my area (user feedback 2026-12-13: archaic, too complicated)
 
 New or touched code follows: names say what they do (address in one comment line), named unions instead of numeric kinds, Set / typed fields instead of masks, arrays instead of linked nodes unless the list order is behaviour, no emulated overflow. science.ts is already in that style (small functions, no imul / fround). To do, worst first, with the tests (`npx vitest run src/engine/ai`) as the safety net:
+
 1. `createDesign.ts` (00406240): one very long function with numeric `code` flags (0x14, 0x294...), `type` 0..6 numbers, `kind` numbers, `{v:number}` out-params; split per design step (budget, turrets, shields, fill), give the flags a named set, replace `lazyDesignArgs` hex codes with named options.
 2. `designList.ts`: `Node` linked list with `next`, numeric `kind` / `flag`, WF_* bit flags: make it an array of entries with `kind: "weapon" | "engine" | ...`, weapon flags a Set.
 3. `fitmap.ts`: cursor / map objects mirror 00422180; the cell kind 0..6 should be a union.
 4. `designs.ts`: DESIGN_TYPES / sub numbers of `designFor` (type 0..6, sub 0..5) should be named; the (type, sub) table in `lazyDesignArgs`.
 5. `bodyTable.ts` / `bodies.ts`: race * 11 + typeNo indexing, `tallies[n]` by number: named fields.
-Open native-parity facts stay in the comments (call 23, type 0/5 sub >= 6, DAT_005b4517).
+   Open native-parity facts stay in the comments (call 23, type 0/5 sub >= 6, DAT_005b4517).
 
 ## Order helpers added (batch 2026-12-13)
+
 - `designs.ts` `idleFleetsFillHangarLimit` = 004987d0 (hangar limit of the race's type 4 / sub 0 design vs idle fleets at a star; native null deref for a player without that design fixed -> false).
 - `playercolony.ts` = 0049ba50 / 0049b850: automatic orders of the PLAYER's idle colony fleets, called by the AI driver 0049ffa0 (called by `driver.ts`, registered as step 0049ffa0 in `wiring.ts`).
 - Not ported on purpose: 0049f2e0 (called from UI 0044d3a0), 004a01d0 (AI state reset for new game / load: plans, serial counter DAT_005b4588), 0040a900 (ship-window body statistic, UI), the other unlisted c16 helpers 4a0370..4a2910 (UI / script / camera, not AI decisions).
 - `driver.ts`: `runAiDriver(ctx, { empireTurn: aiTurn, killRace })` = 0049ffa0 (strength sums, per-empire turn, dead-empire cleanup; returns `playerEliminated` = DAT_005b44ea and `lastEmpireStanding` = DAT_005b44eb) and `resetAiState(g)` = 004a01d0. The engine wires `empireTurn` to turn.ts `aiTurn`, `killRace` is 00434930 (c05 script module, message "KILLED RACE %d" + diplomacy cleanup; `killrace.ts`). The UI refresh flag DAT_005230ff is dropped.
 
 ## Design world and native save install
+
 - `designworld.ts`: `makeDesignContext(g, rng, hooks)` builds the body table, the tech flags (body type -> tech id, from 0048a930; item availability = the item's tech `open[race]` in `g.science`) and the CreateEnv of createDesign. `wiring.ts` installs it as `designContext` before every AI step; the engine passes `designHooks` (`buildTime` = 00431620 is still a throwing seam in `engine/index.ts`, rt-w3's economy; `raceName` = native race name, cosmetic).
 - `nativeDesigns.ts` / `nativeState.ts`: designs.dat + aistate.dat id table -> `g.designs`, science.dat -> `g.science`, `g.nextDesignId`. `loadNativeSave(files, seed, equip)` returns them in `init.aiSave` (needs the equipment catalogue for designs.dat). Capacity / speed / range of a stored design come from the stored fields (not oracle-checked yet).
 - `renewDesigns` (`designrenewal.ts`, 004a0d20) increments `g.designGeneration` and clears the type's slots; with AISkill 2 it calls `switchFleetsToNewDesigns` (00496250). `scienceRace` (DAT_005b4517) is `g.science.designRace`.
 
 ## Engine wiring and the AI turn (w3)
+
 - `turn.ts` is the turn of one AI empire (0049f590); `driver.ts` runs it per empire every step (0049ffa0); `wiring.ts` registers science + driver in the step table; `../aiHost.ts` is the engine's TurnHost.
 - `createEngine({ ..., ai: true })` builds the Galaxy once (`buildGalaxy`), fills `g.planets` (the economy planets, native order, `EconPlanet.star` set), installs a native save (`installNativeAiState`, `installFleetGroups`, `applyAiState`) and wires the steps. Off by default.
 - Economy numbers for the AI: `../economy/buildtime.ts` (00431620 build time range, 004316f0 carrier build time, 004237c0 / 00423770).
@@ -73,12 +77,14 @@ Open native-parity facts stay in the comments (call 23, type 0/5 sub >= 6, DAT_0
 - Science oracle: `science.oracle.test.ts` checks the model against build/oracle/science_save8.json (native Linux build, 6 dumps over 200 ticks; compact copy in engine/fixtures/science_oracle_save8.json): spread sums = effective counts, a consistent state stays unchanged, a rescale ends in the native totals, no unlock/pause in the window. Points (+0xb4) are not compared (element type undecoded).
 
 ## Fleet movement and the script world
+
 - `fleetmove.ts`: the per-step fleet movement 004adb10 / 004ada90 / 004aad10 (progress by 3 x speed, range burn, orbit entry on arrival, route continuation); player fleets move through it too.
 - `scriptbind.ts`: binds the script VM's engine seam (`ScriptEngineState`) to the galaxy (diplomacy rows, research goal, enumerations, planet / resource reads, designs, invasion plan drop, id 65 test battle auto-resolved by the brief-battle strength formula). `Handles` turn stars / fleets / groups / designs into the numbers the script world holds.
 - `vmhost.ts`: `makeVmScriptHost` runs rtq.gen in the VM (`vm/`), registers the races like the native new game and answers `ScriptHost.ask`. Script bytes come from `public/script` (`tools/assets/script_data.py`, loaded by `game/scriptData.ts`); without them the AI runs with unanswered statements. Event arguments name their world cell (`ScriptArg.kind` = cell, Star / Fleet values become handles).
 - Deviations: conversations only open when the player is a party (the script branches on the player race, cell 22, set by SET PLAYER RACE from `g.player`; AI-vs-AI first contacts just set the met flag). The VM parks on the player's side of a conversation (`snapshot().dialog`); the UI (`ScriptDialog.tsx`) answers with the `answerDialog` command, and ticks / fleet orders are refused while one is open. A loaded native save restores the script world from dipsav (vm/loadworld.ts); the remembered weighted choices, run-once keys and their forgetting timers are restored. Not loaded on purpose: world.ints, room globals, `var N` scratch lists, countdowns of timers inside live rules (reasons in vm/README.md). The script clock (`ScriptHost.tick`, step 0044bbc0 every 10th tick) counts `ADD 'T' n` patterns down: ON triggers with a time pattern, and sticky choices / run-once bodies forget after n units.
 
 ## Names and helpers (w3, quality pass 2026-12-13)
+
 - `model.ts`: `GroupKind` (Fighter, Colonizer, ColonyShip, Defender, Attacker, BigAttacker, Invader, StateSeven) and `GroupState` (Free, FreeStarTrip, Colonize, Attack, GoToStar, Supply, StateSevenTrip, HoldStar, Refill, AwaitInvasion) name the native group numbers; a state's meaning is per handler (`orderhandlers.ts`). `inMask(mask, empire)` is the empire-bitmask test (race enemies / allies, star presence / owner / known masks); `bit(e)` builds a mask.
 - `science.ts` `openStartingTechs` opens the new-game starting techs; `../fleetViews.ts` turns fleets into the star-map fleet icons (FleetIcon) and the fleet panel rows.
 - Building window (economy hub): `../economy/projects.ts` `buildingMenu` / `buildingInfo` / `buildingAction` port 0042c760 and its callback 0042c2a0 (destroy one / all with the last-yard guard, refund into the planet stock).

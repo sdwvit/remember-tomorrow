@@ -28,8 +28,8 @@ export function bitmapToRaw(bitmap, stars) {
         });
         return mem;
       },
-      []
-    )
+      [],
+    ),
   );
 }
 

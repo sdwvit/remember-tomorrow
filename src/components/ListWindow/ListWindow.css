@@ -1,0 +1,139 @@
+/* Floating list window (native "Выбор Проекта"): bronze frame, dark translucent body, a title bar with a small close box, a scrolling list with a lit row.
+   No absolute positioning: the parent places it (grid/flex) and gives it a stacking order. */
+.listwin {
+  position: relative;
+  box-sizing: border-box;
+  width: clamp(220px, 30vw, 320px);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 4px;
+  padding: 5px;
+  border: 2px solid #5a4b40;
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    rgba(72, 62, 58, 0.96),
+    rgba(38, 34, 36, 0.96)
+  );
+  box-shadow:
+    inset 0 0 0 1px #8a7868,
+    0 6px 16px rgba(0, 0, 0, 0.6);
+  color: #dbe4e3;
+}
+.listwin__bar {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  display: grid;
+  grid-template-columns: 14px 1fr 14px;
+  align-items: center;
+  padding: 2px 3px;
+}
+.listwin__close {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 1px solid #98887a;
+  background: #2a2a2d;
+  cursor: pointer;
+}
+.listwin__close:hover {
+  background: #4a4a50;
+}
+.listwin__title {
+  grid-column: 2;
+  text-align: center;
+  color: #6e9bb4;
+  font-weight: bold;
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+}
+.listwin__list {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--rows) * 1.9em);
+  overflow-y: auto;
+  border: 1px solid #1d1b1d;
+  background: rgba(8, 12, 18, 0.88);
+}
+.listwin__item {
+  flex: none;
+  text-align: left;
+  padding: 0.35em 0.6em;
+  border: 1px solid transparent;
+  background: none;
+  color: #e6eeeb;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+.listwin__item.is-selected {
+  background: linear-gradient(#252a33, #14181f);
+  border-color: #d9dede;
+}
+
+.listwin {
+  grid-template-rows: none;
+  grid-auto-rows: auto;
+}
+.listwin--table {
+  width: clamp(360px, 52vw, 620px);
+}
+.listwin__head,
+.listwin__item.is-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 4px;
+}
+.listwin__headcell {
+  padding: 0.25em 0.4em;
+  border: 1px solid #5a4b40;
+  background: #2a2a2d;
+  color: #6e9bb4;
+  font: inherit;
+  font-size: 0.8em;
+  font-weight: bold;
+  text-align: left;
+  cursor: pointer;
+}
+.listwin__headcell:hover {
+  background: #3a3a40;
+}
+.listwin__item.is-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.listwin__foot {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.listwin__foot input {
+  flex: 1;
+  min-width: 0;
+  background: #0a0e14;
+  color: #e6eeeb;
+  border: 1px solid #5a4b40;
+  font: inherit;
+  padding: 0.2em 0.4em;
+}
+.listwin__foot button {
+  padding: 0.25em 0.9em;
+  border: 1px solid #98887a;
+  background: #2a2a2d;
+  color: #e6eeeb;
+  font: inherit;
+  cursor: pointer;
+}
+.listwin__text {
+  margin: 0;
+  padding: 0.4em 0.6em;
+  max-height: 14em;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-size: 0.85em;
+  background: rgba(8, 12, 18, 0.88);
+  border: 1px solid #1d1b1d;
+}

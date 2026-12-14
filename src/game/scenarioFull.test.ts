@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseScenarioFull } from "./scenarioFull";
 
-const load = (f: string) => new Uint8Array(readFileSync(new URL(`../../../game/SCENARIO/${f}`, import.meta.url)));
+const load = (f: string) =>
+  new Uint8Array(
+    readFileSync(new URL(`../../../game/SCENARIO/${f}`, import.meta.url)),
+  );
 
 describe("parseScenarioFull", () => {
   const k = parseScenarioFull(load("KING.SCN"));
@@ -14,15 +17,31 @@ describe("parseScenarioFull", () => {
     expect(k.warnings).toEqual([]);
   });
   it("first star and globals", () => {
-    expect(k.stars[0]).toMatchObject({ name: "Эпсилон Льва", type: "Желтый карлик", visited: ["Урганы"] });
+    expect(k.stars[0]).toMatchObject({
+      name: "Эпсилон Льва",
+      type: "Желтый карлик",
+      visited: ["Урганы"],
+    });
     expect(k.stars[0].x).toBeCloseTo(-1529.094196, 6);
-    expect(k.stars[0].planets).toEqual([{ type: "Богатая", n: 2, owner: "Урганы" }]);
+    expect(k.stars[0].planets).toEqual([
+      { type: "Богатая", n: 2, owner: "Урганы" },
+    ]);
     expect(k.tunnels[0]).toEqual({ a: 0, b: 1, cost: 2347 });
     expect(k.playerRace).toBe("Чуловеки");
     expect(k.settings.Scale).toBe("0.039573");
   });
   it("parses every shipped scenario without warnings", () => {
-    for (const f of ["2PART", "CYLN", "KING", "PEP1", "PEPTIDE", "SIRIUS", "SPHERE", "TORUS4", "TRYPTOPH"]) {
+    for (const f of [
+      "2PART",
+      "CYLN",
+      "KING",
+      "PEP1",
+      "PEPTIDE",
+      "SIRIUS",
+      "SPHERE",
+      "TORUS4",
+      "TRYPTOPH",
+    ]) {
       const s = parseScenarioFull(load(`${f}.SCN`));
       expect(s.warnings, f).toEqual([]);
       expect(s.stars.length, f).toBeGreaterThan(0);

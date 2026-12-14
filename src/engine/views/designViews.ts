@@ -15,11 +15,21 @@ export const playerDesignViews = (ctx: EngineCtx): PlayerDesignView[] => {
     if (d.bodyId === undefined || d.layout === undefined) continue; // a design without a layout (made by a script / an older save) has nothing to edit
     let stats = statsCache.get(d);
     if (stats === undefined) {
-      const s = designStats(d.bodyId, d.layout, g.aiSkill, g.linkStats.min + g.linkStats.max);
+      const s = designStats(
+        d.bodyId,
+        d.layout,
+        g.aiSkill,
+        g.linkStats.min + g.linkStats.max,
+      );
       if (s === null) continue;
       statsCache.set(d, (stats = s));
     }
-    out.push({ name: d.name, bodyId: d.bodyId, layers: structuredClone(d.layout), stats });
+    out.push({
+      name: d.name,
+      bodyId: d.bodyId,
+      layers: structuredClone(d.layout),
+      stats,
+    });
   }
   return out;
 };

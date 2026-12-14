@@ -5,8 +5,18 @@ import { describe, expect, it } from "vitest";
 import { createEngine, restoreEngine } from "../index";
 import type { AiSkill } from "../types";
 
-const king = new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
-const make = (aiSkill?: AiSkill) => createEngine({ scenario: king, seed: 5, newGameTick: true, ai: true, playerRace: "Люди", ...(aiSkill === undefined ? {} : { aiSkill }) });
+const king = new Uint8Array(
+  readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+);
+const make = (aiSkill?: AiSkill) =>
+  createEngine({
+    scenario: king,
+    seed: 5,
+    newGameTick: true,
+    ai: true,
+    playerRace: "Люди",
+    ...(aiSkill === undefined ? {} : { aiSkill }),
+  });
 
 describe("AI difficulty of a new game", () => {
   it("easy, normal and hard set the AI skill; the default is normal", () => {
@@ -32,7 +42,12 @@ describe("AI difficulty of a new game", () => {
     expect(restoreEngine(saved).debugGalaxy!()).not.toBeNull();
   });
   it("an engine made without the AI restores without it", () => {
-    const e = createEngine({ scenario: king, seed: 5, newGameTick: true, playerRace: "Люди" });
+    const e = createEngine({
+      scenario: king,
+      seed: 5,
+      newGameTick: true,
+      playerRace: "Люди",
+    });
     const saved = JSON.parse(JSON.stringify(e.save()));
     expect(saved.ai).toBe(false);
     expect(restoreEngine(saved).debugGalaxy!()).toBeFalsy();

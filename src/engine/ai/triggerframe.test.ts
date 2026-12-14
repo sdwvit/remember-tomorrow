@@ -11,11 +11,21 @@ import { parseEquip } from "../../game/equip";
 import { installScriptData } from "./vmhost";
 import { readScriptText } from "./vm/scriptFile";
 
-const equip = parseEquip(new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/equip.all"))));
+const equip = parseEquip(
+  new Uint8Array(
+    readFileSync(resolve(__dirname, "../../../../game/equip.all")),
+  ),
+);
 const slot = (dir: string) => {
   const base = resolve(__dirname, "../../game/fixtures", dir);
   const files: Record<string, ArrayBuffer> = {};
-  for (const f of readdirSync(base)) { const b = readFileSync(resolve(base, f)); files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; }
+  for (const f of readdirSync(base)) {
+    const b = readFileSync(resolve(base, f));
+    files[f] = b.buffer.slice(
+      b.byteOffset,
+      b.byteOffset + b.byteLength,
+    ) as ArrayBuffer;
+  }
   return files;
 };
 
@@ -23,18 +33,32 @@ describe("script trigger outside a method frame (native_save3a, seed 5)", () => 
   it("runs to tick 900 without a VM error", () => {
     installScriptData({ text: readScriptText() });
     try {
-      const e = createEngine({ ...loadNativeSave(slot("native_save3a"), 5, equip).init, ai: true });
+      const e = createEngine({
+        ...loadNativeSave(slot("native_save3a"), 5, equip).init,
+        ai: true,
+      });
       for (let tick = 1; tick <= 900; tick++) {
         for (let guard = 0; ; guard++) {
           const d = e.snapshot().dialog;
           if (!d || guard > 50) break;
-          e.dispatch({ type: "answerDialog", choice: d.waitForChoice ? d.options[0].value : 0 });
+          e.dispatch({
+            type: "answerDialog",
+            choice: d.waitForChoice ? d.options[0].value : 0,
+          });
         }
         const battle = e.pendingBattle?.();
-        if (battle) { battle.command({ type: "start" }); e.dispatch({ type: "battleResult", result: battle.step(10000).result! }); } // the player's fight is played out by the sim
+        if (battle) {
+          battle.command({ type: "start" });
+          e.dispatch({
+            type: "battleResult",
+            result: battle.step(10000).result!,
+          });
+        } // the player's fight is played out by the sim
         const r = e.dispatch({ type: "advanceTick" });
         expect(r.ok, `tick ${tick}: ${JSON.stringify(r)}`).toBe(true);
       }
-    } finally { installScriptData(null); }
+    } finally {
+      installScriptData(null);
+    }
   }, 60000);
 });

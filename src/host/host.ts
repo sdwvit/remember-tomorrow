@@ -1,10 +1,29 @@
 // Browser host: owns the single engine instance, loads scenario bytes, feeds it commands, publishes its snapshot to the store and
 // keeps the autosave. The engine core (src/engine) knows nothing of fetch, IndexedDB or React; everything that does lives here.
 import { EMPIRE_RACES, RACES } from "../engine/races";
-import { resetMapState } from "../mapState";
+import { resetMapState } from "../screens/starmap/mapState";
 import * as realEngine from "../engine";
-import type { Command, CommandResult, Engine, EngineInit, FleetMenuItem, PlanetListRow, PlanetBuildings, QueueRow, PlanetListSort, PlanetStats, FleetTableRow, ProjectInfo, ProjectItem, BuildingMenuRow, BuildingInfo, SavedState, SpaceportRow, Snapshot } from "../engine/types";
-import * as realPersist from "../persist";
+import type {
+  Command,
+  CommandResult,
+  Engine,
+  EngineInit,
+  FleetMenuItem,
+  PlanetListRow,
+  PlanetBuildings,
+  QueueRow,
+  PlanetListSort,
+  PlanetStats,
+  FleetTableRow,
+  ProjectInfo,
+  ProjectItem,
+  BuildingMenuRow,
+  BuildingInfo,
+  SavedState,
+  SpaceportRow,
+  Snapshot,
+} from "../engine/types";
+import * as realPersist from "../app/persist";
 import { parseScenarioFull, type ScnFull } from "../game/scenarioFull";
 import { applyExtraPlanets } from "../game/overlay";
 import { loadNativeSave } from "../game/nativeSave";
@@ -12,11 +31,23 @@ import { loadScriptData } from "../game/scriptData";
 import type { AiSkill, AiDesigns, WinCondition } from "../engine/types";
 import type { AiTuning } from "../engine/ai/tuning";
 import { previewAiSetup, type AiSetupPreview } from "../engine/preview";
-import { game, useGame, type FleetMark, type StarSystem, type Tunnel } from "../store";
-import { assetUrl } from "../assetUrl";
+import {
+  game,
+  useGame,
+  type FleetMark,
+  type StarSystem,
+  type Tunnel,
+} from "../app/store";
+import { assetUrl } from "../lib/assetUrl";
 
-export type EngineFactory = { createEngine(i: EngineInit): Engine; restoreEngine(s: SavedState): Engine };
-export type Persistence = Pick<typeof realPersist, "saveAuto" | "loadAuto" | "clearAuto" | "saveSlot" | "loadSlotRecord">;
+export type EngineFactory = {
+  createEngine(i: EngineInit): Engine;
+  restoreEngine(s: SavedState): Engine;
+};
+export type Persistence = Pick<
+  typeof realPersist,
+  "saveAuto" | "loadAuto" | "clearAuto" | "saveSlot" | "loadSlotRecord"
+>;
 export type HostDeps = {
   engine: EngineFactory;
   persist: Persistence;
@@ -28,7 +59,9 @@ const defaultDeps = (): HostDeps => ({
   engine: realEngine,
   persist: realPersist,
   fetchScenario: async (file) => {
-    const r = await fetch(assetUrl(`/api/scenario/${encodeURIComponent(file)}`));
+    const r = await fetch(
+      assetUrl(`/api/scenario/${encodeURIComponent(file)}`),
+    );
     if (!r.ok) throw new Error(`scenario ${file}: HTTP ${r.status}`);
     return new Uint8Array(await r.arrayBuffer());
   },
@@ -36,15 +69,36 @@ const defaultDeps = (): HostDeps => ({
 });
 
 // Race names as the scenarios write them (cp1251), by the menu's race ids.
-export const RACE_NAME: Record<string, string> = Object.fromEntries(RACES.filter((r) => r.playable).map((r) => [r.code, r.nativeName]));
+export const RACE_NAME: Record<string, string> = Object.fromEntries(
+  RACES.filter((r) => r.playable).map((r) => [r.code, r.nativeName]),
+);
 const NEUTRAL = "Ничья";
 /** The menu difficulty buttons as the native menu passes them (initialize_main_menu: MEASY 0, MNORM 1, MIMPS 2), which start_new_game copies into AISkill. */
 const AI_SKILL: Record<string, AiSkill> = { EASY: 0, NORM: 1, HARD: 2 };
-const raceCode = (name: string) => Object.keys(RACE_NAME).find((k) => RACE_NAME[k] === name) ?? "";
+const raceCode = (name: string) =>
+  Object.keys(RACE_NAME).find((k) => RACE_NAME[k] === name) ?? "";
 // Star colour words of the scenario's `type "<colour> <size>"`, and the size words.
-const BODY: Record<string, string> = { "Желтый": "#ffe36a", "Синий": "#6a8cff", "Голубой": "#8fd8ff", "Зеленый": "#7dff9a", "Фиолетовый": "#b07dff", "Белый": "#ffffff", "Оранжевый": "#ffa24a", "Красный": "#ff5a4a" };
+const BODY: Record<string, string> = {
+  Желтый: "#ffe36a",
+  Синий: "#6a8cff",
+  Голубой: "#8fd8ff",
+  Зеленый: "#7dff9a",
+  Фиолетовый: "#b07dff",
+  Белый: "#ffffff",
+  Оранжевый: "#ffa24a",
+  Красный: "#ff5a4a",
+};
 // Row order of the native star pictures (STGL, 30 per colour): yellow, orange, white, light blue, red, blue, violet, green.
-const COLOURS = ["Желтый", "Оранжевый", "Белый", "Голубой", "Красный", "Синий", "Фиолетовый", "Зеленый"];
+const COLOURS = [
+  "Желтый",
+  "Оранжевый",
+  "Белый",
+  "Голубой",
+  "Красный",
+  "Синий",
+  "Фиолетовый",
+  "Зеленый",
+];
 const SIZE_WORDS = ["карлик", "гигант", "супергигант"]; // size class 0..2 of the picture
 const SIZE = [0.7, 1, 1.35];
 
@@ -52,14 +106,35 @@ const SIZE = [0.7, 1, 1.35];
 // The engine snapshot gives ids, names and positions; `scn` (the same bytes read by game/scenarioFull.ts, same file-order ids) adds type, visited, planets and owners.
 const baseStars = (snap: Snapshot, scn?: ScnFull | null) =>
   snap.stars.length
-    ? snap.stars.map((s) => ({ id: s.id, name: s.name, x: s.x, y: s.y, z: s.z, planetIds: s.planetIds }))
-    : (scn?.stars ?? []).map((s, id) => ({ id, name: s.name, x: s.x, y: s.y, z: s.z, planetIds: s.planets.map((_, i) => i) }));
+    ? snap.stars.map((s) => ({
+        id: s.id,
+        name: s.name,
+        x: s.x,
+        y: s.y,
+        z: s.z,
+        planetIds: s.planetIds,
+      }))
+    : (scn?.stars ?? []).map((s, id) => ({
+        id,
+        name: s.name,
+        x: s.x,
+        y: s.y,
+        z: s.z,
+        planetIds: s.planets.map((_, i) => i),
+      }));
 // world -> map units (0..1 with a 5% margin, uniform scale, z centred): the one frame stars and fleets share
 const frame = (base: ReturnType<typeof baseStars>) => {
   const min = (f: (s: (typeof base)[0]) => number) => Math.min(...base.map(f));
   const max = (f: (s: (typeof base)[0]) => number) => Math.max(...base.map(f));
-  const x0 = min((s) => s.x), y0 = min((s) => s.y), z0 = min((s) => s.z);
-  const span = Math.max(max((s) => s.x) - x0, max((s) => s.y) - y0, max((s) => s.z) - z0, 1);
+  const x0 = min((s) => s.x),
+    y0 = min((s) => s.y),
+    z0 = min((s) => s.z);
+  const span = Math.max(
+    max((s) => s.x) - x0,
+    max((s) => s.y) - y0,
+    max((s) => s.z) - z0,
+    1,
+  );
   return { x0, y0, k: 0.9 / span, zmid: (max((s) => s.z) + z0) / 2 };
 };
 export const toFleets = (snap: Snapshot, scn?: ScnFull | null): FleetMark[] => {
@@ -67,24 +142,52 @@ export const toFleets = (snap: Snapshot, scn?: ScnFull | null): FleetMark[] => {
   if (!base.length || !snap.fleets?.length) return [];
   const { x0, y0, k, zmid } = frame(base);
   // fleet.owner indexes the race list; a native save's header lists codes ("HUMAN"), not the race names the star map colours by, so those fall back to the scenario's names, then the native slot order
-  const known = (l: readonly string[]) => l.length > 0 && l.every((r) => EMPIRE_RACES.includes(r));
-  const races = [snap.scenario.races ?? [], (scn?.races ?? []).map((r) => r.name)].find(known) ?? EMPIRE_RACES;
+  const known = (l: readonly string[]) =>
+    l.length > 0 && l.every((r) => EMPIRE_RACES.includes(r));
+  const races =
+    [snap.scenario.races ?? [], (scn?.races ?? []).map((r) => r.name)].find(
+      known,
+    ) ?? EMPIRE_RACES;
   return snap.fleets.map((f) => ({
-    id: f.id, owner: races[f.owner] ?? "", icon: f.icon, starId: f.starId, destStarId: f.destStarId, name: f.name, shipCount: f.shipCount, ships: f.ships,
-    x: 0.05 + (f.x - x0) * k, y: 0.05 + (f.y - y0) * k, z: (f.z - zmid) * k,
+    id: f.id,
+    owner: races[f.owner] ?? "",
+    icon: f.icon,
+    starId: f.starId,
+    destStarId: f.destStarId,
+    name: f.name,
+    shipCount: f.shipCount,
+    ships: f.ships,
+    x: 0.05 + (f.x - x0) * k,
+    y: 0.05 + (f.y - y0) * k,
+    z: (f.z - zmid) * k,
   }));
 };
 
-export const toSystems = (snap: Snapshot, scn?: ScnFull | null, race?: string): StarSystem[] => {
+export const toSystems = (
+  snap: Snapshot,
+  scn?: ScnFull | null,
+  race?: string,
+): StarSystem[] => {
   const base = baseStars(snap, scn);
   if (!base.length) return [];
   const { x0, y0, k, zmid } = frame(base);
   const mine = race ?? scn?.playerRace ?? "";
-  const econBy = new Map((snap.planets ?? []).filter((p) => p.econ).map((p) => [p.id, { id: p.id, name: p.name, econ: p.econ! }]));
+  const econBy = new Map(
+    (snap.planets ?? [])
+      .filter((p) => p.econ)
+      .map((p) => [p.id, { id: p.id, name: p.name, econ: p.econ! }]),
+  );
   return base.map((s) => {
-    const sc = scn && scn.stars.length === base.length ? scn.stars[s.id] : undefined;
+    const sc =
+      scn && scn.stars.length === base.length ? scn.stars[s.id] : undefined;
     const [colour = "", sizeWord = ""] = (sc?.type ?? "").split(/\s+/);
-    const planetList = sc?.planets.map((p, i) => ({ id: s.planetIds[i], type: p.type, n: p.n, owner: p.owner, home: p.owner === mine && mine !== "" }));
+    const planetList = sc?.planets.map((p, i) => ({
+      id: s.planetIds[i],
+      type: p.type,
+      n: p.n,
+      owner: p.owner,
+      home: p.owner === mine && mine !== "",
+    }));
     const owner = planetList?.find((p) => p.owner !== NEUTRAL)?.owner ?? "";
     return {
       id: s.id,
@@ -104,7 +207,9 @@ export const toSystems = (snap: Snapshot, scn?: ScnFull | null, race?: string): 
         starType: sc.type,
         body: BODY[colour] ?? "#ffffff",
         size: SIZE[Math.max(0, SIZE_WORDS.indexOf(sizeWord))],
-        explored: mine !== "" && (sc.visited.includes(mine) || !!planetList?.some((p) => p.home)), // explored = the player's faction is in the star's `visited` list (race names as in the scenario), or he owns a planet here (PEPTIDE lists nobody as visited: without this his own home star would show as unexplored, owner and home mark hidden, 0 own planets)
+        explored:
+          mine !== "" &&
+          (sc.visited.includes(mine) || !!planetList?.some((p) => p.home)), // explored = the player's faction is in the star's `visited` list (race names as in the scenario), or he owns a planet here (PEPTIDE lists nobody as visited: without this his own home star would show as unexplored, owner and home mark hidden, 0 own planets)
         visitedBy: sc.visited,
         planetList,
         home: !!planetList?.some((p) => p.home),
@@ -113,8 +218,12 @@ export const toSystems = (snap: Snapshot, scn?: ScnFull | null, race?: string): 
   });
 };
 
-const b64decode = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const applyExtraPlanets0 = (s: ScnFull | null, extra: SavedState["extraPlanets"]) => (s ? applyExtraPlanets(s, extra) : s);
+const b64decode = (s: string) =>
+  Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const applyExtraPlanets0 = (
+  s: ScnFull | null,
+  extra: SavedState["extraPlanets"],
+) => (s ? applyExtraPlanets(s, extra) : s);
 const readScene = (bytes: Uint8Array): ScnFull | null => {
   try {
     return parseScenarioFull(bytes);
@@ -124,14 +233,29 @@ const readScene = (bytes: Uint8Array): ScnFull | null => {
 };
 
 // YYYY-MM-DD of the snapshot's game date ("" when the engine has none)
-export const fmtDate = (d?: { year: number; month: number; day: number }) => (d ? `${String(d.year).padStart(4, "0")}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}` : "");
+export const fmtDate = (d?: { year: number; month: number; day: number }) =>
+  d
+    ? `${String(d.year).padStart(4, "0")}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`
+    : "";
 
 export const NO_ECONOMY = "Economy is not implemented for this scenario yet"; // i18n key
 
 export const describeResult = (r: CommandResult): string =>
   r.ok
-    ? r.effects.map((e) => (e.type === "planetOutput" ? JSON.stringify(e.values) : e.type === "economyTick" ? `tick: ${e.planetIds.length} planets` : e.type === "techAvailable" ? `tech available: ${e.techId}` : e.text)).join("; ") || "ok"
-    : r.error.code === "no-economy" ? NO_ECONOMY : `${r.error.code}: ${r.error.message}`;
+    ? r.effects
+        .map((e) =>
+          e.type === "planetOutput"
+            ? JSON.stringify(e.values)
+            : e.type === "economyTick"
+              ? `tick: ${e.planetIds.length} planets`
+              : e.type === "techAvailable"
+                ? `tech available: ${e.techId}`
+                : e.text,
+        )
+        .join("; ") || "ok"
+    : r.error.code === "no-economy"
+      ? NO_ECONOMY
+      : `${r.error.code}: ${r.error.message}`;
 
 export function createHost(over: Partial<HostDeps> = {}) {
   const d: HostDeps = { ...defaultDeps(), ...over };
@@ -141,14 +265,42 @@ export function createHost(over: Partial<HostDeps> = {}) {
   let raceName = "";
   let levelCode = "NORM";
   let saving: Promise<void> = Promise.resolve();
-  const set = (p: Partial<ReturnType<typeof useGame.getState>>) => useGame.setState(p); // lazy: store.ts and this file import each other
+  const set = (p: Partial<ReturnType<typeof useGame.getState>>) =>
+    useGame.setState(p); // lazy: store.ts and this file import each other
 
   const publish = () => {
     if (!engine) return;
     const snap = engine.snapshot();
     const tunnels: Tunnel[] = scene?.tunnels ?? [];
     const systems = toSystems(snap, scene, raceName);
-    set({ systems, startStarId: systems.find((s) => s.home)?.id ?? null, fleets: toFleets(snap, scene), research: snap.research, ...(snap.research ? { techLocks: [...snap.research.locks], techAllocation: snap.research.share } : {}), ...(snap.clock ? { paused: snap.clock.paused, speedStep: snap.clock.speed } : {}), tunnels, diplomacy: snap.diplomacy ?? null, dialog: snap.dialog ?? null, gameOver: snap.gameOver ?? null, notifications: snap.notifications ?? {}, events: snap.events ?? [], playerDesigns: snap.playerDesigns ?? [], pausedByEvent: snap.pausedByEvent ?? null, playerRace: raceName || scene?.playerRace || "", revision: snap.revision, date: fmtDate(snap.date), scenarioName: snap.scenario.en || scenarioFile, scenarioFile });
+    set({
+      systems,
+      startStarId: systems.find((s) => s.home)?.id ?? null,
+      fleets: toFleets(snap, scene),
+      research: snap.research,
+      ...(snap.research
+        ? {
+            techLocks: [...snap.research.locks],
+            techAllocation: snap.research.share,
+          }
+        : {}),
+      ...(snap.clock
+        ? { paused: snap.clock.paused, speedStep: snap.clock.speed }
+        : {}),
+      tunnels,
+      diplomacy: snap.diplomacy ?? null,
+      dialog: snap.dialog ?? null,
+      gameOver: snap.gameOver ?? null,
+      notifications: snap.notifications ?? {},
+      events: snap.events ?? [],
+      playerDesigns: snap.playerDesigns ?? [],
+      pausedByEvent: snap.pausedByEvent ?? null,
+      playerRace: raceName || scene?.playerRace || "",
+      revision: snap.revision,
+      date: fmtDate(snap.date),
+      scenarioName: snap.scenario.en || scenarioFile,
+      scenarioFile,
+    });
     openPendingBattle();
   };
   // A battle the turn parked (Engine.pendingBattle) opens the battle screen; its Continue sends the result back as the battleResult command (the engine applies the losses and the clock may run again).
@@ -158,26 +310,53 @@ export function createHost(over: Partial<HostDeps> = {}) {
     game.openBattle(session, (result) => {
       if (!engine) return;
       const r = engine.dispatch({ type: "battleResult", result });
-      set({ lastCommand: { type: "battleResult", ok: r.ok, text: describeResult(r), revision: r.revision } });
+      set({
+        lastCommand: {
+          type: "battleResult",
+          ok: r.ok,
+          text: describeResult(r),
+          revision: r.revision,
+        },
+      });
       publish();
       if (r.ok) void autosave();
     });
   };
   // Research sliders send a command on every move of a drag: only the research part of the store is refreshed (not systems / fleets), and the autosave is
   // coalesced to one write a moment after the last move.
-  const LIVE = new Set<string>(["setScientistShare", "setDisciplineShare", "setTechWeight", "setTechShare"]);
+  const LIVE = new Set<string>([
+    "setScientistShare",
+    "setDisciplineShare",
+    "setTechWeight",
+    "setTechShare",
+  ]);
   const publishResearch = () => {
     if (!engine) return;
     const snap = engine.snapshot();
-    set({ research: snap.research, ...(snap.research ? { techLocks: [...snap.research.locks], techAllocation: snap.research.share } : {}), revision: snap.revision });
+    set({
+      research: snap.research,
+      ...(snap.research
+        ? {
+            techLocks: [...snap.research.locks],
+            techAllocation: snap.research.share,
+          }
+        : {}),
+      revision: snap.revision,
+    });
   };
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   const autosaveSoon = () => {
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { saveTimer = null; void autosave(); }, 400);
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      void autosave();
+    }, 400);
   };
   const autosaveNow = () => {
-    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
     return autosave();
   };
   // Autosave after a committed command; writes queue one after the other, a failed write is reported and leaves the previous save in place.
@@ -186,54 +365,103 @@ export function createHost(over: Partial<HostDeps> = {}) {
     const state = engine.save();
     const meta = { scenario: scenarioFile, revision: state.revision };
     saving = saving.then(() =>
-      d.persist.saveAuto({ engine: state, scenarioFile, race: raceName, level: levelCode }, meta).then(
-        () => void set({ saveError: null }),
-        (e) => void set({ saveError: String(e?.message ?? e) }),
-      ),
+      d.persist
+        .saveAuto(
+          { engine: state, scenarioFile, race: raceName, level: levelCode },
+          meta,
+        )
+        .then(
+          () => void set({ saveError: null }),
+          (e) => void set({ saveError: String(e?.message ?? e) }),
+        ),
     );
     return saving;
   };
   // The game clock: while the engine is not paused, run advanceTick at clock.ticksPerSecond / 10 (a month per command). The timer wakes every 100 ms; a long gap
   // (background tab, suspended laptop) is cut to MAX_CATCHUP ticks so the game does not burst. One publish per wake, autosave at most once a second.
   // How often the screen follows the clock, in steps: every step on the 4 slowest settings (3 days), twice a month on the 5th, once a month from the 6th on.
-  const publishEvery = (speed: number) => (speed <= 3 ? 1 : speed === 4 ? 5 : 10);
-  const TICK_MS = 100, MAX_CATCHUP = 80, TICKS_PER_MONTH = 10; // ticksPerSecond counts native steps (3 game days each); the clock dispatches one advanceStep per step so the date moves every 3 days (a whole month = 10 steps)
+  const publishEvery = (speed: number) =>
+    speed <= 3 ? 1 : speed === 4 ? 5 : 10;
+  const TICK_MS = 100,
+    MAX_CATCHUP = 80,
+    TICKS_PER_MONTH = 10; // ticksPerSecond counts native steps (3 game days each); the clock dispatches one advanceStep per step so the date moves every 3 days (a whole month = 10 steps)
   let timer: ReturnType<typeof setInterval> | null = null;
-  let last = 0, owed = 0, lastSave = 0;
-  const stopClock = () => { if (timer != null) clearInterval(timer); timer = null; };
+  let last = 0,
+    owed = 0,
+    lastSave = 0;
+  const stopClock = () => {
+    if (timer != null) clearInterval(timer);
+    timer = null;
+  };
   const startClock = () => {
     stopClock();
-    last = Date.now(); owed = 0;
+    last = Date.now();
+    owed = 0;
     timer = setInterval(() => {
-      const now = Date.now(), dt = now - last; last = now;
+      const now = Date.now(),
+        dt = now - last;
+      last = now;
       const clock = engine?.snapshot().clock;
-      if (!engine || !clock || clock.paused || engine.snapshot().dialog || engine.pendingBattle?.()) { owed = 0; return; }
+      if (
+        !engine ||
+        !clock ||
+        clock.paused ||
+        engine.snapshot().dialog ||
+        engine.pendingBattle?.()
+      ) {
+        owed = 0;
+        return;
+      }
       owed = Math.min(MAX_CATCHUP, owed + (dt / 1000) * clock.ticksPerSecond);
       const n = Math.floor(owed);
       if (n < 1) return;
       owed -= n;
-      let ok = 0, due = false;
+      let ok = 0,
+        due = false;
       const every = publishEvery(clock.speed);
       let opened = false;
       for (let i = 0; i < n; i++) {
         if (!engine.dispatch({ type: "advanceStep" }).ok) continue;
         ok++;
         if (++stepsSinceMonth % every === 0) due = true;
-        if (engine.snapshot().dialog || engine.pendingBattle?.()) { opened = true; break; } // a script opened a conversation: the clock stops here until the player answers (native 0044ef60 blocks the game)
+        if (engine.snapshot().dialog || engine.pendingBattle?.()) {
+          opened = true;
+          break;
+        } // a script opened a conversation: the clock stops here until the player answers (native 0044ef60 blocks the game)
         if (stepsSinceMonth < TICKS_PER_MONTH) continue;
         stepsSinceMonth = 0;
         // first-contact check every N advanced months; N is the live setting, so a change applies at once
-        if (++sinceContactCheck >= Math.max(1, useGame.getState().settings.contactCheckEvery)) { sinceContactCheck = 0; engine.dispatch({ type: "checkContacts" }); }
+        if (
+          ++sinceContactCheck >=
+          Math.max(1, useGame.getState().settings.contactCheckEvery)
+        ) {
+          sinceContactCheck = 0;
+          engine.dispatch({ type: "checkContacts" });
+        }
       }
-      if (opened) { owed = 0; publish(); return; }
+      if (opened) {
+        owed = 0;
+        publish();
+        return;
+      }
       if (!ok || !due) return; // the game runs every step, the screen follows at publishEvery(speed) steps
       publish();
-      if (now - lastSave >= 1000) { lastSave = now; void autosave(); }
+      if (now - lastSave >= 1000) {
+        lastSave = now;
+        void autosave();
+      }
     }, TICK_MS);
   };
   let sinceContactCheck = 0; // advanced months since the last checkContacts
   let stepsSinceMonth = 0; // advanced steps since the last full month of the clock
-  const adopt = (e: Engine, file: string, bytes: Uint8Array | null, race: string, level = "NORM", extra?: SavedState["extraPlanets"]) => {
+  const adopt = (
+    e: Engine,
+    file: string,
+    bytes: Uint8Array | null,
+    race: string,
+    level = "NORM",
+    extra?: SavedState["extraPlanets"],
+  ) => {
     engine = e;
     sinceContactCheck = 0;
     resetMapState(); // a new / loaded game starts with a fresh map view
@@ -242,24 +470,65 @@ export function createHost(over: Partial<HostDeps> = {}) {
     scene = bytes ? applyExtraPlanets0(readScene(bytes), extra) : null;
     raceName = race;
     levelCode = level;
-    set({ running: { scenario: file, race: raceCode(race), level }, inGame: true, engineError: null, lastCommand: null });
+    set({
+      running: { scenario: file, race: raceCode(race), level },
+      inGame: true,
+      engineError: null,
+      lastCommand: null,
+    });
     publish();
   };
 
   return {
     /** New game: fetch the scenario's bytes, start an engine on them. Resolves true on success. */
     /** The custom-difficulty form's starting values for a scenario: per-race AI defaults and the designs the races would start with. */
-    async previewAiSetup(a: { scenario: string; race?: string; level?: string }): Promise<AiSetupPreview> {
+    async previewAiSetup(a: {
+      scenario: string;
+      race?: string;
+      level?: string;
+    }): Promise<AiSetupPreview> {
       const bytes = await d.fetchScenario(a.scenario);
       await loadScriptData().catch(() => {});
-      return previewAiSetup(bytes, { playerRace: (a.race && RACE_NAME[a.race]) || undefined, aiSkill: AI_SKILL[a.level ?? "NORM"] ?? 1 });
+      return previewAiSetup(bytes, {
+        playerRace: (a.race && RACE_NAME[a.race]) || undefined,
+        aiSkill: AI_SKILL[a.level ?? "NORM"] ?? 1,
+      });
     },
-    async newGame(a: { scenario: string; race?: string; level?: string; seed?: number; aiTuning?: AiTuning; aiDesigns?: AiDesigns; winConditions?: WinCondition[] }) {
-      set({ engineError: null, systems: [], revision: null, lastCommand: null });
+    async newGame(a: {
+      scenario: string;
+      race?: string;
+      level?: string;
+      seed?: number;
+      aiTuning?: AiTuning;
+      aiDesigns?: AiDesigns;
+      winConditions?: WinCondition[];
+    }) {
+      set({
+        engineError: null,
+        systems: [],
+        revision: null,
+        lastCommand: null,
+      });
       try {
         const bytes = await d.fetchScenario(a.scenario);
         await loadScriptData().catch(() => {}); // the scripts are optional: without them the AI uses its native defaults
-        adopt(d.engine.createEngine({ scenario: bytes, seed: a.seed ?? d.seed(), newGameTick: true, ai: true, aiSkill: AI_SKILL[a.level ?? "NORM"] ?? 1, aiTuning: a.aiTuning, aiDesigns: a.aiDesigns, winConditions: a.winConditions, playerRace: (a.race && RACE_NAME[a.race]) || undefined }), a.scenario, bytes, (a.race && RACE_NAME[a.race]) || "", a.level || "NORM");
+        adopt(
+          d.engine.createEngine({
+            scenario: bytes,
+            seed: a.seed ?? d.seed(),
+            newGameTick: true,
+            ai: true,
+            aiSkill: AI_SKILL[a.level ?? "NORM"] ?? 1,
+            aiTuning: a.aiTuning,
+            aiDesigns: a.aiDesigns,
+            winConditions: a.winConditions,
+            playerRace: (a.race && RACE_NAME[a.race]) || undefined,
+          }),
+          a.scenario,
+          bytes,
+          (a.race && RACE_NAME[a.race]) || "",
+          a.level || "NORM",
+        );
         await autosave();
         return true;
       } catch (e) {
@@ -311,14 +580,24 @@ export function createHost(over: Partial<HostDeps> = {}) {
       return engine?.spaceportMenu?.(planetId, resource) ?? [];
     },
     /** The planets of the fleet's star the planet dialog offers for a colonize / land order (engine.fleetSlots). */
-    fleetSlots(fleetId: number, order: "colonize" | "landColonists" | "landTroops"): number[] {
+    fleetSlots(
+      fleetId: number,
+      order: "colonize" | "landColonists" | "landTroops",
+    ): number[] {
       return engine?.fleetSlots?.(fleetId, order) ?? [];
     },
     /** Run a command on the engine; the result and the new snapshot reach the store; the autosave follows a committed one. */
     dispatch(cmd: Command): CommandResult | null {
       if (!engine) return null;
       const r = engine.dispatch(cmd);
-      set({ lastCommand: { type: cmd.type, ok: r.ok, text: describeResult(r), revision: r.revision } });
+      set({
+        lastCommand: {
+          type: cmd.type,
+          ok: r.ok,
+          text: describeResult(r),
+          revision: r.revision,
+        },
+      });
       if (r.ok) {
         if (LIVE.has(cmd.type)) {
           publishResearch();
@@ -335,9 +614,21 @@ export function createHost(over: Partial<HostDeps> = {}) {
       try {
         const rec = await d.persist.loadAuto();
         if (!rec || rec.version !== realPersist.SAVE_VERSION) return false;
-        const p = rec.payload as { engine: SavedState; scenarioFile: string; race?: string; level?: string };
+        const p = rec.payload as {
+          engine: SavedState;
+          scenarioFile: string;
+          race?: string;
+          level?: string;
+        };
         const e = d.engine.restoreEngine(p.engine);
-        adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets);
+        adopt(
+          e,
+          p.scenarioFile,
+          b64decode(p.engine.scenario),
+          p.race ?? "",
+          p.level,
+          e.save().extraPlanets,
+        );
         return true;
       } catch (e) {
         set({ engineError: String((e as Error)?.message ?? e) });
@@ -349,7 +640,12 @@ export function createHost(over: Partial<HostDeps> = {}) {
       if (!engine) return false;
       const state = engine.save();
       try {
-        await d.persist.saveSlot(n, { engine: state, scenarioFile, race: raceName, level: levelCode }, undefined, { scenario: scenarioFile, revision: state.revision });
+        await d.persist.saveSlot(
+          n,
+          { engine: state, scenarioFile, race: raceName, level: levelCode },
+          undefined,
+          { scenario: scenarioFile, revision: state.revision },
+        );
         set({ saveError: null });
         return true;
       } catch (e) {
@@ -361,18 +657,39 @@ export function createHost(over: Partial<HostDeps> = {}) {
       try {
         const rec = await d.persist.loadSlotRecord(n);
         if (!rec) throw new Error("This slot is empty");
-        if (rec.version !== realPersist.SAVE_VERSION) throw new Error("This save was made by another version");
-        const p = rec.payload as { engine?: SavedState; native?: unknown; scenarioFile: string; race?: string; level?: string };
+        if (rec.version !== realPersist.SAVE_VERSION)
+          throw new Error("This save was made by another version");
+        const p = rec.payload as {
+          engine?: SavedState;
+          native?: unknown;
+          scenarioFile: string;
+          race?: string;
+          level?: string;
+        };
         if (!p.engine) {
           if (!p.native) throw new Error("This save cannot be read");
           // a save of the original game: every file is read; the seed is the one thing it does not store (the notice says so)
           const n = loadNativeSave(p.native as Record<string, ArrayBuffer>);
-          adopt(d.engine.createEngine({ ...n.init, ai: true }), n.scenarioFile, n.init.scenario, n.race, "NORM", n.init.extraPlanets);
+          adopt(
+            d.engine.createEngine({ ...n.init, ai: true }),
+            n.scenarioFile,
+            n.init.scenario,
+            n.race,
+            "NORM",
+            n.init.extraPlanets,
+          );
           await autosave();
           return true;
         }
         const e = d.engine.restoreEngine(p.engine);
-        adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets);
+        adopt(
+          e,
+          p.scenarioFile,
+          b64decode(p.engine.scenario),
+          p.race ?? "",
+          p.level,
+          e.save().extraPlanets,
+        );
         await autosave();
         return true;
       } catch (e) {
@@ -389,7 +706,26 @@ export function createHost(over: Partial<HostDeps> = {}) {
       scenarioFile = "";
       raceName = "";
       levelCode = "NORM";
-      set({ running: null, slotsMode: null, inGame: false, systems: [], fleets: [], research: undefined, tunnels: [], revision: null, date: "", lastCommand: null, engineError: null, scenarioName: "", scenarioFile: "", startStarId: null, playerDesigns: [], playerRace: "", paused: true, speedStep: 3 });
+      set({
+        running: null,
+        slotsMode: null,
+        inGame: false,
+        systems: [],
+        fleets: [],
+        research: undefined,
+        tunnels: [],
+        revision: null,
+        date: "",
+        lastCommand: null,
+        engineError: null,
+        scenarioName: "",
+        scenarioFile: "",
+        startStarId: null,
+        playerDesigns: [],
+        playerRace: "",
+        paused: true,
+        speedStep: 3,
+      });
       await saving;
       await d.persist.clearAuto();
     },

@@ -8,7 +8,9 @@ import { parseRtqText } from "./rtqtext";
 import { readScriptText } from "./scriptFile";
 
 const gen = parseRtqText(readScriptText());
-const saved = parseDipsav(new Uint8Array(readFileSync("src/game/fixtures/native_save8/dipsav.11")));
+const saved = parseDipsav(
+  new Uint8Array(readFileSync("src/game/fixtures/native_save8/dipsav.11")),
+);
 
 describe("loading the script world of a native save", () => {
   it("finds the races that still have event rules", () => {
@@ -25,7 +27,9 @@ describe("loading the script world of a native save", () => {
     expect(vm.scopes.get(2)!.attrs.get("NOTCOLONIZEDCOUNT")!.value).toBe(1);
     expect(vm.ask("GET RELATIONS VALUE 1")).toBe(4);
     expect(vm.stringVars.get(0)).toBe("ROOM_URGANS");
-    expect(vm.lists.get("6.TECHNOLOGYPATH")).toEqual([{ kind: "string", value: "SCALAGA" }]); // the save's own list (read from the object it indexes)
+    expect(vm.lists.get("6.TECHNOLOGYPATH")).toEqual([
+      { kind: "string", value: "SCALAGA" },
+    ]); // the save's own list (read from the object it indexes)
   });
 });
 
@@ -34,7 +38,10 @@ it("restores the remembered weighted choices and run-once keys", () => {
   vm.initClasses();
   for (const race of racesWithRules(saved)) vm.ask(`REGISTER RACE ${race}`);
   loadSavedWorld(vm, saved);
-  const memory = vm as unknown as { decisions: Map<string, number>; onceKeys: Set<string> };
+  const memory = vm as unknown as {
+    decisions: Map<string, number>;
+    onceKeys: Set<string>;
+  };
   expect(memory.decisions.get("4:27")).toBe(2);
   expect([...memory.onceKeys].sort()).toEqual(["10:7", "5:7", "9:7"]);
 });
@@ -44,7 +51,10 @@ it("forgets a restored choice when its timer runs out", () => {
   vm.initClasses();
   for (const race of racesWithRules(saved)) vm.ask(`REGISTER RACE ${race}`);
   loadSavedWorld(vm, saved);
-  const memory = vm as unknown as { decisions: Map<string, number>; onceKeys: Set<string> };
+  const memory = vm as unknown as {
+    decisions: Map<string, number>;
+    onceKeys: Set<string>;
+  };
   vm.advanceTime(232);
   expect(memory.decisions.has("4:27")).toBe(true); // 233 time units were left
   vm.advanceTime(1);

@@ -2,7 +2,9 @@
 import { Kind } from "./kinds";
 import type { ScriptNode } from "./rtqgen";
 
-const callsMethod = (node: ScriptNode, name: string): boolean => (node.type === Kind.call && node.text === name) || node.children.some((c) => callsMethod(c, name));
+const callsMethod = (node: ScriptNode, name: string): boolean =>
+  (node.type === Kind.call && node.text === name) ||
+  node.children.some((c) => callsMethod(c, name));
 
 /**
  * NATIVE BUG FIXED: rtq.gen, the resource loan dialog (DecideOnResourceLoanDialog) tests `requested amount > GetResCount` to decide whether the partner can lend. The loan was
@@ -13,10 +15,17 @@ const callsMethod = (node: ScriptNode, name: string): boolean => (node.type === 
 export function fixLoanReserveCheck(root: ScriptNode): number {
   let fixed = 0;
   const visit = (node: ScriptNode): void => {
-    if (node.type === Kind.greaterThan && node.children.length === 2 && node.children[0].type === Kind.intVar && callsMethod(node.children[1], "GetResCount")) {
+    if (
+      node.type === Kind.greaterThan &&
+      node.children.length === 2 &&
+      node.children[0].type === Kind.intVar &&
+      callsMethod(node.children[1], "GetResCount")
+    ) {
       const [amount, reserves] = node.children;
       node.type = Kind.not;
-      node.children = [{ type: Kind.lessThan, value: 0, children: [reserves, amount] }];
+      node.children = [
+        { type: Kind.lessThan, value: 0, children: [reserves, amount] },
+      ];
       fixed++;
       return;
     }

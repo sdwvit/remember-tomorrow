@@ -5,21 +5,43 @@ import { buildGalaxy } from "./galaxy";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseScenarioFull } from "../../game/scenarioFull";
-import { buildScienceModel, effectiveScientists, spreadScientists, stepScience, techStillNeeded } from "./science";
+import {
+  buildScienceModel,
+  effectiveScientists,
+  spreadScientists,
+  stepScience,
+  techStillNeeded,
+} from "./science";
 import type { AiCtx } from "./aictx";
 
 const RACES = 9;
 // science.dat stand-in: only the four core sciences and MINIM / CONSTENG open for everybody, no points yet
-const state = (counts: number[], target: string | null = null): ScienceState => ({
-  scientists: counts.map((count) => ({ count, target })),
-  techs: (techTree.techs as [string, unknown][]).map(([id]) => ({
-    name: id, parents: 0,
-    scientists: Array(RACES).fill(0), points: Array(RACES).fill(0),
-    open: Array(RACES).fill(["PHYSICS", "BIOLOGY", "CHEMISTRY", "MATHEMATICS", "MINIM", "CONSTENG"].includes(id as string)),
-  })),
-} as unknown as ScienceState);
-const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]; };
-const total = (m: ReturnType<typeof buildScienceModel>, race: number) => m.techs.reduce((s, t) => s + t.scientists[race], 0);
+const state = (counts: number[], target: string | null = null): ScienceState =>
+  ({
+    scientists: counts.map((count) => ({ count, target })),
+    techs: (techTree.techs as [string, unknown][]).map(([id]) => ({
+      name: id,
+      parents: 0,
+      scientists: Array(RACES).fill(0),
+      points: Array(RACES).fill(0),
+      open: Array(RACES).fill(
+        [
+          "PHYSICS",
+          "BIOLOGY",
+          "CHEMISTRY",
+          "MATHEMATICS",
+          "MINIM",
+          "CONSTENG",
+        ].includes(id as string),
+      ),
+    })),
+  }) as unknown as ScienceState;
+const seq = (...v: number[]) => {
+  let i = 0;
+  return () => v[i++ % v.length];
+};
+const total = (m: ReturnType<typeof buildScienceModel>, race: number) =>
+  m.techs.reduce((s, t) => s + t.scientists[race], 0);
 
 describe("science model 0048b310 / 0048bb80", () => {
   it("spreads all scientists when nothing is targeted", () => {
@@ -39,10 +61,18 @@ describe("science model 0048b310 / 0048bb80", () => {
     const leaf = m.techs.find((t) => t.dependents.length === 0)!;
     leaf.open[0] = true;
     expect(techStillNeeded(m, leaf, 0)).toBe(false);
-    expect(techStillNeeded(m, m.techs.find((t) => t.id === "FORCEFIELDS")!, 0)).toBe(true);
+    expect(
+      techStillNeeded(
+        m,
+        m.techs.find((t) => t.id === "FORCEFIELDS")!,
+        0,
+      ),
+    ).toBe(true);
   });
   it("step rescales a race whose scientists do not add up and leaves the player alone", () => {
-    const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
+    const scn = parseScenarioFull(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    );
     const g = buildGalaxy(scn, [], 6);
     g.science = buildScienceModel(state(Array(RACES).fill(100)));
     const core = g.science.core!;
@@ -54,7 +84,12 @@ describe("science model 0048b310 / 0048bb80", () => {
     core.physics.scientists[g.player] = 7;
     stepScience({ g, rng: { rand: () => 1 } } as unknown as AiCtx);
     const e = effectiveScientists(g.science, g, aiRace);
-    expect(core.physics.scientists[aiRace] + core.biology.scientists[aiRace] + core.chemistry.scientists[aiRace] + core.mathematics.scientists[aiRace]).toBe(e);
+    expect(
+      core.physics.scientists[aiRace] +
+        core.biology.scientists[aiRace] +
+        core.chemistry.scientists[aiRace] +
+        core.mathematics.scientists[aiRace],
+    ).toBe(e);
     expect(core.physics.scientists[g.player]).toBe(7);
   });
 });
@@ -63,13 +98,35 @@ describe("new game science and the research queue", () => {
   it("opens only the core sciences; the queue opens a tech whose parents have the points", async () => {
     const { newGameScienceModel, researchQueue } = await import("./science");
     const m = newGameScienceModel();
-    expect(m.techs.filter((t) => t.open[0]).map((t) => t.id).sort()).toEqual(["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"]);
-    const core = m.core ? [m.core.physics, m.core.biology, m.core.chemistry, m.core.mathematics] : [];
-    const child = m.techs.find((t) => t.needs.length > 0 && t.needs.every((n) => core.includes(n.parent)))!;
-    child.needs.forEach((n) => { n.parent.scientists[2] = n.required; });
-    const g = { science: m, races: Array.from({ length: 9 }, () => ({ present: true, scientific: new Set() })), player: 6, aiSkill: 1 };
+    expect(
+      m.techs
+        .filter((t) => t.open[0])
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual(["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"]);
+    const core = m.core
+      ? [m.core.physics, m.core.biology, m.core.chemistry, m.core.mathematics]
+      : [];
+    const child = m.techs.find(
+      (t) =>
+        t.needs.length > 0 && t.needs.every((n) => core.includes(n.parent)),
+    )!;
+    child.needs.forEach((n) => {
+      n.parent.scientists[2] = n.required;
+    });
+    const g = {
+      science: m,
+      races: Array.from({ length: 9 }, () => ({
+        present: true,
+        scientific: new Set(),
+      })),
+      player: 6,
+      aiSkill: 1,
+    };
     const ctx = { g, rng: { rand: () => 0 } } as never;
-    expect(researchQueue(ctx).some(([r, id]) => r === 2 && id === child.id)).toBe(true);
+    expect(
+      researchQueue(ctx).some(([r, id]) => r === 2 && id === child.id),
+    ).toBe(true);
     expect(child.open[6]).toBe(false); // the player's research is not run here
   });
   it("renews the designs of a race with more than 6 new techs, one type per call", async () => {
@@ -77,7 +134,15 @@ describe("new game science and the research queue", () => {
     const { renewDesigns } = await import("./designrenewal");
     const m = newGameScienceModel();
     m.newTechCount[3] = 7;
-    const g = { science: m, races: Array.from({ length: 9 }, () => ({ present: true, scientific: new Set() })), designs: Array(9 * 42).fill({}), designGeneration: Array(99).fill(0) };
+    const g = {
+      science: m,
+      races: Array.from({ length: 9 }, () => ({
+        present: true,
+        scientific: new Set(),
+      })),
+      designs: Array(9 * 42).fill({}),
+      designGeneration: Array(99).fill(0),
+    };
     const ctx = { g } as never;
     renewDesigns(ctx);
     expect(m.designRace).toBe(3);

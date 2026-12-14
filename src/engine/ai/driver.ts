@@ -3,7 +3,7 @@
 // an empire without any presence is dead: its fleets are removed and the race is killed.
 import type { AiCtx } from "./aictx";
 import { removeFleet } from "./fleetops";
-import { type Empire, type Galaxy, NO_EMPIRE, } from "./model";
+import { type Empire, type Galaxy, NO_EMPIRE } from "./model";
 import { orderPlayerColonyFleets } from "./playercolony";
 import { freeStarList } from "./starlists";
 import { groupStrength } from "./strength";
@@ -29,7 +29,8 @@ function sumFleetStrengths(g: Galaxy): void {
   for (const ai of g.ai) ai.strength = 0;
   for (const fleet of g.fleets) {
     if (fleet.owner === NO_EMPIRE) continue;
-    for (const group of fleet.groups) g.ai[fleet.owner].strength += groupStrength(group).attack;
+    for (const group of fleet.groups)
+      g.ai[fleet.owner].strength += groupStrength(group).attack;
   }
 }
 
@@ -43,7 +44,8 @@ function releaseStarLists(g: Galaxy): void {
   g.distCache = [];
 }
 
-const hasPresence = (g: Galaxy, empire: Empire): boolean => g.stars.some((star) => star.presence.has(empire));
+const hasPresence = (g: Galaxy, empire: Empire): boolean =>
+  g.stars.some((star) => star.presence.has(empire));
 
 /** native 0049ffa0 */
 export function runAiDriver(ctx: AiCtx, steps: DriverSteps): DriverResult {
@@ -59,9 +61,11 @@ export function runAiDriver(ctx: AiCtx, steps: DriverSteps): DriverResult {
       releaseStarLists(g);
       continue;
     }
-    for (const fleet of g.fleets) if (fleet.owner === empire) removeFleet(g, fleet);
+    for (const fleet of g.fleets)
+      if (fleet.owner === empire) removeFleet(g, fleet);
     steps.killRace(empire);
-    if (empire === g.player) return { playerEliminated: true, lastEmpireStanding: false };
+    if (empire === g.player)
+      return { playerEliminated: true, lastEmpireStanding: false };
   }
   return { playerEliminated: false, lastEmpireStanding: alive === 1 };
 }

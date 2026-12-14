@@ -1,0 +1,95 @@
+/* Custom difficulty form: the same translucent panel as the settings dialog */
+.custom-difficulty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 6;
+}
+.custom-difficulty__panel {
+  width: 760px;
+  max-width: 94%;
+  max-height: 92%;
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(5, 26, 24, 0.92);
+  border: 1px solid rgba(42, 143, 132, 0.8);
+  border-radius: 8px;
+  color: #7dff7d;
+}
+.custom-difficulty__races {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.custom-difficulty__race {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.custom-difficulty__params {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px 14px;
+}
+.custom-difficulty__params label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.custom-difficulty__params input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #031412;
+  color: #e1efef;
+  border: 1px solid rgba(42, 143, 132, 0.8);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font: inherit;
+}
+.custom-difficulty__designs {
+  border-collapse: collapse;
+  font-size: 13px;
+  color: #cfe;
+}
+.custom-difficulty__designs td {
+  padding: 1px 10px 1px 0;
+}
+.custom-difficulty__buttons {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.custom-difficulty__buttons > * {
+  flex: 1;
+}
+.custom-difficulty__error {
+  color: #ff9a8a;
+}
+.custom-difficulty__flag {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+}
+.custom-difficulty__design.is-editable {
+  cursor: pointer;
+}
+.custom-difficulty__design.is-editable:hover td {
+  color: #fff;
+}
+.custom-difficulty__design.is-edited td:first-child {
+  color: #ffe9a0;
+}
+.custom-difficulty__editor {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  background: #000;
+}

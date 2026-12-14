@@ -1,909 +1,906 @@
 {
- "_produced_by": "tests/e2e/core/test_scenario_tech.py + planner_pre.gdb + gen_king_tech.py; KING.SCN, RT_SEED=1, at entry of g_0042f1e0 (first tick start)",
- "note": "Native tech state of the local race slot. techs[id] = {open: byte +0xd8[slot] (1 = the tech is open for research), scientists: +0x90[slot], points: +0xb4[slot], weight: the AppTechWindow row flag +0x868+i (0 off, 1..20 research weight; only rows that exist, i.e. windowRows)}. disciplines = the four root sciences' scientists/points. appliedPool = AppTechWindow +0xa6c (scientists for the funded applied rows). share = core scientists / (core + appliedPool); the native SABar value is share*10000, New-game default 5000 (g_0048c040).",
- "slot": 6,
- "techOrder": [
-  "PHYSICS",
-  "BIOLOGY",
-  "CHEMISTRY",
-  "MATHEMATICS",
-  "MINIM",
-  "CONSTENG",
-  "FORCEFIELDS",
-  "LTPLASMA",
-  "ULTPART",
-  "SUBSPACE",
-  "FIELDTHEO",
-  "ANTIMAT",
-  "ADVBACT",
-  "STABREGS",
-  "PLASMAALLOYS",
-  "HTSUPERCOND",
-  "THERMONUC",
-  "BIOALLOYS",
-  "FASTCALC",
-  "ANTIGRAV",
-  "LIGHTCRUISER",
-  "HEAVYCRUISER",
-  "LINEARCRUISER",
-  "DREDNOUGHT",
-  "BATTLEPLATFORM",
-  "INTERCEPTOR",
-  "HEAVYFIGHTER",
-  "SHUTTLE",
-  "SCDRNUK1",
-  "SCANG1",
-  "SCANG2",
-  "SCANG3",
-  "SCABUR0",
-  "SCABURA",
-  "SCALAG0",
-  "SCALAG2",
-  "SCALAGA",
-  "SCARIID0",
-  "SCARIID2",
-  "SCARIIDA",
-  "SCAALU",
-  "SCASTEE",
-  "SCASTEE2",
-  "SCDRNUK2",
-  "SCDRIO",
-  "SCDRIM",
-  "SCDRQA",
-  "SCDRPZ",
-  "SCDRG1",
-  "SCDRG2",
-  "SCDRG3",
-  "SCDRAM",
-  "SCGNAGR1",
-  "SCGNG2",
-  "SCGNAGR3",
-  "SCGNAM",
-  "SCGNEIT",
-  "SCGNPLZ",
-  "SCGNPR",
-  "SCGNYD",
-  "SCGNIO",
-  "SCGNQZ",
-  "SCMI1A",
-  "SCMIR1",
-  "SCMIR3",
-  "SCRAM",
-  "SCRPRT",
-  "SCRYD",
-  "SCTFT",
-  "SCTAMT",
-  "SCTPLZ",
-  "SCTYD",
-  "SCSCAN1",
-  "SCSCAN2",
-  "SCSHAG0",
-  "SCSHAG1",
-  "SCSHAG2",
-  "SCSHIO",
-  "SCSHNT",
-  "SCSHPR",
-  "SCSHPZ",
-  "SCSHYD",
-  "SCWBR",
-  "SCWAPR",
-  "SCWANT",
-  "SCWANT1",
-  "SCWPLZ",
-  "SCWBZN",
-  "SCWBST",
-  "SCWBL2",
-  "SCWBL3",
-  "SCWAZA",
-  "SCWAMZ",
-  "SCWGRV",
-  "SCLAFS",
-  "SCLFTN",
-  "SCLHIO",
-  "SCLMES",
-  "SCLHMS",
-  "SCLION",
-  "SCLNTR",
-  "SCLNTR1",
-  "SCLPR1",
-  "SCLPR2",
-  "SCLPHS",
-  "SCLLS2",
-  "SCLHVL",
-  "SCLLSR",
-  "SCTWR1",
-  "SCTWR2",
-  "SCTWR3",
-  "SCTWR4",
-  "SCLLUG",
-  "SCMLUG",
-  "SCHLUG",
-  "SCCOLONY",
-  "SCDESCENT",
-  "SCCL0",
-  "SCCL1",
-  "SCCL2",
-  "SCCL3",
-  "SCCL4"
- ],
- "techs": {
-  "PHYSICS": {
-   "open": 1,
-   "scientists": 2,
-   "points": 0,
-   "weight": 0
-  },
-  "BIOLOGY": {
-   "open": 1,
-   "scientists": 3,
-   "points": 0,
-   "weight": 0
-  },
-  "CHEMISTRY": {
-   "open": 1,
-   "scientists": 3,
-   "points": 0,
-   "weight": 0
-  },
-  "MATHEMATICS": {
-   "open": 1,
-   "scientists": 2,
-   "points": 0,
-   "weight": 0
-  },
-  "MINIM": {
-   "open": 1,
-   "scientists": 5,
-   "points": 0,
-   "weight": 1
-  },
-  "CONSTENG": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "FORCEFIELDS": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "LTPLASMA": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "ULTPART": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SUBSPACE": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "FIELDTHEO": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "ANTIMAT": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "ADVBACT": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "STABREGS": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "PLASMAALLOYS": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "HTSUPERCOND": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "THERMONUC": {
-   "open": 1,
-   "scientists": 5,
-   "points": 0,
-   "weight": 1
-  },
-  "BIOALLOYS": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "FASTCALC": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "ANTIGRAV": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "LIGHTCRUISER": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "HEAVYCRUISER": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "LINEARCRUISER": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "DREDNOUGHT": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "BATTLEPLATFORM": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "INTERCEPTOR": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "HEAVYFIGHTER": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SHUTTLE": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDRNUK1": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCANG1": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCANG2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCANG3": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCABUR0": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCABURA": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCALAG0": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCALAG2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCALAGA": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCARIID0": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCARIID2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCARIIDA": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCAALU": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCASTEE": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCASTEE2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDRNUK2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDRIO": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDRIM": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDRQA": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDRPZ": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDRG1": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDRG2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDRG3": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDRAM": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCGNAGR1": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCGNG2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCGNAGR3": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCGNAM": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCGNEIT": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCGNPLZ": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCGNPR": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCGNYD": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCGNIO": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCGNQZ": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCMI1A": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCMIR1": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCMIR3": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCRAM": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCRPRT": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCRYD": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCTFT": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCTAMT": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCTPLZ": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCTYD": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCSCAN1": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCSCAN2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCSHAG0": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCSHAG1": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCSHAG2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCSHIO": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCSHNT": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCSHPR": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCSHPZ": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCSHYD": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWBR": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWAPR": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWANT": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWANT1": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWPLZ": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWBZN": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWBST": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWBL2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWBL3": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWAZA": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWAMZ": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCWGRV": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLAFS": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLFTN": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLHIO": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLMES": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLHMS": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLION": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLNTR": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLNTR1": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLPR1": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLPR2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLPHS": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLLS2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLHVL": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLLSR": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCTWR1": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCTWR2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCTWR3": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCTWR4": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCLLUG": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCMLUG": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCHLUG": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCCOLONY": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCDESCENT": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCCL0": {
-   "open": 1,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCCL1": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCCL2": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCCL3": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  },
-  "SCCL4": {
-   "open": 0,
-   "scientists": 0,
-   "points": 0,
-   "weight": 0
-  }
- },
- "disciplines": {
-  "BIOLOGY": {
-   "points": 0,
-   "scientists": 3
-  },
-  "CHEMISTRY": {
-   "points": 0,
-   "scientists": 3
-  },
-  "MATHEMATICS": {
-   "points": 0,
-   "scientists": 2
-  },
-  "PHYSICS": {
-   "points": 0,
-   "scientists": 2
-  }
- },
- "windowRows": [
-  "MINIM",
-  "THERMONUC"
- ],
- "appliedPool": 10,
- "share": 0.5,
- "openIds": [
-  "PHYSICS",
-  "BIOLOGY",
-  "CHEMISTRY",
-  "MATHEMATICS",
-  "MINIM",
-  "THERMONUC",
-  "SCDRNUK1",
-  "SCANG1",
-  "SCAALU",
-  "SCASTEE",
-  "SCGNYD",
-  "SCRYD",
-  "SCSCAN1",
-  "SCWBST",
-  "SCLLSR",
-  "SCTWR1",
-  "SCLLUG",
-  "SCCOLONY",
-  "SCDESCENT",
-  "SCCL0"
- ]
+  "_produced_by": "tests/e2e/core/test_scenario_tech.py + planner_pre.gdb + gen_king_tech.py; KING.SCN, RT_SEED=1, at entry of g_0042f1e0 (first tick start)",
+  "note": "Native tech state of the local race slot. techs[id] = {open: byte +0xd8[slot] (1 = the tech is open for research), scientists: +0x90[slot], points: +0xb4[slot], weight: the AppTechWindow row flag +0x868+i (0 off, 1..20 research weight; only rows that exist, i.e. windowRows)}. disciplines = the four root sciences' scientists/points. appliedPool = AppTechWindow +0xa6c (scientists for the funded applied rows). share = core scientists / (core + appliedPool); the native SABar value is share*10000, New-game default 5000 (g_0048c040).",
+  "slot": 6,
+  "techOrder": [
+    "PHYSICS",
+    "BIOLOGY",
+    "CHEMISTRY",
+    "MATHEMATICS",
+    "MINIM",
+    "CONSTENG",
+    "FORCEFIELDS",
+    "LTPLASMA",
+    "ULTPART",
+    "SUBSPACE",
+    "FIELDTHEO",
+    "ANTIMAT",
+    "ADVBACT",
+    "STABREGS",
+    "PLASMAALLOYS",
+    "HTSUPERCOND",
+    "THERMONUC",
+    "BIOALLOYS",
+    "FASTCALC",
+    "ANTIGRAV",
+    "LIGHTCRUISER",
+    "HEAVYCRUISER",
+    "LINEARCRUISER",
+    "DREDNOUGHT",
+    "BATTLEPLATFORM",
+    "INTERCEPTOR",
+    "HEAVYFIGHTER",
+    "SHUTTLE",
+    "SCDRNUK1",
+    "SCANG1",
+    "SCANG2",
+    "SCANG3",
+    "SCABUR0",
+    "SCABURA",
+    "SCALAG0",
+    "SCALAG2",
+    "SCALAGA",
+    "SCARIID0",
+    "SCARIID2",
+    "SCARIIDA",
+    "SCAALU",
+    "SCASTEE",
+    "SCASTEE2",
+    "SCDRNUK2",
+    "SCDRIO",
+    "SCDRIM",
+    "SCDRQA",
+    "SCDRPZ",
+    "SCDRG1",
+    "SCDRG2",
+    "SCDRG3",
+    "SCDRAM",
+    "SCGNAGR1",
+    "SCGNG2",
+    "SCGNAGR3",
+    "SCGNAM",
+    "SCGNEIT",
+    "SCGNPLZ",
+    "SCGNPR",
+    "SCGNYD",
+    "SCGNIO",
+    "SCGNQZ",
+    "SCMI1A",
+    "SCMIR1",
+    "SCMIR3",
+    "SCRAM",
+    "SCRPRT",
+    "SCRYD",
+    "SCTFT",
+    "SCTAMT",
+    "SCTPLZ",
+    "SCTYD",
+    "SCSCAN1",
+    "SCSCAN2",
+    "SCSHAG0",
+    "SCSHAG1",
+    "SCSHAG2",
+    "SCSHIO",
+    "SCSHNT",
+    "SCSHPR",
+    "SCSHPZ",
+    "SCSHYD",
+    "SCWBR",
+    "SCWAPR",
+    "SCWANT",
+    "SCWANT1",
+    "SCWPLZ",
+    "SCWBZN",
+    "SCWBST",
+    "SCWBL2",
+    "SCWBL3",
+    "SCWAZA",
+    "SCWAMZ",
+    "SCWGRV",
+    "SCLAFS",
+    "SCLFTN",
+    "SCLHIO",
+    "SCLMES",
+    "SCLHMS",
+    "SCLION",
+    "SCLNTR",
+    "SCLNTR1",
+    "SCLPR1",
+    "SCLPR2",
+    "SCLPHS",
+    "SCLLS2",
+    "SCLHVL",
+    "SCLLSR",
+    "SCTWR1",
+    "SCTWR2",
+    "SCTWR3",
+    "SCTWR4",
+    "SCLLUG",
+    "SCMLUG",
+    "SCHLUG",
+    "SCCOLONY",
+    "SCDESCENT",
+    "SCCL0",
+    "SCCL1",
+    "SCCL2",
+    "SCCL3",
+    "SCCL4"
+  ],
+  "techs": {
+    "PHYSICS": {
+      "open": 1,
+      "scientists": 2,
+      "points": 0,
+      "weight": 0
+    },
+    "BIOLOGY": {
+      "open": 1,
+      "scientists": 3,
+      "points": 0,
+      "weight": 0
+    },
+    "CHEMISTRY": {
+      "open": 1,
+      "scientists": 3,
+      "points": 0,
+      "weight": 0
+    },
+    "MATHEMATICS": {
+      "open": 1,
+      "scientists": 2,
+      "points": 0,
+      "weight": 0
+    },
+    "MINIM": {
+      "open": 1,
+      "scientists": 5,
+      "points": 0,
+      "weight": 1
+    },
+    "CONSTENG": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "FORCEFIELDS": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "LTPLASMA": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "ULTPART": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SUBSPACE": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "FIELDTHEO": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "ANTIMAT": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "ADVBACT": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "STABREGS": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "PLASMAALLOYS": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "HTSUPERCOND": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "THERMONUC": {
+      "open": 1,
+      "scientists": 5,
+      "points": 0,
+      "weight": 1
+    },
+    "BIOALLOYS": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "FASTCALC": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "ANTIGRAV": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "LIGHTCRUISER": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "HEAVYCRUISER": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "LINEARCRUISER": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "DREDNOUGHT": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "BATTLEPLATFORM": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "INTERCEPTOR": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "HEAVYFIGHTER": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SHUTTLE": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDRNUK1": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCANG1": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCANG2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCANG3": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCABUR0": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCABURA": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCALAG0": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCALAG2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCALAGA": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCARIID0": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCARIID2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCARIIDA": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCAALU": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCASTEE": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCASTEE2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDRNUK2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDRIO": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDRIM": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDRQA": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDRPZ": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDRG1": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDRG2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDRG3": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDRAM": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCGNAGR1": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCGNG2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCGNAGR3": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCGNAM": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCGNEIT": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCGNPLZ": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCGNPR": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCGNYD": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCGNIO": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCGNQZ": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCMI1A": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCMIR1": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCMIR3": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCRAM": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCRPRT": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCRYD": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCTFT": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCTAMT": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCTPLZ": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCTYD": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCSCAN1": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCSCAN2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCSHAG0": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCSHAG1": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCSHAG2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCSHIO": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCSHNT": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCSHPR": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCSHPZ": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCSHYD": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWBR": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWAPR": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWANT": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWANT1": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWPLZ": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWBZN": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWBST": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWBL2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWBL3": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWAZA": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWAMZ": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCWGRV": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLAFS": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLFTN": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLHIO": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLMES": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLHMS": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLION": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLNTR": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLNTR1": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLPR1": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLPR2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLPHS": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLLS2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLHVL": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLLSR": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCTWR1": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCTWR2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCTWR3": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCTWR4": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCLLUG": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCMLUG": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCHLUG": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCCOLONY": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCDESCENT": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCCL0": {
+      "open": 1,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCCL1": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCCL2": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCCL3": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    },
+    "SCCL4": {
+      "open": 0,
+      "scientists": 0,
+      "points": 0,
+      "weight": 0
+    }
+  },
+  "disciplines": {
+    "BIOLOGY": {
+      "points": 0,
+      "scientists": 3
+    },
+    "CHEMISTRY": {
+      "points": 0,
+      "scientists": 3
+    },
+    "MATHEMATICS": {
+      "points": 0,
+      "scientists": 2
+    },
+    "PHYSICS": {
+      "points": 0,
+      "scientists": 2
+    }
+  },
+  "windowRows": ["MINIM", "THERMONUC"],
+  "appliedPool": 10,
+  "share": 0.5,
+  "openIds": [
+    "PHYSICS",
+    "BIOLOGY",
+    "CHEMISTRY",
+    "MATHEMATICS",
+    "MINIM",
+    "THERMONUC",
+    "SCDRNUK1",
+    "SCANG1",
+    "SCAALU",
+    "SCASTEE",
+    "SCGNYD",
+    "SCRYD",
+    "SCSCAN1",
+    "SCWBST",
+    "SCLLSR",
+    "SCTWR1",
+    "SCLLUG",
+    "SCCOLONY",
+    "SCDESCENT",
+    "SCCL0"
+  ]
 }

@@ -17,7 +17,7 @@ export function walkInRadius(
   cb,
   maxHeight = HEIGHT,
   maxWidth = WIDTH,
-  shouldExitEarly = () => false
+  shouldExitEarly = () => false,
 ) {
   for (let r = 0; r < R; r++) {
     for (

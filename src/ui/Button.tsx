@@ -20,7 +20,9 @@ export const Button = ({
   return (
     <div
       {...u}
-      onClick={(e) => (e.shiftKey && onShiftPress ? onShiftPress() : !disabled && onPress?.())}
+      onClick={(e) =>
+        e.shiftKey && onShiftPress ? onShiftPress() : !disabled && onPress?.()
+      }
       onPointerEnter={() => !disabled && setHover(true)}
       onPointerLeave={() => {
         setHover(false);

@@ -7,7 +7,13 @@ import { loadNativeSave } from "./nativeSave";
 const slot = (dir: string) => {
   const base = resolve(__dirname, "fixtures", dir);
   const files: Record<string, ArrayBuffer> = {};
-  for (const f of readdirSync(base)) { const b = readFileSync(resolve(base, f)); files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; }
+  for (const f of readdirSync(base)) {
+    const b = readFileSync(resolve(base, f));
+    files[f] = b.buffer.slice(
+      b.byteOffset,
+      b.byteOffset + b.byteLength,
+    ) as ArrayBuffer;
+  }
   return files;
 };
 
@@ -38,16 +44,25 @@ describe("loadNativeSave (SAVE8: a game in progress)", () => {
     expect(r.share).toBeCloseTo(0.4751, 6);
     expect(r.scientistsTotal).toBe(37); // the player's race (Чуловеки, slot 6)
     expect(r.techs.THERMONUC).toMatchObject({ open: true });
-    expect(Object.values(r.techs).filter((t) => t.open).length).toBeGreaterThan(5);
+    expect(Object.values(r.techs).filter((t) => t.open).length).toBeGreaterThan(
+      5,
+    );
     expect(n.state.science.scientists[6].count).toBe(37);
   });
   it("keeps the fleets of the file", () => {
     expect(n.init.fleets).toHaveLength(37);
     expect(snap.fleets).toHaveLength(37);
-    expect(snap.fleets![0]).toMatchObject({ name: "N234", owner: 8, starId: expect.any(Number) });
+    expect(snap.fleets![0]).toMatchObject({
+      name: "N234",
+      owner: 8,
+      starId: expect.any(Number),
+    });
     const moving = snap.fleets!.filter((f) => f.starId === null);
     expect(moving.length).toBeGreaterThan(0);
-    for (const f of moving) { expect(f.progress).toBeGreaterThanOrEqual(0); expect(f.progress).toBeLessThan(1); }
+    for (const f of moving) {
+      expect(f.progress).toBeGreaterThanOrEqual(0);
+      expect(f.progress).toBeLessThan(1);
+    }
   });
   it("restores who has met whom, the alliances, partnerships and joint research from the saved [Relations]", () => {
     const d = createEngine(n.init).snapshot().diplomacy!;
@@ -67,6 +82,8 @@ describe("loadNativeSave (SAVE8: a game in progress)", () => {
     expect(n.state.dipsav.world.objects.length).toBeGreaterThan(0);
   });
   it("a month ticks on it", () => {
-    expect(createEngine(n.init).dispatch({ type: "advanceTick" }).ok).toBe(true);
+    expect(createEngine(n.init).dispatch({ type: "advanceTick" }).ok).toBe(
+      true,
+    );
   });
 });

@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { empireSet, fromMask, intersects, isOnly, othersOf, toMask, unionOf, without } from "./empireSet";
+import {
+  empireSet,
+  fromMask,
+  intersects,
+  isOnly,
+  othersOf,
+  toMask,
+  unionOf,
+  without,
+} from "./empireSet";
 
 describe("empire sets", () => {
   it("round-trips the native int masks, including the neutral bit and bit 31", () => {
-    for (const mask of [0, 1, 0x200, 0x1ff, 0x201, 0x80000000, 0xffffffff]) expect(toMask(fromMask(mask))).toBe(mask);
+    for (const mask of [0, 1, 0x200, 0x1ff, 0x201, 0x80000000, 0xffffffff])
+      expect(toMask(fromMask(mask))).toBe(mask);
     expect([...fromMask(0b1010)].sort()).toEqual([1, 3]);
   });
 

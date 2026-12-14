@@ -1,0 +1,101 @@
+.timew {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 240px;
+  min-width: 240px;
+  min-height: 85px;
+  background: url(/ui/starmap/time.svg) 0 0 / 100% 100%;
+  color: #5fe6ff;
+}
+.timew > * {
+  position: absolute;
+}
+.timew__title {
+  left: 117px;
+  top: 8px;
+  width: 113px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.timew__step {
+  top: 25px;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 12px;
+  cursor: pointer;
+}
+.timew__step:first-of-type + .timew__step,
+.timew__title + .timew__step {
+  left: 117px;
+}
+.timew__title + .timew__step + .timew__track + .timew__step {
+  left: 218px;
+}
+.timew__track {
+  left: 131px;
+  top: 24px;
+  width: 84px;
+  height: 14px;
+  cursor: pointer;
+  touch-action: none;
+}
+.timew__tick {
+  position: absolute;
+  top: 6px;
+  width: 2px;
+  height: 2px;
+  background: #5fe6ff;
+  left: calc(var(--i) * (100% - 2px) / 7);
+}
+.timew__knob {
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 14px;
+  margin-left: -4px;
+  left: calc(var(--i) * (100% - 2px) / 7);
+  background: #d9a73a;
+  border: 1px solid #6a4a10;
+  border-radius: 3px 3px 7px 7px;
+}
+/* the date is in the normal flow (not absolute), centred in the plate's screen; day, month and year have fixed widths (the month the width of the longest one) so the block does not move when the date changes */
+.timew__date {
+  position: static;
+  box-sizing: border-box;
+  margin: 36px 10px 0 117px;
+  width: 113px;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+} /* day at the start, month in the middle, year at the end: each keeps its place while the others change length */
+.timew__day {
+  width: 2ch;
+  text-align: right;
+}
+.timew__month {
+  width: 9ch;
+  text-align: center;
+}
+.timew__year {
+  width: 4ch;
+  text-align: left;
+}

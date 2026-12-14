@@ -15,66 +15,124 @@ import { EMPIRE_RACES } from "./races";
 const MSG_WAR = MESSAGE_KIND.war;
 const MSG_ALLIANCE = MESSAGE_KIND.alliance;
 
-const raceKnownToPlayer = (g: Galaxy, race: Empire): boolean => g.races[race].knownBy.has(g.player);
+const raceKnownToPlayer = (g: Galaxy, race: Empire): boolean =>
+  g.races[race].knownBy.has(g.player);
 const name = (race: Empire): string => EMPIRE_RACES[race];
 
-export const makeTurnHost = (script: ScriptHost, economy?: Omit<ColonizeEnv, "g">, battles?: BattleSlot): TurnHost => {
+export const makeTurnHost = (
+  script: ScriptHost,
+  economy?: Omit<ColonizeEnv, "g">,
+  battles?: BattleSlot,
+): TurnHost => {
   const host: TurnHost = {
-  ...unwiredTurnHost,
-  selectedFleet: () => null,
-  clearSelection: () => {},
-  fleetsChanged: () => {},
-  redrawStar: () => {},
-  scriptEvent: (_g, statement, args) => { script.ask(statement, args); },
+    ...unwiredTurnHost,
+    selectedFleet: () => null,
+    clearSelection: () => {},
+    fleetsChanged: () => {},
+    redrawStar: () => {},
+    scriptEvent: (_g, statement, args) => {
+      script.ask(statement, args);
+    },
 
-  /** native 0042f850: a planet changes hands (colony ship landed or invasion won). */
-  colonize: (g, slot, star, owner, invaded) => {
-    if (!economy) throw new Error("0042f850 colonize: no economy state");
-    changePlanetOwner({ ...economy, g }, slot, star, owner, invaded);
-  },
+    /** native 0042f850: a planet changes hands (colony ship landed or invasion won). */
+    colonize: (g, slot, star, owner, invaded) => {
+      if (!economy) throw new Error("0042f850 colonize: no economy state");
+      changePlanetOwner({ ...economy, g }, slot, star, owner, invaded);
+    },
 
-  /**
-   * 004aae30 + 0044c470: the battle screen where the player takes part. The turn parks the fight in the battle slot; the player's `battleResult` command applies it.
-   * Without a slot (no UI) or while another fight waits, the fight is resolved like an AI battle (004ac800).
-   * DEVIATION: the side that entered the star is the first side (the opponent when a foreign fleet came in).
-   */
-  interactiveBattle: (g, ctx) => {
-    if (!economy) throw new Error("interactive battle: no random source");
-    const first = ctx.fleetOwnerIsForeign ? ctx.opponent : g.player;
-    if (!battles || battles.pending) { runBriefBattle(g, economy.rng, host, ctx.star, first); return; }
-    startInteractiveBattle(battles, g, host, () => economy.rng.rand(), { star: ctx.star, opponent: ctx.opponent, playerRetreat: ctx.playerRetreat, playerAttacked: ctx.fleetOwnerIsForeign });
-  },
+    /**
+     * 004aae30 + 0044c470: the battle screen where the player takes part. The turn parks the fight in the battle slot; the player's `battleResult` command applies it.
+     * Without a slot (no UI) or while another fight waits, the fight is resolved like an AI battle (004ac800).
+     * DEVIATION: the side that entered the star is the first side (the opponent when a foreign fleet came in).
+     */
+    interactiveBattle: (g, ctx) => {
+      if (!economy) throw new Error("interactive battle: no random source");
+      const first = ctx.fleetOwnerIsForeign ? ctx.opponent : g.player;
+      if (!battles || battles.pending) {
+        runBriefBattle(g, economy.rng, host, ctx.star, first);
+        return;
+      }
+      startInteractiveBattle(battles, g, host, () => economy.rng.rand(), {
+        star: ctx.star,
+        opponent: ctx.opponent,
+        playerRetreat: ctx.playerRetreat,
+        playerAttacked: ctx.fleetOwnerIsForeign,
+      });
+    },
 
-  fighterBuildTime: (g, race, star, design, count) => fighterBuildTime(g.planets, race, star, design.capacity, count),
+    fighterBuildTime: (g, race, star, design, count) =>
+      fighterBuildTime(g.planets, race, star, design.capacity, count),
 
-  /** native 00431270: gives up the idle hold of the empire's planets unless one of its colony / invader fleets is still waiting in state 6. */
-  releaseHold: (g, owner) => {
-    const waiting = g.fleets.some((f) => f.owner === owner && f.groups.length > 0 && (f.groups[0].kind === 1 || f.groups[0].kind === 6) && f.groups[0].state === 6);
-    if (waiting) return;
-    for (const planet of g.planets) if (planet.owner === owner) planet.setI(0, 0);
-  },
+    /** native 00431270: gives up the idle hold of the empire's planets unless one of its colony / invader fleets is still waiting in state 6. */
+    releaseHold: (g, owner) => {
+      const waiting = g.fleets.some(
+        (f) =>
+          f.owner === owner &&
+          f.groups.length > 0 &&
+          (f.groups[0].kind === 1 || f.groups[0].kind === 6) &&
+          f.groups[0].state === 6,
+      );
+      if (waiting) return;
+      for (const planet of g.planets)
+        if (planet.owner === owner) planet.setI(0, 0);
+    },
 
-  /** native 0044f210: the script decides what a war does to the relations; this announces it and drops the cached relation value. */
-  startWar: (g, attacker, defender) => {
-    if (attacker >= NO_EMPIRE || defender >= NO_EMPIRE || !g.races[attacker].present || !g.races[defender].present) return;
-    if (g.races[attacker].enemies.has(defender)) return;
-    if (defender === g.player) script.ask("START WAR ANNOUNCE", [{ kind: 0, value: attacker }]);
-    script.ask("START WAR", [{ kind: 1, value: defender }, { kind: 0, value: attacker }]);
-    if (defender === g.player || attacker === g.player) {
-      const other = defender === g.player ? attacker : defender;
-      g.rel.stamp[other] = -1;
-      logMessage(g, MSG_WAR, null, `${name(other)} объявили нам войну!`, [name(other)]);
-    } else if (raceKnownToPlayer(g, attacker) && raceKnownToPlayer(g, defender)) {
-      logMessage(g, MSG_WAR, null, `${name(attacker)} и ${name(defender)} вступили в войну!`, [name(attacker), name(defender)]);
-    }
-  },
+    /** native 0044f210: the script decides what a war does to the relations; this announces it and drops the cached relation value. */
+    startWar: (g, attacker, defender) => {
+      if (
+        attacker >= NO_EMPIRE ||
+        defender >= NO_EMPIRE ||
+        !g.races[attacker].present ||
+        !g.races[defender].present
+      )
+        return;
+      if (g.races[attacker].enemies.has(defender)) return;
+      if (defender === g.player)
+        script.ask("START WAR ANNOUNCE", [{ kind: 0, value: attacker }]);
+      script.ask("START WAR", [
+        { kind: 1, value: defender },
+        { kind: 0, value: attacker },
+      ]);
+      if (defender === g.player || attacker === g.player) {
+        const other = defender === g.player ? attacker : defender;
+        g.rel.stamp[other] = -1;
+        logMessage(g, MSG_WAR, null, `${name(other)} объявили нам войну!`, [
+          name(other),
+        ]);
+      } else if (
+        raceKnownToPlayer(g, attacker) &&
+        raceKnownToPlayer(g, defender)
+      ) {
+        logMessage(
+          g,
+          MSG_WAR,
+          null,
+          `${name(attacker)} и ${name(defender)} вступили в войну!`,
+          [name(attacker), name(defender)],
+        );
+      }
+    },
 
-  /** native 0044f3f0: `joiner` joins the alliance of `target` unless they are allied or at war already. */
-  createAlliance: (g, joiner, target) => {
-    if (g.races[target].allies.has(joiner) || g.races[target].enemies.has(joiner)) return;
-    if (raceKnownToPlayer(g, target) && raceKnownToPlayer(g, joiner)) logMessage(g, MSG_ALLIANCE, null, `${name(target)} и ${name(joiner)} вступили в альянс`, [name(target), name(joiner)]);
-    script.ask("CREATE ALLIANCE", [{ kind: 1, value: joiner }, { kind: 0, value: target }]);
-  },
-};
+    /** native 0044f3f0: `joiner` joins the alliance of `target` unless they are allied or at war already. */
+    createAlliance: (g, joiner, target) => {
+      if (
+        g.races[target].allies.has(joiner) ||
+        g.races[target].enemies.has(joiner)
+      )
+        return;
+      if (raceKnownToPlayer(g, target) && raceKnownToPlayer(g, joiner))
+        logMessage(
+          g,
+          MSG_ALLIANCE,
+          null,
+          `${name(target)} и ${name(joiner)} вступили в альянс`,
+          [name(target), name(joiner)],
+        );
+      script.ask("CREATE ALLIANCE", [
+        { kind: 1, value: joiner },
+        { kind: 0, value: target },
+      ]);
+    },
+  };
   return host;
 };

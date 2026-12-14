@@ -18,13 +18,25 @@ describe("DEFAULT.DS", () => {
     expect(d.base[0]).toBeCloseTo(0.3);
     expect(d.layers).toHaveLength(1);
     expect(d.layers[0]).toHaveLength(8);
-    expect(d.layers[0][0]).toMatchObject({ x: 19, y: 0, ref: { tech: "SCLLUG", forClass: 1 }, turret: { ref: { tech: "SCWBST" } } });
+    expect(d.layers[0][0]).toMatchObject({
+      x: 19,
+      y: 0,
+      ref: { tech: "SCLLUG", forClass: 1 },
+      turret: { ref: { tech: "SCWBST" } },
+    });
   });
   it("every reference resolves to an equipment item", () => {
     for (const d of designs) {
       for (const it of d.layers.flat()) {
-        expect(findEquip(equip, it.ref), `${d.name} ${it.ref.tech}`).toBeDefined();
-        if (it.turret) expect(findEquip(equip, it.turret.ref), `${d.name} ${it.turret.ref.tech}`).toBeDefined();
+        expect(
+          findEquip(equip, it.ref),
+          `${d.name} ${it.ref.tech}`,
+        ).toBeDefined();
+        if (it.turret)
+          expect(
+            findEquip(equip, it.turret.ref),
+            `${d.name} ${it.turret.ref.tech}`,
+          ).toBeDefined();
       }
     }
   });
@@ -33,11 +45,15 @@ describe("DEFAULT.DS", () => {
 describe("DATA/designs.dat (a saved game's designs, encrypted)", () => {
   // the live file changes whenever the native game saves designs: assert structure only
   it("decrypts and reads as designs of the same record, every reference resolving", () => {
-    const designs = parseDesigns(decryptNative(file("game/DATA/designs.dat")), equip);
+    const designs = parseDesigns(
+      decryptNative(file("game/DATA/designs.dat")),
+      equip,
+    );
     expect(designs.length).toBeGreaterThanOrEqual(1);
     for (const d of designs) {
       expect(d.name).not.toBe("");
-      for (const l of d.layers) for (const i of l) expect(findEquip(equip, i.ref)).toBeTruthy();
+      for (const l of d.layers)
+        for (const i of l) expect(findEquip(equip, i.ref)).toBeTruthy();
     }
   });
 });

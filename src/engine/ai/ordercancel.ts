@@ -6,7 +6,10 @@ import { GroupState as S } from "./model";
 
 /** 004aab20 (fleet): free every group of the fleet: state +2, target +4 and byte +8 (not modelled) cleared. */
 export const clearFleetOrders = (fleet: Fleet): void => {
-  for (const grp of fleet.groups) { grp.state = S.Free; grp.target = null; }
+  for (const grp of fleet.groups) {
+    grp.state = S.Free;
+    grp.target = null;
+  }
 };
 
 /** 004ada60 (fleet): free every route node after the first (the first node stays, its next cleared). Same as `trimRoute` below; dest stays route[0]. */
@@ -15,10 +18,15 @@ export const trimRoute = (fleet: Fleet): void => {
 };
 
 /** The test every child of 0049b290 shares: `star` is on the fleet's route list, or is the head group's target. */
-const aimedAt = (fleet: Fleet, star: Star): boolean => fleet.route.includes(star) || fleet.groups[0].target === star;
+const aimedAt = (fleet: Fleet, star: Star): boolean =>
+  fleet.route.includes(star) || fleet.groups[0].target === star;
 
 /** 0049afa0 (star, fleet): head state 2 or 6 aimed at the star: route trimmed; a player fleet's groups go to state 5 with the target cleared, any other fleet's are freed. */
-export const cancelStateTwoSix = (g: Galaxy, star: Star, fleet: Fleet): void => {
+export const cancelStateTwoSix = (
+  g: Galaxy,
+  star: Star,
+  fleet: Fleet,
+): void => {
   const st = fleet.groups[0].state;
   if ((st !== 2 && st !== 6) || !aimedAt(fleet, star)) return;
   trimRoute(fleet);
@@ -29,7 +37,11 @@ export const cancelStateTwoSix = (g: Galaxy, star: Star, fleet: Fleet): void => 
 };
 
 /** 0049b050, 0049b190, 0049b210: head state `a` (or `b`) aimed at the star: route trimmed, groups freed. (0049b050: 1 or 5; 0049b190: 7; 0049b210: 5.) */
-export const cancelState = (star: Star, fleet: Fleet, ...states: number[]): void => {
+export const cancelState = (
+  star: Star,
+  fleet: Fleet,
+  ...states: number[]
+): void => {
   if (!states.includes(fleet.groups[0].state) || !aimedAt(fleet, star)) return;
   trimRoute(fleet);
   clearFleetOrders(fleet);
@@ -38,10 +50,12 @@ export const cancelState = (star: Star, fleet: Fleet, ...states: number[]): void
 /** 0049b0d0 (star, fleet): head state 4..6 aimed at the star: a state-4 order first releases the executing flag of the empire's records on that target; then route trimmed, groups freed. */
 export const cancelInvader = (g: Galaxy, star: Star, fleet: Fleet): void => {
   const head = fleet.groups[0];
-  if (head.state < S.Attack || head.state > S.Supply || !aimedAt(fleet, star)) return;
+  if (head.state < S.Attack || head.state > S.Supply || !aimedAt(fleet, star))
+    return;
   if (head.state === S.Attack) {
     const target = head.target;
-    for (const rec of g.ai[fleet.owner].invasions) if (rec.target === target && rec.executing) rec.executing = false;
+    for (const rec of g.ai[fleet.owner].invasions)
+      if (rec.target === target && rec.executing) rec.executing = false;
   }
   trimRoute(fleet);
   clearFleetOrders(fleet);
@@ -50,7 +64,8 @@ export const cancelInvader = (g: Galaxy, star: Star, fleet: Fleet): void => {
 /** 0049b140 (fleet, star): like 0049b0d0 for state 4..6 without touching the records. */
 export const cancelInvaderOrder = (star: Star, fleet: Fleet): void => {
   const head = fleet.groups[0];
-  if (head.state < S.Attack || head.state > S.Supply || !aimedAt(fleet, star)) return;
+  if (head.state < S.Attack || head.state > S.Supply || !aimedAt(fleet, star))
+    return;
   trimRoute(fleet);
   clearFleetOrders(fleet);
 };
@@ -70,24 +85,44 @@ export const clearQueueBucket = (queue: PlanBucket[], star: Star): void => {
 /** 0049b290 (star, except): cancel every order of every fleet (owner not `except`) that aims at the star, clear the queued plans on the star of every other living non-player empire, then the invasion cleanup 0049abf0.
  *  A player fleet is only touched when its designs carry colony modules: a single-group fleet via 0049afa0, a larger one freed whole. Any other fleet goes by its head group kind: 1 -> 0049afa0, 2 -> 0049b050,
  *  4 and 5 -> 0049b0d0, 6 -> 0049b140, 8 -> 0049b190, 111 -> 0049b210 (the byte table at 0x49b3dc), the rest nothing. */
-export const cancelOrdersToStar = (g: Galaxy, rng: MsvcRng, tick: number, star: Star, except: Empire): void => {
+export const cancelOrdersToStar = (
+  g: Galaxy,
+  rng: MsvcRng,
+  tick: number,
+  star: Star,
+  except: Empire,
+): void => {
   for (const fleet of g.fleets) {
     if (fleet.groups.length === 0 || fleet.owner === except) continue;
     if (fleet.owner === g.player) {
       let mods = 0;
-      for (const grp of fleet.groups) mods = (mods + grp.design.colonyModules!) & 0xff;
+      for (const grp of fleet.groups)
+        mods = (mods + grp.design.colonyModules!) & 0xff;
       if (mods === 0) continue;
       if (fleet.groups.length === 1) cancelStateTwoSix(g, star, fleet);
       else clearFleetOrders(fleet);
       continue;
     }
     switch (fleet.groups[0].kind) {
-      case 1: cancelStateTwoSix(g, star, fleet); break;
-      case 2: cancelState(star, fleet, 1, 5); break;
-      case 4: case 5: cancelInvader(g, star, fleet); break;
-      case 6: cancelInvaderOrder(star, fleet); break;
-      case 8: cancelState(star, fleet, 7); break;
-      case 111: cancelState(star, fleet, 5); break;
+      case 1:
+        cancelStateTwoSix(g, star, fleet);
+        break;
+      case 2:
+        cancelState(star, fleet, 1, 5);
+        break;
+      case 4:
+      case 5:
+        cancelInvader(g, star, fleet);
+        break;
+      case 6:
+        cancelInvaderOrder(star, fleet);
+        break;
+      case 8:
+        cancelState(star, fleet, 7);
+        break;
+      case 111:
+        cancelState(star, fleet, 5);
+        break;
     }
   }
   for (let e = 0; e < 9; e++) {

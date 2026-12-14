@@ -4,15 +4,49 @@ import { expect, it } from "vitest";
 import { EconPlanet, tickPlanetOutput, type TickOutTables } from "./tickOutput";
 
 // rt-w2's native capture (fixtures/tick_output.json, planetOutput case A), stepped planet by planet.
-type Dump = { empire: number; food: number; f4c: number; f50: number; f54: number; f5c: number; f60: number; deficit: number; i98: number; fac: number; fb0: number; fb4: number; stock13: number; stock: number[]; items: { type: number; cost: [number, number][] }[] };
-const fx = JSON.parse(readFileSync(new URL("../fixtures/tick_output.json", import.meta.url), "utf8")).planetOutput;
+type Dump = {
+  empire: number;
+  food: number;
+  f4c: number;
+  f50: number;
+  f54: number;
+  f5c: number;
+  f60: number;
+  deficit: number;
+  i98: number;
+  fac: number;
+  fb0: number;
+  fb4: number;
+  stock13: number;
+  stock: number[];
+  items: { type: number; cost: [number, number][] }[];
+};
+const fx = JSON.parse(
+  readFileSync(
+    new URL("../fixtures/tick_output.json", import.meta.url),
+    "utf8",
+  ),
+).planetOutput;
 
 const mkPlanet = (d: Dump) => {
   const p = new EconPlanet({
     empire: d.empire,
-    floats: { 0x48: d.food, 0x4c: d.f4c, 0x50: d.f50, 0x54: d.f54, 0x5c: d.f5c, 0x60: d.f60, 0xac: d.fac, 0xb0: d.fb0, 0xb4: d.fb4 },
+    floats: {
+      0x48: d.food,
+      0x4c: d.f4c,
+      0x50: d.f50,
+      0x54: d.f54,
+      0x5c: d.f5c,
+      0x60: d.f60,
+      0xac: d.fac,
+      0xb0: d.fb0,
+      0xb4: d.fb4,
+    },
     ints: { 0x64: d.deficit, 0x98: d.i98 },
-    items: d.items.map((i) => ({ type: i.type, costs: i.cost.map(([kind, amt]) => ({ kind, amt })) })),
+    items: d.items.map((i) => ({
+      type: i.type,
+      costs: i.cost.map(([kind, amt]) => ({ kind, amt })),
+    })),
   });
   return p;
 };
@@ -30,16 +64,28 @@ const check = (p: EconPlanet, a: Dump) => {
 
 it("matches the native capture after each planet", () => {
   const loVal = new Float64Array(0x6c * 2);
-  for (const [k, v] of Object.entries(fx.tables.lo_val)) loVal[Number(k)] = v as number;
+  for (const [k, v] of Object.entries(fx.tables.lo_val))
+    loVal[Number(k)] = v as number;
   const prov = Array.from({ length: 9 }, () => ({ total: 0 }));
-  for (const [e, v] of Object.entries(fx.tables.provTotal)) prov[Number(e)].total = v as number;
-  const t: TickOutTables = { loIdx: new Int32Array(48), loVal, hiIdx: new Int32Array(48), hiVal: new Float64Array(0x6c * 2), prodB: new Float64Array(100), prov, scale: fx.tables.scale };
+  for (const [e, v] of Object.entries(fx.tables.provTotal))
+    prov[Number(e)].total = v as number;
+  const t: TickOutTables = {
+    loIdx: new Int32Array(48),
+    loVal,
+    hiIdx: new Int32Array(48),
+    hiVal: new Float64Array(0x6c * 2),
+    prodB: new Float64Array(100),
+    prov,
+    scale: fx.tables.scale,
+  };
   const planets = (fx.planets as Dump[]).map(mkPlanet);
   for (const step of fx.steps) {
     // run exactly the planets up to this step (the native capture steps one planet at a time)
     tickPlanetOutput(t, [planets[step.planet]], fx.tables.localEmpire);
     check(planets[step.planet], step.after);
-    expect(prov.map((p) => p.total).slice(0, step.provTotal.length)).toEqual(step.provTotal);
+    expect(prov.map((p) => p.total).slice(0, step.provTotal.length)).toEqual(
+      step.provTotal,
+    );
     for (const [key, v] of Object.entries(step.prodB)) {
       const m = /^e(\d+)k(\d+)$/.exec(key)!;
       expect(t.prodB[Number(m[1]) * 9 + Number(m[2])], key).toBe(v);

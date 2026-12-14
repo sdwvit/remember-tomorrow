@@ -111,7 +111,16 @@ export type Fleet = {
 };
 
 /** One posted message as data. `star` / `fleet` are the object the native ref points at (a fleet that died has none, like 00490e50). */
-export type LogEvent = { id: number; kind: number; tick: number; text: string; args: string[]; star: Star | null; fleet: Fleet | null; read: boolean };
+export type LogEvent = {
+  id: number;
+  kind: number;
+  tick: number;
+  text: string;
+  args: string[];
+  star: Star | null;
+  fleet: Fleet | null;
+  read: boolean;
+};
 
 /** Message log (00491900): ring of 1024 texts + parallel arrays; see messages.ts. */
 export type MessageLog = {
@@ -245,7 +254,16 @@ export type Galaxy = {
 };
 
 /** Group order types (group byte +0x00, index of PTR_s_aisFighter_004ddc08) the order handlers dispatch on. */
-export const GroupKind = { Fighter: 0, Colonizer: 1, ColonyShip: 2, Defender: 3, Attacker: 4, BigAttacker: 5, Invader: 6, StateSeven: 8 } as const;
+export const GroupKind = {
+  Fighter: 0,
+  Colonizer: 1,
+  ColonyShip: 2,
+  Defender: 3,
+  Attacker: 4,
+  BigAttacker: 5,
+  Invader: 6,
+  StateSeven: 8,
+} as const;
 
 /** Group order states (group byte +0x01). The meaning is per handler; the names say what the fleet is doing in that state. */
 export const GroupState = {

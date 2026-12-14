@@ -1,4 +1,4 @@
-import { assetUrl } from "../assetUrl";
+import { assetUrl } from "../lib/assetUrl";
 // public/TECH.ALL reader (utf-8; the original file is cp1251, converted when the game folder is picked): [TECHNOLOGY] "ID" / Info "<name>" / Movie "<clip>" / Parents N + N lines `"PARENT" points`.
 // Fundamental = the four root sciences (SCCOLONY and SCDESCENT also have no parents but are applied); Applied = no Movie; the rest have a research movie.
 export type TechCategory = "fundamental" | "applied" | "movie";

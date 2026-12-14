@@ -7,18 +7,31 @@ import { EQUIPMENT } from "./equip";
 import { BODY_TABLE } from "./bodyTable";
 import { fitValue } from "./fitmap";
 
-type Call = { args: { type: number; code: number; body: number; race: number; sum: number }; gen: number[]; events: { rand?: number; val?: number; out?: number[]; ret?: string }[]; ret: { design: { name: string; rawHex: string } } };
+type Call = {
+  args: { type: number; code: number; body: number; race: number; sum: number };
+  gen: number[];
+  events: { rand?: number; val?: number; out?: number[]; ret?: string }[];
+  ret: { design: { name: string; rawHex: string } };
+};
 const calls = (trace as unknown as { calls: Call[] }).calls;
 const flagOf = new Map<unknown, number[]>(); // king_techflags.json is in the order of EQUIPMENT (DAT_005b49c4 file order)
 EQUIPMENT.forEach((it, i) => flagOf.set(it, (tech.flags as number[][])[i]));
 
 /** float32 / x87 differences of a few ulp are accepted (relative 1e-6) */
 const same = (a: unknown, b: unknown): boolean =>
-  Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((v, i) => same(v, b[i])) : typeof a === "number" && typeof b === "number" ? Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)) : a === b;
+  Array.isArray(a)
+    ? Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((v, i) => same(v, b[i]))
+    : typeof a === "number" && typeof b === "number"
+      ? Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b))
+      : a === b;
 
 const run = (c: Call) => {
   const raw = Buffer.from(c.ret.design.rawHex, "hex");
-  const draws = c.events.filter((e) => e.rand !== undefined).map((e) => e.val as number);
+  const draws = c.events
+    .filter((e) => e.rand !== undefined)
+    .map((e) => e.val as number);
   let di = 0;
   const out = c.events.find((e) => e.ret === "00431620")?.out ?? [1, 1];
   const env: CreateEnv = {
@@ -34,7 +47,14 @@ const run = (c: Call) => {
     nextId: () => raw.readInt32LE(0x40),
     raceName: () => c.ret.design.name.replace(/-?[A-Z][A-Za-z]?G\d+$/, ""),
   };
-  const rec = createDesign(env, c.args.type, designTraitsOfCode(c.args.code), c.args.body, c.args.race, c.args.sum);
+  const rec = createDesign(
+    env,
+    c.args.type,
+    designTraitsOfCode(c.args.code),
+    c.args.body,
+    c.args.race,
+    c.args.sum,
+  );
   return { rec, raw, draws, used: di };
 };
 
@@ -45,24 +65,58 @@ const run = (c: Call) => {
 const KNOWN_DIFF = new Set([23]);
 
 describe("createDesign vs native trace", () => {
-  it("has bodies and trace", () => expect(BODY_TABLE.length).toBeGreaterThan(0));
+  it("has bodies and trace", () =>
+    expect(BODY_TABLE.length).toBeGreaterThan(0));
   calls.forEach((c, i) => {
-    (KNOWN_DIFF.has(i) ? it.fails : it)(`call ${i} type ${c.args.type} code ${c.args.code} body ${c.args.body} race ${c.args.race}`, () => {
-      const { rec, raw, draws, used } = run(c);
-      expect(rec).not.toBeNull();
-      expect(used).toBe(draws.length);
-      const r = rec!;
-      const got: Record<string, unknown> = {
-        name: r.name, health: r.health, hangarLimit: r.hangarLimit, capacity: r.capacity, weight: r.weight, costs: r.costs, attack: r.attack, defence: r.defence, slotCount: r.slotCount,
-        range: r.range, colony: r.colonyModules, descent: r.descentModules, f44: r.f44, f30: r.f30, shields: r.shields,
-      };
-      const want: Record<string, unknown> = {
-        name: c.ret.design.name, health: raw.readInt32LE(0x48), hangarLimit: raw.readInt32LE(0x60), capacity: raw.readInt32LE(0xac), weight: raw.readDoubleLE(0x68),
-        costs: [0, 1, 2, 3, 4, 5].map((k) => raw.readDoubleLE(0xc0 + 8 * k)), attack: raw.readDoubleLE(0xb0), defence: raw.readDoubleLE(0xb8), slotCount: raw.readInt32LE(0x7c),
-        range: raw.readInt32LE(0x2c), colony: raw.readUInt8(0x34), descent: raw.readUInt8(0x35), f44: raw.readInt32LE(0x44), f30: raw.readInt32LE(0x30), shields: raw.readInt32LE(0x4c),
-      };
-      const diff = Object.keys(want).filter((k) => !same(got[k], want[k])).map((k) => `${k}: ${JSON.stringify(got[k])} != ${JSON.stringify(want[k])}`);
-      expect(diff).toEqual([]);
-    });
+    (KNOWN_DIFF.has(i) ? it.fails : it)(
+      `call ${i} type ${c.args.type} code ${c.args.code} body ${c.args.body} race ${c.args.race}`,
+      () => {
+        const { rec, raw, draws, used } = run(c);
+        expect(rec).not.toBeNull();
+        expect(used).toBe(draws.length);
+        const r = rec!;
+        const got: Record<string, unknown> = {
+          name: r.name,
+          health: r.health,
+          hangarLimit: r.hangarLimit,
+          capacity: r.capacity,
+          weight: r.weight,
+          costs: r.costs,
+          attack: r.attack,
+          defence: r.defence,
+          slotCount: r.slotCount,
+          range: r.range,
+          colony: r.colonyModules,
+          descent: r.descentModules,
+          f44: r.f44,
+          f30: r.f30,
+          shields: r.shields,
+        };
+        const want: Record<string, unknown> = {
+          name: c.ret.design.name,
+          health: raw.readInt32LE(0x48),
+          hangarLimit: raw.readInt32LE(0x60),
+          capacity: raw.readInt32LE(0xac),
+          weight: raw.readDoubleLE(0x68),
+          costs: [0, 1, 2, 3, 4, 5].map((k) => raw.readDoubleLE(0xc0 + 8 * k)),
+          attack: raw.readDoubleLE(0xb0),
+          defence: raw.readDoubleLE(0xb8),
+          slotCount: raw.readInt32LE(0x7c),
+          range: raw.readInt32LE(0x2c),
+          colony: raw.readUInt8(0x34),
+          descent: raw.readUInt8(0x35),
+          f44: raw.readInt32LE(0x44),
+          f30: raw.readInt32LE(0x30),
+          shields: raw.readInt32LE(0x4c),
+        };
+        const diff = Object.keys(want)
+          .filter((k) => !same(got[k], want[k]))
+          .map(
+            (k) =>
+              `${k}: ${JSON.stringify(got[k])} != ${JSON.stringify(want[k])}`,
+          );
+        expect(diff).toEqual([]);
+      },
+    );
   });
 });

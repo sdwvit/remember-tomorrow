@@ -3,7 +3,13 @@
 //   addFleetUpkeep   = the fleet pass at the start of the tick, per group 004251c0
 //   disbandUnpaidFleets = the tail after the stock payment: message kind 3, then per fleet the disband loop with 004254c0, message kind 4
 import { logMessage, MESSAGE_KIND } from "../ai/messages";
-import { NO_EMPIRE, type Fleet, type Galaxy, type ShipDesign, type ShipGroup } from "../ai/model";
+import {
+  NO_EMPIRE,
+  type Fleet,
+  type Galaxy,
+  type ShipDesign,
+  type ShipGroup,
+} from "../ai/model";
 import { removeFleet } from "../ai/fleetops";
 
 const KINDS = 9;
@@ -15,11 +21,17 @@ const BIG_HULL_UPKEEP = [0.5, 0.5, 0.5, 0.5, 0.5, 50.0, 0, 0, 0];
 const SHIELD_FACTOR = 2;
 
 /** Size index of the hull (design body typeNo) -> factor of the upkeep of a big hull (004251c0: index 9 = 0.25, 10 = 2, else 1). */
-const sizeFactor = (design: ShipDesign): number => (design.sizeIndex === 9 ? 0.25 : design.sizeIndex === 10 ? 2.0 : 1.0);
-const hasShield = (design: ShipDesign): boolean => (design.shieldReload ?? 0) > 0; // design +0x54
+const sizeFactor = (design: ShipDesign): number =>
+  design.sizeIndex === 9 ? 0.25 : design.sizeIndex === 10 ? 2.0 : 1.0;
+const hasShield = (design: ShipDesign): boolean =>
+  (design.shieldReload ?? 0) > 0; // design +0x54
 
 /** 004251c0(group, empire): add the group's upkeep (and its children's) to the empire's demand row. Counted once per group, not per ship. */
-export const addGroupUpkeep = (rows: Float64Array, empire: number, group: ShipGroup): void => {
+export const addGroupUpkeep = (
+  rows: Float64Array,
+  empire: number,
+  group: ShipGroup,
+): void => {
   const design = group.design;
   const base = empire * KINDS;
   if (design.shipClass < 2) {
@@ -27,14 +39,19 @@ export const addGroupUpkeep = (rows: Float64Array, empire: number, group: ShipGr
     if (hasShield(design)) rows[base] += SHIELD_FACTOR * SMALL_HULL_UPKEEP[0];
   } else {
     const scale = (design.shipClass - 1) * sizeFactor(design);
-    for (let k = 0; k < KINDS; k++) rows[base + k] += scale * BIG_HULL_UPKEEP[k];
-    if (hasShield(design)) rows[base] += SHIELD_FACTOR * BIG_HULL_UPKEEP[0] * scale;
+    for (let k = 0; k < KINDS; k++)
+      rows[base + k] += scale * BIG_HULL_UPKEEP[k];
+    if (hasShield(design))
+      rows[base] += SHIELD_FACTOR * BIG_HULL_UPKEEP[0] * scale;
   }
   for (const child of group.children) addGroupUpkeep(rows, empire, child);
 };
 
 /** Phase 1 of the tick: every live fleet's groups load the empire's demand rows. */
-export const addFleetUpkeep = (rows: Float64Array, fleets: readonly Fleet[]): void => {
+export const addFleetUpkeep = (
+  rows: Float64Array,
+  fleets: readonly Fleet[],
+): void => {
   for (const fleet of fleets) {
     if (fleet.owner >= NO_EMPIRE) continue;
     for (const group of fleet.groups) addGroupUpkeep(rows, fleet.owner, group);
@@ -42,7 +59,13 @@ export const addFleetUpkeep = (rows: Float64Array, fleets: readonly Fleet[]): vo
 };
 
 /** Takes `amount` off a demand that is still positive; the empire's count of unpaid kinds drops when it reaches zero. */
-const payBack = (rows: Float64Array, counts: number[], empire: number, kind: number, amount: number): void => {
+const payBack = (
+  rows: Float64Array,
+  counts: number[],
+  empire: number,
+  kind: number,
+  amount: number,
+): void => {
   const at = empire * KINDS + kind;
   if (!(rows[at] > 0)) return;
   rows[at] -= amount;
@@ -50,16 +73,25 @@ const payBack = (rows: Float64Array, counts: number[], empire: number, kind: num
 };
 
 /** 004254c0(counts, empire, group): the group leaves the demand (its ships are paid for by being lost), and loses max(1, health / 100) ships. */
-export const disbandGroupStep = (rows: Float64Array, counts: number[], empire: number, group: ShipGroup): void => {
+export const disbandGroupStep = (
+  rows: Float64Array,
+  counts: number[],
+  empire: number,
+  group: ShipGroup,
+): void => {
   const design = group.design;
   if (design.shipClass < 2) {
-    for (let k = 0; k < KINDS; k++) payBack(rows, counts, empire, k, SMALL_HULL_UPKEEP[k]);
-    if (hasShield(design)) payBack(rows, counts, empire, 0, SMALL_HULL_UPKEEP[0]); // NATIVE: pays back the shield term once where 004251c0 added it twice
+    for (let k = 0; k < KINDS; k++)
+      payBack(rows, counts, empire, k, SMALL_HULL_UPKEEP[k]);
+    if (hasShield(design))
+      payBack(rows, counts, empire, 0, SMALL_HULL_UPKEEP[0]); // NATIVE: pays back the shield term once where 004251c0 added it twice
   } else {
     // NATIVE: 004254c0 leaves out the hull size factor that 004251c0 applied; kept (payback of a size 9 / 10 hull is off by the factor)
     const scale = design.shipClass - 1;
-    for (let k = 0; k < KINDS; k++) payBack(rows, counts, empire, k, scale * BIG_HULL_UPKEEP[k]);
-    if (hasShield(design)) payBack(rows, counts, empire, 0, scale * BIG_HULL_UPKEEP[0]);
+    for (let k = 0; k < KINDS; k++)
+      payBack(rows, counts, empire, k, scale * BIG_HULL_UPKEEP[k]);
+    if (hasShield(design))
+      payBack(rows, counts, empire, 0, scale * BIG_HULL_UPKEEP[0]);
   }
   group.count -= Math.max(1, Math.trunc(design.health / 100));
 };
@@ -72,7 +104,8 @@ export type UpkeepEnv = {
 };
 
 /** An AI empire is cut down when its first-kind demand is more than (production + 1) times this (DAT_004dd17f 1 / 2 / other). */
-const aiTolerance = (difficulty: number): number => (difficulty === 1 ? 3 : difficulty === 2 ? 5 : 2);
+const aiTolerance = (difficulty: number): number =>
+  difficulty === 1 ? 3 : difficulty === 2 ? 5 : 2;
 
 /** The group leaves the fleet: its children take its place in the list (native 00425730 does this at the head of the list whichever group it is). */
 const removeGroup = (fleet: Fleet, index: number): void => {
@@ -84,18 +117,35 @@ const removeGroup = (fleet: Fleet, index: number): void => {
 };
 
 /** The disband loop of one fleet: groups from the head while the empire still has an unpaid kind; a group whose ships are used up leaves the fleet. */
-const disbandFleet = (env: UpkeepEnv, rows: Float64Array, counts: number[], fleet: Fleet): void => {
+const disbandFleet = (
+  env: UpkeepEnv,
+  rows: Float64Array,
+  counts: number[],
+  fleet: Fleet,
+): void => {
   let i = 0;
   while (i < fleet.groups.length && counts[fleet.owner] > 0) {
     const group = fleet.groups[i];
     disbandGroupStep(rows, counts, fleet.owner, group);
-    if (group.count < 1) removeGroup(fleet, i); // the promoted children are looked at next, at the same index
+    if (group.count < 1)
+      removeGroup(fleet, i); // the promoted children are looked at next, at the same index
     else i++;
   }
-  if (fleet.groups.length === 0 && fleet.owner === env.localEmpire) logMessage(env.galaxy, MESSAGE_KIND.fleetLost, fleet.star, "Флот уничтожен из-за недостачи ресурсов.");
+  if (fleet.groups.length === 0 && fleet.owner === env.localEmpire)
+    logMessage(
+      env.galaxy,
+      MESSAGE_KIND.fleetLost,
+      fleet.star,
+      "Флот уничтожен из-за недостачи ресурсов.",
+    );
 };
 
-const fleetIsCut = (env: UpkeepEnv, rows: Float64Array, counts: number[], fleet: Fleet): boolean => {
+const fleetIsCut = (
+  env: UpkeepEnv,
+  rows: Float64Array,
+  counts: number[],
+  fleet: Fleet,
+): boolean => {
   if (counts[fleet.owner] < 1 || fleet.route.length > 0) return false; // a moving fleet is spared
   if (fleet.owner === env.localEmpire) return true;
   const at = fleet.owner * KINDS;
@@ -103,17 +153,30 @@ const fleetIsCut = (env: UpkeepEnv, rows: Float64Array, counts: number[], fleet:
 };
 
 /** The tail of the tick (00425730 lines ~716-890): warns the player once, cuts the fleets of empires that could not pay, kills the fleets left empty. */
-export const disbandUnpaidFleets = (env: UpkeepEnv, rows: Float64Array, counts: number[]): void => {
+export const disbandUnpaidFleets = (
+  env: UpkeepEnv,
+  rows: Float64Array,
+  counts: number[],
+): void => {
   const log = env.galaxy.messages;
-  if (counts[env.localEmpire] < 1) log.upkeepWarned = false; // DAT_005b43b8
+  if (counts[env.localEmpire] < 1)
+    log.upkeepWarned = false; // DAT_005b43b8
   else if (!log.upkeepWarned) {
     log.upkeepWarned = true;
-    logMessage(env.galaxy, MESSAGE_KIND.fleetUpkeepShort, null, "Не хватает ресурсов для содержания флота.");
+    logMessage(
+      env.galaxy,
+      MESSAGE_KIND.fleetUpkeepShort,
+      null,
+      "Не хватает ресурсов для содержания флота.",
+    );
   }
   const fleets = [...env.galaxy.fleets];
   for (const fleet of fleets) {
-    if (fleet.owner >= NO_EMPIRE || !fleetIsCut(env, rows, counts, fleet)) continue;
+    if (fleet.owner >= NO_EMPIRE || !fleetIsCut(env, rows, counts, fleet))
+      continue;
     disbandFleet(env, rows, counts, fleet);
   }
-  for (const fleet of fleets) if (fleet.owner < NO_EMPIRE && fleet.groups.length === 0) removeFleet(env.galaxy, fleet);
+  for (const fleet of fleets)
+    if (fleet.owner < NO_EMPIRE && fleet.groups.length === 0)
+      removeFleet(env.galaxy, fleet);
 };

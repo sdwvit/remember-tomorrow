@@ -8,6 +8,7 @@ public/*
 !public/fonts/
 !public/json/
 !public/script/
+!public/sw.js
 !public/ui/
 public/ui/*/*
 !public/ui/common/

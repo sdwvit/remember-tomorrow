@@ -3,8 +3,21 @@ import { makeGalaxyScriptState } from "./scriptbind";
 import { newGameScienceModel } from "./science";
 import type { Galaxy, RaceRow } from "./model";
 
-const row = (): RaceRow => ({ enemies: new Set(), allies: new Set(), partners: Array(9).fill(0), knownBy: new Set(), scientific: new Set(), present: true, room: 0 });
-const galaxy = () => ({ races: Array.from({ length: 9 }, row), science: newGameScienceModel(), ai: Array.from({ length: 9 }, () => ({ invasions: [] })) }) as unknown as Galaxy;
+const row = (): RaceRow => ({
+  enemies: new Set(),
+  allies: new Set(),
+  partners: Array(9).fill(0),
+  knownBy: new Set(),
+  scientific: new Set(),
+  present: true,
+  room: 0,
+});
+const galaxy = () =>
+  ({
+    races: Array.from({ length: 9 }, row),
+    science: newGameScienceModel(),
+    ai: Array.from({ length: 9 }, () => ({ invasions: [] })),
+  }) as unknown as Galaxy;
 
 describe("script state bound to the galaxy race rows", () => {
   it("declare war: contact and war both ways, alliance / level / proposal cleared", () => {
@@ -12,18 +25,34 @@ describe("script state bound to the galaxy race rows", () => {
     const s = makeGalaxyScriptState(g);
     s.makeAlliance(1, 2);
     s.setProposalPending(1, 2);
-    expect([s.isAllied(1, 2), s.partnershipLevel(2, 1), s.hasProposalPending(2, 1)]).toEqual([true, 3, true]);
+    expect([
+      s.isAllied(1, 2),
+      s.partnershipLevel(2, 1),
+      s.hasProposalPending(2, 1),
+    ]).toEqual([true, 3, true]);
     s.declareWar(1, 2);
-    expect([s.isAtWar(1, 2), s.isAtWar(2, 1), s.isAllied(1, 2), s.partnershipLevel(1, 2), s.hasProposalPending(1, 2), s.hasContact(2, 1)]).toEqual([true, true, false, 0, false, true]);
+    expect([
+      s.isAtWar(1, 2),
+      s.isAtWar(2, 1),
+      s.isAllied(1, 2),
+      s.partnershipLevel(1, 2),
+      s.hasProposalPending(1, 2),
+      s.hasContact(2, 1),
+    ]).toEqual([true, true, false, 0, false, true]);
     s.makePeace(2, 1);
     expect(s.isAtWarWithAnyone(1)).toBe(false);
   });
   it("clearing a race removes it from every row", () => {
     const g = galaxy();
     const s = makeGalaxyScriptState(g);
-    s.declareWar(3, 4); s.makeAlliance(3, 5);
+    s.declareWar(3, 4);
+    s.makeAlliance(3, 5);
     s.clearRaceFromAllTables(3);
-    expect(g.races.every((r) => r.enemies.size + r.allies.size + r.knownBy.size === 0)).toBe(true);
+    expect(
+      g.races.every(
+        (r) => r.enemies.size + r.allies.size + r.knownBy.size === 0,
+      ),
+    ).toBe(true);
     expect(g.races[4].partners[3]).toBe(0);
   });
   it("research goal and technology check use the tech ids", () => {

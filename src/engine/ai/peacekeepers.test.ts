@@ -8,12 +8,42 @@ import { processPeaceMakers } from "./peacekeepers";
 import {} from "./model";
 import type { ShipDesign, ShipGroup } from "./model";
 
-const d: ShipDesign = { id: 1, invasionModules: 0, health: 10, shipClass: 2, attack: 40, defence: 20, range: 0xffffffff, refs: 1, name: "", capacity: 0, costs: [0, 0, 0, 0, 0], sizeIndex: 0 };
-const keeper = (): ShipGroup => ({ kind: 8, state: 0, target: null, design: d, count: 10, modules: 0, children: [], loaded: 0, range: 0xffffffff, owner: 0 });
+const d: ShipDesign = {
+  id: 1,
+  invasionModules: 0,
+  health: 10,
+  shipClass: 2,
+  attack: 40,
+  defence: 20,
+  range: 0xffffffff,
+  refs: 1,
+  name: "",
+  capacity: 0,
+  costs: [0, 0, 0, 0, 0],
+  sizeIndex: 0,
+};
+const keeper = (): ShipGroup => ({
+  kind: 8,
+  state: 0,
+  target: null,
+  design: d,
+  count: 10,
+  modules: 0,
+  children: [],
+  loaded: 0,
+  range: 0xffffffff,
+  owner: 0,
+});
 
 describe("0049ef70 processPeaceMakers", () => {
   const setup = () => {
-    const g = buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
+    const g = buildGalaxy(
+      parseScenarioFull(
+        readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+      ),
+      [],
+      6,
+    );
     for (const s of g.stars) s.knownBy.add(0);
     const home = g.stars.find((s) => s.presence.has(0))!;
     const near = home.links[0].star;

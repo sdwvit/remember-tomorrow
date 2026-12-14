@@ -29,13 +29,17 @@ describe("statements", () => {
   it("answers GET MAY ATTACK like the KING oracle", () => {
     const answers = (random: number) => {
       const { vm } = registeredRaces(() => random);
-      const set = (race: number, attr: string, value: number) => { vm.scopes.get(race + 2)!.attrs.get(attr)!.value = value; };
+      const set = (race: number, attr: string, value: number) => {
+        vm.scopes.get(race + 2)!.attrs.get(attr)!.value = value;
+      };
       // oracle (king_galaxy.json scriptLog): races 1, 2, 4 answer 1, races 0, 3, 5, 7, 8 answer 0.
       // Races 0, 3, 4, 8 answer by NotVisitedPresent alone; race 1 rolls a 50/50 choice (answer 1 on option 2); 2 answers 1 when nothing is left to visit, else rolls; 5 and 7 never attack.
       set(1, "NOTCOLONIZEDCOUNT", 0);
       for (const race of [2, 4]) set(race, "NOTVISITEDPRESENT", SCRIPT_FALSE);
       for (const race of [0, 3, 8]) set(race, "NOTVISITEDPRESENT", SCRIPT_TRUE);
-      return [0, 1, 2, 3, 4, 5, 7, 8].map((race) => vm.ask(`GET MAY ATTACK ${race}`));
+      return [0, 1, 2, 3, 4, 5, 7, 8].map((race) =>
+        vm.ask(`GET MAY ATTACK ${race}`),
+      );
     };
     expect(answers(0)).toEqual([0, 0, 1, 0, 1, 0, 0, 0]); // first option (answer 0); the oracle rolled option 2 for race 1
     expect(answers(0.99)).toEqual([0, 1, 1, 0, 1, 0, 0, 0]);
@@ -43,10 +47,16 @@ describe("statements", () => {
 
   it("starts a war and makes an alliance through the script", () => {
     const { vm, state } = registeredRaces();
-    vm.ask("START WAR", [{ cell: 0, value: 0 }, { cell: 1, value: 1 }]);
+    vm.ask("START WAR", [
+      { cell: 0, value: 0 },
+      { cell: 1, value: 1 },
+    ]);
     expect(state.isAtWar(0, 1)).toBe(true);
     expect(state.isAtWar(1, 0)).toBe(true);
-    vm.ask("CREATE ALLIANCE", [{ cell: 0, value: 2 }, { cell: 1, value: 3 }]);
+    vm.ask("CREATE ALLIANCE", [
+      { cell: 0, value: 2 },
+      { cell: 1, value: 3 },
+    ]);
     expect(state.isAllied(2, 3)).toBe(true);
     expect(state.partnershipLevel(2, 3)).toBe(3);
   });

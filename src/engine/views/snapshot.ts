@@ -14,20 +14,34 @@ const RESOURCE_KINDS = [4, 0, 2, 3, 1, 7];
 const econView = (p: EconPlanet): PlanetEconView => ({
   empire: p.empire,
   stock: Array.from({ length: 13 }, (_, k) => p.stock(k)),
-  food: p.food, reserve: p.reserve, freeStock: p.freeStock, production: p.production, stockTotal: p.population, specialists: p.research,
+  food: p.food,
+  reserve: p.reserve,
+  freeStock: p.freeStock,
+  production: p.production,
+  stockTotal: p.population,
+  specialists: p.research,
   deficit: p.deficit,
-  prodMod: p.prodMod, sciMod: p.sciMod, popMod: p.popMod,
+  prodMod: p.prodMod,
+  sciMod: p.sciMod,
+  popMod: p.popMod,
   resources: RESOURCE_KINDS.map((k) => p.kindCap(k) > 0),
   queue: p.items.map((it) => it.type),
 });
 
 /** The fleets to show: a read-only view of the galaxy's fleets (ship lists of group-less fleets come from the init). */
-export const liveFleets = (ctx: EngineCtx): Snapshot["fleets"] => fleetViews(ctx.galaxy, ctx.init.fleets);
+export const liveFleets = (ctx: EngineCtx): Snapshot["fleets"] =>
+  fleetViews(ctx.galaxy, ctx.init.fleets);
 
 const eventViews = (ctx: EngineCtx): Snapshot["events"] =>
   ctx.galaxy.messages.events.map((e) => ({
-    id: e.id, kind: e.kind, date: ctx.dateOf(e.tick), text: e.text, args: e.args, read: e.read,
-    ...(e.star ? { starId: e.star.id } : {}), ...(e.fleet ? { fleetId: e.fleet.id } : {}),
+    id: e.id,
+    kind: e.kind,
+    date: ctx.dateOf(e.tick),
+    text: e.text,
+    args: e.args,
+    read: e.read,
+    ...(e.star ? { starId: e.star.id } : {}),
+    ...(e.fleet ? { fleetId: e.fleet.id } : {}),
   }));
 
 /** The whole visible state (before it is frozen). */
@@ -37,19 +51,40 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
   const { research } = ctx;
   return {
     date: ctx.dateOf(ctx.tick),
-    clock: { paused: ctx.paused, speed: ctx.speed, ticksPerSecond: stepsPerSecond(ctx.speed) },
+    clock: {
+      paused: ctx.paused,
+      speed: ctx.speed,
+      ticksPerSecond: stepsPerSecond(ctx.speed),
+    },
     revision: ctx.revision,
     seed: ctx.init.seed >>> 0,
-    scenario: { ru: ctx.header.ru, en: ctx.header.en, races: ctx.header.races, technologyScale: ctx.header.technologyScale },
+    scenario: {
+      ru: ctx.header.ru,
+      en: ctx.header.en,
+      races: ctx.header.races,
+      technologyScale: ctx.header.technologyScale,
+    },
     stars: ctx.stars,
     diplomacy: ctx.diplomacy.view(),
-    ...(research ? { research: { ...structuredClone(research), totals: researchTotals(research) } } : {}),
-    planets: ctx.planets.map((p) => { const e = ctx.econPlanets[p.id]; return e ? { ...p, econ: econView(e) } : p; }),
+    ...(research
+      ? {
+          research: {
+            ...structuredClone(research),
+            totals: researchTotals(research),
+          },
+        }
+      : {}),
+    planets: ctx.planets.map((p) => {
+      const e = ctx.econPlanets[p.id];
+      return e ? { ...p, econ: econView(e) } : p;
+    }),
     fleets: liveFleets(ctx),
     ...(ctx.gameOver ? { gameOver: ctx.gameOver } : {}),
     playerDesigns: playerDesignViews(ctx),
     events: eventViews(ctx),
-    notifications: Object.fromEntries(MESSAGE_KINDS.map((k) => [k, notificationOn(ctx.galaxy, k)])),
+    notifications: Object.fromEntries(
+      MESSAGE_KINDS.map((k) => [k, notificationOn(ctx.galaxy, k)]),
+    ),
     pausedByEvent: ctx.galaxy.messages.pausedBy,
     dialog: dialogView(ctx.aiScript?.pendingDialog?.()),
   };

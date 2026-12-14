@@ -25,7 +25,5 @@ export const Starfield = () => {
     ro.observe(c);
     return () => ro.disconnect();
   }, []);
-  return (
-    <canvas ref={ref} className="starfield" />
-  );
+  return <canvas ref={ref} className="starfield" />;
 };

@@ -18,7 +18,15 @@ export type StepHandler = {
  *  5. 004adb10 every step (game objects)
  *  6. 0049ffa0 every step (the AI driver)
  *  The first four condition forms are copied from the decompiled source; DAT_004ddbc0 != 0 (the window is blocked) skips the whole step. */
-export const STEP_ORDER = ["004a0d20", "0042ccf0", "0048bf50", "0048bb80", "0044bbc0", "004adb10", "0049ffa0"] as const;
+export const STEP_ORDER = [
+  "004a0d20",
+  "0042ccf0",
+  "0048bf50",
+  "0048bb80",
+  "0044bbc0",
+  "004adb10",
+  "0049ffa0",
+] as const;
 export type StepAddr = (typeof STEP_ORDER)[number];
 
 export const stepWhen: Record<StepAddr, (c: StepCtx) => boolean> = {
@@ -34,8 +42,12 @@ export const stepWhen: Record<StepAddr, (c: StepCtx) => boolean> = {
 export class StepTable {
   private h = new Map<StepAddr, (c: StepCtx) => void>();
   /** Registers the port of one native call; a second registration for the same address replaces the first (a ported cluster replaces its transitional handler). */
-  register(addr: StepAddr, run: (c: StepCtx) => void): void { this.h.set(addr, run); }
-  has(addr: StepAddr): boolean { return this.h.has(addr); }
+  register(addr: StepAddr, run: (c: StepCtx) => void): void {
+    this.h.set(addr, run);
+  }
+  has(addr: StepAddr): boolean {
+    return this.h.has(addr);
+  }
   /** One call of 004a0e50: the caller has already incremented the tick. */
   run(c: StepCtx): void {
     for (const a of STEP_ORDER) if (stepWhen[a](c)) this.h.get(a)?.(c);

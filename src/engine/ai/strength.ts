@@ -12,9 +12,17 @@ const SMALL_ATTACK_DIVISOR = 3.200000047683716; // 00499070: float32 3.2 constan
 /** 00499070(design, outAttack(EDX), outDefence(ECX)): strength of one ship by hull class (0 for no ship). */
 export function shipStrength(design: ShipDesign | null): Strength {
   if (design === null) return { attack: 0, defence: 0 };
-  if (design.shipClass === 2) return { attack: f(design.attack), defence: f(design.defence) };
-  if (design.shipClass === 3) return { attack: f(design.attack * HEAVY_ATTACK), defence: f(design.defence) };
-  return { attack: f(design.attack / SMALL_ATTACK_DIVISOR), defence: f(design.defence + design.defence) };
+  if (design.shipClass === 2)
+    return { attack: f(design.attack), defence: f(design.defence) };
+  if (design.shipClass === 3)
+    return {
+      attack: f(design.attack * HEAVY_ATTACK),
+      defence: f(design.defence),
+    };
+  return {
+    attack: f(design.attack / SMALL_ATTACK_DIVISOR),
+    defence: f(design.defence + design.defence),
+  };
 }
 
 /** count * strength / health for one group node, the term both fleet functions add (children count clamped to the design health first, as natively). */
@@ -22,7 +30,10 @@ function groupTerm(group: ShipGroup, clamp: boolean): Strength {
   const s = shipStrength(group.design);
   const hp = group.design.health;
   if (clamp && hp < group.count) group.count = hp; // native writes the clamp back to +0x24
-  return { attack: f(f(group.count * s.attack) / hp), defence: f(f(s.defence * group.count) / hp) };
+  return {
+    attack: f(f(group.count * s.attack) / hp),
+    defence: f(f(s.defence * group.count) / hp),
+  };
 }
 
 /** 004990d0(group, outDefence(ECX), outAttack(EDX)): strength of one ship group with its child list. */
@@ -78,9 +89,17 @@ function roundHalfEven(v: number): number {
 }
 
 /** 00499520(a, b, c, d): win probability in 0..1000 (per mille); 999 when the enemy side c or d is not positive. All arguments are float32. */
-export function winProbability(a: number, b: number, c: number, d: number): number {
-  a = f(a); b = f(b); c = f(c); d = f(d);
+export function winProbability(
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+): number {
+  a = f(a);
+  b = f(b);
+  c = f(c);
+  d = f(d);
   if (a <= 0 || b <= 0) return 0; // native: (a<0) != (a==0), i.e. a <= 0 (NaN passes)
-  if (c > 0 && d > 0) return roundHalfEven(((b / c) / (d / a + b / c)) * 1000.0);
+  if (c > 0 && d > 0) return roundHalfEven((b / c / (d / a + b / c)) * 1000.0);
   return 999;
 }

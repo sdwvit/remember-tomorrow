@@ -5,6 +5,9 @@ export const PROJECT_ORDER_TYPE = 0x6f;
 export const SHIP_ORDER_TYPE = 1000;
 
 /** Any order in progress (native tests `type > 0x6e`): a project order or a ship order. */
-export const isOrderType = (type: number): boolean => type >= PROJECT_ORDER_TYPE;
-export const isShipOrderType = (type: number): boolean => type >= SHIP_ORDER_TYPE;
-export const isProjectOrderType = (type: number): boolean => type >= PROJECT_ORDER_TYPE && type < SHIP_ORDER_TYPE;
+export const isOrderType = (type: number): boolean =>
+  type >= PROJECT_ORDER_TYPE;
+export const isShipOrderType = (type: number): boolean =>
+  type >= SHIP_ORDER_TYPE;
+export const isProjectOrderType = (type: number): boolean =>
+  type >= PROJECT_ORDER_TYPE && type < SHIP_ORDER_TYPE;

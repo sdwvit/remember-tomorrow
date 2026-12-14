@@ -48,29 +48,68 @@ export type Command =
   // The player's answer to the conversation a script run waits on (Snapshot.dialog): the value of the picked option (ignored by a show-only conversation). Native: the key press of 0044ef60.
   | { type: "answerDialog"; choice: number }
   | { type: "talkTo"; race: number } // the player asks a met race for an audience: its script opens the talk menu (attache / politics / economy)
-  | { type: "buildingAction"; planetId: number; kind: number; action: "info" | "destroy" | "destroyOne" | "destroyAll" } // a row of a building's floating window (native 0042c2a0)
-  | { type: "projectChoose"; planetId: number; item: string; choice?: string; count?: number } // a row of "Выбор Проекта" (native 00429fa0) + the id picked in its second window; count = ships of the ship picker
+  | {
+      type: "buildingAction";
+      planetId: number;
+      kind: number;
+      action: "info" | "destroy" | "destroyOne" | "destroyAll";
+    } // a row of a building's floating window (native 0042c2a0)
+  | {
+      type: "projectChoose";
+      planetId: number;
+      item: string;
+      choice?: string;
+      count?: number;
+    } // a row of "Выбор Проекта" (native 00429fa0) + the id picked in its second window; count = ships of the ship picker
   | { type: "cancelProject"; planetId: number; index: number } // the second click on a selected row of the planet's queue (native 00428bd0): index = QueueRow.index
   | { type: "saveDesign"; draft: DesignDraft } // a Constructor design becomes (or replaces by name) a player design the ship picker lists
   | { type: "deleteDesign"; name: string }
   // A player order from the fleet context menu (ai/playerorders.ts, native 004a7580 / 004a79f0). Needs the AI galaxy (createEngine ai: true), else "no-economy".
   // "route" = shortest and safe route (one native behaviour), needs `starId`; the others act on the fleet alone.
-  | { type: "fleetOrder"; fleetId: number; order: "route" | "cancelRoute" | "autoColonize" | "cancelAutoColonize" | "boardColonists" | "boardTroops" | "attack" | "colonize" | "landColonists" | "landTroops"; starId?: StarId; targetFleetId?: number; slot?: number }
+  | {
+      type: "fleetOrder";
+      fleetId: number;
+      order:
+        | "route"
+        | "cancelRoute"
+        | "autoColonize"
+        | "cancelAutoColonize"
+        | "boardColonists"
+        | "boardTroops"
+        | "attack"
+        | "colonize"
+        | "landColonists"
+        | "landTroops";
+      starId?: StarId;
+      targetFleetId?: number;
+      slot?: number;
+    }
   // КОСМОПОРТ (native 0042b740): send `amount` of a resource kind (0..5) from one owned planet to another owned planet that has a spaceport; the destination gets amount / 1.2.
-  | { type: "spaceportTransfer"; fromPlanetId: PlanetId; toPlanetId: PlanetId; resource: number; amount: number }
+  | {
+      type: "spaceportTransfer";
+      fromPlanetId: PlanetId;
+      toPlanetId: PlanetId;
+      resource: number;
+      amount: number;
+    }
   // Message journal (ai/messages.ts, native Monitor window). setNotification: the per-kind "pause the game" setting (native filter bit of 00491f00; default off, saved with the
   // command log). markEventsRead: all events up to `upToId` (all when omitted); clearEvents empties the journal.
   | { type: "setNotification"; kind: number; pause: boolean }
   | { type: "markEventsRead"; upToId?: number }
   | { type: "clearEvents" }
   // The player's finished interactive battle (Engine.pendingBattle): its result is applied to the fleets of the star. Rejected when no battle waits.
-  | { type: "battleResult"; result: BattleResult }
+  | { type: "battleResult"; result: BattleResult };
 // Later (not part of Stage 0): setSpeed, pause, issueOrder, advanceDays ...
 
 export type CommandType = Command["type"];
 
 export type CommandError = {
-  code: "unknown-entity" | "refused" | "invalid-command" | "not-implemented" | "no-economy";
+  code:
+    | "unknown-entity"
+    | "refused"
+    | "invalid-command"
+    | "not-implemented"
+    | "no-economy";
   message: string;
 };
 
@@ -85,7 +124,12 @@ export type Effect =
   // The exact field list is TBD with the Stage 0 fixture; numbers keep the native truncation / float32 behaviour.
   | { type: "planetOutput"; planetId: PlanetId; values: Record<string, number> }
   // `date` is the game date after the step; `bonusPlanet` is set when the random +111 f50/f5c event (g_0042ccf0, rand()%100 == 11) hit an owned planet
-  | { type: "economyTick"; planetIds: PlanetId[]; date: GameDate; bonusPlanet?: PlanetId } // planets present in the economy state, in the order the tick ran them
+  | {
+      type: "economyTick";
+      planetIds: PlanetId[];
+      date: GameDate;
+      bonusPlanet?: PlanetId;
+    } // planets present in the economy state, in the order the tick ran them
   | { type: "techAvailable"; techId: string } // native log "TECHNOLOGY AVAILABLE %s": the tech's prerequisites are met this month (TechState.open turned true)
   | { type: "message"; text: string };
 // Later: battle transitions, sound cues, ...
@@ -180,7 +224,12 @@ export type FleetView = {
 
 // Game clock. The native counter (DAT_005a7288) ticks once per 3 game days: 10 ticks = 1 month, 120 = 1 year, day of month =
 // (tick % 10) * 3 + 1, year = 2030 + tick / 120. The economy tick (g_0042ccf0) runs when tick % 10 == 0, i.e. once per month.
-export type GameDate = { tick: number; year: number; month: number; day: number }; // month 1..12, day 1..28
+export type GameDate = {
+  tick: number;
+  year: number;
+  month: number;
+  day: number;
+}; // month 1..12, day 1..28
 
 // Research state of the player's race (read-only view for the Tech screen). Undefined until the engine has the data:
 // the scenario file carries none, it comes from the New-game tech init / science.dat (not dumped yet).
@@ -189,8 +238,13 @@ export type GameDate = { tick: number; year: number; month: number; day: number 
 export const SPEED_FRAMES = [40, 30, 20, 10, 7, 5, 3, 1] as const;
 export const NATIVE_COUNTER_HZ = 180;
 /** Native steps (3 days each) per second at a speed step. */
-export const stepsPerSecond = (step: number): number => NATIVE_COUNTER_HZ / (SPEED_FRAMES[step] + 1);
-export interface ClockView { paused: boolean; speed: number; ticksPerSecond: number }
+export const stepsPerSecond = (step: number): number =>
+  NATIVE_COUNTER_HZ / (SPEED_FRAMES[step] + 1);
+export interface ClockView {
+  paused: boolean;
+  speed: number;
+  ticksPerSecond: number;
+}
 
 export type Discipline = "BIOLOGY" | "CHEMISTRY" | "MATHEMATICS" | "PHYSICS";
 export type TechState = {
@@ -214,17 +268,37 @@ export type ResearchView = {
 export type GameOutcome = "victory" | "failure";
 
 /** One journal entry. `text` is the finished native line; `args` are its template arguments (star / building / race names); starId / fleetId are what a click selects (absent when the object is gone). */
-export type EventView = { id: number; kind: number; date: GameDate; text: string; args: string[]; starId?: number; fleetId?: number; read: boolean };
+export type EventView = {
+  id: number;
+  kind: number;
+  date: GameDate;
+  text: string;
+  args: string[];
+  starId?: number;
+  fleetId?: number;
+  read: boolean;
+};
 
 /** A design the player made in the Constructor: what the editor needs to reopen it and what the ship picker shows. `layers` = placed items per deck (saved by saveDesign). */
-export type PlayerDesignView = { name: string; bodyId: number; layers: PlacedItem[][]; stats: DesignStats };
+export type PlayerDesignView = {
+  name: string;
+  bodyId: number;
+  layers: PlacedItem[][];
+  stats: DesignStats;
+};
 
 export type Snapshot = {
   date: GameDate;
   clock: ClockView;
   revision: number; // bumped by every committed command
   seed: number;
-  scenario: { file?: string; ru: string; en: string; races: string[]; technologyScale: number };
+  scenario: {
+    file?: string;
+    ru: string;
+    en: string;
+    races: string[];
+    technologyScale: number;
+  };
   stars: StarView[]; // filled by the full scenario reader (Stage 0 step 2); empty in the stub
   planets: PlanetView[];
   fleets: FleetView[]; // empty when the engine was created without fleet data
@@ -266,10 +340,30 @@ import type { DialogView } from "./views/dialogView";
 export type { DesignDraft };
 import type { DialogRequest } from "./ai/script";
 export type { FleetMenuItem } from "./ai/playerorders";
-export type { BuildingMenuRow, BuildingInfo, ProjectItem, ProjectInfo, PlanetBuildings, QueueRow, BuildingView, ShipOrderView } from "./economy/projects";
-import type { BuildingMenuRow, BuildingInfo, ProjectItem, ProjectInfo, PlanetBuildings, QueueRow } from "./economy/projects";
+export type {
+  BuildingMenuRow,
+  BuildingInfo,
+  ProjectItem,
+  ProjectInfo,
+  PlanetBuildings,
+  QueueRow,
+  BuildingView,
+  ShipOrderView,
+} from "./economy/projects";
+import type {
+  BuildingMenuRow,
+  BuildingInfo,
+  ProjectItem,
+  ProjectInfo,
+  PlanetBuildings,
+  QueueRow,
+} from "./economy/projects";
 import type { FleetMenuItem } from "./ai/playerorders";
-export type { PlanetListColumn, PlanetListSort, PlanetListRow } from "./economy/planetList";
+export type {
+  PlanetListColumn,
+  PlanetListSort,
+  PlanetListRow,
+} from "./economy/planetList";
 import type { PlanetListRow, PlanetListSort } from "./economy/planetList";
 export { FLEET_TABLE_COLUMNS } from "./ai/fleettable";
 export type { FleetTableColumn, FleetTableRow } from "./ai/fleettable";
@@ -313,11 +407,18 @@ export interface Engine {
   buildingMenu?(planetId: PlanetId, kind: number): BuildingMenuRow[];
   /** The "Информация" text of a building kind (native EINFOW2 window of 0042c2a0). */
   buildingInfo?(kind: number): BuildingInfo;
-  fleetSlots?(fleetId: number, order: "colonize" | "landColonists" | "landTroops"): number[];
+  fleetSlots?(
+    fleetId: number,
+    order: "colonize" | "landColonists" | "landTroops",
+  ): number[];
   save(): SavedState;
   // test/debug only: raw native planet records (first 0xb8 bytes, hex) by native index, queue item types and the number of rand() calls made so far
   debugGalaxy?(): import("./ai/model").Galaxy | undefined; // test/debug only: the AI's galaxy (only with `ai` on)
-  debugDump?(): { contactChecks: number; rngDraws: number; planets: { index: number; rec: string; queue: number[] }[] };
+  debugDump?(): {
+    contactChecks: number;
+    rngDraws: number;
+    planets: { index: number; rec: string; queue: number[] }[];
+  };
 }
 
 // A neutral planet the web game adds to a star of the scenario (the scenario file itself stays as the native game reads it).
@@ -326,7 +427,11 @@ export interface Engine {
 /** The AI difficulty of a new game (native DAT_004dd17f, set from the menu button): 0 easy, 1 normal, 2 hard. */
 export type AiSkill = 0 | 1 | 2;
 
-export type ExtraPlanet = { star: string; type?: "Богатая" | "Нормальная" | "Бедная"; n?: number };
+export type ExtraPlanet = {
+  star: string;
+  type?: "Богатая" | "Нормальная" | "Бедная";
+  n?: number;
+};
 
 export type EngineInit = {
   revision0?: number; // restore only: revision before the first replayed command (the log can be shorter than the revision, see coalescing)
@@ -341,7 +446,12 @@ export type EngineInit = {
   aiDesigns?: AiDesigns; // custom difficulty: replaces slots of a race's design table at game start (ai/racedesigns.ts), saved in SavedState
   newGameTick?: boolean; // run the economy tick that the native New game does once (InitECO1) on the economy snapshot before the first command; the snapshot dump is the state BEFORE it. Default false.
   fleets?: FleetInit[]; // initial fleets (native dump today, the constructor port later); omitted = no fleets
-  aiSave?: { science: ScienceState; ai: NativeAiState; designs: Design[]; dipsav?: import("../game/native/dipsav").Dipsav }; // what a native save holds for the AI: science.dat, aistate.dat, designs.dat, and the script world dipsav.11 (installed when `ai` runs)
+  aiSave?: {
+    science: ScienceState;
+    ai: NativeAiState;
+    designs: Design[];
+    dipsav?: import("../game/native/dipsav").Dipsav;
+  }; // what a native save holds for the AI: science.dat, aistate.dat, designs.dat, and the script world dipsav.11 (installed when `ai` runs)
   seed: number; // 32-bit unsigned; drives the (MSVCR100-compatible) RNG once rules draw from it
 };
 
@@ -349,7 +459,16 @@ import type { WinCondition } from "./winConditions";
 export type { WinCondition } from "./winConditions";
 export { WIN_CONDITIONS } from "./winConditions";
 import type { AiTuning } from "./ai/tuning";
-export type { AiTuning, AiTuningKey, AiTuningValues, AiTuningParam } from "./ai/tuning";
+export type {
+  AiTuning,
+  AiTuningKey,
+  AiTuningValues,
+  AiTuningParam,
+} from "./ai/tuning";
 export { AI_TUNING_PARAMS, defaultAiTuning } from "./ai/tuning";
 import type { AiDesigns } from "./ai/racedesigns";
-export type { AiDesigns, AiDesignOverride, RaceDesignRow } from "./ai/racedesigns";
+export type {
+  AiDesigns,
+  AiDesignOverride,
+  RaceDesignRow,
+} from "./ai/racedesigns";

@@ -1,0 +1,43 @@
+/* Message journal: a plain panel over any screen; layout is a placeholder. */
+.journal {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.journal__panel {
+  width: 640px;
+  max-width: 90%;
+  max-height: 80%;
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: rgba(0, 0, 0, 0.85);
+}
+.journal__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.journal__row {
+  display: flex;
+  gap: 12px;
+  padding: 4px 8px;
+}
+.journal__row--go {
+  cursor: pointer;
+}
+.journal__row--go:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.journal__row--new {
+  border-left: 3px solid #e8c830;
+}

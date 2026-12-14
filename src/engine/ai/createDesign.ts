@@ -3,14 +3,53 @@
 // Types: 0 fighter, 1 colony, 2 scout?, 3 defender, 4 carrier, 5 assault, 6 landing (PTR_DAT_004e21a8 = F Cl S D C A I).
 // Code bits: 1 rocket weapons, 2 engines first, 4 shield, 8 turrets before hangars (carrier), 0x10 weapon damage2, 0x20 reload, 0x40 pierce, 0x80 scanner, 0x200 budget x4.
 // Native names: local_2c = list, local_44 = turret list, local_38 = work body (the race 6 body of the same size, or the body when it is large), local_60 = body.
-import { EQUIP_ARMOUR, EQUIP_ENGINE, EQUIP_SHIELD, EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, SPECIAL_HANGAR, SPECIAL_COLONY, SPECIAL_DESCENT, SPECIAL_SCANNER, WEAPON_ROCKET, WEAPON_TURRET, WEAPON_LASER, findEquip, type EquipItem } from "./equip";
+import {
+  EQUIP_ARMOUR,
+  EQUIP_ENGINE,
+  EQUIP_SHIELD,
+  EQUIP_SPECIAL,
+  EQUIP_WEAPON,
+  SPECIAL_FUEL,
+  SPECIAL_HANGAR,
+  SPECIAL_COLONY,
+  SPECIAL_DESCENT,
+  SPECIAL_SCANNER,
+  WEAPON_ROCKET,
+  WEAPON_TURRET,
+  WEAPON_LASER,
+  findEquip,
+  type EquipItem,
+} from "./equip";
 import { BODY_TABLE, type BodyData } from "./bodyTable";
 import {
-  balancePower, freeCells, freeEngineCells, insertItem, mergeInto, pickCheapImpulse, pickColony, pickDescent, pickEngine, pickFuel, pickGenerator, pickHangar, pickScanner,
-  pickShield, pickWeapon, removeItem, tryAdd, type DesignEnv, type DesignList, type Node,
+  balancePower,
+  freeCells,
+  freeEngineCells,
+  insertItem,
+  mergeInto,
+  pickCheapImpulse,
+  pickColony,
+  pickDescent,
+  pickEngine,
+  pickFuel,
+  pickGenerator,
+  pickHangar,
+  pickScanner,
+  pickShield,
+  pickWeapon,
+  removeItem,
+  tryAdd,
+  type DesignEnv,
+  type DesignList,
+  type Node,
 } from "./designList";
 import { cellKind } from "./fitmap";
-import type { DesignTrait, DesignTraits, WeaponTrait, WeaponTraits } from "./designFlags";
+import type {
+  DesignTrait,
+  DesignTraits,
+  WeaponTrait,
+  WeaponTraits,
+} from "./designFlags";
 
 const trunc = Math.trunc;
 
@@ -93,15 +132,32 @@ const CLASS_ITEMS: EquipItem[][] = [];
 const DEFAULT_ARMOUR: EquipItem[] = [];
 const classItems = (cls: number): EquipItem[] => {
   if (!CLASS_ITEMS[cls]) {
-    const names = cls === 1 ? ["Light lug", "Medium lug", "Heavy lug", "Class 1 turret"] : ["Class 1 turret", "Class 2 turret", "Class 3 turret", "Class 4 turret"];
-    CLASS_ITEMS[cls] = names.map((n) => findEquip(EQUIP_WEAPON, n, cls) as EquipItem);
+    const names =
+      cls === 1
+        ? ["Light lug", "Medium lug", "Heavy lug", "Class 1 turret"]
+        : [
+            "Class 1 turret",
+            "Class 2 turret",
+            "Class 3 turret",
+            "Class 4 turret",
+          ];
+    CLASS_ITEMS[cls] = names.map(
+      (n) => findEquip(EQUIP_WEAPON, n, cls) as EquipItem,
+    );
   }
   return CLASS_ITEMS[cls];
 };
-const defaultArmour = (cls: number): EquipItem => (DEFAULT_ARMOUR[cls] ??= findEquip(EQUIP_ARMOUR, "Alluminium armour", cls) as EquipItem);
+const defaultArmour = (cls: number): EquipItem =>
+  (DEFAULT_ARMOUR[cls] ??= findEquip(
+    EQUIP_ARMOUR,
+    "Alluminium armour",
+    cls,
+  ) as EquipItem);
 
 /** Static tables of Remember.exe .data, size index 0..10. DAT_004e211c is read as int32 at +4 * size over a region that overlaps DAT_004e2138, hence the raw bytes. */
-const DATA_4E211C = [80, 100, 100, 900, 400, 700, 100, 0, 50463233, 3, 16843009]; // ints at 0x4e211c + 4 * size (sizes 7.. read the bytes of the next tables)
+const DATA_4E211C = [
+  80, 100, 100, 900, 400, 700, 100, 0, 50463233, 3, 16843009,
+]; // ints at 0x4e211c + 4 * size (sizes 7.. read the bytes of the next tables)
 const HANGARS = [0, 0, 0, 0, 1, 2, 2, 3, 3, 0, 0]; // DAT_004e2138 bytes: hangar count of a carrier
 const ENGINES = [1, 1, 1, 1, 1, 2, 3, 4, 5, 0, 0]; // DAT_004e2144 bytes: engine count
 const FUEL = [0, 0, 0, 0, 3000, 5000, 7000, 8000, 9000, 0, 0]; // DAT_004e2150 doubles: fuel to carry
@@ -119,7 +175,12 @@ const cellsLeft = (list: DesignList, w: BodyData): number => {
   for (let n = list.head; n !== null; n = n.next) if (n.kind === 1) c -= n.size;
   return c;
 };
-const insert = (env: DesignEnv, list: DesignList, item: EquipItem | null, w: BodyData): number => (item === null ? 0 : insertItem(env, list, item, w));
+const insert = (
+  env: DesignEnv,
+  list: DesignList,
+  item: EquipItem | null,
+  w: BodyData,
+): number => (item === null ? 0 : insertItem(env, list, item, w));
 
 /** Everything the build steps of one design share (the locals of native 00404be0). `traits` is mutable: the turret loop and the defender case add flags. */
 type DesignBase = {
@@ -135,18 +196,40 @@ type DesignBase = {
 };
 type DesignBuild = DesignBase & { slotItems: SlotItems };
 /** The class items turrets are built around, by slot kind. */
-type SlotItems = { item88: EquipItem; itemHi90: EquipItem; itemHi80: EquipItem; itemA8: EquipItem };
+type SlotItems = {
+  item88: EquipItem;
+  itemHi90: EquipItem;
+  itemHi80: EquipItem;
+  itemA8: EquipItem;
+};
 
-const slotItemFor = (s: SlotItems, kind: number): EquipItem => (kind === 0 || kind === 7 ? s.item88 : kind === 1 || kind === 5 ? s.itemHi80 : kind === 2 || kind === 6 ? s.itemHi90 : s.itemA8);
+const slotItemFor = (s: SlotItems, kind: number): EquipItem =>
+  kind === 0 || kind === 7
+    ? s.item88
+    : kind === 1 || kind === 5
+      ? s.itemHi80
+      : kind === 2 || kind === 6
+        ? s.itemHi90
+        : s.itemA8;
 
 /** The best available class item from index `from` down to `to`, else the base one. */
-const classSlotItems = (env: CreateEnv, cls: number, race: number): SlotItems => {
+const classSlotItems = (
+  env: CreateEnv,
+  cls: number,
+  race: number,
+): SlotItems => {
   const items = classItems(cls);
   const first = (from: number, to: number): EquipItem => {
-    for (let i = from; i >= to; i--) if (env.available(items[i], race)) return items[i];
+    for (let i = from; i >= to; i--)
+      if (env.available(items[i], race)) return items[i];
     return items[0];
   };
-  return { item88: first(3, 1), itemHi90: first(2, 1), itemHi80: first(1, 1), itemA8: items[0] };
+  return {
+    item88: first(3, 1),
+    itemHi90: first(2, 1),
+    itemHi80: first(1, 1),
+    itemA8: items[0],
+  };
 };
 
 /** (int)(rand * 100.0 / 32767.0) */
@@ -154,7 +237,10 @@ const percentRoll = (env: CreateEnv): number => {
   const r = env.rand();
   return trunc(((env.portFloatBitsQuirk ? floatBits(r) : r) * 100) / 32767);
 };
-const weaponSlotKey = (item: EquipItem) => ({ forClass: item.forClass, capacity: item.weightCapacity ?? 0 });
+const weaponSlotKey = (item: EquipItem) => ({
+  forClass: item.forClass,
+  capacity: item.weightCapacity ?? 0,
+});
 
 /** The first items of the list: colony module, hangars or descent module by type, then engines, fuel, scanner and generators. */
 const addBaseParts = (d: DesignBase): void => {
@@ -166,7 +252,8 @@ const addBaseParts = (d: DesignBase): void => {
   } else if (type === 4) {
     if (!small) {
       const h = pickHangar(env, w, race, w.tallies[1]);
-      if (h !== null) for (let i = 0; i < HANGARS[size]; i++) insertItem(env, L, h, w);
+      if (h !== null)
+        for (let i = 0; i < HANGARS[size]; i++) insertItem(env, L, h, w);
     }
   } else if (type === 6 && !small) insert(env, L, pickDescent(env, cls), w);
   if (size <= 8) {
@@ -174,10 +261,13 @@ const addBaseParts = (d: DesignBase): void => {
     for (let i = 0; i < ENGINES[size]; i++) insert(env, L, eng, w);
     if (!small) {
       const fuel = pickFuel(env, w.tallies[1], w, race);
-      if (fuel !== null) for (let left = FUEL[size]; left > 0; left -= fuel.value as number) insertItem(env, L, fuel, w);
+      if (fuel !== null)
+        for (let left = FUEL[size]; left > 0; left -= fuel.value as number)
+          insertItem(env, L, fuel, w);
     }
   }
-  if (traits.has("scanner")) insert(env, L, pickScanner(env, w, race, w.tallies[1]), w);
+  if (traits.has("scanner"))
+    insert(env, L, pickScanner(env, w, race, w.tallies[1]), w);
   const g = pickGenerator(env, w.tallies[1], w, race, { v: 0 });
   let sum = costSum(L);
   if (0 < sum && g !== null) {
@@ -189,12 +279,21 @@ const addBaseParts = (d: DesignBase): void => {
 const shieldLoop = (d: DesignBuild): void => {
   const { env, w, L, race } = d;
   let stop = false;
-  for (let i = 0; i < SHIELD_TRIES[d.size] && !stop; i++) stop = tryAdd(env, w, L, pickShield(env, w, L, race, -1), race, 0);
+  for (let i = 0; i < SHIELD_TRIES[d.size] && !stop; i++)
+    stop = tryAdd(env, w, L, pickShield(env, w, L, race, -1), race, 0);
 };
 const engineLoop = (d: DesignBuild): void => {
   const { env, w, L, race } = d;
   let stop: boolean;
-  do stop = tryAdd(env, w, L, pickEngine(env, w, race, freeEngineCells(env, L, w)), race, 1);
+  do
+    stop = tryAdd(
+      env,
+      w,
+      L,
+      pickEngine(env, w, race, freeEngineCells(env, L, w)),
+      race,
+      1,
+    );
   while (!stop);
 };
 const shieldBudget = (d: DesignBuild): number => {
@@ -203,7 +302,9 @@ const shieldBudget = (d: DesignBuild): number => {
   return b < 0 ? 0 : b;
 };
 /** The power left after the list: the starting power balance for a turret loop. */
-const powerLeft = (d: DesignBuild): { dv: number; gout: { v: number }; g: EquipItem | null; neg: number } => {
+const powerLeft = (
+  d: DesignBuild,
+): { dv: number; gout: { v: number }; g: EquipItem | null; neg: number } => {
   const sum = costSum(d.L);
   const gout = { v: 0 };
   const g = pickGenerator(d.env, cellsLeft(d.L, d.w), d.w, d.race, gout);
@@ -216,7 +317,10 @@ const turretStartPower = (d: DesignBuild): number => {
 };
 
 /** Weapon flags of one turret slot for a fighter (case 0). */
-const fighterWeaponFlags = (traits: DesignTraits, slotIndex: number): WeaponTraits => {
+const fighterWeaponFlags = (
+  traits: DesignTraits,
+  slotIndex: number,
+): WeaponTraits => {
   const f = new Set<WeaponTrait>();
   if (traits.has("damage2") && slotIndex > 0) f.add("rocket");
   if (!traits.has("shield") || traits.has("reload")) f.add("speed");
@@ -224,7 +328,13 @@ const fighterWeaponFlags = (traits: DesignTraits, slotIndex: number): WeaponTrai
   return f;
 };
 /** Weapon flags of one turret slot for defenders, carriers and cruisers (cases 3, 4, 5); consumes the RNG rolls in native order. */
-const shipWeaponFlags = (env: CreateEnv, kindCase: 3 | 4 | 5, traits: DesignTraits, slotIndex: number, retry: boolean): WeaponTraits => {
+const shipWeaponFlags = (
+  env: CreateEnv,
+  kindCase: 3 | 4 | 5,
+  traits: DesignTraits,
+  slotIndex: number,
+  retry: boolean,
+): WeaponTraits => {
   const thrA = kindCase === 4 ? 0x3c : 0x1e;
   const f = new Set<WeaponTrait>();
   const reload = traits.has("reload");
@@ -246,7 +356,13 @@ const shipWeaponFlags = (env: CreateEnv, kindCase: 3 | 4 | 5, traits: DesignTrai
   if (!pierce) {
     const p = percentRoll(env);
     if (p < 100) {
-      const thr = !reload ? (kindCase === 3 ? 0x14 : 10) : kindCase === 3 ? 0x1e : 0x14;
+      const thr = !reload
+        ? kindCase === 3
+          ? 0x14
+          : 10
+        : kindCase === 3
+          ? 0x1e
+          : 0x14;
       if (p < thr) f.add("laserOnly");
     }
   } else {
@@ -279,7 +395,11 @@ const shipWeaponFlags = (env: CreateEnv, kindCase: 3 | 4 | 5, traits: DesignTrai
 };
 
 /** The turret loop of cases 0, 3, 4, 5 (flag rules differ per case): one turret slot after another, each with its weapons. */
-const turretLoop = (d: DesignBuild, kindCase: 0 | 3 | 4 | 5, start: number): DesignList => {
+const turretLoop = (
+  d: DesignBuild,
+  kindCase: 0 | 3 | 4 | 5,
+  start: number,
+): DesignList => {
   const { env, w, race } = d;
   const tl: DesignList = { head: null };
   let dv = start;
@@ -291,9 +411,20 @@ const turretLoop = (d: DesignBuild, kindCase: 0 | 3 | 4 | 5, start: number): Des
     const bud = dv + it.powerCons; // local_58
     if (bud <= 0) break;
     const damage2 = d.traits.has("damage2"); // local_74
-    const f = kindCase === 0 ? fighterWeaponFlags(d.traits, i) : shipWeaponFlags(env, kindCase, d.traits, i, retry);
+    const f =
+      kindCase === 0
+        ? fighterWeaponFlags(d.traits, i)
+        : shipWeaponFlags(env, kindCase, d.traits, i, retry);
     const out = { count: 0 };
-    const wpn = pickWeapon(env, weaponSlotKey(it), race, f, bud, () => env.rand(), out);
+    const wpn = pickWeapon(
+      env,
+      weaponSlotKey(it),
+      race,
+      f,
+      bud,
+      () => env.rand(),
+      out,
+    );
     if (wpn === null) {
       if (damage2) break;
       d.traits.add("damage2");
@@ -399,7 +530,9 @@ const addCarrierTurrets = (d: DesignBuild, kindCase: 4 | 5): void => {
   const tl = turretLoop(d, kindCase, turretStartPower(d));
   if (tl.head === null) return;
   balancePower(env, w, race, L, tl);
-  if (kindCase === 4) for (let n: Node | null = tl.head; n !== null; n = n.next) insertItem(env, L, n.item, w);
+  if (kindCase === 4)
+    for (let n: Node | null = tl.head; n !== null; n = n.next)
+      insertItem(env, L, n.item, w);
   else mergeInto(env, L, tl, w);
 };
 /** Adds hangars while they fit (one pass of the carrier loop; `unlimited` = the last pass has no count limit). */
@@ -426,7 +559,12 @@ const buildCarrierOrCruiser = (d: DesignBuild, kindCase: 4 | 5): void => {
   if (kindCase === 5) addCarrierTurrets(d, 5);
   else {
     for (let pass = 0; pass < 3; pass++) {
-      const addsHangars = pass === 0 ? !d.traits.has("turretsFirst") : pass === 1 ? d.traits.has("turretsFirst") : true;
+      const addsHangars =
+        pass === 0
+          ? !d.traits.has("turretsFirst")
+          : pass === 1
+            ? d.traits.has("turretsFirst")
+            : true;
       if (addsHangars) addHangars(d, pass === 2);
       else addCarrierTurrets(d, 4);
     }
@@ -443,7 +581,8 @@ const buildUtility = (d: DesignBuild): void => {
     const e = pickEngine(env, w, race, freeEngineCells(env, L, w));
     if (e !== null) {
       insertItem(env, L, e, w);
-      if (freeCells(env, L, w, 1) < 1 || !balancePower(env, w, race, L, null)) removeItem(L, e);
+      if (freeCells(env, L, w, 1) < 1 || !balancePower(env, w, race, L, null))
+        removeItem(L, e);
       else stop = false;
     }
     const f = pickFuel(env, w.tallies[1], w, race);
@@ -463,17 +602,32 @@ const addArmour = (d: DesignBuild): void => {
   const { env, w, L, race } = d;
   const p = powerLeft(d);
   const fv = p.g === null ? p.dv : p.gout.v + p.dv;
-  const armour = pickArmour(env, w, race, d.traits.has("enginesFirst") ? 1 : 0, p.neg, fv);
+  const armour = pickArmour(
+    env,
+    w,
+    race,
+    d.traits.has("enginesFirst") ? 1 : 0,
+    p.neg,
+    fv,
+  );
   if (armour === null) return;
   const tl: DesignList = { head: null };
   insertItem(env, tl, armour, w);
   if (tl.head !== null) tl.head.cost = w.tallies[0] * tl.head.cost;
   balancePower(env, w, race, L, tl);
-  for (let n: Node | null = tl.head; n !== null; n = n.next) insertItem(env, L, n.item, w);
+  for (let n: Node | null = tl.head; n !== null; n = n.next)
+    insertItem(env, L, n.item, w);
 };
 
 /** createDesign: returns the record, or null when the race has no body of that size (return 0). Throws "Cannot create design for dead race". */
-export const createDesign = (envIn: CreateEnv, type: number, traitsIn: DesignTraits, sizeIn: number, race: number, range: number): DesignRecord | null => {
+export const createDesign = (
+  envIn: CreateEnv,
+  type: number,
+  traitsIn: DesignTraits,
+  sizeIn: number,
+  race: number,
+  range: number,
+): DesignRecord | null => {
   const env = envIn.modeOf ? { ...envIn, mode: envIn.modeOf(race) } : envIn; // custom difficulty: the race's own design mode
   if (!env.alive(race)) throw new Error("Cannot create design for dead race");
   const size = Math.min(10, Math.max(0, sizeIn));
@@ -481,33 +635,71 @@ export const createDesign = (envIn: CreateEnv, type: number, traitsIn: DesignTra
   if (!body) return null;
   const cls = body.class; // local_84
   // work body: the race 6 body of the size, unless the body is big (tally1 > 0x6e)
-  const w: BodyData = body.tallies[1] > 0x6e ? body : (BODY_TABLE[6 * 11 + size] as BodyData); // local_38
+  const w: BodyData =
+    body.tallies[1] > 0x6e ? body : (BODY_TABLE[6 * 11 + size] as BodyData); // local_38
   const gen = env.generation(race * 11 + size);
   const id = env.nextId();
   const name = `${env.raceName(race).replace(/-?$/, "-")}${TYPE_LETTER[type]}G${gen}`;
   const { min } = env.buildTime(race);
   let budget = trunc((DATA_4E211C[size] * 10000) / min);
   if (traitsIn.has("bigBudget")) budget = (budget * 4) | 0;
-  const base: DesignBase = { env, type, traits: new Set(traitsIn), size, race, body, w, L: { head: null }, budget };
+  const base: DesignBase = {
+    env,
+    type,
+    traits: new Set(traitsIn),
+    size,
+    race,
+    body,
+    w,
+    L: { head: null },
+    budget,
+  };
   addBaseParts(base);
-  const d: DesignBuild = Object.assign(base, { slotItems: classSlotItems(env, cls, race) }); // native picks the class items after the base parts
+  const d: DesignBuild = Object.assign(base, {
+    slotItems: classSlotItems(env, cls, race),
+  }); // native picks the class items after the base parts
   if (type === 0) buildFighter(d);
   else if (type === 3) buildDefender(d, name);
   else if (type === 4 || type === 5) buildCarrierOrCruiser(d, type);
   else buildUtility(d);
   addArmour(d);
-  return buildRecord(env, { type, id, name, race, size, body, w, L: d.L, range, large: size > 8, cls, budgetEngines: 0, gen });
+  return buildRecord(env, {
+    type,
+    id,
+    name,
+    race,
+    size,
+    body,
+    w,
+    L: d.L,
+    range,
+    large: size > 8,
+    cls,
+    budgetEngines: 0,
+    gen,
+  });
 };
 
 /** 00404650 (body, race, flag, a, b): the armour with the best damage capacity (per weight when flag), the class default when none is better. Native quirk: dVar1 is divided by every candidate's weight cumulatively. */
-export const pickArmour = (env: DesignEnv, w: BodyData, race: number, flag: number, a: number, b: number): EquipItem | null => {
+export const pickArmour = (
+  env: DesignEnv,
+  w: BodyData,
+  race: number,
+  flag: number,
+  a: number,
+  b: number,
+): EquipItem | null => {
   const cls = w.class;
   let best = defaultArmour(cls);
   let d = best.damageCapacity as number;
   if (flag !== 0) d = d / best.weight;
   for (const it of env.items) {
     if (it.class !== EQUIP_ARMOUR || !env.available(it, race)) continue;
-    if (it.powerCons === 0 || (-(w.tallies[0] * it.powerCons) <= b && (flag === 0 || -(w.tallies[0] * it.powerCons) <= a))) {
+    if (
+      it.powerCons === 0 ||
+      (-(w.tallies[0] * it.powerCons) <= b &&
+        (flag === 0 || -(w.tallies[0] * it.powerCons) <= a))
+    ) {
       if (it.forClass === cls) {
         if (flag !== 0) d = d / it.weight;
         if (d < (it.damageCapacity as number)) best = it;
@@ -517,37 +709,92 @@ export const pickArmour = (env: DesignEnv, w: BodyData, race: number, flag: numb
   return best;
 };
 
-export type BuildArgs = { type: number; id: number; name: string; race: number; size: number; body: BodyData; w: BodyData; L: DesignList; range: number; large: boolean; cls: number; budgetEngines: number; gen: number;
-  /** Where the i-th turret mount of the list sits (x, y, deck); the AI's lists use the hull's turret slots, a player's design its own positions. */ mountSpots?: { x: number; y: number; a: number }[] };
+export type BuildArgs = {
+  type: number;
+  id: number;
+  name: string;
+  race: number;
+  size: number;
+  body: BodyData;
+  w: BodyData;
+  L: DesignList;
+  range: number;
+  large: boolean;
+  cls: number;
+  budgetEngines: number;
+  gen: number;
+  /** Where the i-th turret mount of the list sits (x, y, deck); the AI's lists use the hull's turret slots, a player's design its own positions. */ mountSpots?: {
+    x: number;
+    y: number;
+    a: number;
+  }[];
+};
 
 /** The record build at the end of 00406240 plus 00405460 / 00404040 / 00403c90 / 004042a0. */
 /** What the design's item list adds up to (the first loop of 00404be0's record build). */
 type ItemTotals = {
-  costs: number[]; weight: number; enginePower: number; hangarLimit: number; colony: number; descent: number; scanner: number; health: number;
-  shieldCount: number; sInterval: number; sReload: number; sPass: number;
-  layers: { x: number; y: number; count: number; item: EquipItem; weapon: EquipItem | null }[][];
+  costs: number[];
+  weight: number;
+  enginePower: number;
+  hangarLimit: number;
+  colony: number;
+  descent: number;
+  scanner: number;
+  health: number;
+  shieldCount: number;
+  sInterval: number;
+  sReload: number;
+  sPass: number;
+  layers: {
+    x: number;
+    y: number;
+    count: number;
+    item: EquipItem;
+    weapon: EquipItem | null;
+  }[][];
   nodes: Node[];
 };
-const sumItems = (body: BodyData, L: DesignList, mountSpots: readonly { x: number; y: number; a: number }[] = body.slots): ItemTotals => {
+const sumItems = (
+  body: BodyData,
+  L: DesignList,
+  mountSpots: readonly { x: number; y: number; a: number }[] = body.slots,
+): ItemTotals => {
   const costs = [0, 0, 0, 0, 0, 0];
   let weight = body.baseWeight; // +0x68 from body +0x148
-  let enginePower = 0, hangarLimit = 0; // local_68, +0x60
-  let colony = 0, descent = 0, scanner = 0x200;
+  let enginePower = 0,
+    hangarLimit = 0; // local_68, +0x60
+  let colony = 0,
+    descent = 0,
+    scanner = 0x200;
   let health = body.cost; // +0x48
-  let shieldCount = 0, sInterval = 0, sReload = 0, sPass = 0; // fVar25, local_98, local_80, local_90
-  const layers: { x: number; y: number; count: number; item: EquipItem; weapon: EquipItem | null }[][] = Array.from({ length: body.layers }, () => []);
+  let shieldCount = 0,
+    sInterval = 0,
+    sReload = 0,
+    sPass = 0; // fVar25, local_98, local_80, local_90
+  const layers: {
+    x: number;
+    y: number;
+    count: number;
+    item: EquipItem;
+    weapon: EquipItem | null;
+  }[][] = Array.from({ length: body.layers }, () => []);
   const nodes: Node[] = [];
   for (let n = L.head; n !== null; n = n.next) nodes.push(n);
   let slotOff = 0; // local_5c / 0x10c
-  for (let k = 0; k < nodes.length; ) {
+  for (let k = 0; k < nodes.length;) {
     const it = nodes[k].item;
     k++;
     if (it.class !== 4) weight = it.weight + weight;
-    if (it.class !== EQUIP_WEAPON || it.kind !== WEAPON_TURRET) addCost(costs, body, it);
+    if (it.class !== EQUIP_WEAPON || it.kind !== WEAPON_TURRET)
+      addCost(costs, body, it);
     switch (it.class) {
       case EQUIP_WEAPON: {
         const next = nodes[k];
-        if (next !== undefined && next.item.class === EQUIP_WEAPON && next.item.kind !== WEAPON_TURRET) {
+        if (
+          next !== undefined &&
+          next.item.class === EQUIP_WEAPON &&
+          next.item.kind !== WEAPON_TURRET
+        ) {
           const wpn = next.item;
           const sl = mountSpots[slotOff];
           let count = 0;
@@ -558,8 +805,15 @@ const sumItems = (body: BodyData, L: DesignList, mountSpots: readonly { x: numbe
           }
           if (count > 5) count = 5;
           // 00404040: costs of the turret item plus count weapons, list node on the layer of the slot
-          layers[sl.a].unshift({ x: sl.x, y: sl.y, count, item: it, weapon: wpn });
-          for (let i = 0; i < 6; i++) costs[i] = count * wpn.resReq[i] + (it.resReq[i] + costs[i]);
+          layers[sl.a].unshift({
+            x: sl.x,
+            y: sl.y,
+            count,
+            item: it,
+            weapon: wpn,
+          });
+          for (let i = 0; i < 6; i++)
+            costs[i] = count * wpn.resReq[i] + (it.resReq[i] + costs[i]);
           slotOff++;
         }
         break;
@@ -568,7 +822,9 @@ const sumItems = (body: BodyData, L: DesignList, mountSpots: readonly { x: numbe
         enginePower += it.output as number;
         break;
       case EQUIP_ARMOUR:
-        health += trunc(body.tallies[0] * (it.damageCapacity as number) * body.mulA);
+        health += trunc(
+          body.tallies[0] * (it.damageCapacity as number) * body.mulA,
+        );
         weight = body.tallies[0] * it.weight * body.mulB + weight;
         break;
       case EQUIP_SHIELD: {
@@ -580,36 +836,89 @@ const sumItems = (body: BodyData, L: DesignList, mountSpots: readonly { x: numbe
         break;
       }
       case EQUIP_SPECIAL:
-        if (it.kind === SPECIAL_HANGAR) hangarLimit = trunc(hangarLimit + (it.value as number));
+        if (it.kind === SPECIAL_HANGAR)
+          hangarLimit = trunc(hangarLimit + (it.value as number));
         else if (it.kind === SPECIAL_DESCENT) descent++;
         else if (it.kind === SPECIAL_COLONY) colony++;
         else if (it.kind === SPECIAL_SCANNER) scanner = it.value as number;
         break;
     }
   }
-  return { costs, weight, enginePower, hangarLimit, colony, descent, scanner, health, shieldCount, sInterval, sReload, sPass, layers, nodes };
+  return {
+    costs,
+    weight,
+    enginePower,
+    hangarLimit,
+    colony,
+    descent,
+    scanner,
+    health,
+    shieldCount,
+    sInterval,
+    sReload,
+    sPass,
+    layers,
+    nodes,
+  };
 };
 /** The shield averages over the shield items (interval, reload, rocket pass); a design without shields passes everything (1). */
-const shieldAverages = (t: ItemTotals): { shields: number; shieldInterval: number; shieldReload: number; shieldPass: number } => {
+const shieldAverages = (
+  t: ItemTotals,
+): {
+  shields: number;
+  shieldInterval: number;
+  shieldReload: number;
+  shieldPass: number;
+} => {
   const shields = trunc(t.shieldCount);
-  let shieldInterval = 0, shieldReload = 0, shieldPass = 1;
+  let shieldInterval = 0,
+    shieldReload = 0,
+    shieldPass = 1;
   if (t.shieldCount > 0) {
     shieldInterval = trunc(t.sInterval / t.shieldCount);
-    shieldPass = (t.sPass / t.shieldCount);
+    shieldPass = t.sPass / t.shieldCount;
     shieldReload = trunc(t.sReload / t.shieldCount);
   }
   return { shields, shieldInterval, shieldReload, shieldPass };
 };
 
-export const buildRecord = (env: Pick<CreateEnv, "mode">, a: BuildArgs): DesignRecord => {
+export const buildRecord = (
+  env: Pick<CreateEnv, "mode">,
+  a: BuildArgs,
+): DesignRecord => {
   const { body, large, cls } = a;
   const t = sumItems(body, a.L, a.mountSpots);
   const { costs, colony, descent, scanner, health, hangarLimit, weight } = t;
-  const { shields, shieldInterval, shieldReload, shieldPass } = shieldAverages(t);
+  const { shields, shieldInterval, shieldReload, shieldPass } =
+    shieldAverages(t);
   const rec: DesignRecord = {
-    id: a.id, name: a.name, kind: a.type, bodyIndex: body.index, body, range: cls < 2 || large ? 0 : a.range, f30: 0, colonyModules: colony, descentModules: descent,
-    scannerRange: scanner, f44: 0, health, shields, shieldInterval, shieldReload, shieldPass, f5c: 1, hangarLimit, weight, slotCount: 0, slots: [], capacity: 0,
-    attack: 0, defence: 0, costs, generation: a.gen, items: t.nodes.map((n) => n.item),
+    id: a.id,
+    name: a.name,
+    kind: a.type,
+    bodyIndex: body.index,
+    body,
+    range: cls < 2 || large ? 0 : a.range,
+    f30: 0,
+    colonyModules: colony,
+    descentModules: descent,
+    scannerRange: scanner,
+    f44: 0,
+    health,
+    shields,
+    shieldInterval,
+    shieldReload,
+    shieldPass,
+    f5c: 1,
+    hangarLimit,
+    weight,
+    slotCount: 0,
+    slots: [],
+    capacity: 0,
+    attack: 0,
+    defence: 0,
+    costs,
+    generation: a.gen,
+    items: t.nodes.map((n) => n.item),
   };
   if (!large) {
     const v = weight > 0 ? trunc((t.enginePower * 75) / weight) : 0; // NATIVE BUG FIXED: 00406240 enginePower*75/weight with weight 0 (a draft without items) is NaN -> speed 0 here
@@ -627,10 +936,20 @@ export const buildRecord = (env: Pick<CreateEnv, "mode">, a: BuildArgs): DesignR
 
 /** 00405460 (design, item). */
 const addCost = (costs: number[], body: BodyData, it: EquipItem): void => {
-  for (let i = 0; i < 6; i++) costs[i] = it.class === EQUIP_ARMOUR ? body.tallies[0] * it.resReq[i] + costs[i] : it.resReq[i] + costs[i];
+  for (let i = 0; i < 6; i++)
+    costs[i] =
+      it.class === EQUIP_ARMOUR
+        ? body.tallies[0] * it.resReq[i] + costs[i]
+        : it.resReq[i] + costs[i];
 };
 
-type LayerNode = { x: number; y: number; count: number; item: EquipItem; weapon: EquipItem | null };
+type LayerNode = {
+  x: number;
+  y: number;
+  count: number;
+  item: EquipItem;
+  weapon: EquipItem | null;
+};
 
 /** 00403c90: the slot table from the per-layer lists (layer 0 first, each list head first). */
 const buildSlots = (rec: DesignRecord, layers: LayerNode[][]): void => {
@@ -638,35 +957,75 @@ const buildSlots = (rec: DesignRecord, layers: LayerNode[][]): void => {
   const slots: DesignSlot[] = [];
   for (let layer = 0; layer < body.layers; layer++) {
     for (const nd of layers[layer]) {
-      const item = nd.item, wpn = nd.weapon;
-      if (!(item.class === EQUIP_WEAPON && item.kind === WEAPON_TURRET)) continue;
+      const item = nd.item,
+        wpn = nd.weapon;
+      if (!(item.class === EQUIP_WEAPON && item.kind === WEAPON_TURRET))
+        continue;
       if (wpn === null) throw new Error("No weapon in an ai-designed turret");
       const pctUp = (item.rangeEnhancement ?? 0) as number;
       const range0 = (wpn.range ?? 0) as number;
       const speed0 = (wpn.speed ?? 0) as number;
       let reload: number;
-      if (wpn.class === EQUIP_WEAPON && wpn.kind === WEAPON_LASER && wpn.damage === 1) {
+      if (
+        wpn.class === EQUIP_WEAPON &&
+        wpn.kind === WEAPON_LASER &&
+        wpn.damage === 1
+      ) {
         if (nd.count === 0) throw new Error("turret_count == 0!");
         reload = Math.max(1, wpn.reload as number);
       } else reload = wpn.reload as number;
       const sl: DesignSlot = {
-        closest: 0, damage: wpn.damage as number, damage2: wpn.damage2 as number, range: s16(trunc((pctUp * range0) / 100 + range0)), range2: (wpn.range2 ?? 0) as number,
-        weapon: wpn, speed: s16(trunc(speed0 + (pctUp * speed0) / 100)), arcA: 0, kindByte: wpn.kind as number, reload, count: nd.count & 0xff, arcB: 0,
+        closest: 0,
+        damage: wpn.damage as number,
+        damage2: wpn.damage2 as number,
+        range: s16(trunc((pctUp * range0) / 100 + range0)),
+        range2: (wpn.range2 ?? 0) as number,
+        weapon: wpn,
+        speed: s16(trunc(speed0 + (pctUp * speed0) / 100)),
+        arcA: 0,
+        kindByte: wpn.kind as number,
+        reload,
+        count: nd.count & 0xff,
+        arcB: 0,
       };
       const ck = cellKind(body, nd.x, nd.y, layer);
-      if (ck === 3) { sl.arcB = 0x40; sl.arcA = 0; } else if (ck === 4) { sl.arcB = 0; sl.arcA = 0; } else if (ck === 5) { sl.arcB = 8; sl.arcA = 0x10; } else if (ck === 6) { sl.arcB = 8; sl.arcA = 0x30; }
-      let bestIdx = 0xff, bestD = Infinity, last = 0xff;
+      if (ck === 3) {
+        sl.arcB = 0x40;
+        sl.arcA = 0;
+      } else if (ck === 4) {
+        sl.arcB = 0;
+        sl.arcA = 0;
+      } else if (ck === 5) {
+        sl.arcB = 8;
+        sl.arcA = 0x10;
+      } else if (ck === 6) {
+        sl.arcB = 8;
+        sl.arcA = 0x30;
+      }
+      let bestIdx = 0xff,
+        bestD = Infinity,
+        last = 0xff;
       for (let j = 0; j < body.slots.length; j++) {
         const bs = body.slots[j];
         if (bs.a !== layer) continue;
-        const dx = nd.x - bs.x, dy = nd.y - bs.y;
+        const dx = nd.x - bs.x,
+          dy = nd.y - bs.y;
         const d2 = dy * dy + dx * dx;
-        if (d2 === 0) { bestIdx = j; break; }
-        if (d2 < bestD) { bestIdx = j; bestD = d2; last = j; } else bestIdx = last;
+        if (d2 === 0) {
+          bestIdx = j;
+          break;
+        }
+        if (d2 < bestD) {
+          bestIdx = j;
+          bestD = d2;
+          last = j;
+        } else bestIdx = last;
       }
       sl.closest = bestIdx & 0xff;
       slots.push(sl);
-      if (slots.length >= 0x32) { slots.length = 0x31; }
+      if (slots.length >= 0x32) {
+        slots.length = 0x31;
+      }
     }
   }
   rec.slots = slots;
@@ -678,22 +1037,22 @@ const s16 = (v: number): number => (v << 16) >> 16;
 const attackDefence = (rec: DesignRecord): void => {
   let total = 0; // float
   for (const sl of rec.slots) {
-    let t = ((sl.count) * (s16(sl.damage)));
+    let t = sl.count * s16(sl.damage);
     const comps = (sl.weapon.components ?? 0) as number;
-    if (comps > 0) t = (comps * t);
-    t = (((s16(sl.range)) / 2000) * t);
-    if (sl.reload > 0) t = (t / (sl.reload));
+    if (comps > 0) t = comps * t;
+    t = (s16(sl.range) / 2000) * t;
+    if (sl.reload > 0) t = t / sl.reload;
     if (sl.weapon.class === EQUIP_WEAPON) {
-      if (sl.weapon.kind === WEAPON_ROCKET) t = (t / 5);
-      if (sl.weapon.kind === WEAPON_LASER) t = (t * 2);
+      if (sl.weapon.kind === WEAPON_ROCKET) t = t / 5;
+      if (sl.weapon.kind === WEAPON_LASER) t = t * 2;
     }
-    total = (t + total);
+    total = t + total;
   }
   rec.attack = total;
   const def = rec.shields + rec.health;
   rec.defence = def;
   if (total === 0) {
-    rec.attack = (0.01);
+    rec.attack = 0.01;
     rec.defence = def / 10;
   }
 };

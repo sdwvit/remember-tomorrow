@@ -4,7 +4,13 @@
 import type { BattleRng } from "./ship";
 import { topSpeedOf } from "./ship";
 import type { DesignCombat } from "./combat";
-import type { BattleOrderKind, BattleProjectile, BattleShip, ShipId, Vec2 } from "./types";
+import type {
+  BattleOrderKind,
+  BattleProjectile,
+  BattleShip,
+  ShipId,
+  Vec2,
+} from "./types";
 
 /** One sim tick = this many native frames (the native loop runs ~4x more often than a screen needs). */
 export const NATIVE_FRAMES_PER_TICK = 4;
@@ -45,18 +51,28 @@ export type SimShip = {
   speedCap: number | null;
 };
 
-type Flight = { id: number; sim: SimShip; target: SimShip; kind: BattleProjectile["kind"]; damage: number; pos: Vec2; speed: number };
+type Flight = {
+  id: number;
+  sim: SimShip;
+  target: SimShip;
+  kind: BattleProjectile["kind"];
+  damage: number;
+  pos: Vec2;
+  speed: number;
+};
 
 /** Native ship extent (width, 00464470) by body type number 0..10, in 1/32 field units: fighter 32, interceptor 35, heavy fighter 38, shuttle 50, corvette 640 (= combat satellite), light cruiser 800, heavy cruiser 960, battlecruiser 1200, dreadnought 1760 (= orbital platform). */
 const NATIVE_WIDTH = [32, 35, 38, 50, 640, 800, 960, 1200, 1760, 640, 1760];
 /** Radius in field units: half the native width, plus a floor so the small hulls stay hittable and keep their order. */
-export const radiusOf = (typeNo: number): number => 2 + NATIVE_WIDTH[Math.min(Math.max(typeNo, 0), 10)] / 64;
+export const radiusOf = (typeNo: number): number =>
+  2 + NATIVE_WIDTH[Math.min(Math.max(typeNo, 0), 10)] / 64;
 
 const dist = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.y - b.y);
 const alive = (s: SimShip): boolean => s.ship.action !== "destroyed";
 /** On the field: alive and not parked in a hangar. */
 const onField = (s: SimShip): boolean => alive(s) && !s.ship.docked;
-const isMissile = (m: { damage: number; speed: number }): boolean => m.damage >= 20 && m.speed < BEAM_SPEED;
+const isMissile = (m: { damage: number; speed: number }): boolean =>
+  m.damage >= 20 && m.speed < BEAM_SPEED;
 
 /** 004720f0: shield takes the damage first; what the shield cannot absorb passes by the design's pass share. */
 const applyDamage = (target: SimShip, damage: number): void => {
@@ -90,18 +106,26 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
   let flights: Flight[] = [];
   let beams: BattleProjectile[] = [];
 
-  const opponents = (s: SimShip): SimShip[] => ships.filter((o) => onField(o) && o.ship.side !== s.ship.side);
+  const opponents = (s: SimShip): SimShip[] =>
+    ships.filter((o) => onField(o) && o.ship.side !== s.ship.side);
   const nearest = (s: SimShip, list: SimShip[]): SimShip | null => {
     let best: SimShip | null = null;
     let bestDist = Infinity;
     for (const o of list) {
       const d = dist(s.ship.pos, o.ship.pos);
-      if (d < bestDist) { best = o; bestDist = d; }
+      if (d < bestDist) {
+        best = o;
+        bestDist = d;
+      }
     }
     return best;
   };
-  const longestRange = (s: SimShip): number => Math.max(0, ...s.combat.mounts.map((m) => m.range)) * RANGE_SCALE;
-  const shortestRange = (s: SimShip): number => (s.combat.mounts.length ? Math.min(...s.combat.mounts.map((m) => m.range)) * RANGE_SCALE : 0);
+  const longestRange = (s: SimShip): number =>
+    Math.max(0, ...s.combat.mounts.map((m) => m.range)) * RANGE_SCALE;
+  const shortestRange = (s: SimShip): number =>
+    s.combat.mounts.length
+      ? Math.min(...s.combat.mounts.map((m) => m.range)) * RANGE_SCALE
+      : 0;
 
   const chooseTarget = (s: SimShip): SimShip | null => {
     if (s.order?.kind === "attack") {
@@ -109,19 +133,32 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
       if (ordered && alive(ordered)) return ordered;
       s.order = null;
     }
-    const current = s.ship.targetId === null ? undefined : byId.get(s.ship.targetId);
-    if (current && alive(current) && (tick + s.ship.id) % RETARGET_EVERY_TICKS !== 0) return current;
+    const current =
+      s.ship.targetId === null ? undefined : byId.get(s.ship.targetId);
+    if (
+      current &&
+      alive(current) &&
+      (tick + s.ship.id) % RETARGET_EVERY_TICKS !== 0
+    )
+      return current;
     return nearest(s, opponents(s));
   };
 
   const moveToward = (s: SimShip, to: Vec2, stopAt: number): void => {
     const d = dist(s.ship.pos, to);
-    if (d <= stopAt) { s.ship.speed = 0; return; }
+    if (d <= stopAt) {
+      s.ship.speed = 0;
+      return;
+    }
     const ownTop = Math.max(MIN_SPEED, topSpeedOf(s.combat) * SPEED_SCALE);
-    const maxSpeed = s.speedCap === null ? ownTop : Math.min(ownTop, s.speedCap);
+    const maxSpeed =
+      s.speedCap === null ? ownTop : Math.min(ownTop, s.speedCap);
     const step = Math.min(maxSpeed, d - stopAt);
     s.ship.facing = Math.atan2(to.y - s.ship.pos.y, to.x - s.ship.pos.x);
-    s.ship.pos = { x: s.ship.pos.x + Math.cos(s.ship.facing) * step, y: s.ship.pos.y + Math.sin(s.ship.facing) * step };
+    s.ship.pos = {
+      x: s.ship.pos.x + Math.cos(s.ship.facing) * step,
+      y: s.ship.pos.y + Math.sin(s.ship.facing) * step,
+    };
     s.ship.speed = step;
   };
 
@@ -139,7 +176,12 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
       moveToward(s, order.to, 2);
       s.ship.action = "moving";
       s.ship.destination = order.to;
-      if (s.ship.speed === 0) { s.order = null; s.ship.destination = null; s.ship.action = "idle"; s.ship.order = "none"; }
+      if (s.ship.speed === 0) {
+        s.order = null;
+        s.ship.destination = null;
+        s.ship.action = "idle";
+        s.ship.order = "none";
+      }
     } else if (order?.kind === "toHangars") {
       returnToHangar(s);
     } else if (order?.kind === "escort") {
@@ -156,8 +198,13 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
   };
 
   const returnToHangar = (s: SimShip): void => {
-    const carrier = s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
-    if (!carrier || !alive(carrier)) { s.order = null; s.ship.action = "idle"; return; }
+    const carrier =
+      s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
+    if (!carrier || !alive(carrier)) {
+      s.order = null;
+      s.ship.action = "idle";
+      return;
+    }
     moveToward(s, carrier.ship.pos, 0);
     s.ship.action = "retreating";
     if (dist(s.ship.pos, carrier.ship.pos) <= DOCK_DISTANCE) dock(s, carrier);
@@ -175,31 +222,51 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
 
   const escort = (s: SimShip, charge: ShipId): void => {
     const ward = byId.get(charge);
-    if (!ward || !alive(ward)) { s.order = null; s.ship.action = "idle"; return; }
+    if (!ward || !alive(ward)) {
+      s.order = null;
+      s.ship.action = "idle";
+      return;
+    }
     moveToward(s, ward.ship.pos, (s.radius + ward.radius) * ESCORT_RADII);
     s.ship.action = s.ship.speed > 0 ? "moving" : "idle";
   };
 
   const launch = (s: SimShip): void => {
-    const carrier = s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
+    const carrier =
+      s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
     s.ship.docked = false;
     // 00473800: the fighter appears at the carrier's centre, scattered 15..59 units by 00454220 (rand % 0x2d + 0xf).
     if (carrier) {
       const angle = ((rng() % 360) * Math.PI) / 180;
       const distance = (rng() % 45) + 15;
-      s.ship.pos = { x: carrier.ship.pos.x + Math.cos(angle) * distance, y: carrier.ship.pos.y + Math.sin(angle) * distance };
+      s.ship.pos = {
+        x: carrier.ship.pos.x + Math.cos(angle) * distance,
+        y: carrier.ship.pos.y + Math.sin(angle) * distance,
+      };
     }
   };
 
   /** A docked fighter of an independent carrier launches when an enemy closes in; fighters of a destroyed carrier launch at once. */
   const autoLaunch = (s: SimShip): void => {
     if (!s.ship.docked || !alive(s)) return;
-    const carrier = s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
-    const threatened = carrier && alive(carrier) && opponents(s).some((o) => dist(o.ship.pos, carrier.ship.pos) <= AUTO_LAUNCH_RANGE);
-    if (!carrier || !alive(carrier) || (threatened && s.ship.autonomy !== "on-command")) launch(s);
+    const carrier =
+      s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
+    const threatened =
+      carrier &&
+      alive(carrier) &&
+      opponents(s).some(
+        (o) => dist(o.ship.pos, carrier.ship.pos) <= AUTO_LAUNCH_RANGE,
+      );
+    if (
+      !carrier ||
+      !alive(carrier) ||
+      (threatened && s.ship.autonomy !== "on-command")
+    )
+      launch(s);
   };
 
-  const missileAllowed = (s: SimShip): boolean => (s.ship.missiles ?? "allow") !== "forbid";
+  const missileAllowed = (s: SimShip): boolean =>
+    (s.ship.missiles ?? "allow") !== "forbid";
 
   const fire = (s: SimShip, target: SimShip | null): void => {
     const now = target ?? null;
@@ -208,15 +275,34 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
       if (s.reloads[i] > 0 || !now) return;
       if (isMissile(mount) && !missileAllowed(s)) return;
       if (dist(s.ship.pos, now.ship.pos) > mount.range * RANGE_SCALE) return;
-      s.reloads[i] = Math.max(1, Math.round(mount.reload / NATIVE_FRAMES_PER_TICK));
-      if (isMissile(mount) && s.ship.missiles === "allow-one") s.ship.missiles = "forbid";
+      s.reloads[i] = Math.max(
+        1,
+        Math.round(mount.reload / NATIVE_FRAMES_PER_TICK),
+      );
+      if (isMissile(mount) && s.ship.missiles === "allow-one")
+        s.ship.missiles = "forbid";
       const damage = mount.damage * mount.count;
       if (mount.speed >= BEAM_SPEED) {
-        beams.push({ id: nextProjectile++, side: s.ship.side, kind: "beam", pos: { ...s.ship.pos }, facing: s.ship.facing, to: { ...now.ship.pos } });
+        beams.push({
+          id: nextProjectile++,
+          side: s.ship.side,
+          kind: "beam",
+          pos: { ...s.ship.pos },
+          facing: s.ship.facing,
+          to: { ...now.ship.pos },
+        });
         applyDamage(now, damage);
       } else {
         const kind = isMissile(mount) ? "rocket" : "bolt";
-        flights.push({ id: nextProjectile++, sim: s, target: now, kind, damage, pos: { ...s.ship.pos }, speed: mount.speed * RANGE_SCALE * NATIVE_FRAMES_PER_TICK });
+        flights.push({
+          id: nextProjectile++,
+          sim: s,
+          target: now,
+          kind,
+          damage,
+          pos: { ...s.ship.pos },
+          speed: mount.speed * RANGE_SCALE * NATIVE_FRAMES_PER_TICK,
+        });
       }
     });
   };
@@ -225,18 +311,30 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
     flights = flights.filter((f) => {
       if (!alive(f.target)) return false;
       const d = dist(f.pos, f.target.ship.pos);
-      if (d <= Math.max(f.speed, f.target.radius)) { applyDamage(f.target, f.damage); return false; }
-      f.pos = { x: f.pos.x + ((f.target.ship.pos.x - f.pos.x) / d) * f.speed, y: f.pos.y + ((f.target.ship.pos.y - f.pos.y) / d) * f.speed };
+      if (d <= Math.max(f.speed, f.target.radius)) {
+        applyDamage(f.target, f.damage);
+        return false;
+      }
+      f.pos = {
+        x: f.pos.x + ((f.target.ship.pos.x - f.pos.x) / d) * f.speed,
+        y: f.pos.y + ((f.target.ship.pos.y - f.pos.y) / d) * f.speed,
+      };
       return true;
     });
   };
 
   /** APPROXIMATION of the native recharge: a tenth of the shield returns each interval. */
   const rechargeShield = (s: SimShip): void => {
-    const interval = Math.max(1, Math.round(s.combat.shieldInterval / NATIVE_FRAMES_PER_TICK));
+    const interval = Math.max(
+      1,
+      Math.round(s.combat.shieldInterval / NATIVE_FRAMES_PER_TICK),
+    );
     if (s.ship.maxShield > 0 && ++s.shieldClock >= interval) {
       s.shieldClock = 0;
-      s.ship.shield = Math.min(s.ship.maxShield, s.ship.shield + s.ship.maxShield / 10);
+      s.ship.shield = Math.min(
+        s.ship.maxShield,
+        s.ship.shield + s.ship.maxShield / 10,
+      );
     }
   };
 
@@ -250,8 +348,19 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
   };
   const projectiles = (): BattleProjectile[] => [
     ...beams,
-    ...flights.map((f) => ({ id: f.id, side: f.sim.ship.side, kind: f.kind, pos: { ...f.pos }, facing: Math.atan2(f.target.ship.pos.y - f.pos.y, f.target.ship.pos.x - f.pos.x), to: null })),
+    ...flights.map((f) => ({
+      id: f.id,
+      side: f.sim.ship.side,
+      kind: f.kind,
+      pos: { ...f.pos },
+      facing: Math.atan2(
+        f.target.ship.pos.y - f.pos.y,
+        f.target.ship.pos.x - f.pos.x,
+      ),
+      to: null,
+    })),
   ];
-  const sideAlive = (side: "player" | "enemy"): number => ships.filter((s) => s.ship.side === side && alive(s)).length;
+  const sideAlive = (side: "player" | "enemy"): number =>
+    ships.filter((s) => s.ship.side === side && alive(s)).length;
   return { step, projectiles, sideAlive, launch };
 };

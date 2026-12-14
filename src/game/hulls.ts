@@ -11,7 +11,8 @@ export interface Hull {
   step: string;
   raceIndex: number;
   layers: number;
-  gridW: number; gridH: number;
+  gridW: number;
+  gridH: number;
   /** PICTURE.PKG names, one per layer */
   pictures: string[];
   /** picture size in pixels */
@@ -20,4 +21,5 @@ export interface Hull {
 }
 
 export const parseHulls = (json: string): Hull[] => JSON.parse(json) as Hull[];
-export const hullById = (hulls: Hull[], id: number) => hulls.find((h) => h.id === id);
+export const hullById = (hulls: Hull[], id: number) =>
+  hulls.find((h) => h.id === id);

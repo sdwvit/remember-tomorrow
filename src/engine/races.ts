@@ -1,4 +1,4 @@
-import { assetUrl } from "../assetUrl";
+import { assetUrl } from "../lib/assetUrl";
 // THE race table: one row per native empire slot (exe table 0x4dda20, the order of the [Relations] section and of every
 // per-empire native array). Nothing else in the web code may declare race names, photos, colours or the empire count;
 // import from here. `code` is the asset code (public/ui/races/<CODE>.*, public/diplomacy/<CODE>.webm) and the menu race id.

@@ -14,7 +14,10 @@ export interface NativeDesigns {
 }
 
 /** `raw` is the file as it lies on disk (ciphered); `equip` is equip.all (tells which referenced items are turret mounts). Throws when the ids repeat or the bytes do not end at the last design. */
-export const parseNativeDesigns = (raw: Uint8Array, equip: Equip[]): NativeDesigns => {
+export const parseNativeDesigns = (
+  raw: Uint8Array,
+  equip: Equip[],
+): NativeDesigns => {
   const designs = parseDesigns(decryptNative(raw), equip);
   const byId = new Map<number, Design>();
   for (const d of designs) {

@@ -1,7 +1,15 @@
 // game/equip.all reader (the ship equipment catalogue; identical copy in tools/scenario-gen/data/equip.all).
 // Blocks `[KIND] "Name"` with `KEY values` lines (`//` comments), bare flag lines (LASER, FUEL, HANGAR...), and the nested `CWReg` block (Sound, Color RGB r g b).
-export type EquipKind = "WEAPON" | "ENGINE" | "GENERATOR" | "SHIELD" | "ARMOUR" | "SPECIAL";
-export const EQUIP_KINDS: EquipKind[] = ["WEAPON", "ENGINE", "GENERATOR", "SHIELD", "ARMOUR", "SPECIAL"];
+export type EquipKind =
+  "WEAPON" | "ENGINE" | "GENERATOR" | "SHIELD" | "ARMOUR" | "SPECIAL";
+export const EQUIP_KINDS: EquipKind[] = [
+  "WEAPON",
+  "ENGINE",
+  "GENERATOR",
+  "SHIELD",
+  "ARMOUR",
+  "SPECIAL",
+];
 
 export interface Equip {
   kind: EquipKind;
@@ -41,7 +49,22 @@ export const parseEquip = (bytes: Uint8Array): Equip[] => {
     const head = /^\[([A-Z]+)\]\s+"([^"]*)"/.exec(line);
     if (head) {
       if (head[1] === "END") break;
-      cur = { kind: head[1] as EquipKind, name: head[2], power: 0, weight: 0, forClass: 0, movie: "", picture: "", shadow: "", listPicture: "", tech: "", cells: "", resReq: [], flags: [], stats: {} };
+      cur = {
+        kind: head[1] as EquipKind,
+        name: head[2],
+        power: 0,
+        weight: 0,
+        forClass: 0,
+        movie: "",
+        picture: "",
+        shadow: "",
+        listPicture: "",
+        tech: "",
+        cells: "",
+        resReq: [],
+        flags: [],
+        stats: {},
+      };
       out.push(cur);
       continue;
     }
@@ -51,19 +74,46 @@ export const parseEquip = (bytes: Uint8Array): Equip[] => {
     const val = rest.join(" ");
     const str = () => val.replace(/^"|"$/g, "");
     switch (key) {
-      case "POWER_CONS": cur.power = num(val); break;
-      case "WEIGHT": cur.weight = num(val); break;
-      case "FOR_CLASS": cur.forClass = num(val); break;
-      case "MOVIE": cur.movie = str(); break;
-      case "PICTURE": cur.picture = str(); break;
-      case "SHADOW": cur.shadow = str(); break;
-      case "LIST_PICTURE": cur.listPicture = str(); break;
-      case "TECH": cur.tech = str(); break;
-      case "CELLS_TYPE": cur.cells = val; break;
-      case "RES_REQ": cur.resReq = rest.map(num); break;
-      case "CWReg": break;
-      case "Sound": cur.sound = str(); break;
-      case "Color": { const m = /RGB\s+(\d+)\s+(\d+)\s+(\d+)/.exec(val); if (m) cur.color = [num(m[1]), num(m[2]), num(m[3])]; break; }
+      case "POWER_CONS":
+        cur.power = num(val);
+        break;
+      case "WEIGHT":
+        cur.weight = num(val);
+        break;
+      case "FOR_CLASS":
+        cur.forClass = num(val);
+        break;
+      case "MOVIE":
+        cur.movie = str();
+        break;
+      case "PICTURE":
+        cur.picture = str();
+        break;
+      case "SHADOW":
+        cur.shadow = str();
+        break;
+      case "LIST_PICTURE":
+        cur.listPicture = str();
+        break;
+      case "TECH":
+        cur.tech = str();
+        break;
+      case "CELLS_TYPE":
+        cur.cells = val;
+        break;
+      case "RES_REQ":
+        cur.resReq = rest.map(num);
+        break;
+      case "CWReg":
+        break;
+      case "Sound":
+        cur.sound = str();
+        break;
+      case "Color": {
+        const m = /RGB\s+(\d+)\s+(\d+)\s+(\d+)/.exec(val);
+        if (m) cur.color = [num(m[1]), num(m[2]), num(m[3])];
+        break;
+      }
       default:
         if (rest.length === 0) cur.flags.push(key);
         else cur.stats[key] = num(val);
@@ -72,6 +122,8 @@ export const parseEquip = (bytes: Uint8Array): Equip[] => {
   return out;
 };
 
-export const byKind = (all: Equip[], kind: EquipKind) => all.filter((e) => e.kind === kind);
+export const byKind = (all: Equip[], kind: EquipKind) =>
+  all.filter((e) => e.kind === kind);
 /** What fits a hull class. */
-export const forHullClass = (all: Equip[], cls: number) => all.filter((e) => e.forClass === cls);
+export const forHullClass = (all: Equip[], cls: number) =>
+  all.filter((e) => e.forClass === cls);

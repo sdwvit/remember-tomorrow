@@ -13,7 +13,8 @@ export type ShipId = number;
 export type Vec2 = { x: number; y: number; z?: number };
 
 /** The hull classes the screen draws differently (native design class, see ai/createDesign). */
-export type BattleHullClass = "fighter" | "frigate" | "cruiser" | "carrier" | "defender" | "base";
+export type BattleHullClass =
+  "fighter" | "frigate" | "cruiser" | "carrier" | "defender" | "base";
 
 export type BattleShip = {
   id: ShipId;
@@ -56,10 +57,18 @@ export type BattleShip = {
   missiles?: "allow" | "allow-one" | "forbid";
 };
 
-export type BattleOrderKind = "none" | "move" | "attack" | "escort" | "wait" | "hold" | "toHangars";
+export type BattleOrderKind =
+  "none" | "move" | "attack" | "escort" | "wait" | "hold" | "toHangars";
 
 /** The formations of the native panel (004773f0): the selected ships line up around their centre, facing the enemy. */
-export type BattleFormation = "front" | "scatter" | "phalanx" | "hammer" | "wedge" | "reinforcedPhalanx" | "tripleHammer";
+export type BattleFormation =
+  | "front"
+  | "scatter"
+  | "phalanx"
+  | "hammer"
+  | "wedge"
+  | "reinforcedPhalanx"
+  | "tripleHammer";
 
 export type BattleProjectile = {
   id: number;
@@ -122,7 +131,11 @@ export type BattleCommand =
   /** Stay put and hold fire until given an order (native Wait; APPROXIMATION of 00472e00 state 6). */
   | { type: "wait"; ships: ShipId[] }
   | { type: "autonomy"; ships: ShipId[]; mode: "independent" | "on-command" }
-  | { type: "missiles"; ships: ShipId[]; mode: "allow" | "allow-one" | "forbid" }
+  | {
+      type: "missiles";
+      ships: ShipId[];
+      mode: "allow" | "allow-one" | "forbid";
+    }
   /** All selected ships fly at the speed of the slowest (native Match speed) / at their own top speed (Normal speed). */
   | { type: "matchSpeed"; ships: ShipId[] }
   | { type: "normalSpeed"; ships: ShipId[] }

@@ -1,4 +1,0 @@
-/* Game-over screen: backdrop picture centred and scaled to fit, the story over it. Layout is a placeholder. */
-.gameover { position: absolute; inset: 0; z-index: 50; background: #000; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.gameover__pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: auto; }
-.gameover__text { position: relative; max-width: 60%; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: rgba(0, 0, 0, 0.6); white-space: pre-wrap; }

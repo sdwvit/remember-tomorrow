@@ -4,12 +4,58 @@ import { designIndex } from "./designs";
 import {} from "./model";
 import type { Fleet, ShipDesign, ShipGroup } from "./model";
 
-const design = (id: number, health: number, hangarLimit: number, refs: number): ShipDesign =>
-  ({ id, health, hangarLimit, refs, invasionModules: 0, shipClass: 2, attack: 1, defence: 1, name: `d${id}`, capacity: 1, costs: [0, 0, 0, 0, 0], sizeIndex: 0 });
-const group = (d: ShipDesign, count: number, loaded: number, kind = 4, children: ShipGroup[] = []): ShipGroup =>
-  ({ kind, state: 0, target: null, design: d, count, modules: 0, loaded, children });
-const fleet = (owner: number, groups: ShipGroup[], over: Partial<Fleet> = {}): Fleet =>
-  ({ id: 1, name: "f", groups, star: null, dest: null, route: [], progress: 0, hopLength: 0, owner, owners: new Set([owner]), ...over });
+const design = (
+  id: number,
+  health: number,
+  hangarLimit: number,
+  refs: number,
+): ShipDesign => ({
+  id,
+  health,
+  hangarLimit,
+  refs,
+  invasionModules: 0,
+  shipClass: 2,
+  attack: 1,
+  defence: 1,
+  name: `d${id}`,
+  capacity: 1,
+  costs: [0, 0, 0, 0, 0],
+  sizeIndex: 0,
+});
+const group = (
+  d: ShipDesign,
+  count: number,
+  loaded: number,
+  kind = 4,
+  children: ShipGroup[] = [],
+): ShipGroup => ({
+  kind,
+  state: 0,
+  target: null,
+  design: d,
+  count,
+  modules: 0,
+  loaded,
+  children,
+});
+const fleet = (
+  owner: number,
+  groups: ShipGroup[],
+  over: Partial<Fleet> = {},
+): Fleet => ({
+  id: 1,
+  name: "f",
+  groups,
+  star: null,
+  dest: null,
+  route: [],
+  progress: 0,
+  hopLength: 0,
+  owner,
+  owners: new Set([owner]),
+  ...over,
+});
 
 describe("switchFleetsToNewDesigns (00496250)", () => {
   const race = 3;
@@ -21,7 +67,11 @@ describe("switchFleetsToNewDesigns (00496250)", () => {
     const child = group(oldD, 9, 0);
     const top = group(oldD, 10, 35, 4, [child]);
     const other = group(oldD, 10, 0, 5); // other design type: untouched
-    const g = { player: 0, designs, fleets: [fleet(race, [top, other])] } as never;
+    const g = {
+      player: 0,
+      designs,
+      fleets: [fleet(race, [top, other])],
+    } as never;
     return { g, oldD, newD, top, child, other };
   };
   it("moves idle groups of the type to the new design: health, hangar clamp, reference counts", () => {
@@ -38,8 +88,18 @@ describe("switchFleetsToNewDesigns (00496250)", () => {
   });
   it("leaves moving fleets, fleets seen by the player and the player's own fleets alone", () => {
     for (const [mutate, r] of [
-      [(f: Fleet) => { f.route = [{} as never]; }, race],
-      [(f: Fleet) => { f.owners.add(0); }, race],
+      [
+        (f: Fleet) => {
+          f.route = [{} as never];
+        },
+        race,
+      ],
+      [
+        (f: Fleet) => {
+          f.owners.add(0);
+        },
+        race,
+      ],
       [() => undefined, 0],
     ] as const) {
       const { g, oldD, top } = setup();

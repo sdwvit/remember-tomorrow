@@ -8,20 +8,70 @@ import { MESSAGE_KIND } from "../ai/messages";
 import type { Fleet, Galaxy, ShipDesign, ShipGroup } from "../ai/model";
 import { addGroupUpkeep, disbandUnpaidFleets } from "./fleetUpkeep";
 
-const design = (shipClass: number, extra: Partial<ShipDesign> = {}): ShipDesign => ({
-  id: 1, invasionModules: 0, health: 100, shipClass, attack: 0, defence: 0, refs: 5, name: "", capacity: 0, costs: [0, 0, 0, 0, 0], sizeIndex: 0, ...extra,
+const design = (
+  shipClass: number,
+  extra: Partial<ShipDesign> = {},
+): ShipDesign => ({
+  id: 1,
+  invasionModules: 0,
+  health: 100,
+  shipClass,
+  attack: 0,
+  defence: 0,
+  refs: 5,
+  name: "",
+  capacity: 0,
+  costs: [0, 0, 0, 0, 0],
+  sizeIndex: 0,
+  ...extra,
 });
-const group = (d: ShipDesign, count: number, children: ShipGroup[] = []): ShipGroup => ({ kind: 0, state: 0, target: null, design: d, count, modules: 0, children, loaded: 0, owner: 0 });
+const group = (
+  d: ShipDesign,
+  count: number,
+  children: ShipGroup[] = [],
+): ShipGroup => ({
+  kind: 0,
+  state: 0,
+  target: null,
+  design: d,
+  count,
+  modules: 0,
+  children,
+  loaded: 0,
+  owner: 0,
+});
 
-const world = (): { g: Galaxy; fleet: (groups: ShipGroup[], owner: number) => Fleet } => {
-  const g = buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
-  return { g, fleet: (groups, owner) => { const f = createFleet(g, groups, g.stars[0]); f.owner = owner; return f; } };
+const world = (): {
+  g: Galaxy;
+  fleet: (groups: ShipGroup[], owner: number) => Fleet;
+} => {
+  const g = buildGalaxy(
+    parseScenarioFull(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    ),
+    [],
+    6,
+  );
+  return {
+    g,
+    fleet: (groups, owner) => {
+      const f = createFleet(g, groups, g.stars[0]);
+      f.owner = owner;
+      return f;
+    },
+  };
 };
 
 describe("fleet upkeep (00425730 / 004251c0 / 004254c0)", () => {
   it("adds the small and big hull tables, with the shield and the child groups", () => {
     const rows = new Float64Array(81);
-    addGroupUpkeep(rows, 1, group(design(1, { shieldReload: 3 }), 1, [group(design(3, { sizeIndex: 10 }), 1)]));
+    addGroupUpkeep(
+      rows,
+      1,
+      group(design(1, { shieldReload: 3 }), 1, [
+        group(design(3, { sizeIndex: 10 }), 1),
+      ]),
+    );
     // small hull + shield on kind 0, plus a class 3 hull of size 10 (factor 2): (3 - 1) * 2 * 0.5 per kind, 50 on kind 5
     expect(rows[9]).toBeCloseTo(0.01 + 0.02 + 2);
     expect(rows[9 + 5]).toBeCloseTo(2.0 + 200);
@@ -39,7 +89,12 @@ describe("fleet upkeep (00425730 / 004251c0 / 004254c0)", () => {
     rows[0] = 0.5; // kind 0 unpaid: the player's count is 1
     const counts = Array(9).fill(0);
     counts[0] = 1;
-    const env = { galaxy: g, localEmpire: 0, difficulty: 0, produced: new Float64Array(81) };
+    const env = {
+      galaxy: g,
+      localEmpire: 0,
+      difficulty: 0,
+      produced: new Float64Array(81),
+    };
     disbandUnpaidFleets(env, rows, counts);
     // one ship of the first group goes for the 0.01 payback; the demand 0.5 is not paid by it yet, so the loop goes on to the second group
     expect(first.count).toBe(1);
@@ -49,7 +104,9 @@ describe("fleet upkeep (00425730 / 004251c0 / 004254c0)", () => {
     // a second tick with the shortage still there does not warn again
     const n = g.messages.count;
     disbandUnpaidFleets(env, rows, counts);
-    expect(g.messages.kind.slice(n, g.messages.count)).not.toContain(MESSAGE_KIND.fleetUpkeepShort);
+    expect(g.messages.kind.slice(n, g.messages.count)).not.toContain(
+      MESSAGE_KIND.fleetUpkeepShort,
+    );
   });
 
   it("removes a middle group without losing the groups before it (native head bug fixed) and kills the emptied fleet", () => {
@@ -63,7 +120,16 @@ describe("fleet upkeep (00425730 / 004251c0 / 004254c0)", () => {
     const counts = Array(9).fill(0);
     counts[0] = 1;
     // the first group survives (count 5 -> 4), the second is used up and leaves, the third survives (5 -> 4): nothing is dropped
-    disbandUnpaidFleets({ galaxy: g, localEmpire: 0, difficulty: 0, produced: new Float64Array(81) }, rows, counts);
+    disbandUnpaidFleets(
+      {
+        galaxy: g,
+        localEmpire: 0,
+        difficulty: 0,
+        produced: new Float64Array(81),
+      },
+      rows,
+      counts,
+    );
     expect(f.groups).toEqual([a, c]);
     expect(b.design.refs).toBe(4);
     // a lone ship group of the player: the fleet dies and the loss is posted with the star as its ref
@@ -73,7 +139,16 @@ describe("fleet upkeep (00425730 / 004251c0 / 004254c0)", () => {
     rows2[0] = 100;
     const c2 = Array(9).fill(0);
     c2[0] = 1;
-    disbandUnpaidFleets({ galaxy: g2.g, localEmpire: 0, difficulty: 0, produced: new Float64Array(81) }, rows2, c2);
+    disbandUnpaidFleets(
+      {
+        galaxy: g2.g,
+        localEmpire: 0,
+        difficulty: 0,
+        produced: new Float64Array(81),
+      },
+      rows2,
+      c2,
+    );
     expect(lone.owner).toBe(9);
     const at = g2.g.messages.kind.lastIndexOf(MESSAGE_KIND.fleetLost);
     expect(at).toBeGreaterThanOrEqual(0);
@@ -93,12 +168,20 @@ describe("fleet upkeep (00425730 / 004251c0 / 004254c0)", () => {
     const counts = Array(9).fill(0);
     counts[0] = 1;
     counts[2] = 1;
-    disbandUnpaidFleets({ galaxy: g, localEmpire: 0, difficulty: 0, produced: prod }, rows, counts);
+    disbandUnpaidFleets(
+      { galaxy: g, localEmpire: 0, difficulty: 0, produced: prod },
+      rows,
+      counts,
+    );
     expect(moving.groups).toHaveLength(1);
     expect(ai.groups).toHaveLength(1);
     rows[2 * 9] = 7; // above 6: the AI fleet is cut
     counts[2] = 1;
-    disbandUnpaidFleets({ galaxy: g, localEmpire: 0, difficulty: 0, produced: prod }, rows, counts);
+    disbandUnpaidFleets(
+      { galaxy: g, localEmpire: 0, difficulty: 0, produced: prod },
+      rows,
+      counts,
+    );
     expect(ai.owner).toBe(9);
   });
 });

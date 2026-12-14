@@ -12,30 +12,79 @@
 // the user calls them the battle list, so that is what they are here.
 // The rng is injectable (Math.random by default) so tests are deterministic.
 import { RACES } from "../engine/races";
-import { assetUrl } from "../assetUrl";
+import { assetUrl } from "../lib/assetUrl";
 export const TRACK_KEYS = [
-  "intro2", "earth", "shara", "erian", "gavak", "magel", "vagal", "logan", "drill", "urgan",
-  "rif06", "rif07", "rif09", "rif21", "rif11", "rif12", "rif16", "rif18", "rif20", "victory", "failure",
+  "intro2",
+  "earth",
+  "shara",
+  "erian",
+  "gavak",
+  "magel",
+  "vagal",
+  "logan",
+  "drill",
+  "urgan",
+  "rif06",
+  "rif07",
+  "rif09",
+  "rif21",
+  "rif11",
+  "rif12",
+  "rif16",
+  "rif18",
+  "rif20",
+  "victory",
+  "failure",
 ] as const;
 export type TrackKey = (typeof TRACK_KEYS)[number];
 
-export const trackUrl = (key: TrackKey): string => assetUrl(`/audio/music/${key}.ogg`);
+export const trackUrl = (key: TrackKey): string =>
+  assetUrl(`/audio/music/${key}.ogg`);
 
 // race name as the scenarios write it (cp1251 names, store.playerRace) -> its theme; Humans play the Earth theme
-export const RACE_TRACK: Record<string, TrackKey> = Object.fromEntries(RACES.map((r) => [r.nativeName, r.track]));
+export const RACE_TRACK: Record<string, TrackKey> = Object.fromEntries(
+  RACES.map((r) => [r.nativeName, r.track]),
+);
 
 /** Silence after a list track that ended by itself (user request; native has none). */
 export const TRACK_GAP_SECONDS = 5;
 
 // the lists (see the header)
-export const ORDINARY_TRACKS: readonly TrackKey[] = ["rif11", "rif12", "rif16", "rif18", "rif20"];
-export const BATTLE_TRACKS: readonly TrackKey[] = ["rif06", "earth", "intro2", "rif07", "rif09", "rif21"];
+export const ORDINARY_TRACKS: readonly TrackKey[] = [
+  "rif11",
+  "rif12",
+  "rif16",
+  "rif18",
+  "rif20",
+];
+export const BATTLE_TRACKS: readonly TrackKey[] = [
+  "rif06",
+  "earth",
+  "intro2",
+  "rif07",
+  "rif09",
+  "rif21",
+];
 
 /** The ordinary list (native 0x004aa0c0): a random track of `keys`, never the same as the one before. Decided one step ahead, so it can be preloaded. */
-export const createNoRepeatPick = <K extends string>(keys: readonly K[], rng: () => number = Math.random) => {
-  const pick = (not: K | null): K => { const from = keys.filter((k) => k !== not); return from[Math.min(from.length - 1, Math.floor(rng() * from.length))]; };
-  let now = pick(null), next = pick(now);
-  return { current: () => now, upcoming: () => next, advance: () => { now = next; next = pick(now); } };
+export const createNoRepeatPick = <K extends string>(
+  keys: readonly K[],
+  rng: () => number = Math.random,
+) => {
+  const pick = (not: K | null): K => {
+    const from = keys.filter((k) => k !== not);
+    return from[Math.min(from.length - 1, Math.floor(rng() * from.length))];
+  };
+  let now = pick(null),
+    next = pick(now);
+  return {
+    current: () => now,
+    upcoming: () => next,
+    advance: () => {
+      now = next;
+      next = pick(now);
+    },
+  };
 };
 
 // game over plays victory or failure
@@ -43,10 +92,14 @@ export type GameOver = "victory" | "failure";
 export const gameOverTrack = (outcome: GameOver): TrackKey => outcome;
 
 /** A battle's track: random from BATTLE_TRACKS, not `previous` (the last battle's). */
-export const pickBattleTrack = (previous: TrackKey | null, rng: () => number = Math.random): TrackKey => {
+export const pickBattleTrack = (
+  previous: TrackKey | null,
+  rng: () => number = Math.random,
+): TrackKey => {
   const from = BATTLE_TRACKS.filter((k) => k !== previous);
   return from[Math.min(from.length - 1, Math.floor(rng() * from.length))];
 };
 
 // 3. a diplomatic audience: the empire's own race music (same table as the player's race), see useMusic(raceTrack(empire)) in Diplomacy.tsx
-export const raceTrack = (raceName: string): TrackKey | undefined => RACE_TRACK[raceName];
+export const raceTrack = (raceName: string): TrackKey | undefined =>
+  RACE_TRACK[raceName];

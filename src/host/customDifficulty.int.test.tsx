@@ -4,31 +4,57 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
-  HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {}, clearRect() {}, strokeRect() {} })) as never;
+  HTMLCanvasElement.prototype.getContext = (() => ({
+    fillRect() {},
+    clearRect() {},
+    strokeRect() {},
+  })) as never;
 });
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
 import { createHost } from "./host";
-import { MainMenu } from "../MainMenu";
-import { game, useGame } from "../store";
-import * as realPersist from "../persist";
+import { MainMenu } from "../screens/menu/MainMenu/MainMenu";
+import { game, useGame } from "../app/store";
+import * as realPersist from "../app/persist";
 
-const bytes = readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"));
+const bytes = readFileSync(
+  resolve(__dirname, "../../../game/SCENARIO/KING.SCN"),
+);
 
 beforeEach(async () => {
   await realPersist.closeDb();
   (globalThis as any).indexedDB = new IDBFactory();
   vi.spyOn(console, "log").mockImplementation(() => {});
-  useGame.setState((g) => ({ settings: { ...g.settings, language: "en" }, scenarios: [{ file: "KING.SCN", ru: "Король на холме", en: "The King On a Hill", races: ["HUMAN"] }] }));
+  useGame.setState((g) => ({
+    settings: { ...g.settings, language: "en" },
+    scenarios: [
+      {
+        file: "KING.SCN",
+        ru: "Король на холме",
+        en: "The King On a Hill",
+        races: ["HUMAN"],
+      },
+    ],
+  }));
 });
 
 it("Shift+click on a difficulty opens the form; a changed AI knob reaches the engine, the unchanged ones and the win rule keep their defaults", async () => {
   const h = createHost({ fetchScenario: async () => bytes });
-  vi.spyOn(game, "previewAiSetup").mockImplementation((a) => h.previewAiSetup(a));
-  const start = vi.spyOn(game, "newGame").mockImplementation((a) => { void h.newGame(a); });
+  vi.spyOn(game, "previewAiSetup").mockImplementation((a) =>
+    h.previewAiSetup(a),
+  );
+  const start = vi.spyOn(game, "newGame").mockImplementation((a) => {
+    void h.newGame(a);
+  });
   render(<MainMenu />);
   const user = userEvent.setup();
   await user.click(screen.getByText("The King On a Hill"));
@@ -36,9 +62,17 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   await user.keyboard("{Shift>}");
   await user.click(norm);
   await user.keyboard("{/Shift}");
-  const dialog = await screen.findByRole("dialog", { name: "Custom difficulty" });
-  await waitFor(() => expect(within(dialog).getAllByLabelText("Stock pay multiplier").length).toBeGreaterThan(0));
-  const pay = within(dialog).getAllByLabelText("Stock pay multiplier")[0] as HTMLInputElement;
+  const dialog = await screen.findByRole("dialog", {
+    name: "Custom difficulty",
+  });
+  await waitFor(() =>
+    expect(
+      within(dialog).getAllByLabelText("Stock pay multiplier").length,
+    ).toBeGreaterThan(0),
+  );
+  const pay = within(dialog).getAllByLabelText(
+    "Stock pay multiplier",
+  )[0] as HTMLInputElement;
   fireEvent.change(pay, { target: { value: "9" } });
   expect(pay.value).toBe("9");
   await user.click(within(dialog).getByText("New game"));
@@ -50,6 +84,10 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   expect(args.aiDesigns).toBeUndefined();
   await waitFor(() => expect(useGame.getState().inGame).toBe(true));
   await waitFor(async () => expect(await h.saveToSlot(1)).toBe(true));
-  const saved = ((await realPersist.loadSlotRecord(1))!.payload as { engine: { aiTuning: unknown; winConditions?: unknown } }).engine;
+  const saved = (
+    (await realPersist.loadSlotRecord(1))!.payload as {
+      engine: { aiTuning: unknown; winConditions?: unknown };
+    }
+  ).engine;
   expect(saved.aiTuning).toEqual({ [races[0]]: { payMultiplier: 9 } });
 });

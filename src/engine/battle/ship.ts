@@ -10,7 +10,11 @@ export type BattleRng = () => number;
 export const ARENA = { width: 768, height: 576 } as const; // the native field 0x6000 x 0x4800 in 1/64 units
 
 /** The hull classes by the design's hull class number (ShipDesign.shipClass) and size index. */
-export const hullClassOf = (shipClass: number, sizeIndex: number, hasHangars: boolean): BattleHullClass => {
+export const hullClassOf = (
+  shipClass: number,
+  sizeIndex: number,
+  hasHangars: boolean,
+): BattleHullClass => {
   if (hasHangars) return "carrier";
   if (sizeIndex === 0) return "fighter";
   if (sizeIndex < 3) return "frigate";
@@ -19,16 +23,29 @@ export const hullClassOf = (shipClass: number, sizeIndex: number, hasHangars: bo
 };
 
 /** The weapons of a design grouped by name; a turret's `count` barrels all count. */
-export const weaponsOf = (combat: DesignCombat): { name: string; count: number }[] => {
+export const weaponsOf = (
+  combat: DesignCombat,
+): { name: string; count: number }[] => {
   const totals = new Map<string, number>();
-  for (const m of combat.mounts) if (m.weaponName) totals.set(m.weaponName, (totals.get(m.weaponName) ?? 0) + m.count);
+  for (const m of combat.mounts)
+    if (m.weaponName)
+      totals.set(m.weaponName, (totals.get(m.weaponName) ?? 0) + m.count);
   return [...totals].map(([name, count]) => ({ name, count }));
 };
 
 /** Top speed in world units per tick: the native +0x2c, design +0x44 / 10 (0045bcc0). */
-export const topSpeedOf = (combat: DesignCombat): number => combat.hullPoints / 10;
+export const topSpeedOf = (combat: DesignCombat): number =>
+  combat.hullPoints / 10;
 
-const EMPTY_COMBAT: DesignCombat = { hullPoints: 100, armour: 0, shield: 0, shieldInterval: 0, shieldPass: 1, speed: 3, mounts: [] };
+const EMPTY_COMBAT: DesignCombat = {
+  hullPoints: 100,
+  armour: 0,
+  shield: 0,
+  shieldInterval: 0,
+  shieldPass: 1,
+  speed: 3,
+  mounts: [],
+};
 
 /** Spawn position: the player's ships start at a random spot of the field, the enemy's at x = -1 (outside, they fly in; native 0045bcc0 sets x = -1 for the second list). */
 export const spawnPosition = (side: BattleSide, rng: BattleRng): Vec2 => ({
@@ -36,7 +53,13 @@ export const spawnPosition = (side: BattleSide, rng: BattleRng): Vec2 => ({
   y: rng() % ARENA.height,
 });
 
-export const createShip = (id: number, side: BattleSide, entry: SideEntry, carrierId: number | null, rng: BattleRng): BattleShip => {
+export const createShip = (
+  id: number,
+  side: BattleSide,
+  entry: SideEntry,
+  carrierId: number | null,
+  rng: BattleRng,
+): BattleShip => {
   const combat = entry.design.combat ?? EMPTY_COMBAT;
   // 004720f0: the stack's ship count is what impacts take down; hp is the ships still alive (fractional while one is damaged), maxHp the count at the start.
   const hp = entry.count;
@@ -49,7 +72,11 @@ export const createShip = (id: number, side: BattleSide, entry: SideEntry, carri
     name: entry.design.name,
     bodyId: entry.design.bodyId,
     weapons: weaponsOf(combat),
-    hullClass: hullClassOf(entry.design.shipClass, entry.design.sizeIndex, entry.group.children.length > 0),
+    hullClass: hullClassOf(
+      entry.design.shipClass,
+      entry.design.sizeIndex,
+      entry.group.children.length > 0,
+    ),
     pos: spawnPosition(side, rng),
     facing: side === "player" ? 0 : Math.PI,
     speed: 0,

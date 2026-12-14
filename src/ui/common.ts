@@ -57,9 +57,14 @@ const VARS: [keyof Common, string, ((v: any) => string)?][] = [
 ];
 
 // className and the custom properties for one component; `base` are its own classes (row, text, ...).
-export const ui = (base: string, p: Common = {}, extra?: Record<string, string>) => {
+export const ui = (
+  base: string,
+  p: Common = {},
+  extra?: Record<string, string>,
+) => {
   const style: Record<string, string> = { ...extra };
-  for (const [k, name, f] of VARS) if (p[k] !== undefined) style[name] = f ? f(p[k]) : String(p[k]);
+  for (const [k, name, f] of VARS)
+    if (p[k] !== undefined) style[name] = f ? f(p[k]) : String(p[k]);
   const className = [
     "ui",
     base,

@@ -5,12 +5,55 @@ import { parseScenarioFull } from "../../game/scenarioFull";
 import { buildGalaxy } from "./galaxy";
 import { createFleet } from "./fleetops";
 import type { AiCtx } from "./aictx";
-import { attackFleet, canAttack, landOnSlot, slotChoices, cancelAutoColonize, cancelRoute, fleetMenuItems, orderRoute, planRoute, startAutoColonize } from "./playerorders";
+import {
+  attackFleet,
+  canAttack,
+  landOnSlot,
+  slotChoices,
+  cancelAutoColonize,
+  cancelRoute,
+  fleetMenuItems,
+  orderRoute,
+  planRoute,
+  startAutoColonize,
+} from "./playerorders";
 import type { ShipDesign, ShipGroup } from "./model";
 
-const galaxy = () => buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
-const design = (colony: number, range = 50): ShipDesign => ({ id: 1, invasionModules: 0, colonyModules: colony, health: 10, shipClass: 2, attack: 4, defence: 2, range, refs: 1, name: "", capacity: 0, costs: [0, 0, 0, 0, 0], sizeIndex: 0 });
-const group = (owner: number, colony: number, range = 50): ShipGroup => ({ kind: 1, state: 0, target: null, design: design(colony, range), count: 1, modules: 0, children: [], loaded: 0, range, owner });
+const galaxy = () =>
+  buildGalaxy(
+    parseScenarioFull(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    ),
+    [],
+    6,
+  );
+const design = (colony: number, range = 50): ShipDesign => ({
+  id: 1,
+  invasionModules: 0,
+  colonyModules: colony,
+  health: 10,
+  shipClass: 2,
+  attack: 4,
+  defence: 2,
+  range,
+  refs: 1,
+  name: "",
+  capacity: 0,
+  costs: [0, 0, 0, 0, 0],
+  sizeIndex: 0,
+});
+const group = (owner: number, colony: number, range = 50): ShipGroup => ({
+  kind: 1,
+  state: 0,
+  target: null,
+  design: design(colony, range),
+  count: 1,
+  modules: 0,
+  children: [],
+  loaded: 0,
+  range,
+  owner,
+});
 
 describe("player fleet orders", () => {
   it("a parked fleet is offered a route; a fleet with a route only its cancelling", () => {
@@ -50,13 +93,30 @@ describe("player fleet orders", () => {
   });
   const ctxOf = (g: ReturnType<typeof galaxy>) => {
     const host = { colonize: vi.fn(), startWar: vi.fn() };
-    return { host, ctx: { g, rng: undefined, tick: 0, world: undefined, host, script: undefined } as unknown as AiCtx };
+    return {
+      host,
+      ctx: {
+        g,
+        rng: undefined,
+        tick: 0,
+        world: undefined,
+        host,
+        script: undefined,
+      } as unknown as AiCtx,
+    };
   };
-  const starWithFree = (g: ReturnType<typeof galaxy>) => g.stars.find((s) => s.slots.some((x) => x.owner === 9) && !s.slots.some((x) => x.owner === g.player))!;
+  const starWithFree = (g: ReturnType<typeof galaxy>) =>
+    g.stars.find(
+      (s) =>
+        s.slots.some((x) => x.owner === 9) &&
+        !s.slots.some((x) => x.owner === g.player),
+    )!;
   it("colonize takes the free slot, uses a colonist and asks the economy to colonise", () => {
-    const g = galaxy(); const star = starWithFree(g);
+    const g = galaxy();
+    const star = starWithFree(g);
     const f = createFleet(g, [group(g.player, 2)], star);
-    f.owner = g.player; f.groups[0].modules = 2;
+    f.owner = g.player;
+    f.groups[0].modules = 2;
     const { ctx, host } = ctxOf(g);
     const free = slotChoices(g, f, "colonize");
     expect(free.length).toBeGreaterThan(0);
@@ -65,7 +125,13 @@ describe("player fleet orders", () => {
     expect(star.slots[free[0]].owner).toBe(g.player);
     expect(star.presence.has(g.player)).toBe(true);
     expect(f.groups[0].modules).toBe(1);
-    expect(host.colonize).toHaveBeenCalledWith(g, free[0], star, g.player, false);
+    expect(host.colonize).toHaveBeenCalledWith(
+      g,
+      free[0],
+      star,
+      g.player,
+      false,
+    );
     expect(landOnSlot(ctx, f, "colonize", free[0])).toBe(false); // taken now
     expect(slotChoices(g, f, "landColonists")).toEqual([free[0]]);
     expect(landOnSlot(ctx, f, "landColonists", free[0])).toBe(true);
@@ -79,7 +145,8 @@ describe("player fleet orders", () => {
     const player = foe === g.player ? (g.player + 1) % 9 : g.player;
     g.player = player;
     const f = createFleet(g, [group(player, 0)], star);
-    f.owner = player; f.groups[0].descent = 3;
+    f.owner = player;
+    f.groups[0].descent = 3;
     g.loading = true; // enterOrbit stops after the fleet is back at the star
     const { ctx, host } = ctxOf(g);
     expect(landOnSlot(ctx, f, "landTroops", idx)).toBe(true);
@@ -89,9 +156,12 @@ describe("player fleet orders", () => {
     expect(host.colonize).toHaveBeenCalledWith(g, idx, star, player, true);
   });
   it("attack needs a parked enemy fleet of another empire at the same star", () => {
-    const g = galaxy(); const s = g.stars[0];
-    const mine = createFleet(g, [group(g.player, 0)], s); mine.owner = g.player;
-    const foe = createFleet(g, [group(1, 0)], s); foe.owner = g.player === 1 ? 2 : 1;
+    const g = galaxy();
+    const s = g.stars[0];
+    const mine = createFleet(g, [group(g.player, 0)], s);
+    mine.owner = g.player;
+    const foe = createFleet(g, [group(1, 0)], s);
+    foe.owner = g.player === 1 ? 2 : 1;
     expect(canAttack(g, mine, foe)).toBe(true);
     foe.route = [g.stars[1]];
     expect(canAttack(g, mine, foe)).toBe(false);

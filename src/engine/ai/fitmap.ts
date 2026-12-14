@@ -3,20 +3,31 @@
 // 00422180 (greedy packing count) with 00422080 / 00421ff0 / 00421f80 (placement search).
 import { BODY_TABLE, type BodyData } from "./bodyTable";
 
-
 /** Free-cell map (00421cf0): map[layer][y][x] = 1 when the cell value is 1, `free` = count of such cells (+0x14). */
-type FitMap = { w: number; h: number; layers: number; map: Uint8Array[][]; free: number };
+type FitMap = {
+  w: number;
+  h: number;
+  layers: number;
+  map: Uint8Array[][];
+  free: number;
+};
 
 /** 00421de0 (cell_type 1 hulls: a cell is free when its value is exactly 1; every AI body has cell_type 1). */
 const buildMap = (body: BodyData): FitMap => {
-  const w = body.cliW, h = body.cliH, layers = body.layers;
+  const w = body.cliW,
+    h = body.cliH,
+    layers = body.layers;
   const map: Uint8Array[][] = [];
   let free = 0;
   for (let l = 0; l < layers; l++) {
     const rows: Uint8Array[] = [];
     for (let y = 0; y < h; y++) {
       const row = new Uint8Array(w);
-      for (let x = 0; x < w; x++) if (body.cells[l].charCodeAt(y * w + x) === 49) { row[x] = 1; free++; }
+      for (let x = 0; x < w; x++)
+        if (body.cells[l].charCodeAt(y * w + x) === 49) {
+          row[x] = 1;
+          free++;
+        }
       rows.push(row);
     }
     map.push(rows);
@@ -51,9 +62,16 @@ const nextCell = (m: FitMap, c: Cursor, sw: number, sh: number): boolean => {
 };
 
 /** 00421f80: first zero cell in the rows below the first one: returns { rows, skip } = (row offset + 1, column offset + 1), or null. */
-const zeroBelow = (sw: number, sh: number, c: Cursor, m: FitMap): { rows: number; skip: number } | null => {
+const zeroBelow = (
+  sw: number,
+  sh: number,
+  c: Cursor,
+  m: FitMap,
+): { rows: number; skip: number } | null => {
   for (let r = c.y + 1; r < sh + c.y; r++) {
-    for (let i = c.x; i < sw + c.x; i++) if (m.map[c.layer][r][i] === 0) return { rows: r - c.y + 1, skip: i - c.x + 1 };
+    for (let i = c.x; i < sw + c.x; i++)
+      if (m.map[c.layer][r][i] === 0)
+        return { rows: r - c.y + 1, skip: i - c.x + 1 };
   }
   return null;
 };
@@ -64,7 +82,10 @@ const nextFit = (m: FitMap, c: Cursor, sw: number, sh: number): boolean => {
     if (!nextCell(m, c, sw, sh)) return false;
     let skip = 0;
     for (let i = c.x; i < c.x + sw; i++) {
-      if (m.map[c.layer][c.y][i] === 0) { skip = i - c.x + 1; break; }
+      if (m.map[c.layer][c.y][i] === 0) {
+        skip = i - c.x + 1;
+        break;
+      }
     }
     if (skip === 0) {
       const z = zeroBelow(sw, sh, c, m);
@@ -77,7 +98,10 @@ const nextFit = (m: FitMap, c: Cursor, sw: number, sh: number): boolean => {
     }
     c.y++;
     c.x = 0;
-    if (!(c.y < m.h - sh)) { c.layer++; c.y = 0; }
+    if (!(c.y < m.h - sh)) {
+      c.layer++;
+      c.y = 0;
+    }
   }
 };
 
@@ -87,7 +111,8 @@ const packCount = (m: FitMap, sw: number, sh: number): number => {
   const c: Cursor = { x: 0, y: 0, layer: 0 };
   while (nextFit(m, c, sw, sh)) {
     n++;
-    for (let y = c.y; y < sh + c.y; y++) for (let x = c.x; x < sw + c.x; x++) m.map[c.layer][y][x] = 0;
+    for (let y = c.y; y < sh + c.y; y++)
+      for (let x = c.x; x < sw + c.x; x++) m.map[c.layer][y][x] = 0;
   }
   return n;
 };
@@ -113,17 +138,23 @@ const computeFitValue = (body: BodyData, w: number, h: number): number => {
   const cells = m.free; // read after the (freed) map in the native code, same value
   const n = packCount(m, w, h);
   if (n < 1) return 0;
-  return (((n + 0.9) * (w * h)) / cells);
+  return ((n + 0.9) * (w * h)) / cells;
 };
 
 /** 00421340 (body, x, y, layer): the cell kind at (x, y) of a layer. 3..6 mark turret mount areas: 3 / 4 whole-ship, 5 / 6 left / right half (decoded from the jump table). */
-export const cellKind = (body: BodyData, x: number, y: number, layer: number): number => {
+export const cellKind = (
+  body: BodyData,
+  x: number,
+  y: number,
+  layer: number,
+): number => {
   const v = body.cells[layer].charCodeAt(y * body.cliW + x) - 48;
   if (v <= 2) return v;
-  const klass = body.class, typeNo = body.typeNo;
+  const klass = body.class,
+    typeNo = body.typeNo;
   if (typeNo === 3 && layer === 0) return 3;
   if (klass === 1) return klass + 3;
   if (layer === 0) return 3;
   if (klass <= 1) return v;
-  return 5 + (x >= (body.cliW >> 1) ? 1 : 0);
+  return 5 + (x >= body.cliW >> 1 ? 1 : 0);
 };

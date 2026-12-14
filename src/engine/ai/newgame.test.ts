@@ -5,10 +5,21 @@ import { createEngine } from "../index";
 
 describe("a new game with the AI", () => {
   it("builds ships for four years: no item of an unknown type, fleets appear, the fleet walk survives merges", () => {
-    const e = createEngine({ scenario: readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")), seed: 5, newGameTick: true, ai: true, playerRace: "Люди" });
+    const e = createEngine({
+      scenario: readFileSync(
+        resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"),
+      ),
+      seed: 5,
+      newGameTick: true,
+      ai: true,
+      playerRace: "Люди",
+    });
     const g = e.debugGalaxy!()!;
-    for (let i = 0; i < 480; i++) expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
-    expect(g.planets.some((p) => p.items.some((it) => Number.isNaN(it.type)))).toBe(false); // designs made in the game carry their body id (ship order type = bodyId + 1000)
+    for (let i = 0; i < 480; i++)
+      expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
+    expect(
+      g.planets.some((p) => p.items.some((it) => Number.isNaN(it.type))),
+    ).toBe(false); // designs made in the game carry their body id (ship order type = bodyId + 1000)
     expect(g.fleets.length).toBeGreaterThan(0);
   }, 60000);
 });

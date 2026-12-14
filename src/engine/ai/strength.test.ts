@@ -1,15 +1,56 @@
 import { describe, expect, it } from "vitest";
 import type { Fleet, ShipDesign, ShipGroup } from "./model";
-import { enemyPower, fleetStrength, groupStrength, shipStrength, winProbability } from "./strength";
+import {
+  enemyPower,
+  fleetStrength,
+  groupStrength,
+  shipStrength,
+  winProbability,
+} from "./strength";
 
-const design = (shipClass: number, attack: number, defence: number, health: number): ShipDesign => ({ id: 0, invasionModules: 0, health, shipClass, attack, defence, name: "", capacity: 0, costs: [0, 0, 0, 0, 0], sizeIndex: 0 });
-const group = (d: ShipDesign, count: number, children: ShipGroup[] = []): ShipGroup => ({ kind: 1, state: 0, target: null, design: d, count, modules: 0, loaded: 0, children });
+const design = (
+  shipClass: number,
+  attack: number,
+  defence: number,
+  health: number,
+): ShipDesign => ({
+  id: 0,
+  invasionModules: 0,
+  health,
+  shipClass,
+  attack,
+  defence,
+  name: "",
+  capacity: 0,
+  costs: [0, 0, 0, 0, 0],
+  sizeIndex: 0,
+});
+const group = (
+  d: ShipDesign,
+  count: number,
+  children: ShipGroup[] = [],
+): ShipGroup => ({
+  kind: 1,
+  state: 0,
+  target: null,
+  design: d,
+  count,
+  modules: 0,
+  loaded: 0,
+  children,
+});
 
 describe("00499070 shipStrength", () => {
   it("scales by hull class", () => {
-    expect(shipStrength(design(2, 10, 4, 1))).toEqual({ attack: 10, defence: 4 });
+    expect(shipStrength(design(2, 10, 4, 1))).toEqual({
+      attack: 10,
+      defence: 4,
+    });
     expect(shipStrength(design(3, 10, 4, 1)).attack).toBeCloseTo(12, 5);
-    expect(shipStrength(design(5, 32, 4, 1))).toEqual({ attack: Math.fround(32 / 3.200000047683716), defence: 8 });
+    expect(shipStrength(design(5, 32, 4, 1))).toEqual({
+      attack: Math.fround(32 / 3.200000047683716),
+      defence: 8,
+    });
     expect(shipStrength(null)).toEqual({ attack: 0, defence: 0 });
   });
 });
@@ -42,7 +83,8 @@ describe("00499520 winProbability", () => {
 describe("00499340 enemyPower", () => {
   it("sums fleets of other races only", () => {
     const d = design(2, 10, 4, 5);
-    const mk = (owner: number, n: number) => ({ owner, groups: [group(d, n)] }) as unknown as Fleet;
+    const mk = (owner: number, n: number) =>
+      ({ owner, groups: [group(d, n)] }) as unknown as Fleet;
     const star = { fleets: [mk(1, 5), mk(2, 10), mk(3, 5)] } as never;
     expect(enemyPower(star, 1)).toEqual({ attack: 30, defence: 12 });
     expect(enemyPower(null, 1)).toEqual({ attack: 0, defence: 0 });

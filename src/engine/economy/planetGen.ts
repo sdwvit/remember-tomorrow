@@ -6,12 +6,21 @@
 import type { MsvcRng } from "../rng";
 import { EconPlanet, type Item } from "./tickOutput";
 
-export type PlanetRand = { ints: number[]; fac: number; fb0: number; fb4: number };
+export type PlanetRand = {
+  ints: number[];
+  fac: number;
+  fb0: number;
+  fb4: number;
+};
 
 // static rows from Remember.exe .data: DAT_004e1c80 (rows for planet types 0 and 1, 12 ints each) and DAT_004e1ce0 (the row normal planets draw from)
 export type PlanetGenRows = { fixed: number[][]; drawn: number[] };
 
-export function genRand(rng: MsvcRng, type: number, rows: PlanetGenRows): PlanetRand {
+export function genRand(
+  rng: MsvcRng,
+  type: number,
+  rows: PlanetGenRows,
+): PlanetRand {
   const ints = new Array<number>(12).fill(0);
   if (type < 2) {
     for (let i = 0; i < 12; i++) ints[i] = rows.fixed[type][i];
@@ -28,8 +37,15 @@ export function genRand(rng: MsvcRng, type: number, rows: PlanetGenRows): Planet
   const m = [1, 1, 1];
   const hi = (a: number, b: number, c: number): void => {
     // rich: 50% each; poor: 50% each; values as float32 bit patterns of the exe
-    const set = (k: number, v: number) => { m[k] = v; };
-    for (const [k, v] of [[0, a], [1, b], [2, c]] as const) if (rng.rand() % 100 < 50) set(k, v);
+    const set = (k: number, v: number) => {
+      m[k] = v;
+    };
+    for (const [k, v] of [
+      [0, a],
+      [1, b],
+      [2, c],
+    ] as const)
+      if (rng.rand() % 100 < 50) set(k, v);
   };
   if (type === 0) hi(1.3, 1.2, 1.2);
   else if (type === 1) hi(0.7, 0.8, 0.8);
@@ -55,9 +71,25 @@ const NEUTRAL = 9;
 const OWNED_QUEUE = [7, 7, 8, 9, 5, 1, 2, 3, 4];
 // cost node kind of an item type (g_00424db0)
 /** FUN_00424db0 init_item_cost_node: the cost kind of the single node a building item of this type gets (types 5 and 10 get none). */
-export const KIND: Record<number, number> = { 0: 1, 1: 4, 2: 2, 3: 3, 4: 0, 6: -1, 7: 5, 8: 8, 9: 8, 11: 8 };
+export const KIND: Record<number, number> = {
+  0: 1,
+  1: 4,
+  2: 2,
+  3: 3,
+  4: 0,
+  6: -1,
+  7: 5,
+  8: 8,
+  9: 8,
+  11: 8,
+};
 
-export function genPlanet(rng: MsvcRng, type: number, empire: number, d: PlanetGenData): EconPlanet {
+export function genPlanet(
+  rng: MsvcRng,
+  type: number,
+  empire: number,
+  d: PlanetGenData,
+): EconPlanet {
   const e = new EconPlanet();
   const r = genRand(rng, type, d.rows);
   e.type = type;
@@ -83,6 +115,9 @@ export function genPlanet(rng: MsvcRng, type: number, empire: number, d: PlanetG
     queue.push([11, d.itemAmt[11 + k * 12]]);
     e.freeStock = e.freeStock - d.loVal[11 + k * 0x6c];
   }
-  e.items = queue.map(([t, amt]): Item => ({ type: t, costs: t in KIND ? [{ kind: KIND[t], amt: amt }] : null }));
+  e.items = queue.map(([t, amt]): Item => ({
+    type: t,
+    costs: t in KIND ? [{ kind: KIND[t], amt: amt }] : null,
+  }));
   return e;
 }

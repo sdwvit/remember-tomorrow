@@ -25,7 +25,14 @@ export type DefenseEnv = { planets: readonly EconPlanet[]; world: DesignWorld };
  *  phase C "Removing Extra Fighters": the waiting free fighter groups (head group kind 0, state 0) of e's fleets here are deleted, refunded (004976f0) and released (004aff60) while
  *  the fighter units available to load exceed trunc(min(design(type 4, sub 0).hangarLimit, 300) / hangar divisor of design(type 0, sub 2)). The missing (type 0, sub 2) design of a non-player race is made by 00406240.
  *  The debug logs (00485670) and the host flag DAT_005230ff are not reproduced. */
-export function removeExtraDefenders(g: Galaxy, env: DefenseEnv, star: Star, e: Empire, a: number, b: number): void {
+export function removeExtraDefenders(
+  g: Galaxy,
+  env: DefenseEnv,
+  star: Star,
+  e: Empire,
+  a: number,
+  b: number,
+): void {
   const F = star.force;
   let p = winProbability(f32(F[8] + F[0]), f32(F[9] + F[1]), a, b);
   if (p <= 600) return;
@@ -36,8 +43,15 @@ export function removeExtraDefenders(g: Galaxy, env: DefenseEnv, star: Star, e: 
     if (node !== undefined) {
       const kind = node.kind === K.StateSeven ? K.BigAttacker : node.kind;
       const have = g.designs[(e * 7 + kind) * 6 + node.sub];
-      const { att, def } = designStrength(have ?? (e !== g.player ? designFor(g, e, node.sub, kind) : null));
-      const p2 = winProbability(f32(F[8] + F[0] - att), f32(F[9] + F[1] - def), a, b);
+      const { att, def } = designStrength(
+        have ?? (e !== g.player ? designFor(g, e, node.sub, kind) : null),
+      );
+      const p2 = winProbability(
+        f32(F[8] + F[0] - att),
+        f32(F[9] + F[1] - def),
+        a,
+        b,
+      );
       if (p2 > 500) {
         F[8] = F[8] - att;
         F[9] = F[9] - def;
@@ -55,17 +69,32 @@ export function removeExtraDefenders(g: Galaxy, env: DefenseEnv, star: Star, e: 
   const interceptor = g.designs[base + 24];
   if (!g.designs[base + 2] && e !== g.player) {
     const body = highestSmallBody(env.world, e);
-    g.designs[base + 2] = createDesignDirect(g, { type: 0, traits: designTraits("bigBudget", "damage2", "shield"), body, race: e, sum: g.linkStats.min + g.linkStats.max });
+    g.designs[base + 2] = createDesignDirect(g, {
+      type: 0,
+      traits: designTraits("bigBudget", "damage2", "shield"),
+      body,
+      race: e,
+      sum: g.linkStats.min + g.linkStats.max,
+    });
   }
   const carrier = g.designs[base + 2];
-  if (!interceptor || !carrier) throw new Error(`0049e380: race ${e} has no design (type 4 sub 0 / type 0 sub 2); the native code would dereference null`);
+  if (!interceptor || !carrier)
+    throw new Error(
+      `0049e380: race ${e} has no design (type 4 sub 0 / type 0 sub 2); the native code would dereference null`,
+    );
   const cap = Math.min(interceptor.hangarLimit!, 300);
   let available = availableFightersToLoad(g, e, star, null, carrier).available;
   const waiting = Math.trunc(cap / hangarDivisor(carrier));
   for (const fleet of [...star.fleets]) {
     if (waiting >= available) break;
     const head = fleet.groups[0];
-    if (fleet.owner !== e || head === undefined || head.kind !== K.Fighter || head.state !== S.Free) continue;
+    if (
+      fleet.owner !== e ||
+      head === undefined ||
+      head.kind !== K.Fighter ||
+      head.state !== S.Free
+    )
+      continue;
     for (const grp of [...fleet.groups]) {
       if (waiting >= available) break;
       fleet.groups.splice(fleet.groups.indexOf(grp), 1);

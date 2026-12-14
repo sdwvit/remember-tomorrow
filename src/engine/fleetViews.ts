@@ -9,7 +9,11 @@ import { slowestSpeed } from "./ai/fleetmove";
 export const fleetIcon = (f: Fleet): FleetIcon => {
   const big = f.groups.filter((grp) => grp.design.shipClass > 1);
   if (big.length === 0) return "small";
-  return big.some((grp) => grp.design.sizeIndex === 9 || grp.design.sizeIndex === 10) ? "capital" : "warship";
+  return big.some(
+    (grp) => grp.design.sizeIndex === 9 || grp.design.sizeIndex === 10,
+  )
+    ? "capital"
+    : "warship";
 };
 
 type Point = { x: number; y: number; z: number };
@@ -20,34 +24,55 @@ const positionOf = (f: Fleet, t: number): Point => {
   const dest = f.route[0] ?? null;
   if (!from) return { x: 0, y: 0, z: 0 };
   if (!dest) return { x: from.x, y: from.y, z: from.z };
-  return { x: from.x + (dest.x - from.x) * t, y: from.y + (dest.y - from.y) * t, z: from.z + (dest.z - from.z) * t };
+  return {
+    x: from.x + (dest.x - from.x) * t,
+    y: from.y + (dest.y - from.y) * t,
+    z: from.z + (dest.z - from.z) * t,
+  };
 };
 
 /** Ships per design id (class = design id, as the native save loader sets it); a fleet without groups takes the ship list of its init record. */
-const shipsOf = (f: Fleet, initShips: readonly { class: number; count: number }[] | undefined): Map<number, number> => {
+const shipsOf = (
+  f: Fleet,
+  initShips: readonly { class: number; count: number }[] | undefined,
+): Map<number, number> => {
   const ships = new Map<number, number>();
-  for (const grp of f.groups) ships.set(grp.design.id, (ships.get(grp.design.id) ?? 0) + grp.count);
-  if (f.groups.length === 0) for (const s of initShips ?? []) ships.set(s.class, (ships.get(s.class) ?? 0) + s.count);
+  for (const grp of f.groups)
+    ships.set(grp.design.id, (ships.get(grp.design.id) ?? 0) + grp.count);
+  if (f.groups.length === 0)
+    for (const s of initShips ?? [])
+      ships.set(s.class, (ships.get(s.class) ?? 0) + s.count);
   return ships;
 };
 
 /** Native steps to the end of the current hop and to the end of the whole route, at the fleet's speed (004aad10: distance per step = 3 * slowest group). */
-const etaOf = (f: Fleet, speed: number): { etaSteps: number; etaStepsTotal: number } => {
+const etaOf = (
+  f: Fleet,
+  speed: number,
+): { etaSteps: number; etaStepsTotal: number } => {
   if (f.route.length === 0) return { etaSteps: 0, etaStepsTotal: 0 };
-  const stepsFor = (dist: number): number => (speed > 0 ? Math.ceil(dist / speed) : 0);
+  const stepsFor = (dist: number): number =>
+    speed > 0 ? Math.ceil(dist / speed) : 0;
   const etaSteps = stepsFor(f.hopLength - f.progress);
   let etaStepsTotal = etaSteps;
-  for (let i = 0; i + 1 < f.route.length; i++) etaStepsTotal += stepsFor(f.route[i].links.find((l) => l.star === f.route[i + 1])?.dist ?? 0);
+  for (let i = 0; i + 1 < f.route.length; i++)
+    etaStepsTotal += stepsFor(
+      f.route[i].links.find((l) => l.star === f.route[i + 1])?.dist ?? 0,
+    );
   return { etaSteps, etaStepsTotal };
 };
 
 /** `initFleets` supplies the ship lists of fleets that have no groups yet (an engine without the AI has no design table to build groups from). */
-export const fleetViews = (g: Galaxy, initFleets: readonly FleetInit[] = []): FleetView[] =>
+export const fleetViews = (
+  g: Galaxy,
+  initFleets: readonly FleetInit[] = [],
+): FleetView[] =>
   g.fleets.map((f) => {
     const from = f.star;
     const dest = f.route[0] ?? null;
     const moving = dest !== null;
-    const t = moving && f.hopLength > 0 ? Math.min(1, f.progress / f.hopLength) : 0;
+    const t =
+      moving && f.hopLength > 0 ? Math.min(1, f.progress / f.hopLength) : 0;
     const ships = shipsOf(f, initFleets[g.fleets.indexOf(f)]?.ships);
     const speed = f.groups.length > 0 ? slowestSpeed(f) * 3 : 0;
     return {
@@ -57,8 +82,11 @@ export const fleetViews = (g: Galaxy, initFleets: readonly FleetInit[] = []): Fl
       routeStarIds: f.route.map((s) => s.id),
       ...etaOf(f, speed),
       speed,
-      range: f.groups.length > 0 ? Math.min(...f.groups.map((grp) => grp.range ?? 0)) : 0,
-      starId: moving || from?.transit.includes(f) ? null : from?.id ?? null,
+      range:
+        f.groups.length > 0
+          ? Math.min(...f.groups.map((grp) => grp.range ?? 0))
+          : 0,
+      starId: moving || from?.transit.includes(f) ? null : (from?.id ?? null),
       fromStarId: from?.id ?? null,
       destStarId: dest?.id ?? null,
       progress: t,

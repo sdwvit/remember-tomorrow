@@ -31,20 +31,30 @@ export type DesignHooks = {
 };
 
 /** Is the tech researched (native byte tech + 0xd8 + race)? Unknown techs and an empty science model read as "not researched". */
-export const isTechResearched = (g: Galaxy, techId: string, race: Empire): boolean =>
-  g.science.techs.find((t) => t.id === techId)?.open[race] === true;
+export const isTechResearched = (
+  g: Galaxy,
+  techId: string,
+  race: Empire,
+): boolean => g.science.techs.find((t) => t.id === techId)?.open[race] === true;
 
 /** Body table (DAT_005094c8) and tech flags of the galaxy's science model. */
 export const makeDesignWorld = (g: Galaxy): DesignWorld => {
-  for (const type of Object.keys(BODY_TECH_GLOBAL)) if (BODY_TECH_NAME[BODY_TECH_GLOBAL[Number(type)]] === undefined) throw new Error(`no tech name for body type ${type}`);
+  for (const type of Object.keys(BODY_TECH_GLOBAL))
+    if (BODY_TECH_NAME[BODY_TECH_GLOBAL[Number(type)]] === undefined)
+      throw new Error(`no tech name for body type ${type}`);
   return {
     bodies: BODY_TABLE.map((b) => (b === null ? null : { typeNo: b.typeNo })),
-    techFlag: (global, race) => isTechResearched(g, BODY_TECH_NAME[global], race),
+    techFlag: (global, race) =>
+      isTechResearched(g, BODY_TECH_NAME[global], race),
   };
 };
 
 /** The CreateEnv of createDesign over the galaxy: design mode = AISkill, item availability = the item's tech researched, ids and generations from the galaxy counters. */
-export const makeCreateEnv = (g: Galaxy, rng: MsvcRng, hooks: DesignHooks): CreateEnv => ({
+export const makeCreateEnv = (
+  g: Galaxy,
+  rng: MsvcRng,
+  hooks: DesignHooks,
+): CreateEnv => ({
   mode: g.aiSkill,
   modeOf: (race) => designModeOf(g, race),
   items: EQUIPMENT,
@@ -59,7 +69,11 @@ export const makeCreateEnv = (g: Galaxy, rng: MsvcRng, hooks: DesignHooks): Crea
 });
 
 /** The context `designFor` / `createDesignDirect` read. `scienceRace` (DAT_005b4517) is the race whose designs are being renewed (designrenewal.ts). */
-export const makeDesignContext = (g: Galaxy, rng: MsvcRng, hooks: DesignHooks): DesignContext => ({
+export const makeDesignContext = (
+  g: Galaxy,
+  rng: MsvcRng,
+  hooks: DesignHooks,
+): DesignContext => ({
   rng,
   world: makeDesignWorld(g),
   env: makeCreateEnv(g, rng, hooks),

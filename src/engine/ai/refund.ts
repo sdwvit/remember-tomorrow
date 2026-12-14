@@ -7,7 +7,10 @@ import type { ShipGroup } from "./model";
  *  (+0x34 + 4 * kind) of the FIRST-FOUND planet of the owner (the highest index), unless every cost kind was used up on the way.
  *  `planets` is the economy planet array in NATIVE order (index = native planet index).
  *  Deviation: the native code indexes its 9-float local array with the node's kind even when that is 0x6f (the 5-turns marker), which reads stack garbage; such nodes are skipped here. */
-export function refundGroupCost(planets: readonly EconPlanet[], group: ShipGroup): void {
+export function refundGroupCost(
+  planets: readonly EconPlanet[],
+  group: ShipGroup,
+): void {
   const d = group.design;
   const owner = group.owner!;
   const R = new Float32Array(9);
@@ -24,8 +27,10 @@ export function refundGroupCost(planets: readonly EconPlanet[], group: ShipGroup
       if (item.type <= 0x6e) continue;
       for (const n of item.sub ?? []) {
         if (n.kind >= 9 || !(R[n.kind] > 0)) continue;
-        if (R[n.kind] > n.amt) { R[n.kind] = R[n.kind] - n.amt; n.amt = 0; }
-        else {
+        if (R[n.kind] > n.amt) {
+          R[n.kind] = R[n.kind] - n.amt;
+          n.amt = 0;
+        } else {
           left--;
           n.amt = Math.fround(n.amt - R[n.kind]);
           R[n.kind] = 0;
@@ -36,6 +41,7 @@ export function refundGroupCost(planets: readonly EconPlanet[], group: ShipGroup
   }
   if (left > 0 && first !== -1) {
     const p = planets[first];
-    for (let k = 0; k < 9; k++) p.setF(0x34 + 4 * k, p.getF(0x34 + 4 * k) + R[k]);
+    for (let k = 0; k < 9; k++)
+      p.setF(0x34 + 4 * k, p.getF(0x34 + 4 * k) + R[k]);
   }
 }

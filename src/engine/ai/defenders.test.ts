@@ -7,16 +7,32 @@ import {} from "./model";
 import type { Fleet, ShipGroup, StarNode } from "./model";
 import { nearestFreeKeeper, starUrgency } from "./defenders";
 
-const g0 = () => buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))));
-const node = (g: ReturnType<typeof g0>, dist: number, defence: number): StarNode => { g.stars[0].defence = defence; return { dist, flags: 1, star: g.stars[0], next: null, list: [] }; };
+const g0 = () =>
+  buildGalaxy(
+    parseScenarioFull(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    ),
+  );
+const node = (
+  g: ReturnType<typeof g0>,
+  dist: number,
+  defence: number,
+): StarNode => {
+  g.stars[0].defence = defence;
+  return { dist, flags: 1, star: g.stars[0], next: null, list: [] };
+};
 
 describe("0049ebd0 starUrgency", () => {
   it("base term and the two floors", () => {
     const g = g0();
     const f = Math.fround;
     expect(starUrgency(node(g, 3, 10), 6, 4, 2)).toBe(5); // dist 3 >= 1: no floor, base = 3*10/6
-    expect(starUrgency(node(g, 0, 10), 20, 4, 2)).toBe(f(((10 - 2) * 5) / (20 - 2) + 5)); // dist 0, b < defence: first floor 7.22
-    expect(starUrgency(node(g, 0, 3), 20, 8, 2)).toBe(f(((3 - 2) * 3) / (8 - 2) + 2)); // b >= defence and b > c: second floor 2.5
+    expect(starUrgency(node(g, 0, 10), 20, 4, 2)).toBe(
+      f(((10 - 2) * 5) / (20 - 2) + 5),
+    ); // dist 0, b < defence: first floor 7.22
+    expect(starUrgency(node(g, 0, 3), 20, 8, 2)).toBe(
+      f(((3 - 2) * 3) / (8 - 2) + 2),
+    ); // b >= defence and b > c: second floor 2.5
     expect(starUrgency(node(g, 0, 2), 20, 2, 2)).toBe(0); // b == c == defence: no floor, base 0
     expect(starUrgency(node(g, 0, 1), 20, 8, 2)).toBe(0); // defence under c: no floor
   });
@@ -27,8 +43,25 @@ describe("00498e30 nearestFreeKeeper", () => {
     const g = g0();
     const home = g.stars.find((s) => s.presence.has(0))!;
     const near = home.links[0].star;
-    const grp = { kind: 8, state: 0, target: null, modules: 0, children: [] } as unknown as ShipGroup;
-    const f: Fleet = { id: 1, name: "N1", groups: [grp], star: near, dest: null, route: [], progress: 0, hopLength: 0, owner: 0, owners: new Set([0]) };
+    const grp = {
+      kind: 8,
+      state: 0,
+      target: null,
+      modules: 0,
+      children: [],
+    } as unknown as ShipGroup;
+    const f: Fleet = {
+      id: 1,
+      name: "N1",
+      groups: [grp],
+      star: near,
+      dest: null,
+      route: [],
+      progress: 0,
+      hopLength: 0,
+      owner: 0,
+      owners: new Set([0]),
+    };
     near.fleets.push(f);
     const r = nearestFreeKeeper(g, 0, home);
     expect(r?.fleet).toBe(f);

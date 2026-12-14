@@ -5,7 +5,12 @@ import { parseScenarioFull } from "../../game/scenarioFull";
 import { buildGalaxy } from "./galaxy";
 import { addPlan } from "./plans";
 
-const g0 = () => buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))));
+const g0 = () =>
+  buildGalaxy(
+    parseScenarioFull(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    ),
+  );
 
 describe("00496170 plan queues", () => {
   it("serials count up and the queue follows flag / kind", () => {
@@ -39,10 +44,20 @@ describe("00496100 resetAiState", () => {
   it("clears serial, queues and per-empire AI state", () => {
     const g = g0();
     addPlan(g, 1, 4, 0, 3, g.stars[0]);
-    g.ai[1].cooldown = 7; g.ai[1].due = true; g.ai[1].strength = 3;
+    g.ai[1].cooldown = 7;
+    g.ai[1].due = true;
+    g.ai[1].strength = 3;
     resetAiState(g);
     expect(g.serial).toBe(0);
-    expect(g.ai.every((a) => a.cooldown === 0 && !a.due && a.strength === 0 && a.plans.q0.length === 0)).toBe(true);
+    expect(
+      g.ai.every(
+        (a) =>
+          a.cooldown === 0 &&
+          !a.due &&
+          a.strength === 0 &&
+          a.plans.q0.length === 0,
+      ),
+    ).toBe(true);
   });
 });
 
@@ -53,7 +68,13 @@ describe("004af4f0 removePlan", () => {
     const { readFileSync } = await import("node:fs");
     const { resolve } = await import("node:path");
     const { addPlan, removePlan } = await import("./plans");
-    const g = buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
+    const g = buildGalaxy(
+      parseScenarioFull(
+        readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+      ),
+      [],
+      6,
+    );
     const home = g.stars[0];
     const a = addPlan(g, 0, 5, 1, 0, home); // kind 5 -> q2
     const b = addPlan(g, 0, 5, 2, 0, home);

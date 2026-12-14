@@ -12,28 +12,53 @@ import { readScriptText } from "./vm/scriptFile";
 
 const RESOURCE_BASE = 0x34; // planet +0x34 + 4 * resource (scriptbind.ts)
 const BURMITON = 0;
-const newEngine = () => createEngine({ scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), seed: 5, newGameTick: true, ai: true, playerRace: "Люди" });
-const stock = (g: Galaxy, race: number, resource = BURMITON) => g.planets.filter((p) => p.owner === race).reduce((s, p) => s + p.getF(RESOURCE_BASE + 4 * resource), 0);
+const newEngine = () =>
+  createEngine({
+    scenario: new Uint8Array(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    ),
+    seed: 5,
+    newGameTick: true,
+    ai: true,
+    playerRace: "Люди",
+  });
+const stock = (g: Galaxy, race: number, resource = BURMITON) =>
+  g.planets
+    .filter((p) => p.owner === race)
+    .reduce((s, p) => s + p.getF(RESOURCE_BASE + 4 * resource), 0);
 const END_TALK = -11103;
 
 /** A script host over a fresh galaxy plus a partner race that likes the player and has an economic treaty (the Economy entry of the talk menu needs both). */
 function setup(relations = 9) {
   const g = newEngine().debugGalaxy!()!;
   const host = makeVmScriptHost(g, undefined, () => 0.5);
-  const partner = g.races.map((_, i) => i).find((i) => i !== g.player && g.planets.some((p) => p.owner === i))!;
-  const attrs = (host.debugVm as any).scopes.get(partner + 2).attrs as Map<string, { value: number }>;
+  const partner = g.races
+    .map((_, i) => i)
+    .find((i) => i !== g.player && g.planets.some((p) => p.owner === i))!;
+  const attrs = (host.debugVm as any).scopes.get(partner + 2).attrs as Map<
+    string,
+    { value: number }
+  >;
   attrs.get("RELATIONS")!.value = relations;
   attrs.get("ECONOMICALTREATY")!.value = -11111;
-  g.planets.find((p) => p.owner === partner)!.setF(RESOURCE_BASE + 4 * BURMITON, 5000); // a partner with reserves worth lending
+  g.planets
+    .find((p) => p.owner === partner)!
+    .setF(RESOURCE_BASE + 4 * BURMITON, 5000); // a partner with reserves worth lending
   return { g, host, partner, attrs };
 }
 const open = (host: ScriptHost) => host.pendingDialog!()!;
 const labelsOf = (host: ScriptHost) => open(host).options.map((o) => o.label);
 /** Close every open (sub)menu: ending a sub-menu returns to the talk menu, ending that one closes the audience. */
-const hangUp = (host: ScriptHost) => { for (let i = 0; i < 5 && host.pendingDialog?.(); i++) host.answerDialog!(END_TALK); };
+const hangUp = (host: ScriptHost) => {
+  for (let i = 0; i < 5 && host.pendingDialog?.(); i++)
+    host.answerDialog!(END_TALK);
+};
 const choose = (host: ScriptHost, label: string | RegExp) => {
-  const option = open(host).options.find((o) => (typeof label === "string" ? o.label === label : label.test(o.label)));
-  if (!option) throw new Error(`no option ${label} in ${labelsOf(host).join(" | ")}`);
+  const option = open(host).options.find((o) =>
+    typeof label === "string" ? o.label === label : label.test(o.label),
+  );
+  if (!option)
+    throw new Error(`no option ${label} in ${labelsOf(host).join(" | ")}`);
   host.answerDialog!(option.value);
 };
 
@@ -48,12 +73,20 @@ describe("player audience", () => {
     expect(e.dispatch({ type: "talkTo", race: other }).ok).toBe(true);
     const menu = e.snapshot().dialog!;
     expect(menu.speakerRace).toBe(other);
-    expect(menu.options.map((o) => o.label)).toEqual(["Военный Атташе.", "Политика.", "Окончить переговоры."]); // no Economy: relations 5 and no economic treaty
+    expect(menu.options.map((o) => o.label)).toEqual([
+      "Военный Атташе.",
+      "Политика.",
+      "Окончить переговоры.",
+    ]); // no Economy: relations 5 and no economic treaty
     expect(e.dispatch({ type: "answerDialog", choice: 2 }).ok).toBe(true); // Politics
     expect(e.dispatch({ type: "talkTo", race: other }).ok).toBe(false); // a conversation is already open
-    expect(e.dispatch({ type: "answerDialog", choice: END_TALK }).ok).toBe(true); // leaves Politics for the talk menu
+    expect(e.dispatch({ type: "answerDialog", choice: END_TALK }).ok).toBe(
+      true,
+    ); // leaves Politics for the talk menu
     expect(e.snapshot().dialog?.options.length).toBe(3);
-    expect(e.dispatch({ type: "answerDialog", choice: END_TALK }).ok).toBe(true);
+    expect(e.dispatch({ type: "answerDialog", choice: END_TALK }).ok).toBe(
+      true,
+    );
     expect(e.snapshot().dialog).toBeNull();
   });
 
@@ -97,7 +130,8 @@ describe("player audience", () => {
     host.talkTo!(partner);
     choose(host, "Экономика.");
     choose(host, /бурмитона/);
-    for (let i = 0; i < Math.ceil(total / 1000) + 1; i++) host.answerDialog!(1000);
+    for (let i = 0; i < Math.ceil(total / 1000) + 1; i++)
+      host.answerDialog!(1000);
     host.answerDialog!(0);
     expect(open(host).text).toMatch(/не обладает такими крупными резервами/);
     expect(stock(g, partner)).toBeCloseTo(total, 0);
@@ -105,17 +139,32 @@ describe("player audience", () => {
 
   it("the ship order entry lists the player's own designs by class and model (id 46 enumerates them)", () => {
     const { g, host, partner } = setup();
-    const model = (name: string, sizeIndex: number) => ({ id: 1, name, sizeIndex, capacity: 100, costs: [1, 2, 3, 4, 5, 0, 0, 0, 0], refs: 1 } as unknown as ShipDesign);
+    const model = (name: string, sizeIndex: number) =>
+      ({
+        id: 1,
+        name,
+        sizeIndex,
+        capacity: 100,
+        costs: [1, 2, 3, 4, 5, 0, 0, 0, 0],
+        refs: 1,
+      }) as unknown as ShipDesign;
     g.designs[designIndex(g.player, 0, 1)] = model("Ястреб", 5);
     g.designs[designIndex(g.player, 0, 2)] = model("Шмель", 5);
     host.talkTo!(partner);
     choose(host, "Экономика.");
     choose(host, /заказов на ваших заводах/);
     choose(host, "[Сделать заказ]");
-    expect(labelsOf(host)).toEqual(["Класс: Легкий крейсер (2)", "[Закончить разговор]"]);
+    expect(labelsOf(host)).toEqual([
+      "Класс: Легкий крейсер (2)",
+      "[Закончить разговор]",
+    ]);
     host.answerDialog!(open(host).options[0].value);
     expect(open(host).text).toBe("Выберите проект класса Легкий крейсер");
-    expect(labelsOf(host)).toEqual(["Модель: Ястреб", "Модель: Шмель", "[Закончить разговор]"]);
+    expect(labelsOf(host)).toEqual([
+      "Модель: Ястреб",
+      "Модель: Шмель",
+      "[Закончить разговор]",
+    ]);
     choose(host, "Модель: Ястреб");
     expect(labelsOf(host)).toEqual(["[Сделать заказ]", "[Закончить разговор]"]);
     const before = [stock(g, partner), stock(g, g.player)];
@@ -126,7 +175,9 @@ describe("player audience", () => {
     // The order went through without an error text and the audience is back at the talk menu.
     expect(labelsOf(host)).toContain("Окончить переговоры.");
     const q = g.ai[partner].plans; // the script queues the order on the race that builds it (raceID of ref 0)
-    const queued = [q.q0, q.q1, q.q2, q.q3].flatMap((b) => b.flatMap((x) => x.nodes)).filter((n) => n.kind === 0x6f);
+    const queued = [q.q0, q.q1, q.q2, q.q3]
+      .flatMap((b) => b.flatMap((x) => x.nodes))
+      .filter((n) => n.kind === 0x6f);
     expect(queued).toHaveLength(1);
     expect(queued[0].build?.name).toBe("Ястреб");
   });

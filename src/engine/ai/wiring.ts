@@ -15,7 +15,9 @@ import { stepFleets } from "./fleetmove";
 import { unansweredScript, type ScriptHost } from "./script";
 import type { StepTable } from "./step";
 
-const notWired = (what: string): never => { throw new Error(`${what}: turn host not wired`); };
+const notWired = (what: string): never => {
+  throw new Error(`${what}: turn host not wired`);
+};
 
 /** The host of the AI turn with every economy / UI seam still throwing. The engine overrides what it implements. */
 export const unwiredTurnHost: TurnHost = {
@@ -39,22 +41,43 @@ export type AiWiring = {
 };
 
 /** Registers the science model and the AI driver in the step table and resets the AI state (native 004a01d0) for a new game / load. */
-export const wireAi = (steps: StepTable, w: AiWiring): { context: (c: { tick: number; rng: AiCtx["rng"] }) => AiCtx } => {
+export const wireAi = (
+  steps: StepTable,
+  w: AiWiring,
+): { context: (c: { tick: number; rng: AiCtx["rng"] }) => AiCtx } => {
   resetAiState(w.g);
   const ctxOf = (c: { tick: number; rng: AiCtx["rng"] }): AiCtx => {
     const design = makeDesignContext(w.g, c.rng, w.designHooks);
     designContext.current = w.world ? { ...design, world: w.world } : design; // designFor / createDesignDirect read it
     return aiCtx(c, w.world ?? design.world);
   };
-  const aiCtx = (c: { tick: number; rng: AiCtx["rng"] }, world: DesignWorld): AiCtx => ({ g: w.g, rng: c.rng, tick: c.tick, world, host: w.host ?? unwiredTurnHost, script: w.script ?? unansweredScript });
-  steps.register("0044bbc0", () => { w.script?.tick?.(1); });
+  const aiCtx = (
+    c: { tick: number; rng: AiCtx["rng"] },
+    world: DesignWorld,
+  ): AiCtx => ({
+    g: w.g,
+    rng: c.rng,
+    tick: c.tick,
+    world,
+    host: w.host ?? unwiredTurnHost,
+    script: w.script ?? unansweredScript,
+  });
+  steps.register("0044bbc0", () => {
+    w.script?.tick?.(1);
+  });
   steps.register("0048bb80", (c) => stepScience(ctxOf(c)));
-  steps.register("0048bf50", (c) => { researchQueue(ctxOf(c)); });
+  steps.register("0048bf50", (c) => {
+    researchQueue(ctxOf(c));
+  });
   steps.register("004a0d20", (c) => renewDesigns(ctxOf(c)));
   steps.register("004adb10", (c) => stepFleets(ctxOf(c)));
   steps.register("0049ffa0", (c) => {
     const ctx = ctxOf(c);
-    const result = runAiDriver(ctx, { empireTurn: aiTurn, killRace: w.killRace ?? ((e) => killRace(ctx, e)) });
+    const result = runAiDriver(ctx, {
+      empireTurn: aiTurn,
+      killRace: w.killRace ?? ((e) => killRace(ctx, e)),
+    });
     w.onResult?.(result);
-  });  return { context: ctxOf };
+  });
+  return { context: ctxOf };
 };

@@ -7,7 +7,12 @@ import { buildGalaxy } from "./galaxy";
 import {} from "./model";
 import { starIsReachable } from "./reach";
 
-const g0 = () => buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))));
+const g0 = () =>
+  buildGalaxy(
+    parseScenarioFull(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    ),
+  );
 
 describe("004af0b0 StarIsReachable", () => {
   it("same star or missing star: reachable without a search", () => {
@@ -40,7 +45,13 @@ describe("004af0b0 StarIsReachable", () => {
     const home = g.stars.find((s) => s.presence.has(0))!;
     const far = g.stars.find((s) => s !== home && s.knownBy.size === 0)!;
     // from an unknown star to another unknown star: nothing in the walk touches a known star of e
-    const far2 = g.stars.find((s) => s !== home && s !== far && s.knownBy.size === 0 && !far.links.some((l) => l.star === s))!;
+    const far2 = g.stars.find(
+      (s) =>
+        s !== home &&
+        s !== far &&
+        s.knownBy.size === 0 &&
+        !far.links.some((l) => l.star === s),
+    )!;
     expect(starIsReachable(g, rng, 1, far, far2, 0)).toBe(false);
   });
 });

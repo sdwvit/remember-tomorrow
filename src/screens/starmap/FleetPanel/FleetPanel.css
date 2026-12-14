@@ -1,0 +1,27 @@
+.fleetp {
+  background: #000;
+  color: #9fc8ff;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.fleetp__head {
+  display: flex;
+  justify-content: space-between;
+}
+.fleetp__bar {
+  height: 10px;
+  margin: 2px 0;
+  border: 1px solid #3a8a3a;
+  border-width: 0 2px;
+}
+.fleetp__bar > i {
+  display: block;
+  height: 100%;
+  background: #2fbf2f;
+  margin: 2px 0;
+  height: 4px;
+}

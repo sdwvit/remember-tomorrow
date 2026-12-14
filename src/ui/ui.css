@@ -1,26 +1,89 @@
 /* Primitives of the UI kit. Layout props arrive as custom properties (--w, --pad, ...) set inline by the component;
    everything else is a class. @property with inherits:false keeps a parent's --w from leaking into its children. */
-@property --grow { syntax: "*"; inherits: false; }
-@property --w { syntax: "*"; inherits: false; }
-@property --h { syntax: "*"; inherits: false; }
-@property --min-w { syntax: "*"; inherits: false; }
-@property --max-w { syntax: "*"; inherits: false; }
-@property --min-h { syntax: "*"; inherits: false; }
-@property --max-h { syntax: "*"; inherits: false; }
-@property --pad { syntax: "*"; inherits: false; }
-@property --margin { syntax: "*"; inherits: false; }
-@property --gap { syntax: "*"; inherits: false; }
-@property --align { syntax: "*"; inherits: false; }
-@property --justify { syntax: "*"; inherits: false; }
-@property --self { syntax: "*"; inherits: false; }
-@property --bg { syntax: "*"; inherits: false; }
-@property --radius { syntax: "*"; inherits: false; }
-@property --border { syntax: "*"; inherits: false; }
-@property --opacity { syntax: "*"; inherits: false; }
-@property --clip { syntax: "*"; inherits: false; }
-@property --outline { syntax: "*"; inherits: false; }
-@property --color { syntax: "*"; inherits: false; }
-@property --size { syntax: "*"; inherits: false; }
+@property --grow {
+  syntax: "*";
+  inherits: false;
+}
+@property --w {
+  syntax: "*";
+  inherits: false;
+}
+@property --h {
+  syntax: "*";
+  inherits: false;
+}
+@property --min-w {
+  syntax: "*";
+  inherits: false;
+}
+@property --max-w {
+  syntax: "*";
+  inherits: false;
+}
+@property --min-h {
+  syntax: "*";
+  inherits: false;
+}
+@property --max-h {
+  syntax: "*";
+  inherits: false;
+}
+@property --pad {
+  syntax: "*";
+  inherits: false;
+}
+@property --margin {
+  syntax: "*";
+  inherits: false;
+}
+@property --gap {
+  syntax: "*";
+  inherits: false;
+}
+@property --align {
+  syntax: "*";
+  inherits: false;
+}
+@property --justify {
+  syntax: "*";
+  inherits: false;
+}
+@property --self {
+  syntax: "*";
+  inherits: false;
+}
+@property --bg {
+  syntax: "*";
+  inherits: false;
+}
+@property --radius {
+  syntax: "*";
+  inherits: false;
+}
+@property --border {
+  syntax: "*";
+  inherits: false;
+}
+@property --opacity {
+  syntax: "*";
+  inherits: false;
+}
+@property --clip {
+  syntax: "*";
+  inherits: false;
+}
+@property --outline {
+  syntax: "*";
+  inherits: false;
+}
+@property --color {
+  syntax: "*";
+  inherits: false;
+}
+@property --size {
+  syntax: "*";
+  inherits: false;
+}
 
 .ui {
   box-sizing: border-box;
@@ -44,17 +107,39 @@
   opacity: var(--opacity, 1);
   clip-path: var(--clip, none);
 }
-.ui.is-shrink { flex-shrink: 1; }
-.ui.is-gray { filter: grayscale(1); }
+.ui.is-shrink {
+  flex-shrink: 1;
+}
+.ui.is-gray {
+  filter: grayscale(1);
+}
 .ui.has-outline {
-  filter: drop-shadow(1px 0 0 var(--outline)) drop-shadow(-1px 0 0 var(--outline)) drop-shadow(0 1px 0 var(--outline)) drop-shadow(0 -1px 0 var(--outline));
+  filter: drop-shadow(1px 0 0 var(--outline))
+    drop-shadow(-1px 0 0 var(--outline)) drop-shadow(0 1px 0 var(--outline))
+    drop-shadow(0 -1px 0 var(--outline));
 }
 
-.row, .col, .button, .scrollbox, .frame { display: flex; }
-.row { flex-direction: row; }
-.col, .button, .scrollbox, .frame { flex-direction: column; }
+.row,
+.col,
+.button,
+.scrollbox,
+.frame {
+  display: flex;
+}
+.row {
+  flex-direction: row;
+}
+.col,
+.button,
+.scrollbox,
+.frame {
+  flex-direction: column;
+}
 
-.stack { position: relative; width: var(--w, 100%); }
+.stack {
+  position: relative;
+  width: var(--w, 100%);
+}
 .layer {
   position: absolute;
   inset: 0;
@@ -64,8 +149,16 @@
   align-items: var(--align, center);
   justify-content: var(--justify, center);
 }
-.image { object-fit: contain; image-rendering: auto; }
-img, video, canvas, .image { user-select: none; }
+.image {
+  object-fit: contain;
+  image-rendering: auto;
+}
+img,
+video,
+canvas,
+.image {
+  user-select: none;
+}
 
 .text {
   color: var(--color, inherit);
@@ -73,21 +166,50 @@ img, video, canvas, .image { user-select: none; }
   font-family: PTN77F, sans-serif;
   white-space: nowrap;
 }
-.text.is-bold { font-weight: 900; }
+.text.is-bold {
+  font-weight: 900;
+}
 
-.button { align-items: var(--align, center); justify-content: var(--justify, center); cursor: default; }
-.button.is-disabled { cursor: default; }
+.button {
+  align-items: var(--align, center);
+  justify-content: var(--justify, center);
+  cursor: default;
+}
+.button.is-disabled {
+  cursor: default;
+}
 
-.scrollbox { background: var(--bg, transparent); padding: 0 var(--pad, 8px); overflow-y: auto; }
-.scrollbox.is-stable { scrollbar-gutter: stable; } /* keeps the track's space reserved, so content does not jump when the bar appears */
+.scrollbox {
+  background: var(--bg, transparent);
+  padding: 0 var(--pad, 8px);
+  overflow-y: auto;
+}
+.scrollbox.is-stable {
+  scrollbar-gutter: stable;
+} /* keeps the track's space reserved, so content does not jump when the bar appears */
 
 /* ONE scrollbar look for every scrollable element of the game (menu scenario list, settings, panels, tech lists, ...): never restyle it per component.
    The thumb has no vertical border: a 24px cap border made a thumb shorter than 48px (long list in a short box, small windows) vanish. */
-*::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-track { background: #000; border-radius: 0 8px 8px 0; }
-*::-webkit-scrollbar-corner { background: #000; }
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: #000;
+  border-radius: 0 8px 8px 0;
+}
+*::-webkit-scrollbar-corner {
+  background: #000;
+}
 *::-webkit-scrollbar-thumb {
-  background: linear-gradient(#0b1f1d 0 1px, transparent 1px 2px, #0b1f1d 2px 3px, transparent 3px 4px, #0b1f1d 4px 5px) center/4px 5px no-repeat #2a8f84;
+  background: linear-gradient(
+      #0b1f1d 0 1px,
+      transparent 1px 2px,
+      #0b1f1d 2px 3px,
+      transparent 3px 4px,
+      #0b1f1d 4px 5px
+    )
+    center/4px 5px no-repeat #2a8f84;
   border: 0 solid transparent;
   border-width: 0 2px;
   background-clip: padding-box;
@@ -97,30 +219,68 @@ img, video, canvas, .image { user-select: none; }
 }
 /* Firefox has no ::-webkit-scrollbar (and Chrome ignores the pseudo when these are set), so only where the pseudo is missing */
 @supports not selector(::-webkit-scrollbar) {
-  * { scrollbar-width: auto; scrollbar-color: #2a8f84 #000; }
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: #2a8f84 #000;
+  }
 }
 
 /* Frame: a teal band (--edge wide) with a dark outer hairline, a lit inner edge and a grey rivet in each corner, over a star-map sky. */
-.frame { --edge: 3px; position: relative; isolation: isolate; background: var(--bg, #000); }
-.starfield { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.frame {
+  --edge: 3px;
+  position: relative;
+  isolation: isolate;
+  background: var(--bg, #000);
+}
+.starfield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
 .frame__edge {
   position: absolute;
   inset: 0;
   box-sizing: border-box;
   border: var(--edge) solid #1a524b;
-  box-shadow: inset 0 0 0 1px #16423c, inset 0 0 0 var(--edge) #1a524b, inset 0 0 0 calc(var(--edge) + 1px) #09302a;
+  box-shadow:
+    inset 0 0 0 1px #16423c,
+    inset 0 0 0 var(--edge) #1a524b,
+    inset 0 0 0 calc(var(--edge) + 1px) #09302a;
   pointer-events: none;
 }
 .frame__rivet {
   position: absolute;
   width: var(--edge);
   height: var(--edge);
-  background: radial-gradient(circle at 50% 50%, #b4b4b3 0, #6b7b7a 3px, #474445 3px, #2a2d29 3px, #12463d 3px);
+  background: radial-gradient(
+    circle at 50% 50%,
+    #b4b4b3 0,
+    #6b7b7a 3px,
+    #474445 3px,
+    #2a2d29 3px,
+    #12463d 3px
+  );
   pointer-events: none;
 }
-.frame__rivet--tl { top: 0; left: 0; }
-.frame__rivet--tr { top: 0; right: 0; }
-.frame__rivet--bl { bottom: 0; left: 0; }
-.frame__rivet--br { bottom: 0; right: 0; }
+.frame__rivet--tl {
+  top: 0;
+  left: 0;
+}
+.frame__rivet--tr {
+  top: 0;
+  right: 0;
+}
+.frame__rivet--bl {
+  bottom: 0;
+  left: 0;
+}
+.frame__rivet--br {
+  bottom: 0;
+  right: 0;
+}
 
-.is-hidden.ui { display: none; }
+.is-hidden.ui {
+  display: none;
+}

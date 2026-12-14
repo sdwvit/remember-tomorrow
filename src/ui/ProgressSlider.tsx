@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "./ProgressSlider.css";
 import { Text } from "./Text";
 
-export const clamp01 = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
+export const clamp01 = (v: number) =>
+  Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
 /** Track hue: blue (215) at 0 shifting to green (120) at 1. The fill is always green. */
 export const sliderHue = (v: number) => Math.round(215 - 95 * clamp01(v));
 
@@ -11,7 +12,17 @@ export const sliderHue = (v: number) => Math.round(215 - 95 * clamp01(v));
 // that cheap (store.ts throttles the engine commands, host.ts coalesces the autosave). While the thumb is held it shows the pointer's value; on release
 // (the native `change` event) it goes back to the value it is given, so an engine that caps the move wins.
 // Labels sit under the left and right ends and may show the split ("Fundamental 50%" / "Applied 50%").
-export const ProgressSlider = ({ value, onChange, left, right, step = 0.01, label, className = "", disabled = false, cap = 1 }: {
+export const ProgressSlider = ({
+  value,
+  onChange,
+  left,
+  right,
+  step = 0.01,
+  label,
+  className = "",
+  disabled = false,
+  cap = 1,
+}: {
   value: number;
   onChange?: (v: number) => void; // every move
   step?: number;
@@ -32,7 +43,10 @@ export const ProgressSlider = ({ value, onChange, left, right, step = 0.01, labe
     return () => el.removeEventListener("change", done);
   }, [max]);
   const v = Math.min(draft ?? clamp01(value), clamp01(cap));
-  const style = { "--v": `${v * 100}%`, "--hue": sliderHue(v) } as CSSProperties;
+  const style = {
+    "--v": `${v * 100}%`,
+    "--hue": sliderHue(v),
+  } as CSSProperties;
   return (
     <div className={`pslider ${className}`} style={style}>
       <input
@@ -48,7 +62,10 @@ export const ProgressSlider = ({ value, onChange, left, right, step = 0.01, labe
         aria-label={label}
         onChange={(e) => {
           if (disabled) return;
-          const x = Math.min(clamp01(Number(e.currentTarget.value) / max), clamp01(cap));
+          const x = Math.min(
+            clamp01(Number(e.currentTarget.value) / max),
+            clamp01(cap),
+          );
           setDraft(x);
           onChange?.(x);
         }}

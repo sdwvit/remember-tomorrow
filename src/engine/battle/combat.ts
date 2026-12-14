@@ -47,11 +47,27 @@ export const combatOfRecord = (r: DesignRecord): DesignCombat => ({
   shieldInterval: r.shieldInterval,
   shieldPass: r.shieldPass,
   speed: r.f30,
-  mounts: r.slots.map((s) => ({ hullSlot: s.closest, damage: s.damage, damage2: s.damage2, range: s.range, range2: s.range2, speed: s.speed, reload: s.reload, count: s.count, arcA: s.arcA, arcB: s.arcB, weaponKind: s.kindByte, weaponName: s.weapon.name })),
+  mounts: r.slots.map((s) => ({
+    hullSlot: s.closest,
+    damage: s.damage,
+    damage2: s.damage2,
+    range: s.range,
+    range2: s.range2,
+    speed: s.speed,
+    reload: s.reload,
+    count: s.count,
+    arcA: s.arcA,
+    arcB: s.arcB,
+    weaponKind: s.kindByte,
+    weaponName: s.weapon.name,
+  })),
 });
 
 const weaponNameOf = (tech: string, forClass: number): string | undefined =>
-  EQUIPMENT.find((e) => e.class === EQUIP_WEAPON && e.tech === tech && e.forClass === forClass)?.name;
+  EQUIPMENT.find(
+    (e) =>
+      e.class === EQUIP_WEAPON && e.tech === tech && e.forClass === forClass,
+  )?.name;
 
 /** The slot letters of game/designs.ts follow the read order of the record: a closest, b damage, c damage2, d range, e range2, f speed, g arcA, h kind byte, i reload, j count, k arcB. */
 export const combatOfNativeDesign = (d: Design): DesignCombat => ({
@@ -61,5 +77,18 @@ export const combatOfNativeDesign = (d: Design): DesignCombat => ({
   shieldInterval: d.s50,
   shieldPass: d.s58,
   speed: d.tail.w30,
-  mounts: d.slots.map((s) => ({ hullSlot: s.a, damage: s.b, damage2: s.c, range: s.d, range2: s.e, speed: s.f, reload: s.i, count: s.j, arcA: s.g, arcB: s.k, weaponKind: s.h, weaponName: s.ref ? weaponNameOf(s.ref.tech, s.ref.forClass) : undefined })),
+  mounts: d.slots.map((s) => ({
+    hullSlot: s.a,
+    damage: s.b,
+    damage2: s.c,
+    range: s.d,
+    range2: s.e,
+    speed: s.f,
+    reload: s.i,
+    count: s.j,
+    arcA: s.g,
+    arcB: s.k,
+    weaponKind: s.h,
+    weaponName: s.ref ? weaponNameOf(s.ref.tech, s.ref.forClass) : undefined,
+  })),
 });

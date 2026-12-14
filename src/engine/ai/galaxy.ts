@@ -120,7 +120,9 @@ const emptyStar = (id: number, s: ScnFull["stars"][number]): Star => {
     defence: 0,
     sortNode: null,
     links: [],
-    knownBy: new Set(slots.filter((x) => x.owner !== NO_EMPIRE).map((x) => x.owner)),
+    knownBy: new Set(
+      slots.filter((x) => x.owner !== NO_EMPIRE).map((x) => x.owner),
+    ),
     fleets: [],
     transit: [],
     fleetOwners: new Set(),
@@ -134,7 +136,8 @@ const emptyStar = (id: number, s: ScnFull["stars"][number]): Star => {
 };
 
 /** Race table rows of a scenario (see scenarioRaceRows). */
-export const raceRows = (scn: ScnFull): RaceRow[] => scenarioRaceRows(scn.races);
+export const raceRows = (scn: ScnFull): RaceRow[] =>
+  scenarioRaceRows(scn.races);
 
 const emptyAi = (): AiEmpire => ({
   cooldown: 0,
@@ -146,41 +149,71 @@ const emptyAi = (): AiEmpire => ({
 });
 
 /** Gives the fleets of `buildGalaxy` (same order as `fleetInit`) their ship groups, now that the designs are known, and marks the stars their resident fleets stand at. Returns the groups whose design is unknown (dropped). */
-export const installFleetGroups = (g: Galaxy, fleetInit: readonly FleetInit[], designOf: (designId: number, designName?: string) => ShipDesign | undefined): GroupInit[] => {
+export const installFleetGroups = (
+  g: Galaxy,
+  fleetInit: readonly FleetInit[],
+  designOf: (designId: number, designName?: string) => ShipDesign | undefined,
+): GroupInit[] => {
   const dropped: GroupInit[] = [];
-  const starOf = (id: number | null): Star | null => (id === null ? null : g.stars[id]);
+  const starOf = (id: number | null): Star | null =>
+    id === null ? null : g.stars[id];
   const groupOf = (init: GroupInit, owner: number): ShipGroup | null => {
     // 004b02e0 finds the design by its name first, then lets the id override it; an id with no design is only logged there ("Wrong designId (%d)") and
     // leaves a group without a design. We take the design by name instead, and drop a group that has neither (reported to the caller, never silent).
     const design = designOf(init.designId, init.designName);
-    if (design === undefined) { dropped.push(init); return null; }
+    if (design === undefined) {
+      dropped.push(init);
+      return null;
+    }
     design.refs = (design.refs ?? 0) + 1;
     return {
-      kind: init.kind, state: init.state, target: starOf(init.targetStarId), design, count: init.count, modules: init.colonyModules,
-      descent: init.descentModules, dpn: init.dpn, range: init.range, owner, loaded: 0,
+      kind: init.kind,
+      state: init.state,
+      target: starOf(init.targetStarId),
+      design,
+      count: init.count,
+      modules: init.colonyModules,
+      descent: init.descentModules,
+      dpn: init.dpn,
+      range: init.range,
+      owner,
+      loaded: 0,
       // the native list is the reverse of the file order (every record is pushed at the head)
-      children: [...init.fighters].reverse().map((c) => groupOf(c, owner)).filter((c): c is ShipGroup => c !== null),
+      children: [...init.fighters]
+        .reverse()
+        .map((c) => groupOf(c, owner))
+        .filter((c): c is ShipGroup => c !== null),
     };
   };
   fleetInit.forEach((init, i) => {
     const fleet = g.fleets[i];
-    fleet.groups = [...(init.groups ?? [])].reverse().map((x) => groupOf(x, init.owner)).filter((x): x is ShipGroup => x !== null);
+    fleet.groups = [...(init.groups ?? [])]
+      .reverse()
+      .map((x) => groupOf(x, init.owner))
+      .filter((x): x is ShipGroup => x !== null);
     fleet.owners = new Set(fleet.groups.map((x) => x.owner as number));
-    if (fleet.route.length === 0 && fleet.star !== null) fleet.star.fleetOwners.add(fleet.owner);
+    if (fleet.route.length === 0 && fleet.star !== null)
+      fleet.star.fleetOwners.add(fleet.owner);
   });
   return dropped;
 };
 
 /** The galaxy of a scenario at game start. Fleets come from the engine's init fleets (native dump order = list order). */
 /** The fleets of a scenario, placed at their stars (a moving fleet keeps its destination as a one-star route); groups come later from installFleetGroups. */
-const placeFleets = (fleetInit: readonly FleetInit[], byFile: Star[]): Fleet[] => {
+const placeFleets = (
+  fleetInit: readonly FleetInit[],
+  byFile: Star[],
+): Fleet[] => {
   const inTransit = new Set<number>(); // fleet indexes the dump lists with no star (starId null): they have left their star (fromStarId) and sit in its transit list
   const fleets: Fleet[] = fleetInit.map((f, i) => {
     if (f.starId == null) inTransit.add(i);
     const moving = f.destStarId != null;
     const at = byFile[(f.starId ?? f.fromStarId) as number] ?? null;
     const dest = moving ? (byFile[f.destStarId as number] ?? null) : null;
-    const hop = at !== null && dest !== null ? (at.links.find((l) => l.star === dest)?.dist ?? 0) : 0; // length of the first hop; the init progress is a fraction of it
+    const hop =
+      at !== null && dest !== null
+        ? (at.links.find((l) => l.star === dest)?.dist ?? 0)
+        : 0; // length of the first hop; the init progress is a fraction of it
     return {
       id: f.id ?? i,
       name: f.name ?? "",
@@ -196,7 +229,10 @@ const placeFleets = (fleetInit: readonly FleetInit[], byFile: Star[]): Fleet[] =
   });
   fleets.forEach((f, i) => {
     if (f.star === null) return;
-    (f.route.length === 0 && !inTransit.has(i) ? f.star.fleets : f.star.transit).push(f);
+    (f.route.length === 0 && !inTransit.has(i)
+      ? f.star.fleets
+      : f.star.transit
+    ).push(f);
   });
   return fleets;
 };
@@ -207,7 +243,12 @@ const emptyReachState = (): Galaxy["reach"] => ({
   limit: 0,
   blocked: new Set(),
   stamp: 0,
-  cache: Array.from({ length: 10 }, () => ({ a: null, b: null, e: 0, ok: false })),
+  cache: Array.from({ length: 10 }, () => ({
+    a: null,
+    b: null,
+    e: 0,
+    ok: false,
+  })),
 });
 
 export const buildGalaxy = (
@@ -222,7 +263,10 @@ export const buildGalaxy = (
     insertLink(byFile[t.a], byFile[t.b], t.cost);
     insertLink(byFile[t.b], byFile[t.a], t.cost);
   }
-  const linkStats = normalizeStars(byFile, Number(scn.settings["FixMin"] ?? 0) || 0); // g_004941c0 (in file order; the order of the star list does not change the sums)
+  const linkStats = normalizeStars(
+    byFile,
+    Number(scn.settings["FixMin"] ?? 0) || 0,
+  ); // g_004941c0 (in file order; the order of the star list does not change the sums)
   return {
     stars: [...byFile], // VERIFIED against the native dump (king_galaxy.json): the list DAT_005b456c is in FILE order (not reversed)
     fleets: placeFleets(fleetInit, byFile),
@@ -247,6 +291,9 @@ export const buildGalaxy = (
     fleetCounter: 11,
     loading: false,
     reach: emptyReachState(),
-    rel: { stamp: Array(EMPIRE_COUNT).fill(-1), value: Array(EMPIRE_COUNT).fill(5) },
+    rel: {
+      stamp: Array(EMPIRE_COUNT).fill(-1),
+      value: Array(EMPIRE_COUNT).fill(5),
+    },
   };
 };

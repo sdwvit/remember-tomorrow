@@ -8,8 +8,33 @@ export default defineConfig({
   test: {
     setupFiles: ["src/test/setup.ts"],
     projects: [
-      { extends: true, test: { name: "unit", environment: "node", include: ["src/**/*.test.ts", "src/**/*.test.tsx"], exclude: ["src/**/*.int.test.tsx", "node_modules/**"] } },
-      { extends: true, test: { name: "int", environment: "happy-dom", environmentOptions: { happyDOM: { settings: { disableCSSFileLoading: true, disableJavaScriptFileLoading: true, disableIframePageLoading: true, handleDisabledFileLoadingAsSuccess: true } } }, include: ["src/**/*.int.test.tsx"] } },
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+          exclude: ["src/**/*.int.test.tsx", "node_modules/**"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "int",
+          environment: "happy-dom",
+          environmentOptions: {
+            happyDOM: {
+              settings: {
+                disableCSSFileLoading: true,
+                disableJavaScriptFileLoading: true,
+                disableIframePageLoading: true,
+                handleDisabledFileLoadingAsSuccess: true,
+              },
+            },
+          },
+          include: ["src/**/*.int.test.tsx"],
+        },
+      },
     ],
   },
 });

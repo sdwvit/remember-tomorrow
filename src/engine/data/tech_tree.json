@@ -1,1 +1,698 @@
-{"techs":[["PHYSICS",[]],["BIOLOGY",[]],["CHEMISTRY",[]],["MATHEMATICS",[]],["MINIM",[["PHYSICS",0]]],["CONSTENG",[["MATHEMATICS",10]]],["FORCEFIELDS",[["MATHEMATICS",5399],["PHYSICS",10000]]],["LTPLASMA",[["BIOLOGY",1030],["CHEMISTRY",2160],["PHYSICS",4599]]],["ULTPART",[["PHYSICS",358]]],["SUBSPACE",[["BIOLOGY",1030],["MATHEMATICS",2224]]],["FIELDTHEO",[["MATHEMATICS",424],["CHEMISTRY",216]]],["ANTIMAT",[["BIOLOGY",400],["CHEMISTRY",400]]],["ADVBACT",[["BIOLOGY",17600]]],["STABREGS",[["BIOLOGY",103],["CHEMISTRY",103],["MATHEMATICS",103]]],["PLASMAALLOYS",[["BIOLOGY",129],["CHEMISTRY",251],["MATHEMATICS",103]]],["HTSUPERCOND",[["CHEMISTRY",463],["PHYSICS",744]]],["THERMONUC",[["PHYSICS",0]]],["BIOALLOYS",[["BIOLOGY",10400]]],["FASTCALC",[["MATHEMATICS",5000]]],["ANTIGRAV",[["BIOLOGY",50000],["CHEMISTRY",3599],["MATHEMATICS",3599],["PHYSICS",50000]]],["LIGHTCRUISER",[["CONSTENG",3090],["PHYSICS",5000],["CHEMISTRY",5000],["MATHEMATICS",5000],["BIOLOGY",5000]]],["HEAVYCRUISER",[["CONSTENG",7500],["PHYSICS",7000],["CHEMISTRY",7000],["MATHEMATICS",7000],["BIOLOGY",7000]]],["LINEARCRUISER",[["CONSTENG",15900],["PHYSICS",45000],["CHEMISTRY",45000],["MATHEMATICS",45000],["BIOLOGY",45000]]],["DREDNOUGHT",[["CONSTENG",45000],["PHYSICS",100000],["CHEMISTRY",100000],["MATHEMATICS",100000],["BIOLOGY",100000]]],["BATTLEPLATFORM",[["ADVBACT",9000],["PHYSICS",10000],["CHEMISTRY",10000],["MATHEMATICS",10000],["BIOLOGY",10000]]],["INTERCEPTOR",[["MINIM",1500]]],["HEAVYFIGHTER",[["MINIM",4500]]],["SHUTTLE",[["MINIM",10500]]],["SCDRNUK1",[["THERMONUC",0]]],["SCANG1",[["THERMONUC",0],["CONSTENG",0]]],["SCANG2",[["CONSTENG",4700],["THERMONUC",600],["FASTCALC",216]]],["SCANG3",[["ANTIGRAV",1399]]],["SCABUR0",[["SUBSPACE",30000]]],["SCABURA",[["SUBSPACE",50599],["ANTIGRAV",10000],["STABREGS",10000]]],["SCALAG0",[["BIOALLOYS",3500]]],["SCALAG2",[["BIOALLOYS",5500]]],["SCALAGA",[["BIOALLOYS",7500],["STABREGS",6000]]],["SCARIID0",[["CONSTENG",1006],["HTSUPERCOND",2244],["ULTPART",216]]],["SCARIID2",[["CONSTENG",1006],["HTSUPERCOND",4244],["ULTPART",1216],["STABREGS",636]]],["SCARIIDA",[["HTSUPERCOND",5023],["CONSTENG",1006],["ULTPART",1056],["STABREGS",7040]]],["SCAALU",[["MINIM",0]]],["SCASTEE",[["MINIM",0]]],["SCASTEE2",[["CONSTENG",216]]],["SCDRNUK2",[["THERMONUC",316]]],["SCDRIO",[["SUBSPACE",2400],["ULTPART",3599],["FIELDTHEO",5855]]],["SCDRIM",[["THERMONUC",600],["ULTPART",2500]]],["SCDRQA",[["THERMONUC",6600],["SUBSPACE",7599],["ULTPART",2600],["LTPLASMA",3096]]],["SCDRPZ",[["SUBSPACE",1399],["ULTPART",744],["LTPLASMA",4056]]],["SCDRG1",[["ANTIGRAV",2000]]],["SCDRG2",[["ANTIGRAV",8000]]],["SCDRG3",[["ANTIGRAV",20000]]],["SCDRAM",[["THERMONUC",6600],["SUBSPACE",8400],["ULTPART",3599],["LTPLASMA",8784],["ANTIMAT",18399]]],["SCGNAGR1",[["ANTIGRAV",3599]]],["SCGNG2",[["ANTIGRAV",11256]]],["SCGNAGR3",[["ANTIGRAV",33599]]],["SCGNAM",[["THERMONUC",7295],["ULTPART",5935],["ANTIMAT",18600]]],["SCGNEIT",[["THERMONUC",216],["ULTPART",122],["SUBSPACE",2022]]],["SCGNPLZ",[["ULTPART",2183],["LTPLASMA",10599]]],["SCGNPR",[["THERMONUC",600],["ULTPART",3303]]],["SCGNYD",[["THERMONUC",0]]],["SCGNIO",[["THERMONUC",1056],["FIELDTHEO",6855]]],["SCGNQZ",[["THERMONUC",5303],["ULTPART",4704],["FIELDTHEO",2623],["SUBSPACE",14940]]],["SCMI1A",[["THERMONUC",1776],["CONSTENG",1056],["FASTCALC",5000],["FIELDTHEO",744],["HTSUPERCOND",463]]],["SCMIR1",[["ULTPART",8000],["CONSTENG",2623],["FASTCALC",6000],["FIELDTHEO",1776],["HTSUPERCOND",1056]]],["SCMIR3",[["PLASMAALLOYS",1399],["BIOALLOYS",1399],["ANTIMAT",29000],["FASTCALC",15000]]],["SCRAM",[["ANTIMAT",18623]]],["SCRPRT",[["THERMONUC",336],["CONSTENG",216],["ULTPART",7000]]],["SCRYD",[["THERMONUC",0]]],["SCTFT",[["THERMONUC",744],["CONSTENG",463],["SUBSPACE",2360],["FIELDTHEO",5160]]],["SCTAMT",[["ANTIMAT",21760]]],["SCTPLZ",[["THERMONUC",1935],["PLASMAALLOYS",2000],["LTPLASMA",3000]]],["SCTYD",[["THERMONUC",181],["PLASMAALLOYS",103]]],["SCSCAN1",[["SUBSPACE",0]]],["SCSCAN2",[["SUBSPACE",5599]]],["SCSHAG0",[["ANTIGRAV",13183],["FORCEFIELDS",12984]]],["SCSHAG1",[["ANTIGRAV",20000],["FORCEFIELDS",15000]]],["SCSHAG2",[["FIELDTHEO",20984],["FORCEFIELDS",20984],["ANTIGRAV",35599]]],["SCSHIO",[["THERMONUC",4704],["FIELDTHEO",10399],["FORCEFIELDS",10399],["STABREGS",463]]],["SCSHNT",[["SUBSPACE",6044],["FIELDTHEO",3599],["FORCEFIELDS",3000]]],["SCSHPR",[["THERMONUC",1776],["ULTPART",9600],["FORCEFIELDS",6000]]],["SCSHPZ",[["LTPLASMA",18000],["FORCEFIELDS",600]]],["SCSHYD",[["THERMONUC",336],["FIELDTHEO",521],["FORCEFIELDS",300]]],["SCWBR",[["ULTPART",3599],["SUBSPACE",18599],["FASTCALC",2623],["STABREGS",6600]]],["SCWAPR",[["ULTPART",15099],["STABREGS",4016]]],["SCWANT",[["THERMONUC",13990],["ULTPART",13990],["LTPLASMA",2183],["HTSUPERCOND",9096],["FIELDTHEO",40210],["FASTCALC",10776],["STABREGS",6600]]],["SCWANT1",[["THERMONUC",13990],["ULTPART",13990],["LTPLASMA",2183],["HTSUPERCOND",9096],["FIELDTHEO",55210],["FASTCALC",10776],["STABREGS",6600]]],["SCWPLZ",[["LTPLASMA",1003]]],["SCWBZN",[["THERMONUC",6600],["ULTPART",25099],["LTPLASMA",9575],["HTSUPERCOND",3599],["FASTCALC",10143],["STABREGS",3599]]],["SCWBST",[["THERMONUC",0]]],["SCWBL2",[["THERMONUC",103],["ULTPART",216]]],["SCWBL3",[["THERMONUC",216],["FIELDTHEO",163]]],["SCWAZA",[["ANTIMAT",19600],["ULTPART",3599]]],["SCWAMZ",[["ANTIMAT",13600],["ULTPART",1399]]],["SCWGRV",[["ANTIGRAV",100]]],["SCLAFS",[["THERMONUC",744],["ULTPART",463],["SUBSPACE",1300]]],["SCLFTN",[["THERMONUC",10391],["ULTPART",10345],["HTSUPERCOND",6600],["FIELDTHEO",23599],["STABREGS",1399],["FASTCALC",1399],["SUBSPACE",1399]]],["SCLHIO",[["THERMONUC",3096],["ULTPART",2776],["HTSUPERCOND",1056],["FIELDTHEO",8000]]],["SCLMES",[["THERMONUC",10464],["ANTIMAT",11783],["HTSUPERCOND",4704],["FIELDTHEO",2623],["STABREGS",1399]]],["SCLHMS",[["THERMONUC",12600],["ANTIMAT",14000],["HTSUPERCOND",10016],["FIELDTHEO",5076],["STABREGS",3599],["FASTCALC",5099]]],["SCLION",[["THERMONUC",1704],["ULTPART",2623],["HTSUPERCOND",463],["FIELDTHEO",5000]]],["SCLNTR",[["THERMONUC",15000],["ULTPART",15000],["HTSUPERCOND",15000],["FIELDTHEO",10000],["STABREGS",20600],["FASTCALC",20600],["SUBSPACE",40000]]],["SCLNTR1",[["THERMONUC",17000],["ULTPART",17000],["HTSUPERCOND",17000],["FIELDTHEO",15000],["STABREGS",25600],["FASTCALC",25600],["SUBSPACE",55000]]],["SCLPR1",[["THERMONUC",5000],["ULTPART",14399],["HTSUPERCOND",1399],["FIELDTHEO",744],["STABREGS",10399],["FASTCALC",10399]]],["SCLPR2",[["THERMONUC",6600],["ULTPART",17600],["HTSUPERCOND",3599],["FIELDTHEO",6600],["STABREGS",12399],["FASTCALC",12399]]],["SCLPHS",[["THERMONUC",744],["ULTPART",463],["SUBSPACE",300]]],["SCLLS2",[["THERMONUC",336],["ULTPART",156]]],["SCLHVL",[["THERMONUC",303],["ANTIMAT",180]]],["SCLLSR",[["THERMONUC",0]]],["SCTWR1",[["CONSTENG",0]]],["SCTWR2",[["CONSTENG",247]]],["SCTWR3",[["FASTCALC",1],["CONSTENG",2670]]],["SCTWR4",[["FASTCALC",6623],["CONSTENG",8670]]],["SCLLUG",[["CONSTENG",0]]],["SCMLUG",[["CONSTENG",744],["MINIM",1600]]],["SCHLUG",[["FASTCALC",500],["MINIM",4700]]],["SCCOLONY",[]],["SCDESCENT",[]],["SCCL0",[["CONSTENG",0]]],["SCCL1",[["CONSTENG",293]]],["SCCL2",[["CONSTENG",5360],["SUBSPACE",1216],["HTSUPERCOND",1336],["LTPLASMA",1216],["FASTCALC",1216]]],["SCCL3",[["CONSTENG",5000],["ADVBACT",2000]]],["SCCL4",[["CONSTENG",7099],["SUBSPACE",3599],["HTSUPERCOND",1399],["LTPLASMA",2000],["FASTCALC",2599],["PLASMAALLOYS",6600],["ADVBACT",7000]]]]}
+{
+  "techs": [
+    ["PHYSICS", []],
+    ["BIOLOGY", []],
+    ["CHEMISTRY", []],
+    ["MATHEMATICS", []],
+    ["MINIM", [["PHYSICS", 0]]],
+    ["CONSTENG", [["MATHEMATICS", 10]]],
+    [
+      "FORCEFIELDS",
+      [
+        ["MATHEMATICS", 5399],
+        ["PHYSICS", 10000]
+      ]
+    ],
+    [
+      "LTPLASMA",
+      [
+        ["BIOLOGY", 1030],
+        ["CHEMISTRY", 2160],
+        ["PHYSICS", 4599]
+      ]
+    ],
+    ["ULTPART", [["PHYSICS", 358]]],
+    [
+      "SUBSPACE",
+      [
+        ["BIOLOGY", 1030],
+        ["MATHEMATICS", 2224]
+      ]
+    ],
+    [
+      "FIELDTHEO",
+      [
+        ["MATHEMATICS", 424],
+        ["CHEMISTRY", 216]
+      ]
+    ],
+    [
+      "ANTIMAT",
+      [
+        ["BIOLOGY", 400],
+        ["CHEMISTRY", 400]
+      ]
+    ],
+    ["ADVBACT", [["BIOLOGY", 17600]]],
+    [
+      "STABREGS",
+      [
+        ["BIOLOGY", 103],
+        ["CHEMISTRY", 103],
+        ["MATHEMATICS", 103]
+      ]
+    ],
+    [
+      "PLASMAALLOYS",
+      [
+        ["BIOLOGY", 129],
+        ["CHEMISTRY", 251],
+        ["MATHEMATICS", 103]
+      ]
+    ],
+    [
+      "HTSUPERCOND",
+      [
+        ["CHEMISTRY", 463],
+        ["PHYSICS", 744]
+      ]
+    ],
+    ["THERMONUC", [["PHYSICS", 0]]],
+    ["BIOALLOYS", [["BIOLOGY", 10400]]],
+    ["FASTCALC", [["MATHEMATICS", 5000]]],
+    [
+      "ANTIGRAV",
+      [
+        ["BIOLOGY", 50000],
+        ["CHEMISTRY", 3599],
+        ["MATHEMATICS", 3599],
+        ["PHYSICS", 50000]
+      ]
+    ],
+    [
+      "LIGHTCRUISER",
+      [
+        ["CONSTENG", 3090],
+        ["PHYSICS", 5000],
+        ["CHEMISTRY", 5000],
+        ["MATHEMATICS", 5000],
+        ["BIOLOGY", 5000]
+      ]
+    ],
+    [
+      "HEAVYCRUISER",
+      [
+        ["CONSTENG", 7500],
+        ["PHYSICS", 7000],
+        ["CHEMISTRY", 7000],
+        ["MATHEMATICS", 7000],
+        ["BIOLOGY", 7000]
+      ]
+    ],
+    [
+      "LINEARCRUISER",
+      [
+        ["CONSTENG", 15900],
+        ["PHYSICS", 45000],
+        ["CHEMISTRY", 45000],
+        ["MATHEMATICS", 45000],
+        ["BIOLOGY", 45000]
+      ]
+    ],
+    [
+      "DREDNOUGHT",
+      [
+        ["CONSTENG", 45000],
+        ["PHYSICS", 100000],
+        ["CHEMISTRY", 100000],
+        ["MATHEMATICS", 100000],
+        ["BIOLOGY", 100000]
+      ]
+    ],
+    [
+      "BATTLEPLATFORM",
+      [
+        ["ADVBACT", 9000],
+        ["PHYSICS", 10000],
+        ["CHEMISTRY", 10000],
+        ["MATHEMATICS", 10000],
+        ["BIOLOGY", 10000]
+      ]
+    ],
+    ["INTERCEPTOR", [["MINIM", 1500]]],
+    ["HEAVYFIGHTER", [["MINIM", 4500]]],
+    ["SHUTTLE", [["MINIM", 10500]]],
+    ["SCDRNUK1", [["THERMONUC", 0]]],
+    [
+      "SCANG1",
+      [
+        ["THERMONUC", 0],
+        ["CONSTENG", 0]
+      ]
+    ],
+    [
+      "SCANG2",
+      [
+        ["CONSTENG", 4700],
+        ["THERMONUC", 600],
+        ["FASTCALC", 216]
+      ]
+    ],
+    ["SCANG3", [["ANTIGRAV", 1399]]],
+    ["SCABUR0", [["SUBSPACE", 30000]]],
+    [
+      "SCABURA",
+      [
+        ["SUBSPACE", 50599],
+        ["ANTIGRAV", 10000],
+        ["STABREGS", 10000]
+      ]
+    ],
+    ["SCALAG0", [["BIOALLOYS", 3500]]],
+    ["SCALAG2", [["BIOALLOYS", 5500]]],
+    [
+      "SCALAGA",
+      [
+        ["BIOALLOYS", 7500],
+        ["STABREGS", 6000]
+      ]
+    ],
+    [
+      "SCARIID0",
+      [
+        ["CONSTENG", 1006],
+        ["HTSUPERCOND", 2244],
+        ["ULTPART", 216]
+      ]
+    ],
+    [
+      "SCARIID2",
+      [
+        ["CONSTENG", 1006],
+        ["HTSUPERCOND", 4244],
+        ["ULTPART", 1216],
+        ["STABREGS", 636]
+      ]
+    ],
+    [
+      "SCARIIDA",
+      [
+        ["HTSUPERCOND", 5023],
+        ["CONSTENG", 1006],
+        ["ULTPART", 1056],
+        ["STABREGS", 7040]
+      ]
+    ],
+    ["SCAALU", [["MINIM", 0]]],
+    ["SCASTEE", [["MINIM", 0]]],
+    ["SCASTEE2", [["CONSTENG", 216]]],
+    ["SCDRNUK2", [["THERMONUC", 316]]],
+    [
+      "SCDRIO",
+      [
+        ["SUBSPACE", 2400],
+        ["ULTPART", 3599],
+        ["FIELDTHEO", 5855]
+      ]
+    ],
+    [
+      "SCDRIM",
+      [
+        ["THERMONUC", 600],
+        ["ULTPART", 2500]
+      ]
+    ],
+    [
+      "SCDRQA",
+      [
+        ["THERMONUC", 6600],
+        ["SUBSPACE", 7599],
+        ["ULTPART", 2600],
+        ["LTPLASMA", 3096]
+      ]
+    ],
+    [
+      "SCDRPZ",
+      [
+        ["SUBSPACE", 1399],
+        ["ULTPART", 744],
+        ["LTPLASMA", 4056]
+      ]
+    ],
+    ["SCDRG1", [["ANTIGRAV", 2000]]],
+    ["SCDRG2", [["ANTIGRAV", 8000]]],
+    ["SCDRG3", [["ANTIGRAV", 20000]]],
+    [
+      "SCDRAM",
+      [
+        ["THERMONUC", 6600],
+        ["SUBSPACE", 8400],
+        ["ULTPART", 3599],
+        ["LTPLASMA", 8784],
+        ["ANTIMAT", 18399]
+      ]
+    ],
+    ["SCGNAGR1", [["ANTIGRAV", 3599]]],
+    ["SCGNG2", [["ANTIGRAV", 11256]]],
+    ["SCGNAGR3", [["ANTIGRAV", 33599]]],
+    [
+      "SCGNAM",
+      [
+        ["THERMONUC", 7295],
+        ["ULTPART", 5935],
+        ["ANTIMAT", 18600]
+      ]
+    ],
+    [
+      "SCGNEIT",
+      [
+        ["THERMONUC", 216],
+        ["ULTPART", 122],
+        ["SUBSPACE", 2022]
+      ]
+    ],
+    [
+      "SCGNPLZ",
+      [
+        ["ULTPART", 2183],
+        ["LTPLASMA", 10599]
+      ]
+    ],
+    [
+      "SCGNPR",
+      [
+        ["THERMONUC", 600],
+        ["ULTPART", 3303]
+      ]
+    ],
+    ["SCGNYD", [["THERMONUC", 0]]],
+    [
+      "SCGNIO",
+      [
+        ["THERMONUC", 1056],
+        ["FIELDTHEO", 6855]
+      ]
+    ],
+    [
+      "SCGNQZ",
+      [
+        ["THERMONUC", 5303],
+        ["ULTPART", 4704],
+        ["FIELDTHEO", 2623],
+        ["SUBSPACE", 14940]
+      ]
+    ],
+    [
+      "SCMI1A",
+      [
+        ["THERMONUC", 1776],
+        ["CONSTENG", 1056],
+        ["FASTCALC", 5000],
+        ["FIELDTHEO", 744],
+        ["HTSUPERCOND", 463]
+      ]
+    ],
+    [
+      "SCMIR1",
+      [
+        ["ULTPART", 8000],
+        ["CONSTENG", 2623],
+        ["FASTCALC", 6000],
+        ["FIELDTHEO", 1776],
+        ["HTSUPERCOND", 1056]
+      ]
+    ],
+    [
+      "SCMIR3",
+      [
+        ["PLASMAALLOYS", 1399],
+        ["BIOALLOYS", 1399],
+        ["ANTIMAT", 29000],
+        ["FASTCALC", 15000]
+      ]
+    ],
+    ["SCRAM", [["ANTIMAT", 18623]]],
+    [
+      "SCRPRT",
+      [
+        ["THERMONUC", 336],
+        ["CONSTENG", 216],
+        ["ULTPART", 7000]
+      ]
+    ],
+    ["SCRYD", [["THERMONUC", 0]]],
+    [
+      "SCTFT",
+      [
+        ["THERMONUC", 744],
+        ["CONSTENG", 463],
+        ["SUBSPACE", 2360],
+        ["FIELDTHEO", 5160]
+      ]
+    ],
+    ["SCTAMT", [["ANTIMAT", 21760]]],
+    [
+      "SCTPLZ",
+      [
+        ["THERMONUC", 1935],
+        ["PLASMAALLOYS", 2000],
+        ["LTPLASMA", 3000]
+      ]
+    ],
+    [
+      "SCTYD",
+      [
+        ["THERMONUC", 181],
+        ["PLASMAALLOYS", 103]
+      ]
+    ],
+    ["SCSCAN1", [["SUBSPACE", 0]]],
+    ["SCSCAN2", [["SUBSPACE", 5599]]],
+    [
+      "SCSHAG0",
+      [
+        ["ANTIGRAV", 13183],
+        ["FORCEFIELDS", 12984]
+      ]
+    ],
+    [
+      "SCSHAG1",
+      [
+        ["ANTIGRAV", 20000],
+        ["FORCEFIELDS", 15000]
+      ]
+    ],
+    [
+      "SCSHAG2",
+      [
+        ["FIELDTHEO", 20984],
+        ["FORCEFIELDS", 20984],
+        ["ANTIGRAV", 35599]
+      ]
+    ],
+    [
+      "SCSHIO",
+      [
+        ["THERMONUC", 4704],
+        ["FIELDTHEO", 10399],
+        ["FORCEFIELDS", 10399],
+        ["STABREGS", 463]
+      ]
+    ],
+    [
+      "SCSHNT",
+      [
+        ["SUBSPACE", 6044],
+        ["FIELDTHEO", 3599],
+        ["FORCEFIELDS", 3000]
+      ]
+    ],
+    [
+      "SCSHPR",
+      [
+        ["THERMONUC", 1776],
+        ["ULTPART", 9600],
+        ["FORCEFIELDS", 6000]
+      ]
+    ],
+    [
+      "SCSHPZ",
+      [
+        ["LTPLASMA", 18000],
+        ["FORCEFIELDS", 600]
+      ]
+    ],
+    [
+      "SCSHYD",
+      [
+        ["THERMONUC", 336],
+        ["FIELDTHEO", 521],
+        ["FORCEFIELDS", 300]
+      ]
+    ],
+    [
+      "SCWBR",
+      [
+        ["ULTPART", 3599],
+        ["SUBSPACE", 18599],
+        ["FASTCALC", 2623],
+        ["STABREGS", 6600]
+      ]
+    ],
+    [
+      "SCWAPR",
+      [
+        ["ULTPART", 15099],
+        ["STABREGS", 4016]
+      ]
+    ],
+    [
+      "SCWANT",
+      [
+        ["THERMONUC", 13990],
+        ["ULTPART", 13990],
+        ["LTPLASMA", 2183],
+        ["HTSUPERCOND", 9096],
+        ["FIELDTHEO", 40210],
+        ["FASTCALC", 10776],
+        ["STABREGS", 6600]
+      ]
+    ],
+    [
+      "SCWANT1",
+      [
+        ["THERMONUC", 13990],
+        ["ULTPART", 13990],
+        ["LTPLASMA", 2183],
+        ["HTSUPERCOND", 9096],
+        ["FIELDTHEO", 55210],
+        ["FASTCALC", 10776],
+        ["STABREGS", 6600]
+      ]
+    ],
+    ["SCWPLZ", [["LTPLASMA", 1003]]],
+    [
+      "SCWBZN",
+      [
+        ["THERMONUC", 6600],
+        ["ULTPART", 25099],
+        ["LTPLASMA", 9575],
+        ["HTSUPERCOND", 3599],
+        ["FASTCALC", 10143],
+        ["STABREGS", 3599]
+      ]
+    ],
+    ["SCWBST", [["THERMONUC", 0]]],
+    [
+      "SCWBL2",
+      [
+        ["THERMONUC", 103],
+        ["ULTPART", 216]
+      ]
+    ],
+    [
+      "SCWBL3",
+      [
+        ["THERMONUC", 216],
+        ["FIELDTHEO", 163]
+      ]
+    ],
+    [
+      "SCWAZA",
+      [
+        ["ANTIMAT", 19600],
+        ["ULTPART", 3599]
+      ]
+    ],
+    [
+      "SCWAMZ",
+      [
+        ["ANTIMAT", 13600],
+        ["ULTPART", 1399]
+      ]
+    ],
+    ["SCWGRV", [["ANTIGRAV", 100]]],
+    [
+      "SCLAFS",
+      [
+        ["THERMONUC", 744],
+        ["ULTPART", 463],
+        ["SUBSPACE", 1300]
+      ]
+    ],
+    [
+      "SCLFTN",
+      [
+        ["THERMONUC", 10391],
+        ["ULTPART", 10345],
+        ["HTSUPERCOND", 6600],
+        ["FIELDTHEO", 23599],
+        ["STABREGS", 1399],
+        ["FASTCALC", 1399],
+        ["SUBSPACE", 1399]
+      ]
+    ],
+    [
+      "SCLHIO",
+      [
+        ["THERMONUC", 3096],
+        ["ULTPART", 2776],
+        ["HTSUPERCOND", 1056],
+        ["FIELDTHEO", 8000]
+      ]
+    ],
+    [
+      "SCLMES",
+      [
+        ["THERMONUC", 10464],
+        ["ANTIMAT", 11783],
+        ["HTSUPERCOND", 4704],
+        ["FIELDTHEO", 2623],
+        ["STABREGS", 1399]
+      ]
+    ],
+    [
+      "SCLHMS",
+      [
+        ["THERMONUC", 12600],
+        ["ANTIMAT", 14000],
+        ["HTSUPERCOND", 10016],
+        ["FIELDTHEO", 5076],
+        ["STABREGS", 3599],
+        ["FASTCALC", 5099]
+      ]
+    ],
+    [
+      "SCLION",
+      [
+        ["THERMONUC", 1704],
+        ["ULTPART", 2623],
+        ["HTSUPERCOND", 463],
+        ["FIELDTHEO", 5000]
+      ]
+    ],
+    [
+      "SCLNTR",
+      [
+        ["THERMONUC", 15000],
+        ["ULTPART", 15000],
+        ["HTSUPERCOND", 15000],
+        ["FIELDTHEO", 10000],
+        ["STABREGS", 20600],
+        ["FASTCALC", 20600],
+        ["SUBSPACE", 40000]
+      ]
+    ],
+    [
+      "SCLNTR1",
+      [
+        ["THERMONUC", 17000],
+        ["ULTPART", 17000],
+        ["HTSUPERCOND", 17000],
+        ["FIELDTHEO", 15000],
+        ["STABREGS", 25600],
+        ["FASTCALC", 25600],
+        ["SUBSPACE", 55000]
+      ]
+    ],
+    [
+      "SCLPR1",
+      [
+        ["THERMONUC", 5000],
+        ["ULTPART", 14399],
+        ["HTSUPERCOND", 1399],
+        ["FIELDTHEO", 744],
+        ["STABREGS", 10399],
+        ["FASTCALC", 10399]
+      ]
+    ],
+    [
+      "SCLPR2",
+      [
+        ["THERMONUC", 6600],
+        ["ULTPART", 17600],
+        ["HTSUPERCOND", 3599],
+        ["FIELDTHEO", 6600],
+        ["STABREGS", 12399],
+        ["FASTCALC", 12399]
+      ]
+    ],
+    [
+      "SCLPHS",
+      [
+        ["THERMONUC", 744],
+        ["ULTPART", 463],
+        ["SUBSPACE", 300]
+      ]
+    ],
+    [
+      "SCLLS2",
+      [
+        ["THERMONUC", 336],
+        ["ULTPART", 156]
+      ]
+    ],
+    [
+      "SCLHVL",
+      [
+        ["THERMONUC", 303],
+        ["ANTIMAT", 180]
+      ]
+    ],
+    ["SCLLSR", [["THERMONUC", 0]]],
+    ["SCTWR1", [["CONSTENG", 0]]],
+    ["SCTWR2", [["CONSTENG", 247]]],
+    [
+      "SCTWR3",
+      [
+        ["FASTCALC", 1],
+        ["CONSTENG", 2670]
+      ]
+    ],
+    [
+      "SCTWR4",
+      [
+        ["FASTCALC", 6623],
+        ["CONSTENG", 8670]
+      ]
+    ],
+    ["SCLLUG", [["CONSTENG", 0]]],
+    [
+      "SCMLUG",
+      [
+        ["CONSTENG", 744],
+        ["MINIM", 1600]
+      ]
+    ],
+    [
+      "SCHLUG",
+      [
+        ["FASTCALC", 500],
+        ["MINIM", 4700]
+      ]
+    ],
+    ["SCCOLONY", []],
+    ["SCDESCENT", []],
+    ["SCCL0", [["CONSTENG", 0]]],
+    ["SCCL1", [["CONSTENG", 293]]],
+    [
+      "SCCL2",
+      [
+        ["CONSTENG", 5360],
+        ["SUBSPACE", 1216],
+        ["HTSUPERCOND", 1336],
+        ["LTPLASMA", 1216],
+        ["FASTCALC", 1216]
+      ]
+    ],
+    [
+      "SCCL3",
+      [
+        ["CONSTENG", 5000],
+        ["ADVBACT", 2000]
+      ]
+    ],
+    [
+      "SCCL4",
+      [
+        ["CONSTENG", 7099],
+        ["SUBSPACE", 3599],
+        ["HTSUPERCOND", 1399],
+        ["LTPLASMA", 2000],
+        ["FASTCALC", 2599],
+        ["PLASMAALLOYS", 6600],
+        ["ADVBACT", 7000]
+      ]
+    ]
+  ]
+}

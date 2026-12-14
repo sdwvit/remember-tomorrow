@@ -54,7 +54,7 @@ export const Stars = (stars) => `Rename [Stars]
 ${stars
   .map((star) => {
     const planets = arrayOfSize(
-      Math.ceil(Math.random() * MAX_PLANETS_PRE_STAR)
+      Math.ceil(Math.random() * MAX_PLANETS_PRE_STAR),
     );
     return `star "${star.name}"
   ${getPlanetType()}
@@ -68,7 +68,7 @@ ${stars
           i === 0 && star.owner !== NEUTRAL
             ? "Богатая"
             : PLANET_QUALITY[Math.floor(Math.random() * PLANET_QUALITY.length)]
-        }", ${(i % 4) + 1}, "${i ? NEUTRAL : star.owner}"`
+        }", ${(i % 4) + 1}, "${i ? NEUTRAL : star.owner}"`,
     )
     .join("\n  ")}
 end`;
@@ -88,10 +88,10 @@ ${stars
         (otherStar) =>
           `connect "${star.name}", "${otherStar.name}", ${distance(
             scaleCoords([star.y, star.x]),
-            scaleCoords([otherStar.y, otherStar.x])
-          ).toFixed(0)}`
+            scaleCoords([otherStar.y, otherStar.x]),
+          ).toFixed(0)}`,
       )
-      .join("\n")
+      .join("\n"),
   )
   .join("\n")}
 `;
@@ -102,7 +102,7 @@ race "${race}"
   enemies
   allies "${race}"
   partners "${race}"
-end`
+end`,
 ).join("\n")}
 
 [Globals]
@@ -126,7 +126,7 @@ export function getStarName() {
   const s = Math.floor(namesUsed.size / PREFIXES.length);
   if (s >= SUFFIXES.length) {
     throw new Error(
-      "Too many stars. Try reducing density, map size, increase RADIUS, or add more names to PREFIXES."
+      "Too many stars. Try reducing density, map size, increase RADIUS, or add more names to PREFIXES.",
     );
   }
   do {

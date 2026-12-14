@@ -7,13 +7,13 @@ game and draws the galaxy map. It is not finished: some screens crash or draw wr
 
 ## What is in git
 
-| Path | What |
-|---|---|
-| `re/` | Reverse-engineering tools and records: `symbols.csv`, `structs.h`, names, function comparisons. See `re/README.md` |
-| `src/` | Our own source for verified functions |
-| `native/` | Runtime shim, headers and `play.sh` for the native build. The generated code is not in git |
-| `tests/e2e/` | End-to-end tests (Wine and native). See `tests/e2e/README.md` |
-| `tools/` | 2022 JavaScript tools (TECH.ALL parser, scenario generator), with their full history. `npm install` there |
+| Path         | What                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `re/`        | Reverse-engineering tools and records: `symbols.csv`, `structs.h`, names, function comparisons. See `re/README.md` |
+| `src/`       | Our own source for verified functions                                                                              |
+| `native/`    | Runtime shim, headers and `play.sh` for the native build. The generated code is not in git                         |
+| `tests/e2e/` | End-to-end tests (Wine and native). See `tests/e2e/README.md`                                                      |
+| `tools/`     | 2022 JavaScript tools (TECH.ALL parser, scenario generator), with their full history. `npm install` there          |
 
 Plans and findings live in Linear (workspace rt-modding, team RT). There are no other markdown files.
 

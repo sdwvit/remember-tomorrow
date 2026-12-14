@@ -12,10 +12,19 @@ export type DialogView = DialogRequest & {
 
 /** The class scope of race r is r + 2 (scopes 0 and 1 are the global classes); anything else is no race. */
 export const FIRST_RACE_SCOPE = 2;
-export const raceOfScript = (scope: number): number | null => (scope >= FIRST_RACE_SCOPE && scope < FIRST_RACE_SCOPE + RACES.length ? scope - FIRST_RACE_SCOPE : null);
+export const raceOfScript = (scope: number): number | null =>
+  scope >= FIRST_RACE_SCOPE && scope < FIRST_RACE_SCOPE + RACES.length
+    ? scope - FIRST_RACE_SCOPE
+    : null;
 
-export const dialogView = (request: DialogRequest | null | undefined): DialogView | null => {
+export const dialogView = (
+  request: DialogRequest | null | undefined,
+): DialogView | null => {
   if (!request) return null;
   const speakerRace = raceOfScript(request.speaker);
-  return { ...request, speakerRace, speakerCode: speakerRace === null ? null : RACES[speakerRace].code };
+  return {
+    ...request,
+    speakerRace,
+    speakerCode: speakerRace === null ? null : RACES[speakerRace].code,
+  };
 };

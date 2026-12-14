@@ -3,12 +3,23 @@
 import { describe, expect, it } from "vitest";
 import oracle from "../fixtures/science_oracle_save8.json";
 import techTree from "../data/tech_tree.json";
-import { emptyScienceModel, buildScienceModel, effectiveScientists, stepScience } from "./science";
+import {
+  emptyScienceModel,
+  buildScienceModel,
+  effectiveScientists,
+  stepScience,
+} from "./science";
 import type { ScienceState } from "../../game/native/science";
 import type { AiCtx } from "./aictx";
 import type { Galaxy } from "./model";
 
-type Dump = { tick: number; scientists: number[][]; open: number[][]; counts: number[]; pause: number[] };
+type Dump = {
+  tick: number;
+  scientists: number[][];
+  open: number[][];
+  counts: number[];
+  pause: number[];
+};
 const dumps = oracle.dumps as Dump[];
 const PLAYER = 6;
 const SHARING_WITH_PLAYER = [2, 3, 5]; // the races whose effective count is their own + the player's >> 2 in the dump (the alliances of the save)
@@ -16,16 +27,26 @@ const SHARING_WITH_PLAYER = [2, 3, 5]; // the races whose effective count is the
 const modelOf = (d: Dump) => {
   const state = {
     scientists: d.counts.map((count) => ({ count, target: null })),
-    techs: (techTree as { techs: [string, unknown][] }).techs.map((_, i) => ({ scientists: d.scientists[i], points: Array(9).fill(0), open: d.open[i].map(Boolean) })),
+    techs: (techTree as { techs: [string, unknown][] }).techs.map((_, i) => ({
+      scientists: d.scientists[i],
+      points: Array(9).fill(0),
+      open: d.open[i].map(Boolean),
+    })),
   } as unknown as ScienceState;
   return buildScienceModel(state);
 };
 const galaxyOf = (m: ReturnType<typeof modelOf>): Galaxy =>
   ({
-    science: m, player: PLAYER, aiSkill: 1,
-    races: Array.from({ length: 9 }, (_, i) => ({ present: true, scientific: new Set(i === PLAYER ? SHARING_WITH_PLAYER : []) })),
+    science: m,
+    player: PLAYER,
+    aiSkill: 1,
+    races: Array.from({ length: 9 }, (_, i) => ({
+      present: true,
+      scientific: new Set(i === PLAYER ? SHARING_WITH_PLAYER : []),
+    })),
   }) as unknown as Galaxy;
-const sumOf = (m: ReturnType<typeof modelOf>, race: number) => m.techs.reduce((s, t) => s + t.scientists[race], 0);
+const sumOf = (m: ReturnType<typeof modelOf>, race: number) =>
+  m.techs.reduce((s, t) => s + t.scientists[race], 0);
 
 describe("science vs native dumps (native_save8)", () => {
   it("dumps exist and the empty model is usable", () => {
@@ -36,7 +57,11 @@ describe("science vs native dumps (native_save8)", () => {
     for (const d of dumps) {
       const m = modelOf(d);
       const g = galaxyOf(m);
-      for (let race = 0; race < 9; race++) if (race !== PLAYER) expect(sumOf(m, race), `tick ${d.tick} race ${race}`).toBe(effectiveScientists(m, g, race));
+      for (let race = 0; race < 9; race++)
+        if (race !== PLAYER)
+          expect(sumOf(m, race), `tick ${d.tick} race ${race}`).toBe(
+            effectiveScientists(m, g, race),
+          );
     }
   });
   it("no tech opened and no pause was set during the 200 ticks", () => {
@@ -55,6 +80,8 @@ describe("science vs native dumps (native_save8)", () => {
     const g = galaxyOf(m);
     stepScience({ g, rng: { rand: () => 12345 } } as unknown as AiCtx);
     const want = modelOf(dumps[5]);
-    for (let race = 0; race < 9; race++) if (race !== PLAYER) expect(sumOf(m, race), `race ${race}`).toBe(sumOf(want, race));
+    for (let race = 0; race < 9; race++)
+      if (race !== PLAYER)
+        expect(sumOf(m, race), `race ${race}`).toBe(sumOf(want, race));
   });
 });

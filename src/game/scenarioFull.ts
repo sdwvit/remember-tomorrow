@@ -5,11 +5,27 @@
 import { parseScenario, type ScenarioHeader } from "./scenario";
 
 export type ScnPlanet = { type: string; n: number; owner: string };
-export type ScnStar = { name: string; type: string; x: number; y: number; z: number; visited: string[]; planets: ScnPlanet[] };
+export type ScnStar = {
+  name: string;
+  type: string;
+  x: number;
+  y: number;
+  z: number;
+  visited: string[];
+  planets: ScnPlanet[];
+};
 export type ScnTunnel = { a: number; b: number; cost: number }; // star indexes
 /** One [Relations] race block (print_race_relations 004b1a10 writes it, parse_race_design_file 004b1760 / 004b07e0 read it). `partners` are the names listed; `partnerLevel` the level written after a name ("Value n", absent = 1).
  *  knownby / scientific exist only in saved scenarios (a save's GALAXY.SCN); shipped scenarios omit them. */
-export type ScnRace = { name: string; enemies: string[]; allies: string[]; partners: string[]; partnerLevel: Record<string, number>; knownby: string[]; scientific: string[] };
+export type ScnRace = {
+  name: string;
+  enemies: string[];
+  allies: string[];
+  partners: string[];
+  partnerLevel: Record<string, number>;
+  knownby: string[];
+  scientific: string[];
+};
 export type ScnFull = {
   header: ScenarioHeader;
   stars: ScnStar[];
@@ -24,7 +40,14 @@ const quoted = (s: string) => [...s.matchAll(/"([^"]*)"/g)].map((m) => m[1]);
 
 export function parseScenarioFull(bytes: Uint8Array): ScnFull {
   const header = parseScenario(bytes);
-  const out: ScnFull = { header, stars: [], tunnels: [], races: [], settings: {}, warnings: [] };
+  const out: ScnFull = {
+    header,
+    stars: [],
+    tunnels: [],
+    races: [],
+    settings: {},
+    warnings: [],
+  };
   const lines = new TextDecoder("windows-1251").decode(bytes).split(/\r?\n/);
   const starIx = new Map<string, number>();
   let section = "";
@@ -37,11 +60,27 @@ export function parseScenarioFull(bytes: Uint8Array): ScnFull {
     const key = m[1].toLowerCase();
     const rest = m[2];
     const warn = (t: string) => out.warnings.push(`line ${ln + 1}: ${t}`);
-    if (key === "rename") { section = rest.trim().toLowerCase(); return; } // "Rename [Stars]"
-    if (key.startsWith("[") && key.endsWith("]")) { section = key; star = null; race = null; return; }
+    if (key === "rename") {
+      section = rest.trim().toLowerCase();
+      return;
+    } // "Rename [Stars]"
+    if (key.startsWith("[") && key.endsWith("]")) {
+      section = key;
+      star = null;
+      race = null;
+      return;
+    }
     if (section === "[stars]") {
       if (key === "star") {
-        star = { name: quoted(rest)[0] ?? "", type: "", x: 0, y: 0, z: 0, visited: [], planets: [] };
+        star = {
+          name: quoted(rest)[0] ?? "",
+          type: "",
+          x: 0,
+          y: 0,
+          z: 0,
+          visited: [],
+          planets: [],
+        };
         starIx.set(star.name.toLowerCase(), out.stars.length);
         out.stars.push(star);
       } else if (key === "end") star = null;
@@ -49,13 +88,15 @@ export function parseScenarioFull(bytes: Uint8Array): ScnFull {
       else if (key === "type") star.type = quoted(rest)[0] ?? "";
       else if (key === "coord") {
         const n = rest.split(",").map((v) => Number(v.trim()));
-        if (n.length === 3 && n.every(Number.isFinite)) [star.x, star.y, star.z] = n;
+        if (n.length === 3 && n.every(Number.isFinite))
+          [star.x, star.y, star.z] = n;
         else warn("bad coord");
       } else if (key === "visited") star.visited = quoted(rest);
       else if (key === "planet") {
         const q = quoted(rest);
         const n = Number(/",\s*(-?\d+)\s*,/.exec(rest)?.[1]);
-        if (q.length === 2 && Number.isFinite(n)) star.planets.push({ type: q[0], n, owner: q[1] });
+        if (q.length === 2 && Number.isFinite(n))
+          star.planets.push({ type: q[0], n, owner: q[1] });
         else warn("bad planet");
       }
     } else if (section === "[tonnels]") {
@@ -64,18 +105,40 @@ export function parseScenarioFull(bytes: Uint8Array): ScnFull {
         const cost = Number(/,\s*(-?\d+)\s*$/.exec(rest)?.[1]);
         const a = starIx.get((q[0] ?? "").toLowerCase());
         const b = starIx.get((q[1] ?? "").toLowerCase());
-        if (a === undefined || b === undefined || !Number.isFinite(cost)) warn("bad connect");
+        if (a === undefined || b === undefined || !Number.isFinite(cost))
+          warn("bad connect");
         else out.tunnels.push({ a, b, cost });
       }
     } else if (section === "[relations]") {
-      if (key === "race") { race = { name: quoted(rest)[0] ?? "", enemies: [], allies: [], partners: [], partnerLevel: {}, knownby: [], scientific: [] }; out.races.push(race); }
-      else if (key === "end") race = null;
+      if (key === "race") {
+        race = {
+          name: quoted(rest)[0] ?? "",
+          enemies: [],
+          allies: [],
+          partners: [],
+          partnerLevel: {},
+          knownby: [],
+          scientific: [],
+        };
+        out.races.push(race);
+      } else if (key === "end") race = null;
       else if (race && key === "partners") {
         let last: string | null = null;
         for (const t of rest.matchAll(/"([^"]*)"|\bvalue\s+(-?\d+)/gi)) {
-          if (t[1] !== undefined) { last = t[1]; race.partners.push(last); race.partnerLevel[last] = 1; } else if (last !== null) race.partnerLevel[last] = Number(t[2]);
+          if (t[1] !== undefined) {
+            last = t[1];
+            race.partners.push(last);
+            race.partnerLevel[last] = 1;
+          } else if (last !== null) race.partnerLevel[last] = Number(t[2]);
         }
-      } else if (race && (key === "enemies" || key === "allies" || key === "knownby" || key === "scientific")) race[key].push(...quoted(rest));
+      } else if (
+        race &&
+        (key === "enemies" ||
+          key === "allies" ||
+          key === "knownby" ||
+          key === "scientific")
+      )
+        race[key].push(...quoted(rest));
     } else if (section === "[globals]") {
       if (key === "playerrace") out.playerRace = quoted(rest)[0];
     } else if (section === "[settings]") {

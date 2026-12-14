@@ -118,7 +118,8 @@ function buildGrid(stars) {
       }
       best = best.sort((a, b) => dist2(star, a) - dist2(star, b)).slice(0, k);
       // anything in an unscanned ring is farther than r * cell
-      if (best.length === k && dist2(star, best[k - 1]) <= (r * cell) ** 2) break;
+      if (best.length === k && dist2(star, best[k - 1]) <= (r * cell) ** 2)
+        break;
     }
     return best;
   };
@@ -202,7 +203,11 @@ console.log("Converted!");
 console.log("Marking random stars...");
 walkBitmap(bitmap, markRandomStars);
 // land pixels that never got a star are not part of the map: drop them
-bitmap.forEach((row) => row.forEach((v, x) => { if (v === 1) row[x] = null; }));
+bitmap.forEach((row) =>
+  row.forEach((v, x) => {
+    if (v === 1) row[x] = null;
+  }),
+);
 await saveAsPng(
   "2.png",
   sharp(bitmapToRaw(bitmap, randomStars), {
@@ -221,7 +226,9 @@ console.log(`Created ${tunnelCount} tunnels!`);
 cliqueCache = {};
 randomStars.forEach((star) => getClique(star)); // build cache
 const groups = new Set(randomStars.map((s) => getClique(s))).size;
-console.log(`Groups: ${groups}, isolated: ${randomStars.filter((s) => !s.tunnels.size).length}`);
+console.log(
+  `Groups: ${groups}, isolated: ${randomStars.filter((s) => !s.tunnels.size).length}`,
+);
 const resultingRaw = bitmapToRaw(bitmap, randomStars);
 await saveAsPng(
   "3.png",

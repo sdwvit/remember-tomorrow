@@ -1,7 +1,23 @@
 // Design item list primitives and item pickers of the AI ship designer (module c01 / designs): the helpers of 00406240.
 // Every function carries its native address. Plain JS numbers (no float32 emulation, user decision 2026-12-13).
 // The list node pool (004878a0, pools 004e2258 / 004e2c08) is not modelled: nodes are plain objects, recycling has no visible effect.
-import { EQUIP_ARMOUR, EQUIP_ENGINE, EQUIP_GENERATOR, EQUIP_SHIELD, EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_COLONY, SPECIAL_DESCENT, SPECIAL_FUEL, SPECIAL_HANGAR, SPECIAL_SCANNER, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, type EquipItem } from "./equip";
+import {
+  EQUIP_ARMOUR,
+  EQUIP_ENGINE,
+  EQUIP_GENERATOR,
+  EQUIP_SHIELD,
+  EQUIP_SPECIAL,
+  EQUIP_WEAPON,
+  SPECIAL_COLONY,
+  SPECIAL_DESCENT,
+  SPECIAL_FUEL,
+  SPECIAL_HANGAR,
+  SPECIAL_SCANNER,
+  WEAPON_IMPULSE,
+  WEAPON_LASER,
+  WEAPON_ROCKET,
+  type EquipItem,
+} from "./equip";
 import type { BodyData } from "./bodyTable";
 import type { WeaponTraits } from "./designFlags";
 
@@ -34,16 +50,33 @@ export type Node = {
 export type DesignList = { head: Node | null };
 
 /** 00405550 (item, body): a fresh node. */
-export const makeNode = (env: DesignEnv, item: EquipItem, body: BodyData): Node => {
+export const makeNode = (
+  env: DesignEnv,
+  item: EquipItem,
+  body: BodyData,
+): Node => {
   let kind = item.cellsType;
   if (item.class === EQUIP_ENGINE) kind = 2;
   else if (item.class === EQUIP_ARMOUR) kind = 0;
   const fit = kind === 1 ? env.fit(body, item) : 1;
-  return { next: null, item, size: cells(item), kind, cost: -item.powerCons, flag: 0, fit: (fit) };
+  return {
+    next: null,
+    item,
+    size: cells(item),
+    kind,
+    cost: -item.powerCons,
+    flag: 0,
+    fit: fit,
+  };
 };
 
 /** 00405610 (list, item, body): insert a node for item; kind 1 nodes keep descending size order among themselves (before the first kind 1 node of size <= new size, else at the end), others go to the front. Returns the node cost. */
-export const insertItem = (env: DesignEnv, list: DesignList, item: EquipItem, body: BodyData): number => {
+export const insertItem = (
+  env: DesignEnv,
+  list: DesignList,
+  item: EquipItem,
+  body: BodyData,
+): number => {
   const node = makeNode(env, item, body);
   if (node.kind === 1) {
     const head = list.head;
@@ -96,8 +129,14 @@ export const removeUnflagged = (list: DesignList): void => {
 };
 
 /** 00405710 (dst, src, body): add every item of src to dst through 00405610, then empty src. */
-export const mergeInto = (env: DesignEnv, dst: DesignList, src: DesignList, body: BodyData): void => {
-  for (let n: Node | null = src.head; n !== null; n = n.next) insertItem(env, dst, n.item, body);
+export const mergeInto = (
+  env: DesignEnv,
+  dst: DesignList,
+  src: DesignList,
+  body: BodyData,
+): void => {
+  for (let n: Node | null = src.head; n !== null; n = n.next)
+    insertItem(env, dst, n.item, body);
   src.head = null;
 };
 
@@ -116,25 +155,40 @@ const tally1 = (b: BodyData): number => b.tallies[1]; // body +0x2c
 const tally2 = (b: BodyData): number => b.tallies[2]; // body +0x30
 
 /** 004047d0 (count, body, item, fit): does `count` cells of the body fit an item whose fit value is `fit`? */
-export const fitsCount = (count: number, body: BodyData, item: EquipItem, fit: number): boolean => {
+export const fitsCount = (
+  count: number,
+  body: BodyData,
+  item: EquipItem,
+  fit: number,
+): boolean => {
   if (!(count > 0) || !(fit > 0)) return false;
   const used = tally1(body) - count;
-  const f1 = (tally1(body) - used / fit);
+  const f1 = tally1(body) - used / fit;
   if (!(f1 > 0)) return false;
-  return !((f1 * fit) < cells(item));
+  return !(f1 * fit < cells(item));
 };
 
 /** 00404860 (body, count, item): float32 number of items that fit `count` cells (floored). */
-export const fitCount = (env: DesignEnv, body: BodyData, count: number, item: EquipItem): number => {
+export const fitCount = (
+  env: DesignEnv,
+  body: BodyData,
+  count: number,
+  item: EquipItem,
+): number => {
   const fit = env.fit(body, item);
   if (!(count > 0) || !(fit > 0)) return 0;
-  const f5 = (tally1(body) - (tally1(body) - count) / fit);
+  const f5 = tally1(body) - (tally1(body) - count) / fit;
   if (!(0 < f5)) return 0;
-  return (Math.floor((fit * f5) / cells(item)));
+  return Math.floor((fit * f5) / cells(item));
 };
 
 /** 00405770 (list, body, flag): flag 0 = free cells of the body after the kind 1 nodes (0 when one does not fit); flag 1 = the same for the kind 2 nodes against the percent capacity. */
-export const freeCells = (env: DesignEnv, list: DesignList, body: BodyData, flag: number): number => {
+export const freeCells = (
+  env: DesignEnv,
+  list: DesignList,
+  body: BodyData,
+  flag: number,
+): number => {
   let local8 = tally1(body);
   let cap = trunc((tally2(body) * capacityPercent(env, body)) / 100);
   for (let n: Node | null = list.head; n !== null; n = n.next) {
@@ -150,25 +204,36 @@ export const freeCells = (env: DesignEnv, list: DesignList, body: BodyData, flag
 };
 
 /** 00405840 (list, body): percent capacity minus the sizes of the kind 2 nodes. */
-export const freeEngineCells = (env: DesignEnv, list: DesignList, body: BodyData): number => {
+export const freeEngineCells = (
+  env: DesignEnv,
+  list: DesignList,
+  body: BodyData,
+): number => {
   let cap = trunc((tally2(body) * capacityPercent(env, body)) / 100);
-  for (let n: Node | null = list.head; n !== null; n = n.next) if (n.kind === 2) cap -= n.size;
+  for (let n: Node | null = list.head; n !== null; n = n.next)
+    if (n.kind === 2) cap -= n.size;
   return cap;
 };
 
 const hullClass = (b: BodyData): number => b.class; // *(*(body+0xe0)+0x20)
 
 /** 00404a80 (body, candidates, count): knapsack over generator candidates; returns the best item and its float32 value through out. */
-const bestGenerators = (env: DesignEnv, body: BodyData, cand: EquipItem[], count: number, out: { v: number }): EquipItem | null => {
+const bestGenerators = (
+  env: DesignEnv,
+  body: BodyData,
+  cand: EquipItem[],
+  count: number,
+  out: { v: number },
+): EquipItem | null => {
   out.v = 0;
   let best: EquipItem | null = null;
   for (const it of cand) {
     const n = trunc(fitCount(env, body, count, it));
-    let t = ((n) * (it.powerCons));
+    let t = n * it.powerCons;
     if (n > 0) {
       const sub = { v: 0 };
       bestGenerators(env, body, cand, count - cells(it) * n, sub);
-      t = (sub.v + t);
+      t = sub.v + t;
     }
     if (out.v < t) {
       out.v = t;
@@ -179,25 +244,45 @@ const bestGenerators = (env: DesignEnv, body: BodyData, cand: EquipItem[], count
 };
 
 /** 00404be0 (count, body, race): the generator item that 00404a80 picks among the available class 3 items of the hull class that fit at least once. */
-export const pickGenerator = (env: DesignEnv, count: number, body: BodyData, race: number, out: { v: number }): EquipItem | null => {
+export const pickGenerator = (
+  env: DesignEnv,
+  count: number,
+  body: BodyData,
+  race: number,
+  out: { v: number },
+): EquipItem | null => {
   const cand: EquipItem[] = [];
   for (const it of env.items) {
-    if (it.class === EQUIP_GENERATOR && env.available(it, race) && it.forClass === hullClass(body) && trunc(fitCount(env, body, count, it)) > 0) cand.push(it);
+    if (
+      it.class === EQUIP_GENERATOR &&
+      env.available(it, race) &&
+      it.forClass === hullClass(body) &&
+      trunc(fitCount(env, body, count, it)) > 0
+    )
+      cand.push(it);
   }
   return bestGenerators(env, body, cand, count, out);
 };
 
 /** 004058c0 (body, race, list, extra): balance the power of the list by adding generators; true when the list is fine, false (new nodes dropped) when no generator helps. */
-export const balancePower = (env: DesignEnv, body: BodyData, race: number, list: DesignList, extra: DesignList | null): boolean => {
+export const balancePower = (
+  env: DesignEnv,
+  body: BodyData,
+  race: number,
+  list: DesignList,
+  extra: DesignList | null,
+): boolean => {
   if (list.head === null) return false;
   for (let n: Node | null = list.head; n !== null; n = n.next) n.flag = 1;
   let total = 0;
   let sum = 0;
   for (let n: Node | null = list.head; n !== null; n = n.next) sum += n.cost;
-  for (let n: Node | null = extra?.head ?? null; n !== null; n = n.next) total += n.cost;
+  for (let n: Node | null = extra?.head ?? null; n !== null; n = n.next)
+    total += n.cost;
   let this_ = tally1(body);
   total = total + sum;
-  for (let n: Node | null = list.head; n !== null; n = n.next) if (n.kind === 1) this_ -= n.size;
+  for (let n: Node | null = list.head; n !== null; n = n.next)
+    if (n.kind === 1) this_ -= n.size;
   if (total > 0) {
     do {
       const out = { v: 0 };
@@ -223,7 +308,14 @@ export const balancePower = (env: DesignEnv, body: BodyData, race: number, list:
 };
 
 /** 004061d0 (body, list, item, race, flag): add item and keep the design consistent; true = could not add (stop), false = added. */
-export const tryAdd = (env: DesignEnv, body: BodyData, list: DesignList, item: EquipItem | null, race: number, flag: number): boolean => {
+export const tryAdd = (
+  env: DesignEnv,
+  body: BodyData,
+  list: DesignList,
+  item: EquipItem | null,
+  race: number,
+  flag: number,
+): boolean => {
   if (item !== null) {
     insertItem(env, list, item, body);
     if (freeCells(env, list, body, flag) < 1) {
@@ -236,10 +328,16 @@ export const tryAdd = (env: DesignEnv, body: BodyData, list: DesignList, item: E
   return true;
 };
 
-const ofClass = (env: DesignEnv, cls: number): EquipItem[] => env.items.filter((e) => e.class === cls);
+const ofClass = (env: DesignEnv, cls: number): EquipItem[] =>
+  env.items.filter((e) => e.class === cls);
 
 /** 00404d90 (body, race, limit): the engine with the best output per cell whose size does not exceed limit. */
-export const pickEngine = (env: DesignEnv, body: BodyData, race: number, limit: number): EquipItem | null => {
+export const pickEngine = (
+  env: DesignEnv,
+  body: BodyData,
+  race: number,
+  limit: number,
+): EquipItem | null => {
   let best: EquipItem | null = null;
   let bestRatio = 0;
   for (const it of ofClass(env, EQUIP_ENGINE)) {
@@ -256,14 +354,23 @@ export const pickEngine = (env: DesignEnv, body: BodyData, race: number, limit: 
 };
 
 /** 00404ff0 (count, body, race): the fuel special (kind 2) with the best capacity * fit count per power use. */
-export const pickFuel = (env: DesignEnv, count: number, body: BodyData, race: number): EquipItem | null => {
+export const pickFuel = (
+  env: DesignEnv,
+  count: number,
+  body: BodyData,
+  race: number,
+): EquipItem | null => {
   let best: EquipItem | null = null;
   let bestV = 0;
   for (const it of ofClass(env, EQUIP_SPECIAL)) {
-    if (it.kind === SPECIAL_FUEL && env.available(it, race) && it.forClass === hullClass(body)) {
-      let v = (it.value as number);
-      v = (fitCount(env, body, count, it) * v);
-      if (it.powerCons < 0) v = (v / (-it.powerCons));
+    if (
+      it.kind === SPECIAL_FUEL &&
+      env.available(it, race) &&
+      it.forClass === hullClass(body)
+    ) {
+      let v = it.value as number;
+      v = fitCount(env, body, count, it) * v;
+      if (it.powerCons < 0) v = v / -it.powerCons;
       if (bestV < v) {
         best = it;
         bestV = v;
@@ -274,11 +381,21 @@ export const pickFuel = (env: DesignEnv, count: number, body: BodyData, race: nu
 };
 
 /** 00404920 (body, race, count): the hangar special (kind 0) with the largest capacity that fits count cells. */
-export const pickHangar = (env: DesignEnv, body: BodyData, race: number, count: number): EquipItem | null => {
+export const pickHangar = (
+  env: DesignEnv,
+  body: BodyData,
+  race: number,
+  count: number,
+): EquipItem | null => {
   let best: EquipItem | null = null;
   let bestV = 0;
   for (const it of ofClass(env, EQUIP_SPECIAL)) {
-    if (it.kind !== SPECIAL_HANGAR || !env.available(it, race) || it.forClass !== hullClass(body)) continue;
+    if (
+      it.kind !== SPECIAL_HANGAR ||
+      !env.available(it, race) ||
+      it.forClass !== hullClass(body)
+    )
+      continue;
     const v = trunc(it.value as number);
     if (bestV < v && fitsCount(count, body, it, env.fit(body, it))) {
       bestV = v;
@@ -289,11 +406,21 @@ export const pickHangar = (env: DesignEnv, body: BodyData, race: number, count: 
 };
 
 /** 00404ea0 (body, race, count): the scanner special (kind 1) with the largest range that fits count cells. */
-export const pickScanner = (env: DesignEnv, body: BodyData, race: number, count: number): EquipItem | null => {
+export const pickScanner = (
+  env: DesignEnv,
+  body: BodyData,
+  race: number,
+  count: number,
+): EquipItem | null => {
   let best: EquipItem | null = null;
   let bestV = 0;
   for (const it of ofClass(env, EQUIP_SPECIAL)) {
-    if (it.kind !== SPECIAL_SCANNER || !env.available(it, race) || it.forClass !== hullClass(body)) continue;
+    if (
+      it.kind !== SPECIAL_SCANNER ||
+      !env.available(it, race) ||
+      it.forClass !== hullClass(body)
+    )
+      continue;
     const v = it.value as number;
     if (bestV < v && fitsCount(count, body, it, env.fit(body, it))) {
       bestV = v;
@@ -303,18 +430,42 @@ export const pickScanner = (env: DesignEnv, body: BodyData, race: number, count:
   return best;
 };
 
-const firstSpecial = (env: DesignEnv, kind: number, forClass: number): EquipItem | null => env.items.find((it) => it.class === EQUIP_SPECIAL && it.kind === kind && it.forClass === forClass) ?? null;
+const firstSpecial = (
+  env: DesignEnv,
+  kind: number,
+  forClass: number,
+): EquipItem | null =>
+  env.items.find(
+    (it) =>
+      it.class === EQUIP_SPECIAL &&
+      it.kind === kind &&
+      it.forClass === forClass,
+  ) ?? null;
 /** 004053c0 (forClass): the colony module special. */
-export const pickColony = (env: DesignEnv, forClass: number): EquipItem | null => firstSpecial(env, SPECIAL_COLONY, forClass);
+export const pickColony = (
+  env: DesignEnv,
+  forClass: number,
+): EquipItem | null => firstSpecial(env, SPECIAL_COLONY, forClass);
 /** 00405320 (forClass): the descent module special. */
-export const pickDescent = (env: DesignEnv, forClass: number): EquipItem | null => firstSpecial(env, SPECIAL_DESCENT, forClass);
+export const pickDescent = (
+  env: DesignEnv,
+  forClass: number,
+): EquipItem | null => firstSpecial(env, SPECIAL_DESCENT, forClass);
 
 /** 004059a0 (race): the cheapest-to-run impulse weapon of hull class 1 (min trunc(-powerCons)). */
-export const pickCheapImpulse = (env: DesignEnv, race: number): EquipItem | null => {
+export const pickCheapImpulse = (
+  env: DesignEnv,
+  race: number,
+): EquipItem | null => {
   let best: EquipItem | null = null;
   let bestV = Infinity;
   for (const it of env.items) {
-    if (it.class === EQUIP_WEAPON && it.kind === WEAPON_IMPULSE && it.forClass === 1 && env.available(it, race)) {
+    if (
+      it.class === EQUIP_WEAPON &&
+      it.kind === WEAPON_IMPULSE &&
+      it.forClass === 1 &&
+      env.available(it, race)
+    ) {
       const v = trunc(-it.powerCons);
       if (v < bestV) {
         bestV = v;
@@ -326,13 +477,19 @@ export const pickCheapImpulse = (env: DesignEnv, race: number): EquipItem | null
 };
 
 /** 00406020 (body, list, race, maxSize): the shield with the best damage capacity per cell per cost that still fits (list unchanged). */
-export const pickShield = (env: DesignEnv, body: BodyData, list: DesignList, race: number, maxSize: number): EquipItem | null => {
+export const pickShield = (
+  env: DesignEnv,
+  body: BodyData,
+  list: DesignList,
+  race: number,
+  maxSize: number,
+): EquipItem | null => {
   let best = 0;
   let result: EquipItem | null = null;
   for (const it of ofClass(env, EQUIP_SHIELD)) {
     if (!env.available(it, race) || it.forClass !== hullClass(body)) continue;
     const per = Math.floor((it.damageCapacity as number) / cells(it)); // uint / uint
-    const ratio = (per / ((it.rocketsPass as number) + 1e-5));
+    const ratio = per / ((it.rocketsPass as number) + 1e-5);
     if (best < ratio && (maxSize === -1 || trunc(it.resReq[5]) <= maxSize)) {
       insertItem(env, list, it, body);
       const r = freeCells(env, list, body, 0);
@@ -347,15 +504,29 @@ export const pickShield = (env: DesignEnv, body: BodyData, list: DesignList, rac
 };
 
 /** 00405160 (race, forClass, pow, acaf, maxWeight): best rocket launcher (weapon kind 100) of the hull class by damage per weight. */
-export const pickRocket = (env: DesignEnv, race: number, forClass: number, pow: boolean, acaf: boolean, maxWeight: number): EquipItem | null => {
+export const pickRocket = (
+  env: DesignEnv,
+  race: number,
+  forClass: number,
+  pow: boolean,
+  acaf: boolean,
+  maxWeight: number,
+): EquipItem | null => {
   let best = -1;
   let result: EquipItem | null = null;
   for (const it of env.items) {
-    if (it.class !== EQUIP_WEAPON || it.kind !== WEAPON_ROCKET || it.forClass !== forClass || !env.available(it, race)) continue;
+    if (
+      it.class !== EQUIP_WEAPON ||
+      it.kind !== WEAPON_ROCKET ||
+      it.forClass !== forClass ||
+      !env.available(it, race)
+    )
+      continue;
     const w = trunc(it.weight);
     if (!(w <= maxWeight)) continue;
     let dmg = it.damage as number;
-    if ((it.components as number) > 1) dmg = (it.damage2 as number) * (it.components as number);
+    if ((it.components as number) > 1)
+      dmg = (it.damage2 as number) * (it.components as number);
     let v = trunc(maxWeight / w) * dmg;
     if (acaf) v = (trunc(((it.acaf ?? 0) * 4) / 100) + 1) * v;
     const base = v;
@@ -372,7 +543,14 @@ export const pickRocket = (env: DesignEnv, race: number, forClass: number, pow: 
 };
 
 /** Picks one of the three best weapons by a random draw weighted by score; a missing best falls back to the next one (mode 2: to the third). */
-const chooseAmongBest = (env: DesignEnv, score: number[], item: (EquipItem | null)[], count: number[], draw: () => number, out: { count: number }): EquipItem | null => {
+const chooseAmongBest = (
+  env: DesignEnv,
+  score: number[],
+  item: (EquipItem | null)[],
+  count: number[],
+  draw: () => number,
+  out: { count: number },
+): EquipItem | null => {
   let c1 = count[1];
   let s1 = score[1];
   if (item[1] === null) {
@@ -427,12 +605,21 @@ const weaponScore = (it: EquipItem, n: number, flags: WeaponTraits): number => {
   if (comps > 1) f *= comps;
   if (flags.has("reload2")) f = (f * 100) / (it.reload as number);
   f = f / (it.reload as number);
-  let s = !flags.has("rangePow") ? f * (it.range as number) : Math.pow(it.range as number, 1.4) * f;
+  let s = !flags.has("rangePow")
+    ? f * (it.range as number)
+    : Math.pow(it.range as number, 1.4) * f;
   if (flags.has("speed")) s *= it.speed as number;
   return s;
 };
 /** Keeps the three best candidates sorted ascending by score: a new one pushes out the lowest it beats. */
-const insertTopThree = (score: number[], item: (EquipItem | null)[], count: number[], s: number, it: EquipItem, n: number): void => {
+const insertTopThree = (
+  score: number[],
+  item: (EquipItem | null)[],
+  count: number[],
+  s: number,
+  it: EquipItem,
+  n: number,
+): void => {
   let i = 0;
   while (i < 3 && !(s < score[i])) i++;
   const k = i - 1;
@@ -459,7 +646,14 @@ export const pickWeapon = (
 ): EquipItem | null => {
   const capacity = trunc(slot.capacity);
   if (flags.has("rocket")) {
-    const it = pickRocket(env, race, slot.forClass, flags.has("rangePow"), flags.has("acaf"), capacity);
+    const it = pickRocket(
+      env,
+      race,
+      slot.forClass,
+      flags.has("rangePow"),
+      flags.has("acaf"),
+      capacity,
+    );
     out.count = it ? trunc(capacity / trunc(it.weight)) : 0;
     return it;
   }
@@ -469,7 +663,8 @@ export const pickWeapon = (
   const count: number[] = [0, 0, 0];
   for (const it of env.items) {
     if (it.class !== EQUIP_WEAPON) continue;
-    if (laserOnly ? it.kind !== WEAPON_LASER : it.kind !== WEAPON_IMPULSE) continue;
+    if (laserOnly ? it.kind !== WEAPON_LASER : it.kind !== WEAPON_IMPULSE)
+      continue;
     if (it.forClass !== slot.forClass || !env.available(it, race)) continue;
     let n = trunc(capacity / trunc(it.weight));
     const s = weaponScore(it, n, flags);

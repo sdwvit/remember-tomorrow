@@ -8,8 +8,15 @@ import { parseNativeDesigns } from "../../game/native/designs";
 import { shipDesignOf } from "../ai/nativeDesigns";
 import { weaponsOf } from "./ship";
 
-const fx = (f: string) => new Uint8Array(readFileSync(resolve(__dirname, "../../game/fixtures/native_save8", f)));
-const equip = parseEquip(new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/equip.all"))));
+const fx = (f: string) =>
+  new Uint8Array(
+    readFileSync(resolve(__dirname, "../../game/fixtures/native_save8", f)),
+  );
+const equip = parseEquip(
+  new Uint8Array(
+    readFileSync(resolve(__dirname, "../../../../game/equip.all")),
+  ),
+);
 
 describe("fleet info weapons", () => {
   const { designs } = parseNativeDesigns(fx("designs.dat"), equip);
@@ -20,15 +27,45 @@ describe("fleet info weapons", () => {
       const combat = shipDesignOf(d, skill).combat!;
       const barrels = combat.mounts.reduce((n, m) => n + m.count, 0);
       const weapons = weaponsOf(combat);
-      expect(weapons.reduce((n, w) => n + w.count, 0), d.name).toBe(barrels);
-      expect(weapons.every((w) => w.name !== ""), d.name).toBe(true);
+      expect(
+        weapons.reduce((n, w) => n + w.count, 0),
+        d.name,
+      ).toBe(barrels);
+      expect(
+        weapons.every((w) => w.name !== ""),
+        d.name,
+      ).toBe(true);
       if (barrels > 0) armed++;
     }
     expect(armed).toBeGreaterThan(0);
   });
   it("groups the barrels of equal weapons", () => {
-    const m = (name: string, count: number) => ({ hullSlot: 0, damage: 1, damage2: 0, range: 1, range2: 0, speed: 1, reload: 1, count, arcA: 0, arcB: 0, weaponKind: 0, weaponName: name });
-    const combat = { hullPoints: 1, armour: 1, shield: 0, shieldInterval: 0, shieldPass: 1, speed: 1, mounts: [m("Laser", 2), m("Ion cannon", 4), m("Laser", 3)] };
-    expect(weaponsOf(combat)).toEqual([{ name: "Laser", count: 5 }, { name: "Ion cannon", count: 4 }]);
+    const m = (name: string, count: number) => ({
+      hullSlot: 0,
+      damage: 1,
+      damage2: 0,
+      range: 1,
+      range2: 0,
+      speed: 1,
+      reload: 1,
+      count,
+      arcA: 0,
+      arcB: 0,
+      weaponKind: 0,
+      weaponName: name,
+    });
+    const combat = {
+      hullPoints: 1,
+      armour: 1,
+      shield: 0,
+      shieldInterval: 0,
+      shieldPass: 1,
+      speed: 1,
+      mounts: [m("Laser", 2), m("Ion cannon", 4), m("Laser", 3)],
+    };
+    expect(weaponsOf(combat)).toEqual([
+      { name: "Laser", count: 5 },
+      { name: "Ion cannon", count: 4 },
+    ]);
   });
 });

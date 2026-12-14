@@ -19,7 +19,14 @@ export type ScienceTech = {
 /** Per-race part of [RaceInfo] (all nine races, AI ones included). */
 export type ScienceRace = {
   designGen: number[]; // DAT_00501328[race*11 + 0..6]: the "G" counters of the design names, one per ship type
-  availCount: { guns: number; lasers: number; shields: number; engines: number; extra: number; flag: boolean }; // DAT_0058537c / 00585328 / 00585304 / 005845b4 / 005852e0 / 00585370
+  availCount: {
+    guns: number;
+    lasers: number;
+    shields: number;
+    engines: number;
+    extra: number;
+    flag: boolean;
+  }; // DAT_0058537c / 00585328 / 00585304 / 005845b4 / 005852e0 / 00585370
   availGuns: number[]; // tech ids (DAT_005853a0 + race*200)
   availLasers: number[]; // DAT_005861b0
   availShields: number[]; // DAT_00585aa8
@@ -32,7 +39,11 @@ export type ScienceState = {
   scientists: { count: number; target: string | null }[]; // [Scientists]: per race, the scientist count (DAT_005e1340 pair, int part) and the research target tech id (the "Target" token)
   techs: ScienceTech[];
   smallWindow: { a: number; b: number; shown: number[]; selected: number }; // SmallWindow_state: `a b count selected` then `count` tech ids; native stores a at +0xa4, b at +0x9c, count at +0xa0, selected at +0x3c8 (a tech id)
-  appTechWindow: { a: number; b: number; rows: { weight: number; tech: number }[] }; // AppTechWindow_state: `a b count` then rows `weightFlag techId` (0 = off; 1 reads as 10; 2..20 research weight; native clamps to 20)
+  appTechWindow: {
+    a: number;
+    b: number;
+    rows: { weight: number; tech: number }[];
+  }; // AppTechWindow_state: `a b count` then rows `weightFlag techId` (0 = off; 1 reads as 10; 2..20 research weight; native clamps to 20)
   baseTechWindow: number[]; // BaseTechWindow_state: the four core-science bar values (sum 10000)
   saBar: number; // SABar_state: the share of scientists on the core sciences, /10000
   races: ScienceRace[];
@@ -63,11 +74,19 @@ export function parseScience(bytes: Uint8Array): ScienceState {
     techs.push({ name, parents, scientists: sci, points, open });
   }
   t.expect("SmallWindow_state");
-  const sa = t.int(), sb = t.int(), scount = t.int(), ssel = t.int();
+  const sa = t.int(),
+    sb = t.int(),
+    scount = t.int(),
+    ssel = t.int();
   const smallWindow = { a: sa, b: sb, shown: t.ints(scount), selected: ssel };
   t.expect("AppTechWindow_state");
-  const aa = t.int(), ab = t.int(), acount = t.int();
-  const rows = Array.from({ length: acount }, () => ({ weight: t.int(), tech: t.int() }));
+  const aa = t.int(),
+    ab = t.int(),
+    acount = t.int();
+  const rows = Array.from({ length: acount }, () => ({
+    weight: t.int(),
+    tech: t.int(),
+  }));
   t.expect("BaseTechWindow_state");
   const baseTechWindow = t.ints(4);
   t.expect("SABar_state");
@@ -90,11 +109,33 @@ export function parseScience(bytes: Uint8Array): ScienceState {
     const lastNameUsed = t.int();
     t.expect("NameUseCount");
     const nameUseCount = t.ints(20);
-    races.push({ designGen, availCount: { guns, lasers, shields, engines, extra, flag: flag !== 0 }, availGuns, availLasers, availShields, availEngines, lastNameUsed, nameUseCount });
+    races.push({
+      designGen,
+      availCount: { guns, lasers, shields, engines, extra, flag: flag !== 0 },
+      availGuns,
+      availLasers,
+      availShields,
+      availEngines,
+      lastNameUsed,
+      nameUseCount,
+    });
   }
   t.expect("DesignRace");
   const designRace = t.int();
   t.expect("DesignToCreate");
-  const designToCreate = Array.from({ length: RACES }, () => ({ design: t.int(), extra: t.int() }));
-  return { scientists, techs, smallWindow, appTechWindow: { a: aa, b: ab, rows }, baseTechWindow, saBar, races, designRace, designToCreate };
+  const designToCreate = Array.from({ length: RACES }, () => ({
+    design: t.int(),
+    extra: t.int(),
+  }));
+  return {
+    scientists,
+    techs,
+    smallWindow,
+    appTechWindow: { a: aa, b: ab, rows },
+    baseTechWindow,
+    saBar,
+    races,
+    designRace,
+    designToCreate,
+  };
 }

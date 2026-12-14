@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import type { ServerResponse } from "node:http";
 import { scenarioRow } from "./src/game/scenario";
 
-// The game folder may be absent (the browser then asks for it, see src/ResourceGate.tsx): answer 404 instead of crashing the middleware.
+// The game folder may be absent (the browser then asks for it, see src/screens/menu/ResourceGate/ResourceGate.tsx): answer 404 instead of crashing the middleware.
 const notFound = (res: ServerResponse) => {
   res.statusCode = 404;
   res.end("game files not found");
@@ -32,11 +32,12 @@ const scenarios = (): Plugin => ({
       const name = decodeURIComponent(
         (req.url ?? "").split("?")[0].replace(/^\//, ""),
       );
-      const file = /^[\w.-]+\.scn$/i.test(name) && existsSync(SCENARIO_DIR)
-        ? readdirSync(SCENARIO_DIR).find(
-            (f) => f.toLowerCase() === name.toLowerCase(),
-          )
-        : undefined;
+      const file =
+        /^[\w.-]+\.scn$/i.test(name) && existsSync(SCENARIO_DIR)
+          ? readdirSync(SCENARIO_DIR).find(
+              (f) => f.toLowerCase() === name.toLowerCase(),
+            )
+          : undefined;
       if (!file) {
         res.statusCode = 404;
         res.end("no such scenario");
@@ -92,7 +93,8 @@ const techData = (): Plugin => ({
         res.end("no such language");
         return;
       }
-      if (!existsSync(resolve(GAME_DIR, `lang/${code}.tsv`))) return notFound(res);
+      if (!existsSync(resolve(GAME_DIR, `lang/${code}.tsv`)))
+        return notFound(res);
       res.setHeader("content-type", "text/plain; charset=utf-8");
       res.end(readFileSync(resolve(GAME_DIR, `lang/${code}.tsv`)));
     });
@@ -122,5 +124,11 @@ const base = process.env.VITE_BASE ?? "/";
 export default defineConfig({
   base,
   publicDir: process.env.VITE_PUBLIC_DIR ?? "public", // the Pages build (tools/build_pages.sh) points it at the git-tracked files only
-  plugins: [react(), assetUrlBase(base), scenarios(), nativeSaves(), techData()],
+  plugins: [
+    react(),
+    assetUrlBase(base),
+    scenarios(),
+    nativeSaves(),
+    techData(),
+  ],
 });

@@ -11,11 +11,35 @@ import { buildGalaxy } from "./galaxy";
 import { addPlan } from "./plans";
 import { type ShipDesign, type ShipGroup } from "./model";
 
-const mk = (attack: number, defence: number): ShipDesign => ({ id: 1, invasionModules: 0, health: 10, shipClass: 2, attack, defence, range: 0xffffffff, refs: 5, name: "", capacity: 0, costs: [0, 0, 0, 0, 0], sizeIndex: 0, hangarLimit: 10 });
-const env: DefenseEnv = { planets: [], world: { bodies: [], techFlag: () => true } as never };
+const mk = (attack: number, defence: number): ShipDesign => ({
+  id: 1,
+  invasionModules: 0,
+  health: 10,
+  shipClass: 2,
+  attack,
+  defence,
+  range: 0xffffffff,
+  refs: 5,
+  name: "",
+  capacity: 0,
+  costs: [0, 0, 0, 0, 0],
+  sizeIndex: 0,
+  hangarLimit: 10,
+});
+const env: DefenseEnv = {
+  planets: [],
+  world: { bodies: [], techFlag: () => true } as never,
+};
 const setup = () => {
-  const g = buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
-  for (let t = 0; t < 7; t++) for (let s = 0; s < 6; s++) setDesign(g, 0, t, s, mk(100, 50));
+  const g = buildGalaxy(
+    parseScenarioFull(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    ),
+    [],
+    6,
+  );
+  for (let t = 0; t < 7; t++)
+    for (let s = 0; s < 6; s++) setDesign(g, 0, t, s, mk(100, 50));
   const star = g.stars[0];
   star.force.fill(0);
   return { g, star };
@@ -24,7 +48,8 @@ const setup = () => {
 describe("0049e380 removeExtraDefenders", () => {
   it("drops the first queued plan of the star while the defence stays above 500 without it", () => {
     const { g, star } = setup();
-    star.force[8] = 100000; star.force[9] = 50000;
+    star.force[8] = 100000;
+    star.force[9] = 50000;
     addPlan(g, 0, 0, 0, 3, star);
     removeExtraDefenders(g, env, star, 0, 1, 1);
     expect(g.ai[0].plans.q0.flatMap((b) => b.nodes).length).toBe(0);
@@ -32,8 +57,20 @@ describe("0049e380 removeExtraDefenders", () => {
   });
   it("deletes waiting fighter groups beyond the hangar allowance and the fleet when it becomes empty", () => {
     const { g, star } = setup();
-    star.force[8] = 100000; star.force[9] = 50000;
-    const grp = (): ShipGroup => ({ kind: 0, state: 0, target: null, design: g.designs[2]!, count: 1, modules: 0, children: [], loaded: 0, range: 0xffffffff, owner: 0 });
+    star.force[8] = 100000;
+    star.force[9] = 50000;
+    const grp = (): ShipGroup => ({
+      kind: 0,
+      state: 0,
+      target: null,
+      design: g.designs[2]!,
+      count: 1,
+      modules: 0,
+      children: [],
+      loaded: 0,
+      range: 0xffffffff,
+      owner: 0,
+    });
     const f = createFleet(g, [grp(), grp(), grp()], star);
     f.owner = 0;
     removeExtraDefenders(g, env, star, 0, 1, 1);

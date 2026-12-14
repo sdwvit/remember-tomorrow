@@ -28,11 +28,25 @@ export const tokenize = (plain: Uint8Array): Token[] => {
       if (j < 0) throw new Error("dipsav.11: unterminated string");
       out.push(text.slice(i + 1, j));
       i = j + 1;
-    } else if (c === " " || c === "\r" || c === "\n" || c === "\t" || c === "\0") {
+    } else if (
+      c === " " ||
+      c === "\r" ||
+      c === "\n" ||
+      c === "\t" ||
+      c === "\0"
+    ) {
       i++;
     } else {
       let j = i;
-      while (j < n && text[j] !== " " && text[j] !== "\r" && text[j] !== "\n" && text[j] !== "\t" && text[j] !== "`") j++;
+      while (
+        j < n &&
+        text[j] !== " " &&
+        text[j] !== "\r" &&
+        text[j] !== "\n" &&
+        text[j] !== "\t" &&
+        text[j] !== "`"
+      )
+        j++;
       const word = text.slice(i, j);
       out.push(/^-?\d+$/.test(word) ? Number(word) : word); // a bare word is a symbol (Ticks, TickTasks)
       i = j;
@@ -117,16 +131,26 @@ export interface Dipsav {
 class Reader {
   i = 0;
   constructor(readonly t: Token[]) {}
-  get done(): boolean { return this.i >= this.t.length; }
-  peek(): Token | undefined { return this.t[this.i]; }
+  get done(): boolean {
+    return this.i >= this.t.length;
+  }
+  peek(): Token | undefined {
+    return this.t[this.i];
+  }
   int(): number {
     const v = this.t[this.i++];
-    if (typeof v !== "number") throw new Error(`dipsav.11: expected an integer at token ${this.i - 1}, found ${JSON.stringify(v)}`);
+    if (typeof v !== "number")
+      throw new Error(
+        `dipsav.11: expected an integer at token ${this.i - 1}, found ${JSON.stringify(v)}`,
+      );
     return v;
   }
   str(): string {
     const v = this.t[this.i++];
-    if (typeof v !== "string") throw new Error(`dipsav.11: expected a string at token ${this.i - 1}, found ${JSON.stringify(v)}`);
+    if (typeof v !== "string")
+      throw new Error(
+        `dipsav.11: expected a string at token ${this.i - 1}, found ${JSON.stringify(v)}`,
+      );
     return v;
   }
 }
@@ -159,7 +183,8 @@ const readClass = (r: Reader): ClassTable | null => {
     attrs.push({ name, kind, a, b, value: kind === 0 ? r.int() : r.str() });
   }
   const methods: ClassMethod[] = [];
-  for (let n = r.int(); n > 0; n--) methods.push({ name: r.str(), id: r.int(), kind: r.int() });
+  for (let n = r.int(); n > 0; n--)
+    methods.push({ name: r.str(), id: r.int(), kind: r.int() });
   return { attrs, methods, tail: r.int() };
 };
 
@@ -182,7 +207,11 @@ const readObject = (r: Reader): ScriptObject | null => {
 
 /** 0043a280 (global world, no tree) */
 const readWorld = (r: Reader): WorldSnapshot => {
-  const nVars = r.int(), nStrings = r.int(), nLists = r.int(), nInts = r.int(), nObjects = r.int();
+  const nVars = r.int(),
+    nStrings = r.int(),
+    nLists = r.int(),
+    nInts = r.int(),
+    nObjects = r.int();
   const vars = Array.from({ length: nVars }, () => r.int());
   const strings = Array.from({ length: nStrings }, () => r.str());
   const classes = Array.from({ length: nLists }, () => readClass(r));
@@ -207,7 +236,8 @@ const readTickTasks = (r: Reader): TickTask[][] => {
     }
     const sub = r.int();
     const label = r.str();
-    if (label.toLowerCase() !== "ticks") throw new Error(`dipsav.11: expected Ticks, found ${label}`);
+    if (label.toLowerCase() !== "ticks")
+      throw new Error(`dipsav.11: expected Ticks, found ${label}`);
     const counters = Array.from({ length: 20 }, () => r.int());
     const flag = r.int();
     const trees = [readNodes(r), readNodes(r), readNodes(r), readNodes(r)];
@@ -222,8 +252,14 @@ const readTickTasks = (r: Reader): TickTask[][] => {
 /** `plain` is the decrypted file (decryptNative of dipsav.11). */
 export const parseDipsavPlain = (plain: Uint8Array): Dipsav => {
   const r = new Reader(tokenize(plain));
-  const rooms = Array.from({ length: r.int() }, () => ({ a: r.int(), b: r.int(), name: r.str(), version: r.str() }));
-  if (rooms.length !== 1) throw new Error(`dipsav.11: ${rooms.length} rooms (the game writes one)`);
+  const rooms = Array.from({ length: r.int() }, () => ({
+    a: r.int(),
+    b: r.int(),
+    name: r.str(),
+    version: r.str(),
+  }));
+  if (rooms.length !== 1)
+    throw new Error(`dipsav.11: ${rooms.length} rooms (the game writes one)`);
   const globals: [number, number, number] = [r.int(), r.int(), r.int()];
   const world = readWorld(r);
   const pairs: [number, number][] = [];
@@ -231,8 +267,10 @@ export const parseDipsavPlain = (plain: Uint8Array): Dipsav => {
   const ints: number[] = [];
   for (let a = r.int(); a !== -1; a = r.int()) ints.push(a);
   const tickLists = readTickTasks(r);
-  if (!r.done) throw new Error(`dipsav.11: ${r.t.length - r.i} trailing tokens`);
+  if (!r.done)
+    throw new Error(`dipsav.11: ${r.t.length - r.i} trailing tokens`);
   return { rooms, globals, world, pairs, ints, tickLists };
 };
 
-export const parseDipsav = (bytes: Uint8Array): Dipsav => parseDipsavPlain(decryptNative(bytes));
+export const parseDipsav = (bytes: Uint8Array): Dipsav =>
+  parseDipsavPlain(decryptNative(bytes));

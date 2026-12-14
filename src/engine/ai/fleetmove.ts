@@ -14,14 +14,21 @@ export const slowestSpeed = (fleet: Fleet): number => {
   let min = Infinity;
   // A design without an engine has no speed number (weight 0 gives NaN in the engine power / weight division): count it as 0, so it is raised to 3 like any slow ship
   // (otherwise progress became NaN and the fleet never arrived; the native int conversion of that division does not happen with real Constructor designs).
-  for (const group of fleet.groups) min = Math.min(min, Number.isFinite(group.design.speed) ? group.design.speed! : 0);
+  for (const group of fleet.groups)
+    min = Math.min(
+      min,
+      Number.isFinite(group.design.speed) ? group.design.speed! : 0,
+    );
   return Math.max(min, 3);
 };
 
 /** 004aad10: one step of travel; the range of every group drops by what was travelled. */
 const advanceAlongHop = (fleet: Fleet): void => {
   const before = fleet.progress;
-  fleet.progress = Math.min(fleet.progress + slowestSpeed(fleet) * 3, fleet.hopLength);
+  fleet.progress = Math.min(
+    fleet.progress + slowestSpeed(fleet) * 3,
+    fleet.hopLength,
+  );
   const travelled = fleet.progress - before;
   for (const group of fleet.groups) group.range = group.range! - travelled;
 };
@@ -30,8 +37,13 @@ const advanceAlongHop = (fleet: Fleet): void => {
 const KINDS_THAT_DO_NOT_STOP = new Set([4, 5, 8, 0x6f]);
 
 /** 004ad880: with another star left on the route, an enemy of the fleet's owner there cancels the rest of the route (the fleet stays where it is). */
-const enemyWaitsAtNextStar = (g: Galaxy, fleet: Fleet, next: Star | undefined): boolean => {
-  if (next === undefined || KINDS_THAT_DO_NOT_STOP.has(fleet.groups[0].kind)) return false;
+const enemyWaitsAtNextStar = (
+  g: Galaxy,
+  fleet: Fleet,
+  next: Star | undefined,
+): boolean => {
+  if (next === undefined || KINDS_THAT_DO_NOT_STOP.has(fleet.groups[0].kind))
+    return false;
   return intersects(g.races[fleet.owner].enemies, next.fleetOwners);
 };
 
@@ -59,7 +71,11 @@ export function moveFleet(ctx: AiCtx, fleet: Fleet): void {
  */
 export function stepFleets(ctx: AiCtx): void {
   const { g } = ctx;
-  for (const fleet of g.fleets) if (fleet.groups.length === 0 && fleet.owner !== NO_EMPIRE) removeFleet(g, fleet);
-  for (const fleet of [...g.fleets]) if (fleet.owner !== NO_EMPIRE) moveFleet(ctx, fleet);
-  for (let i = g.fleets.length - 1; i >= 0; i--) if (g.fleets[i].owner === NO_EMPIRE) g.fleets.splice(i, 1);
+  for (const fleet of g.fleets)
+    if (fleet.groups.length === 0 && fleet.owner !== NO_EMPIRE)
+      removeFleet(g, fleet);
+  for (const fleet of [...g.fleets])
+    if (fleet.owner !== NO_EMPIRE) moveFleet(ctx, fleet);
+  for (let i = g.fleets.length - 1; i >= 0; i--)
+    if (g.fleets[i].owner === NO_EMPIRE) g.fleets.splice(i, 1);
 }

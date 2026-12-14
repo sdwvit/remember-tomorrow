@@ -5,7 +5,8 @@
 import type { BattleFormation, Vec2 } from "./types";
 
 /** Next lateral offset of the alternating widening sequence: ... 0, +h, -s, +1.5 s ... (native "if (v < 1) v = h - v else v = -(v + h)", h = half spacing; the 0 start goes positive). */
-const widen = (v: number, half: number, zeroGoesPositive: boolean): number => (zeroGoesPositive ? v < 1 : v < 0) ? half - v : -(v + half);
+const widen = (v: number, half: number, zeroGoesPositive: boolean): number =>
+  (zeroGoesPositive ? v < 1 : v < 0) ? half - v : -(v + half);
 
 /** Rank count k such that 3 + 5 + 7 ... ranks fit n ships (the native loop at the start of cases 3, 4 and 7). */
 const rankCount = (n: number): number => {
@@ -45,7 +46,15 @@ const phalanx = (n: number, s: number): Vec2[] => {
   for (let i = 0; i < n; i++) {
     out.push({ x: -rank * s, y: lateral });
     next = widen(next, half, false);
-    if (inRank < perRank) { inRank++; lateral = next; } else { rank++; next = 0; lateral = 0; inRank = 0; }
+    if (inRank < perRank) {
+      inRank++;
+      lateral = next;
+    } else {
+      rank++;
+      next = 0;
+      lateral = 0;
+      inRank = 0;
+    }
   }
   return out;
 };
@@ -62,13 +71,23 @@ const ranksOf = (n: number, s: number, first: number, step: number): Vec2[] => {
   for (let i = 0; i < n; i++) {
     out.push({ x: -rank * s, y: lateral });
     next = widen(next, half, true);
-    if (left < 1) { rank++; next = 0; lateral = 0; width += step; left = width; } else { left--; lateral = next; }
+    if (left < 1) {
+      rank++;
+      next = 0;
+      lateral = 0;
+      width += step;
+      left = width;
+    } else {
+      left--;
+      lateral = next;
+    }
   }
   return out;
 };
 
 const hammer = (n: number, s: number): Vec2[] => ranksOf(n, s, 3, 2);
-const wedge = (n: number, s: number): Vec2[] => ranksOf(n, s, rankCount(n) * 2 + 3, -2);
+const wedge = (n: number, s: number): Vec2[] =>
+  ranksOf(n, s, rankCount(n) * 2 + 3, -2);
 
 /** Reinforced phalanx (case 6): the first two thirds in ranks of floor(n/6) + 1 ships, the last third as flank guards far to one side in ranks of floor(n/12) + 1. */
 const reinforcedPhalanx = (n: number, s: number): Vec2[] => {
@@ -80,7 +99,10 @@ const reinforcedPhalanx = (n: number, s: number): Vec2[] => {
     out.push({ x: -depth * s, y: lateral });
     let next = lateral < 1 ? half - lateral : -(lateral + half);
     if (i < Math.trunc((n * 2) / 3)) {
-      if (i % (Math.trunc(n / 6) + 1) === 0) { next = 0; depth++; }
+      if (i % (Math.trunc(n / 6) + 1) === 0) {
+        next = 0;
+        depth++;
+      }
     } else if (i % (Math.trunc(n / 12) + 1) === 0) {
       next = Math.trunc(n / 16) * s;
       depth++;
@@ -94,7 +116,11 @@ const reinforcedPhalanx = (n: number, s: number): Vec2[] => {
 const tripleHammer = (n: number, s: number): Vec2[] => {
   const each = Math.trunc(n / 3);
   const ranks = rankCount(each);
-  const bases = [0, (Math.trunc(ranks / 2) + 3) * s, -(Math.trunc(ranks / 2) + 3) * s];
+  const bases = [
+    0,
+    (Math.trunc(ranks / 2) + 3) * s,
+    -(Math.trunc(ranks / 2) + 3) * s,
+  ];
   const out: Vec2[] = [];
   bases.forEach((base, h) => {
     let depth = h === 0 ? 0 : ranks * s;
@@ -105,24 +131,41 @@ const tripleHammer = (n: number, s: number): Vec2[] => {
       out.push({ x: -depth, y: lateral });
       lateral = lateral < 1 ? s - lateral : -(lateral + s);
       left--;
-      if (left < 1) { depth += s; width += 2; left = width; lateral = base; }
+      if (left < 1) {
+        depth += s;
+        width += 2;
+        left = width;
+        lateral = base;
+      }
     }
   });
   return out.slice(0, n);
 };
 
 /** Scatter (0x1c): the native sends every ship to a random spot near its place (00454220); the session scatters with its own random source, so the layout itself is the centre. */
-const scatter = (n: number): Vec2[] => Array.from({ length: n }, () => ({ x: 0, y: 0 }));
+const scatter = (n: number): Vec2[] =>
+  Array.from({ length: n }, () => ({ x: 0, y: 0 }));
 
 /** The slots of `n` ships in the formation; `spacing` is twice the mean ship radius. */
-export const formationOffsets = (formation: BattleFormation, n: number, spacing: number): Vec2[] => {
+export const formationOffsets = (
+  formation: BattleFormation,
+  n: number,
+  spacing: number,
+): Vec2[] => {
   switch (formation) {
-    case "front": return front(n, spacing);
-    case "scatter": return scatter(n);
-    case "phalanx": return phalanx(n, spacing);
-    case "hammer": return hammer(n, spacing);
-    case "wedge": return wedge(n, spacing);
-    case "reinforcedPhalanx": return reinforcedPhalanx(n, spacing);
-    case "tripleHammer": return tripleHammer(n, spacing);
+    case "front":
+      return front(n, spacing);
+    case "scatter":
+      return scatter(n);
+    case "phalanx":
+      return phalanx(n, spacing);
+    case "hammer":
+      return hammer(n, spacing);
+    case "wedge":
+      return wedge(n, spacing);
+    case "reinforcedPhalanx":
+      return reinforcedPhalanx(n, spacing);
+    case "tripleHammer":
+      return tripleHammer(n, spacing);
   }
 };

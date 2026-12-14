@@ -136,7 +136,12 @@ export interface ScriptEngineState {
   /** 53: take `amount` of a resource from the race's planets pro rata; returns the part that could not be covered (g_004314f0). */
   withdrawResource(race: number, resource: number, amount: number): number;
   /** 54: set the owner of a planet slot, then run the ownership-change routine 0042f580 (rebuilds the build queue; `loseBuildings` rolls 50% per queued item). Returns that routine's result. */
-  setPlanetOwner(planet: number, owner: number, amount: number, loseBuildings: boolean): number;
+  setPlanetOwner(
+    planet: number,
+    owner: number,
+    amount: number,
+    loseBuildings: boolean,
+  ): number;
   /** 55: how many queue items of one type a planet has (g_00424d50). */
   queuedItemCount(planet: number, itemType: number): number;
   /** 56: does a star hold a fleet of an active race (null = any race)? (case 0x37) */
@@ -189,7 +194,11 @@ export interface ScriptEngineState {
  * (native 0044ef60 draws the menu and waits for Enter). `waitForChoice` false = show only (value ignored).
  */
 export interface ScriptDialog {
-  show(text: string, options: { label: string; value: number }[], waitForChoice: boolean): number;
+  show(
+    text: string,
+    options: { label: string; value: number }[],
+    waitForChoice: boolean,
+  ): number;
 }
 /** A conversation the script run waits on (the engine shows it as a modal and answers with the picked option's value; show-only conversations ignore the value). */
 export interface DialogRequest {
@@ -204,6 +213,11 @@ export interface DialogRequest {
 }
 
 /** Default state: every call throws, so an unported id is loud (no invented values). */
-export const unportedEngineState: ScriptEngineState = new Proxy({} as ScriptEngineState, {
-  get: (_target, name) => () => { throw new Error(`ScriptEngineState.${String(name)} not bound`); },
-});
+export const unportedEngineState: ScriptEngineState = new Proxy(
+  {} as ScriptEngineState,
+  {
+    get: (_target, name) => () => {
+      throw new Error(`ScriptEngineState.${String(name)} not bound`);
+    },
+  },
+);

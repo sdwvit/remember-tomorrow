@@ -45,9 +45,9 @@ export function tickFoodBalance(planets: EconPlanet[]): void {
     if (d > 0) {
       const diff = p.population - Math.trunc(d / 10);
       if (diff < 1000) d = ftol((p.population - 1000) * 10);
-      const dq = (Math.trunc(d / 10));
+      const dq = Math.trunc(d / 10);
       p.population = p.population - dq;
-      const pf = (p.freeStock - dq);
+      const pf = p.freeStock - dq;
       p.freeStock = pf;
       if (pf < 0) p.freeStock = 0;
     }
@@ -65,9 +65,18 @@ export function tickCountPositive(rows: Float64Array): number[] {
   return counts;
 }
 
-const mult = (difficulty: number) => (difficulty === 1 ? 3 : difficulty === 2 ? 5 : 2);
+const mult = (difficulty: number) =>
+  difficulty === 1 ? 3 : difficulty === 2 ? 5 : 2;
 
-export function tickStockPay(rows: Float64Array, prodB: Float64Array, planets: EconPlanet[], counts: number[], localEmpire: number, difficulty: number, payMultiplierOf?: (empire: number) => number | undefined): void {
+export function tickStockPay(
+  rows: Float64Array,
+  prodB: Float64Array,
+  planets: EconPlanet[],
+  counts: number[],
+  localEmpire: number,
+  difficulty: number,
+  payMultiplierOf?: (empire: number) => number | undefined,
+): void {
   const m = mult(difficulty);
   for (const p of planets) {
     const e0 = p.empire;
@@ -76,7 +85,9 @@ export function tickStockPay(rows: Float64Array, prodB: Float64Array, planets: E
       const e = p.empire;
       const ci = k + e * 9;
       if (!(0 < rows[ci])) continue;
-      const pays = () => e === localEmpire || (prodB[e * 9] + 1) * (payMultiplierOf?.(e) ?? m) < rows[e * 9];
+      const pays = () =>
+        e === localEmpire ||
+        (prodB[e * 9] + 1) * (payMultiplierOf?.(e) ?? m) < rows[e * 9];
       if (rows[ci] <= p.stock(k)) {
         if (pays()) p.setStock(k, p.stock(k) - rows[ci]);
         rows[ci] = 0;

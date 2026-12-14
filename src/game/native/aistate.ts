@@ -45,7 +45,8 @@ export type NativeAiState = {
   aiSkill: number; // DAT_004dd17f
 };
 
-const optStr = (t: Tokens, key: string): string | null => (t.accept(key) ? t.str() : null);
+const optStr = (t: Tokens, key: string): string | null =>
+  t.accept(key) ? t.str() : null;
 
 function parsePlan(t: Tokens): NativeInvasionPlan {
   t.expect("Target");
@@ -101,6 +102,7 @@ export function parseAiState(bytes: Uint8Array): NativeAiState {
   const humansFleetNum = t.int();
   t.expect("AISkill");
   const aiSkill = t.int();
-  if (!t.done) throw new Error(`aistate.dat: unexpected ${t.peek()} after AISkill`);
+  if (!t.done)
+    throw new Error(`aistate.dat: unexpected ${t.peek()} after AISkill`);
   return { aliveMask, races, idCounter, humansFleetNum, aiSkill };
 }

@@ -11,20 +11,34 @@ import { EMPIRE_COUNT } from "./races";
 import { validateWinConditions, type WinCondition } from "./winConditions";
 import { readScriptText } from "./ai/vm/scriptFile";
 
-const equip = parseEquip(new Uint8Array(readFileSync(resolve(__dirname, "../../../game/equip.all"))));
+const equip = parseEquip(
+  new Uint8Array(readFileSync(resolve(__dirname, "../../../game/equip.all"))),
+);
 const slot = (dir: string) => {
   const base = resolve(__dirname, "../game/fixtures", dir);
   const files: Record<string, ArrayBuffer> = {};
-  for (const f of readdirSync(base)) { const b = readFileSync(resolve(base, f)); files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; }
+  for (const f of readdirSync(base)) {
+    const b = readFileSync(resolve(base, f));
+    files[f] = b.buffer.slice(
+      b.byteOffset,
+      b.byteOffset + b.byteLength,
+    ) as ArrayBuffer;
+  }
   return files;
 };
 const fresh = (winConditions?: WinCondition[]) => {
   installScriptData({ text: readScriptText() });
-  const e = createEngine({ ...loadNativeSave(slot("native_save3a"), 5, equip).init, ai: true, ...(winConditions ? { winConditions } : {}) });
+  const e = createEngine({
+    ...loadNativeSave(slot("native_save3a"), 5, equip).init,
+    ai: true,
+    ...(winConditions ? { winConditions } : {}),
+  });
   return { e, g: e.debugGalaxy!()! };
 };
 const dropPresence = (g: Galaxy, keep: (empire: number) => boolean): void => {
-  for (const star of g.stars) for (let e = 0; e < EMPIRE_COUNT; e++) if (!keep(e)) star.presence.delete(e);
+  for (const star of g.stars)
+    for (let e = 0; e < EMPIRE_COUNT; e++)
+      if (!keep(e)) star.presence.delete(e);
 };
 
 describe("game over", () => {
@@ -68,7 +82,10 @@ describe("game over", () => {
     expect(lost.e.gameOver!()).toBe("failure"); // failure does not depend on the options
   });
   it("is validated and saved", () => {
-    expect(validateWinConditions(["conquest", "conquest"])).toEqual({ ok: true, conditions: ["conquest"] });
+    expect(validateWinConditions(["conquest", "conquest"])).toEqual({
+      ok: true,
+      conditions: ["conquest"],
+    });
     expect(validateWinConditions(["alliance"]).ok).toBe(false);
     expect(() => fresh(["nope" as WinCondition])).toThrow(/winConditions/);
     expect(fresh([]).e.save().winConditions).toEqual([]);

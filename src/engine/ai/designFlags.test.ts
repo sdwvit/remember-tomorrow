@@ -3,8 +3,16 @@ import { designTraitsOfCode, weaponTraitsOfFlags } from "./designFlags";
 
 describe("native flag words", () => {
   it("map to named design traits", () => {
-    expect([...designTraitsOfCode(0x214)].sort()).toEqual(["bigBudget", "damage2", "shield"]);
-    expect([...designTraitsOfCode(0xe0)].sort()).toEqual(["pierce", "reload", "scanner"]);
+    expect([...designTraitsOfCode(0x214)].sort()).toEqual([
+      "bigBudget",
+      "damage2",
+      "shield",
+    ]);
+    expect([...designTraitsOfCode(0xe0)].sort()).toEqual([
+      "pierce",
+      "reload",
+      "scanner",
+    ]);
     expect(designTraitsOfCode(0).size).toBe(0);
   });
   it("map to named weapon traits", () => {

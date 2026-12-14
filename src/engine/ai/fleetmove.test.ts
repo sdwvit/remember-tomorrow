@@ -10,16 +10,66 @@ import type { AiCtx } from "./aictx";
 import type { ShipDesign, ShipGroup } from "./model";
 
 const setup = () => {
-  const g = buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
+  const g = buildGalaxy(
+    parseScenarioFull(
+      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    ),
+    [],
+    6,
+  );
   g.player = 5;
   const from = g.stars[0];
-  from.fleets = []; from.fleetOwners = new Set(); from.transit = [];
+  from.fleets = [];
+  from.fleetOwners = new Set();
+  from.transit = [];
   const to = from.links[0].star;
-  to.fleets = []; to.fleetOwners = new Set(); to.transit = [];
-  const design: ShipDesign = { id: 1, invasionModules: 0, colonyModules: 0, health: 10, shipClass: 2, attack: 1, defence: 1, range: 1e9, speed: 3, refs: 5, name: "", capacity: 0, costs: [0, 0, 0, 0, 0], sizeIndex: 0 };
-  const group: ShipGroup = { kind: 6, state: 0, target: null, design, count: 10, modules: 0, children: [], loaded: 0, range: 1e9, owner: 1 };
-  const host: BattleHost = { ...unwiredBattleHost, scriptEvent: () => {}, fleetsChanged: () => {}, selectedFleet: () => null, clearSelection: () => {}, redrawStar: () => {} };
-  const ctx = { g, rng: { rand: () => 0 }, tick: 1, world: undefined, host, script: undefined } as unknown as AiCtx;
+  to.fleets = [];
+  to.fleetOwners = new Set();
+  to.transit = [];
+  const design: ShipDesign = {
+    id: 1,
+    invasionModules: 0,
+    colonyModules: 0,
+    health: 10,
+    shipClass: 2,
+    attack: 1,
+    defence: 1,
+    range: 1e9,
+    speed: 3,
+    refs: 5,
+    name: "",
+    capacity: 0,
+    costs: [0, 0, 0, 0, 0],
+    sizeIndex: 0,
+  };
+  const group: ShipGroup = {
+    kind: 6,
+    state: 0,
+    target: null,
+    design,
+    count: 10,
+    modules: 0,
+    children: [],
+    loaded: 0,
+    range: 1e9,
+    owner: 1,
+  };
+  const host: BattleHost = {
+    ...unwiredBattleHost,
+    scriptEvent: () => {},
+    fleetsChanged: () => {},
+    selectedFleet: () => null,
+    clearSelection: () => {},
+    redrawStar: () => {},
+  };
+  const ctx = {
+    g,
+    rng: { rand: () => 0 },
+    tick: 1,
+    world: undefined,
+    host,
+    script: undefined,
+  } as unknown as AiCtx;
   return { g, from, to, group, ctx };
 };
 

@@ -1,10 +1,22 @@
 import type { Command, CommandResult } from "../types";
 import type { EngineCtx } from "../context";
-import { advance, answerDialog, checkContacts, setClock, talkTo } from "./clock";
+import {
+  advance,
+  answerDialog,
+  checkContacts,
+  setClock,
+  talkTo,
+} from "./clock";
 import { diplomacyCommand } from "./diplomacy";
 import { researchCommand } from "./research";
 import { fleetOrder } from "./fleet";
-import { buildingActionCommand, cancelProjectCommand, projectChooseCommand, spaceportTransfer, tickOutput } from "./economy";
+import {
+  buildingActionCommand,
+  cancelProjectCommand,
+  projectChooseCommand,
+  spaceportTransfer,
+  tickOutput,
+} from "./economy";
 import { deleteDesign, saveDesign } from "./designs";
 import { fail } from "./result";
 import { battleResult } from "./battle";
@@ -14,25 +26,70 @@ import { journalCommand } from "./journal";
 export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
   if (cmd.type === "answerDialog") return answerDialog(ctx, cmd);
   if (cmd.type === "talkTo") return talkTo(ctx, cmd);
-  if (ctx.aiScript?.pendingDialog?.() && (cmd.type === "advanceTick" || cmd.type === "advanceStep" || cmd.type === "fleetOrder")) return fail(ctx, "refused", "a conversation is open: answer it first"); // native blocks in the menu
-  if (ctx.gameOver && (cmd.type === "advanceTick" || cmd.type === "advanceStep" || cmd.type === "fleetOrder")) return fail(ctx, "refused", `the game is over: ${ctx.gameOver}`); // native leaves the main loop and terminates the game
-  if (ctx.battle.pending && (cmd.type === "advanceTick" || cmd.type === "advanceStep" || cmd.type === "fleetOrder")) return fail(ctx, "refused", "a battle is waiting: play it first"); // native blocks in the battle screen
+  if (
+    ctx.aiScript?.pendingDialog?.() &&
+    (cmd.type === "advanceTick" ||
+      cmd.type === "advanceStep" ||
+      cmd.type === "fleetOrder")
+  )
+    return fail(ctx, "refused", "a conversation is open: answer it first"); // native blocks in the menu
+  if (
+    ctx.gameOver &&
+    (cmd.type === "advanceTick" ||
+      cmd.type === "advanceStep" ||
+      cmd.type === "fleetOrder")
+  )
+    return fail(ctx, "refused", `the game is over: ${ctx.gameOver}`); // native leaves the main loop and terminates the game
+  if (
+    ctx.battle.pending &&
+    (cmd.type === "advanceTick" ||
+      cmd.type === "advanceStep" ||
+      cmd.type === "fleetOrder")
+  )
+    return fail(ctx, "refused", "a battle is waiting: play it first"); // native blocks in the battle screen
   switch (cmd.type) {
-    case "advanceTick": case "advanceStep": return advance(ctx, cmd);
-    case "setNotification": case "markEventsRead": case "clearEvents": return journalCommand(ctx, cmd);
-    case "battleResult": return battleResult(ctx, cmd);
-    case "checkContacts": return checkContacts(ctx, cmd);
-    case "meetRace": case "proposeAlliance": case "breakAgreement": case "stopJointResearch": return diplomacyCommand(ctx, cmd);
-    case "setPaused": case "setSpeed": return setClock(ctx, cmd);
-    case "setScientistShare": case "setTechWeight": case "setTechShare": case "setTechLock": case "setDisciplineShare": return researchCommand(ctx, cmd);
-    case "fleetOrder": return fleetOrder(ctx, cmd);
-    case "projectChoose": return projectChooseCommand(ctx, cmd);
-    case "cancelProject": return cancelProjectCommand(ctx, cmd);
-    case "saveDesign": return saveDesign(ctx, cmd);
-    case "deleteDesign": return deleteDesign(ctx, cmd);
-    case "buildingAction": return buildingActionCommand(ctx, cmd);
-    case "spaceportTransfer": return spaceportTransfer(ctx, cmd);
-    case "tickOutput": return tickOutput(ctx, cmd);
-    default: return fail(ctx, "invalid-command", "unknown command");
+    case "advanceTick":
+    case "advanceStep":
+      return advance(ctx, cmd);
+    case "setNotification":
+    case "markEventsRead":
+    case "clearEvents":
+      return journalCommand(ctx, cmd);
+    case "battleResult":
+      return battleResult(ctx, cmd);
+    case "checkContacts":
+      return checkContacts(ctx, cmd);
+    case "meetRace":
+    case "proposeAlliance":
+    case "breakAgreement":
+    case "stopJointResearch":
+      return diplomacyCommand(ctx, cmd);
+    case "setPaused":
+    case "setSpeed":
+      return setClock(ctx, cmd);
+    case "setScientistShare":
+    case "setTechWeight":
+    case "setTechShare":
+    case "setTechLock":
+    case "setDisciplineShare":
+      return researchCommand(ctx, cmd);
+    case "fleetOrder":
+      return fleetOrder(ctx, cmd);
+    case "projectChoose":
+      return projectChooseCommand(ctx, cmd);
+    case "cancelProject":
+      return cancelProjectCommand(ctx, cmd);
+    case "saveDesign":
+      return saveDesign(ctx, cmd);
+    case "deleteDesign":
+      return deleteDesign(ctx, cmd);
+    case "buildingAction":
+      return buildingActionCommand(ctx, cmd);
+    case "spaceportTransfer":
+      return spaceportTransfer(ctx, cmd);
+    case "tickOutput":
+      return tickOutput(ctx, cmd);
+    default:
+      return fail(ctx, "invalid-command", "unknown command");
   }
 }

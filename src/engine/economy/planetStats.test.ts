@@ -25,7 +25,15 @@ describe("planetStats (native 00425730)", () => {
     const t = loadTables(econ);
     const p = loadPlanet(econ.planets.find((q) => q.items.length > 0)!);
     const s = planetStats(t, p, econ.localEmpire);
-    expect(s.populationPerYear).toBeCloseTo(monthlyGrowth(t, p, econ.localEmpire) * MONTHS_PER_YEAR, 9);
-    expect(Number.isInteger(s.population) && Number.isInteger(s.workers) && Number.isInteger(s.production) && Number.isInteger(s.science)).toBe(true);
+    expect(s.populationPerYear).toBeCloseTo(
+      monthlyGrowth(t, p, econ.localEmpire) * MONTHS_PER_YEAR,
+      9,
+    );
+    expect(
+      Number.isInteger(s.population) &&
+        Number.isInteger(s.workers) &&
+        Number.isInteger(s.production) &&
+        Number.isInteger(s.science),
+    ).toBe(true);
   });
 });

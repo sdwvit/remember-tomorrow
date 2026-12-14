@@ -5,10 +5,17 @@ import type { Empire, Fleet, ShipGroup, Star } from "./model";
 import { GroupKind as K, GroupState as S } from "./model";
 
 /** The group fields the native code clears when an order is released: state +2, target +4..+7 and byte +8. */
-const clearOrder = (g: ShipGroup): void => { g.state = S.Free; g.target = null; };
+const clearOrder = (g: ShipGroup): void => {
+  g.state = S.Free;
+  g.target = null;
+};
 
 /** Resident fleets of `e` standing still at the star (fleet +0x38 == star, no route +0x3c) whose head group passes `headOk`. */
-function* idleFleets(star: Star, e: Empire, headOk: (head: ShipGroup) => boolean): Generator<Fleet> {
+function* idleFleets(
+  star: Star,
+  e: Empire,
+  headOk: (head: ShipGroup) => boolean,
+): Generator<Fleet> {
   for (const f of star.fleets) {
     if (f.owner !== e) continue;
     const head = f.groups[0];
@@ -32,7 +39,13 @@ export function releaseKeepers(star: Star, e: Empire): void {
 
 /** 0049dca0(star, e): e's idle kind-4/5 fleets whose head group holds (state 8): free ALL their groups (the native do-while does not re-test) and take them off +0x40/+0x44. */
 export function releaseHoldingAttackers(star: Star, e: Empire): void {
-  for (const f of idleFleets(star, e, (h) => (h.kind === K.Attacker || h.kind === K.BigAttacker) && h.state === S.HoldStar)) {
+  for (const f of idleFleets(
+    star,
+    e,
+    (h) =>
+      (h.kind === K.Attacker || h.kind === K.BigAttacker) &&
+      h.state === S.HoldStar,
+  )) {
     for (const grp of f.groups) {
       clearOrder(grp);
       const s = groupStrength(grp);
@@ -43,12 +56,28 @@ export function releaseHoldingAttackers(star: Star, e: Empire): void {
 }
 
 /** 0049db90(star, e, c, d): like 0049dca0 but a group is released only while the win probability without it stays above 500. */
-export function releaseHoldingAttackersIfSafe(star: Star, e: Empire, c: number, d: number): void {
+export function releaseHoldingAttackersIfSafe(
+  star: Star,
+  e: Empire,
+  c: number,
+  d: number,
+): void {
   const F = star.force;
-  for (const f of idleFleets(star, e, (h) => (h.kind === K.Attacker || h.kind === K.BigAttacker) && h.state === S.HoldStar)) {
+  for (const f of idleFleets(
+    star,
+    e,
+    (h) =>
+      (h.kind === K.Attacker || h.kind === K.BigAttacker) &&
+      h.state === S.HoldStar,
+  )) {
     for (const grp of f.groups) {
       const s = groupStrength(grp);
-      const p = winProbability(F[2] + F[0] + F[4] - s.attack, F[3] + F[1] + F[5] - s.defence, c, d);
+      const p = winProbability(
+        F[2] + F[0] + F[4] - s.attack,
+        F[3] + F[1] + F[5] - s.defence,
+        c,
+        d,
+      );
       if (p > 500) {
         clearOrder(grp);
         F[4] = F[4] - s.attack;
@@ -59,13 +88,23 @@ export function releaseHoldingAttackersIfSafe(star: Star, e: Empire, c: number, 
 }
 
 /** 0049dab0(star, e, c, d): e's idle kind-8 fleets: the groups assigned to this very star are released while the win probability without them stays above 500. */
-export function releaseKeepersIfSafe(star: Star, e: Empire, c: number, d: number): void {
+export function releaseKeepersIfSafe(
+  star: Star,
+  e: Empire,
+  c: number,
+  d: number,
+): void {
   const F = star.force;
   for (const f of idleFleets(star, e, (h) => h.kind === K.StateSeven)) {
     for (const grp of f.groups) {
       if (grp.target !== star) continue;
       const s = groupStrength(grp);
-      const p = winProbability(F[0] + F[2] - s.attack, F[1] + F[3] - s.defence, c, d);
+      const p = winProbability(
+        F[0] + F[2] - s.attack,
+        F[1] + F[3] - s.defence,
+        c,
+        d,
+      );
       if (p > 500) {
         clearOrder(grp);
         F[2] = F[2] - s.attack;

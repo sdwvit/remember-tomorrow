@@ -12,10 +12,12 @@ export function parseMonitor(bytes: Uint8Array): MonitorState {
   const n = t.int();
   const lines: MonitorLine[] = [];
   for (let i = 0; i < n; i++) {
-    const kind = t.int(), aux = t.int();
+    const kind = t.int(),
+      aux = t.int();
     lines.push({ kind, aux, text: t.str() });
   }
   const tail = t.int();
-  if (!t.done) throw new Error(`monitor.st: unexpected ${t.peek()} after the last number`);
+  if (!t.done)
+    throw new Error(`monitor.st: unexpected ${t.peek()} after the last number`);
   return { lines, tail };
 }

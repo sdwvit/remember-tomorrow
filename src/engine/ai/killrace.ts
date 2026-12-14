@@ -2,7 +2,7 @@
 import { RACES } from "../races";
 import type { AiCtx } from "./aictx";
 import { logMessage, MESSAGE_KIND } from "./messages";
-import { type Empire, } from "./model";
+import { type Empire } from "./model";
 
 /** Message kind 8: the one kind that raises the UI flag by default (MESSAGE_NOTIFY_INITIAL). */
 const KIND_RACE_DESTROYED = MESSAGE_KIND.raceDestroyed;
@@ -23,5 +23,12 @@ export const killRace = (ctx: AiCtx, race: Empire): void => {
   ctx.script.ask(`KILLED RACE ${race}`, [{ kind: 0, value: race }]);
   g.races[g.player].knownBy.delete(race);
   row.knownBy.delete(g.player);
-  if (knewPlayer) logMessage(g, KIND_RACE_DESTROYED, null, MSG_RACE_DESTROYED + RACES[race].nativeName, [RACES[race].nativeName]);
+  if (knewPlayer)
+    logMessage(
+      g,
+      KIND_RACE_DESTROYED,
+      null,
+      MSG_RACE_DESTROYED + RACES[race].nativeName,
+      [RACES[race].nativeName],
+    );
 };

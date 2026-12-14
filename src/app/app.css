@@ -1,0 +1,20 @@
+/* Page-level rules: font, page colours, the screen. */
+@font-face {
+  font-family: "PTN77F";
+  src: url("/fonts/PTN77F.ttf");
+}
+html,
+body {
+  overflow: hidden;
+  font-family: "PTN77F", sans-serif;
+}
+body {
+  margin: 0;
+  background: #000;
+  color: #7dff7d;
+}
+.screen {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+}

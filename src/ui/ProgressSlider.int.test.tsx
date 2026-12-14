@@ -6,17 +6,35 @@ import { ProgressSlider, clamp01, sliderHue } from "./ProgressSlider";
 
 const setup = (props: Partial<Parameters<typeof ProgressSlider>[0]> = {}) => {
   const onChange = vi.fn();
-  render(<ProgressSlider label="Share" value={0.25} onChange={onChange} left="L" right="R" {...props} />);
-  return { el: screen.getByRole("slider", { name: "Share" }) as HTMLInputElement, onChange };
+  render(
+    <ProgressSlider
+      label="Share"
+      value={0.25}
+      onChange={onChange}
+      left="L"
+      right="R"
+      {...props}
+    />,
+  );
+  return {
+    el: screen.getByRole("slider", { name: "Share" }) as HTMLInputElement,
+    onChange,
+  };
 };
 const vars = () => (document.querySelector(".pslider") as HTMLElement).style;
-const drag = (el: HTMLElement, n: number) => fireEvent.input(el, { target: { value: String(n) } });
+const drag = (el: HTMLElement, n: number) =>
+  fireEvent.input(el, { target: { value: String(n) } });
 
 describe("ProgressSlider (native range input)", () => {
   it("is an <input type=range> 0..100 showing the value, fill and hue (blue at 0, green at 1)", () => {
     const { el } = setup();
     expect(el.tagName).toBe("INPUT");
-    expect([el.type, el.min, el.max, el.value]).toEqual(["range", "0", "100", "25"]);
+    expect([el.type, el.min, el.max, el.value]).toEqual([
+      "range",
+      "0",
+      "100",
+      "25",
+    ]);
     expect(vars().getPropertyValue("--v")).toBe("25%");
     expect(vars().getPropertyValue("--hue")).toBe(String(sliderHue(0.25)));
     expect(sliderHue(0)).toBe(215);
@@ -55,10 +73,19 @@ describe("ProgressSlider (native range input)", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
   it("clamp01", () => {
-    expect([clamp01(-1), clamp01(2), clamp01(NaN), clamp01(0.3)]).toEqual([0, 1, 0, 0.3]);
+    expect([clamp01(-1), clamp01(2), clamp01(NaN), clamp01(0.3)]).toEqual([
+      0, 1, 0, 0.3,
+    ]);
   });
   it("the css styles the track, fill and thumb for WebKit and Gecko", () => {
     const css = readFileSync(resolve(__dirname, "ProgressSlider.css"), "utf8");
-    for (const p of ["::-webkit-slider-runnable-track", "::-webkit-slider-thumb", "::-moz-range-track", "::-moz-range-progress", "::-moz-range-thumb"]) expect(css).toContain(p);
+    for (const p of [
+      "::-webkit-slider-runnable-track",
+      "::-webkit-slider-thumb",
+      "::-moz-range-track",
+      "::-moz-range-progress",
+      "::-moz-range-thumb",
+    ])
+      expect(css).toContain(p);
   });
 });

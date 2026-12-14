@@ -1,7 +1,7 @@
 // Loads the AI script text (public/script/rtq.rtq, written by tools/rtq-pseudo.mts) and hands it to the engine's script host.
 import { installScriptData, scriptDataInstalled } from "../engine/ai/vmhost";
 import { parseRtqText } from "../engine/ai/vm/rtqtext";
-import { assetUrl } from "../assetUrl";
+import { assetUrl } from "../lib/assetUrl";
 
 const text = async (url: string): Promise<string | null> => {
   const r = await fetch(url);
@@ -13,6 +13,10 @@ export async function loadScriptData(): Promise<void> {
   if (scriptDataInstalled()) return;
   const script = await text(assetUrl("/script/rtq.rtq"));
   if (!script) return;
-  try { parseRtqText(script); } catch { return; } // a server answering with something else than the script (a fallback page) must not break the game
+  try {
+    parseRtqText(script);
+  } catch {
+    return;
+  } // a server answering with something else than the script (a fallback page) must not break the game
   installScriptData({ text: script });
 }

@@ -1,6 +1,11 @@
 // The AI's race design table (DAT_005e13a0, 7 types x 6 subs per race) as rows the custom-difficulty form lists, and the overrides that replace slots of it at game start.
 import { RACES } from "../races";
-import { DESIGN_TYPES, DESIGNS_PER_TYPE, designIndex, setDesign } from "./designs";
+import {
+  DESIGN_TYPES,
+  DESIGNS_PER_TYPE,
+  designIndex,
+  setDesign,
+} from "./designs";
 import type { Galaxy, ShipDesign } from "./model";
 import { designFromDraft, draftOf, type DesignDraft } from "./playerdesign";
 
@@ -11,24 +16,50 @@ export type RaceDesignRow = {
   sub: number; // 0..5
   name: string;
   bodyId: number | undefined;
-  attack: number; defence: number; health: number; speed: number | undefined; range: number | undefined;
+  attack: number;
+  defence: number;
+  health: number;
+  speed: number | undefined;
+  range: number | undefined;
   costs: ShipDesign["costs"];
   draft: DesignDraft | null;
 };
 /** Replaces the design of one slot of a race's table. The hull may be any race's. */
-export type AiDesignOverride = { type: number; sub: number; draft: DesignDraft };
+export type AiDesignOverride = {
+  type: number;
+  sub: number;
+  draft: DesignDraft;
+};
 /** Race nativeName -> overrides. */
 export type AiDesigns = Record<string, AiDesignOverride[]>;
 
 /** The designs the table holds for the races now (a new game fills the table lazily: slots nobody asked for are not listed). */
-export const raceDesignRows = (g: Galaxy, raceName?: string): RaceDesignRow[] => {
+export const raceDesignRows = (
+  g: Galaxy,
+  raceName?: string,
+): RaceDesignRow[] => {
   const rows: RaceDesignRow[] = [];
   RACES.forEach((r, race) => {
     if (raceName !== undefined && r.nativeName !== raceName) return;
-    for (let type = 0; type < DESIGN_TYPES; type++) for (let sub = 0; sub < DESIGNS_PER_TYPE; sub++) {
-      const d = g.designs[designIndex(race, type, sub)];
-      if (d) rows.push({ race: r.nativeName, type, sub, name: d.name, bodyId: d.bodyId, attack: d.attack, defence: d.defence, health: d.health, speed: d.speed, range: d.range, costs: d.costs, draft: draftOf(d) });
-    }
+    for (let type = 0; type < DESIGN_TYPES; type++)
+      for (let sub = 0; sub < DESIGNS_PER_TYPE; sub++) {
+        const d = g.designs[designIndex(race, type, sub)];
+        if (d)
+          rows.push({
+            race: r.nativeName,
+            type,
+            sub,
+            name: d.name,
+            bodyId: d.bodyId,
+            attack: d.attack,
+            defence: d.defence,
+            health: d.health,
+            speed: d.speed,
+            range: d.range,
+            costs: d.costs,
+            draft: draftOf(d),
+          });
+      }
   });
   return rows;
 };
@@ -36,10 +67,13 @@ export const raceDesignRows = (g: Galaxy, raceName?: string): RaceDesignRow[] =>
 /** Checks the overrides without a galaxy: returns the first problem or null. */
 export const validateAiDesigns = (o: AiDesigns): string | null => {
   for (const [race, list] of Object.entries(o)) {
-    if (!RACES.some((r) => r.nativeName === race)) return `unknown race ${race}`;
+    if (!RACES.some((r) => r.nativeName === race))
+      return `unknown race ${race}`;
     for (const x of list) {
-      if (!Number.isInteger(x.type) || x.type < 0 || x.type >= DESIGN_TYPES) return `${race}: type ${x.type} is outside 0..${DESIGN_TYPES - 1}`;
-      if (!Number.isInteger(x.sub) || x.sub < 0 || x.sub >= DESIGNS_PER_TYPE) return `${race}: sub ${x.sub} is outside 0..${DESIGNS_PER_TYPE - 1}`;
+      if (!Number.isInteger(x.type) || x.type < 0 || x.type >= DESIGN_TYPES)
+        return `${race}: type ${x.type} is outside 0..${DESIGN_TYPES - 1}`;
+      if (!Number.isInteger(x.sub) || x.sub < 0 || x.sub >= DESIGNS_PER_TYPE)
+        return `${race}: sub ${x.sub} is outside 0..${DESIGNS_PER_TYPE - 1}`;
     }
   }
   return null;
@@ -52,8 +86,15 @@ export const applyAiDesigns = (g: Galaxy, o: AiDesigns): void => {
   for (const [raceName, list] of Object.entries(o)) {
     const race = RACES.findIndex((r) => r.nativeName === raceName);
     for (const x of list) {
-      const made = designFromDraft(g, x.draft, { race, type: x.type, anyRace: true });
-      if (!made.ok) throw new Error(`aiDesigns: ${raceName} type ${x.type} sub ${x.sub}: ${made.message}`);
+      const made = designFromDraft(g, x.draft, {
+        race,
+        type: x.type,
+        anyRace: true,
+      });
+      if (!made.ok)
+        throw new Error(
+          `aiDesigns: ${raceName} type ${x.type} sub ${x.sub}: ${made.message}`,
+        );
       setDesign(g, race, x.type, x.sub, made.design);
     }
   }

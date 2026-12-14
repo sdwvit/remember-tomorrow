@@ -90,13 +90,13 @@ export const SUFFIXES = [
   "Павуків",
   "Первиннотрахейних",
   "Мечохвостів",
-].slice(0,25);
+].slice(0, 25);
 export const RADIUS =
   Math.round(
     Math.sqrt(
       (WIDTH * HEIGHT) /
-        (Math.sqrt(DENSITY) * PREFIXES.length * SUFFIXES.length)
-    )
+        (Math.sqrt(DENSITY) * PREFIXES.length * SUFFIXES.length),
+    ),
   ) - 5;
 export const SCALING_FACTOR = RADIUS * 100;
 export const NEUTRAL = "Ничья";

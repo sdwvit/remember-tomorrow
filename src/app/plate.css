@@ -1,0 +1,41 @@
+/* Plate buttons: three nine-sliced plates (1576x233, 60 source px kept in each corner). */
+.plate {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+}
+.plate__face {
+  --bw: calc(
+    60 / 233 * 100cqh
+  ); /* the corner: 60 of the plate's 233 source px of height, so it scales with the button */
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: solid;
+  border-width: var(--bw);
+  border-image-slice: 60 fill;
+  border-image-width: var(--bw);
+  border-image-repeat: stretch;
+  color: #7dff7d;
+}
+.plate__face.is-normal {
+  border-image-source: url(/ui/common/plates/normal.png);
+}
+.plate__face.is-hover {
+  border-image-source: url(/ui/common/plates/hover.png);
+}
+.plate__face.is-pressed {
+  border-image-source: url(/ui/common/plates/pressed.png);
+}
+.plate__face.is-lit {
+  color: #fff;
+}
+.plate__face .plate__label {
+  font-size: 42cqh;
+  color: inherit;
+  padding: 0 0.9em;
+  white-space: nowrap;
+}
