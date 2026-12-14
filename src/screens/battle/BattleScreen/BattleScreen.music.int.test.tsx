@@ -4,7 +4,11 @@ import { BattleScreen } from "./BattleScreen";
 import { stubBattle } from "../../../test/stubBattle";
 
 const calls: boolean[] = [];
-vi.mock("../../../audio", () => ({}));
+vi.mock("../../../audio", () => ({
+  useBattleMusic: (on: boolean) => {
+    calls.push(on);
+  },
+}));
 
 describe("battle music", () => {
   it("a real battle asks for battle music, the Settings preview does not", () => {

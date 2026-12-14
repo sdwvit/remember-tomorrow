@@ -82,6 +82,10 @@ const makeFake = () => {
     decodeAudioData: async (b) => `decoded:${new TextDecoder().decode(b)}`,
   };
   const deps = {
+    createContext: () => {
+      state.ctxCreated++;
+      return ctx;
+    },
     fetchBytes: async (url: string) => {
       state.decoded.push(url);
       return new TextEncoder().encode(url).buffer as ArrayBuffer;

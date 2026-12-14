@@ -125,14 +125,6 @@ export const pickTargetStar = (
       }
     }
     if (reachCheck === null || cand === null) {
-      if (cand === null && false) {
-        const ev = evaluateStar(g, reachCheck, e);
-        if (ev.index >= 0) {
-          outVal = ev.value;
-          outCls = ev.index & 0xff;
-          cand = reachCheck;
-        }
-      }
       return { star: cand, value: outVal, cls: outCls };
     }
   }

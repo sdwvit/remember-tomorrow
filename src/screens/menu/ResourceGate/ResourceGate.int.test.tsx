@@ -7,7 +7,7 @@ import { PreparedFolderSource } from "../../../resources/source";
 import { useGame } from "../../../app/store";
 
 const picked = vi.hoisted(() => ({ source: null as unknown }));
-vi.mock("../../../resources/pick", () => ({}));
+vi.mock("../../../resources/pick", () => ({ pickFolder: async () => picked.source }));
 
 const store = new Map<string, Response>();
 const fakeCaches = {
