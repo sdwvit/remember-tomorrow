@@ -2,7 +2,7 @@
   {
     "bodyId": 96,
     "type": 111,
-    "name": "Истребитель",
+    "name": "Fighter",
     "base": [
       0.30000000447034836, 4.8000001311302185, 61.20000047981739, 31.5, 41,
       112.87999926507473
@@ -12,64 +12,117 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 165, "tech": "SCASTEE", "forClass": 1 },
+    "hull": {
+      "tag": 165,
+      "tech": "SCASTEE",
+      "forClass": 1
+    },
     "layers": [
       [
         {
           "x": 19,
           "y": 0,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         },
         {
           "x": 13,
           "y": 25,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         },
         {
           "x": 25,
           "y": 25,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         },
         {
           "x": 20,
           "y": 29,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 16,
           "y": 29,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 17,
           "y": 23,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 17,
           "y": 17,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 17,
           "y": 12,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.06750000268220901], "d2": [25], "w2c": 0, "w30": 60 },
+    "tail": {
+      "d0": [0.06750000268220901],
+      "d2": [25],
+      "w2c": 0,
+      "w30": 60
+    },
     "slots": [
       {
         "a": 0,
@@ -84,7 +137,11 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       },
       {
         "a": 1,
@@ -99,7 +156,11 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       },
       {
         "a": 2,
@@ -114,63 +175,103 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       }
     ]
   },
   {
     "bodyId": 100,
     "type": 111,
-    "name": "Колониальный",
+    "name": "Colonial",
     "base": [10, 110, 1681, 218, 400, 1320.760007739067],
     "head": [512, 1, 0, 0, 100],
     "body": [1, 1, 343, 0],
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [],
       [
         {
           "x": 8,
           "y": 50,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 18,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 17,
           "y": 52,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 52,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 43,
-          "ref": { "tag": 230, "tech": "SCCOLONY", "forClass": 2 }
+          "ref": {
+            "tag": 230,
+            "tech": "SCCOLONY",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 37,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 25,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 37,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         }
       ]
     ],
@@ -185,7 +286,7 @@
   {
     "bodyId": 100,
     "type": 111,
-    "name": "Боевой корвет",
+    "name": "Battle corvette",
     "base": [
       4.000000059604645, 30.400000005960464, 834, 217.60000017285347, 466,
       878.7600077390671
@@ -195,69 +296,129 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 14,
           "y": 18,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 14,
           "y": 25,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 7,
           "y": 47,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 20,
           "y": 47,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 12,
           "y": 35,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 15,
           "y": 38,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 12,
           "y": 38,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         }
@@ -266,51 +427,92 @@
         {
           "x": 12,
           "y": 18,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 24,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 37,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 8,
           "y": 50,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 50,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 17,
           "y": 52,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 37,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 44,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 15,
           "y": 43,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.4342999756336212], "d2": [343], "w2c": 3000, "w30": 15 },
+    "tail": {
+      "d0": [0.4342999756336212],
+      "d2": [343],
+      "w2c": 3000,
+      "w30": 15
+    },
     "slots": [
       {
         "a": 0,
@@ -325,7 +527,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 1,
@@ -340,7 +546,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -355,7 +565,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -370,7 +584,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -385,7 +603,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -400,7 +622,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -415,61 +641,105 @@
         "j": 2,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 100,
     "type": 111,
-    "name": "Авианосец",
+    "name": "Carrier",
     "base": [0, 19, 925, 286.40000009536743, 402, 782.7600077390671],
     "head": [2000, 131072, 16777728, 100, 100],
     "body": [3, 5, 343, 0],
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 12,
           "y": 35,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 18,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 14,
           "y": 25,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 8,
           "y": 48,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 19,
           "y": 48,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         }
@@ -478,52 +748,92 @@
         {
           "x": 9,
           "y": 36,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         },
         {
           "x": 15,
           "y": 36,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 15,
           "y": 41,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 44,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 8,
           "y": 50,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 50,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 51,
-          "ref": { "tag": 214, "tech": "SCSCAN1", "forClass": 2 }
+          "ref": {
+            "tag": 214,
+            "tech": "SCSCAN1",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 18,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 25,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 46,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         }
       ]
     ],
@@ -547,7 +857,11 @@
         "j": 2,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 1,
@@ -562,7 +876,11 @@
         "j": 2,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -577,7 +895,11 @@
         "j": 2,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -592,14 +914,18 @@
         "j": 2,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 0,
     "type": 111,
-    "name": "Истребитель",
+    "name": "Fighter",
     "base": [
       0.20000000298023224, 5.60000017285347, 65.50000054389238, 38.5, 39,
       119.9599991068244
@@ -609,60 +935,109 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 165, "tech": "SCASTEE", "forClass": 1 },
+    "hull": {
+      "tag": 165,
+      "tech": "SCASTEE",
+      "forClass": 1
+    },
     "layers": [
       [
         {
           "x": 7,
           "y": 4,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         },
         {
           "x": 23,
           "y": 7,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         },
         {
           "x": 7,
           "y": 16,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 21,
           "y": 25,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 26,
           "y": 24,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 25,
           "y": 19,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 2,
           "y": 15,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 2,
           "y": 10,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.04500000178813934], "d2": [26], "w2c": 0, "w30": 81 },
+    "tail": {
+      "d0": [0.04500000178813934],
+      "d2": [26],
+      "w2c": 0,
+      "w30": 81
+    },
     "slots": [
       {
         "a": 0,
@@ -677,7 +1052,11 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       },
       {
         "a": 1,
@@ -692,74 +1071,119 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       }
     ]
   },
   {
     "bodyId": 4,
     "type": 111,
-    "name": "Колониальный",
+    "name": "Colonial",
     "base": [10, 110, 1643, 218, 400, 1307.0800071954727],
     "head": [512, 1, 0, 0, 4],
     "body": [5, 1, 340, 0],
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 6,
           "y": 34,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         }
       ],
       [
         {
           "x": 4,
           "y": 18,
-          "ref": { "tag": 230, "tech": "SCCOLONY", "forClass": 2 }
+          "ref": {
+            "tag": 230,
+            "tech": "SCCOLONY",
+            "forClass": 2
+          }
         },
         {
           "x": 4,
           "y": 27,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 5,
           "y": 32,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 27,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 32,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 8,
           "y": 39,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 46,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.009999999776482582], "d2": [34], "w2c": 4000, "w30": 3 },
+    "tail": {
+      "d0": [0.009999999776482582],
+      "d2": [34],
+      "w2c": 4000,
+      "w30": 3
+    },
     "slots": []
   },
   {
     "bodyId": 4,
     "type": 111,
-    "name": "Боевой корвет",
+    "name": "Battle corvette",
     "base": [
       5.600000083446503, 28.400000005960464, 784, 238.0000002682209, 430,
       1123.0800071954727
@@ -769,78 +1193,146 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 4,
           "y": 13,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 13,
           "y": 17,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 9,
           "y": 23,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 9,
           "y": 49,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 6,
           "y": 34,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 9,
           "y": 37,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 9,
           "y": 34,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 6,
           "y": 37,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         }
@@ -849,73 +1341,134 @@
         {
           "x": 9,
           "y": 46,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 4,
           "y": 18,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 4,
           "y": 24,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 5,
           "y": 30,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 5,
           "y": 39,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 18,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 23,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 11,
           "y": 28,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 4,
           "y": 8,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 2,
           "y": 34,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 13,
           "y": 33,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         }
       ]
     ],
-    "tail": { "d0": [0.6028999090194702], "d2": [340], "w2c": 3000, "w30": 6 },
+    "tail": {
+      "d0": [0.6028999090194702],
+      "d2": [340],
+      "w2c": 3000,
+      "w30": 6
+    },
     "slots": [
       {
         "a": 0,
@@ -930,7 +1483,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 1,
@@ -945,7 +1502,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -960,7 +1521,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -975,7 +1540,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -990,7 +1559,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -1005,7 +1578,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -1020,7 +1597,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -1035,7 +1616,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       },
       {
         "a": 5,
@@ -1050,7 +1635,11 @@
         "j": 2,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 11,
@@ -1065,7 +1654,11 @@
         "j": 2,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 10,
@@ -1080,14 +1673,18 @@
         "j": 2,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 4,
     "type": 111,
-    "name": "Авианосец",
+    "name": "Carrier",
     "base": [
       1.600000023841858, 17.400000005960464, 872, 244.0000001490116, 372,
       856.0800071954727
@@ -1097,47 +1694,87 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 13,
           "y": 17,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 4,
           "y": 13,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 6,
           "y": 34,
-          "ref": { "tag": 214, "tech": "SCSCAN1", "forClass": 2 }
+          "ref": {
+            "tag": 214,
+            "tech": "SCSCAN1",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 48,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 8,
           "y": 23,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         }
@@ -1146,69 +1783,126 @@
         {
           "x": 4,
           "y": 18,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         },
         {
           "x": 4,
           "y": 26,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 4,
           "y": 31,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 4,
           "y": 39,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 39,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 7,
           "y": 47,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 31,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 25,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 19,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 4,
           "y": 8,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 4,
           "y": 14,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         }
       ]
     ],
-    "tail": { "d0": [0.2653999924659729], "d2": [340], "w2c": 4000, "w30": 6 },
+    "tail": {
+      "d0": [0.2653999924659729],
+      "d2": [340],
+      "w2c": 4000,
+      "w30": 6
+    },
     "slots": [
       {
         "a": 1,
@@ -1223,7 +1917,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -1238,7 +1936,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -1253,7 +1955,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -1268,7 +1974,11 @@
         "j": 2,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 5,
@@ -1283,7 +1993,11 @@
         "j": 2,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 6,
@@ -1298,14 +2012,18 @@
         "j": 2,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 16,
     "type": 111,
-    "name": "Истребитель",
+    "name": "Fighter",
     "base": [
       0.20000000298023224, 4.0000001192092896, 55.5000004991889, 26, 28,
       96.35999918729067
@@ -1315,52 +2033,93 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 165, "tech": "SCASTEE", "forClass": 1 },
+    "hull": {
+      "tag": 165,
+      "tech": "SCASTEE",
+      "forClass": 1
+    },
     "layers": [
       [
         {
           "x": 1,
           "y": 7,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 19,
           "y": 7,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 9,
           "y": 22,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         }
       ],
       [
         {
           "x": 9,
           "y": 21,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 20,
           "y": 5,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         },
         {
           "x": 4,
           "y": 5,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         }
       ]
     ],
-    "tail": { "d0": [0.04500000178813934], "d2": [26], "w2c": 0, "w30": 69 },
+    "tail": {
+      "d0": [0.04500000178813934],
+      "d2": [26],
+      "w2c": 0,
+      "w30": 69
+    },
     "slots": [
       {
         "a": 1,
@@ -1375,7 +2134,11 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       },
       {
         "a": 0,
@@ -1390,103 +2153,175 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       }
     ]
   },
   {
     "bodyId": 20,
     "type": 111,
-    "name": "Колониальный",
+    "name": "Colonial",
     "base": [10, 134, 2579, 392, 780, 1759.2400172948837],
     "head": [512, 1, 0, 0, 20],
     "body": [9, 3, 396, 0],
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [],
       [
         {
           "x": 28,
           "y": 26,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 23,
           "y": 33,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 35,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 29,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 23,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 23,
           "y": 27,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 27,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 31,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 6,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 23,
           "y": 22,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 23,
           "y": 17,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 23,
           "y": 12,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 23,
           "y": 7,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 8,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 14,
-          "ref": { "tag": 230, "tech": "SCCOLONY", "forClass": 2 }
+          "ref": {
+            "tag": 230,
+            "tech": "SCCOLONY",
+            "forClass": 2
+          }
         }
       ]
     ],
@@ -1501,7 +2336,7 @@
   {
     "bodyId": 20,
     "type": 111,
-    "name": "Боевой корвет",
+    "name": "Battle corvette",
     "base": [
       10.400000154972076, 71.80000001192093, 1875, 446.8000003695488, 1008,
       2016.2400172948837
@@ -1511,78 +2346,146 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 10,
           "y": 25,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 28,
           "y": 25,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 18,
           "y": 15,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 21,
           "y": 15,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 18,
           "y": 18,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 21,
           "y": 18,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 30,
           "y": 49,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 10,
           "y": 49,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         }
@@ -1591,169 +2494,310 @@
         {
           "x": 14,
           "y": 37,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 31,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 25,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 19,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 36,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 30,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 24,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 18,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 14,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 15,
           "y": 14,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 23,
           "y": 13,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 27,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 31,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 6,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 32,
           "y": 16,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 32,
           "y": 23,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 32,
           "y": 30,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 32,
           "y": 38,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 6,
           "y": 16,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 6,
           "y": 23,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 6,
           "y": 30,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 13,
           "y": 7,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 7,
           "y": 35,
-          "ref": { "tag": 214, "tech": "SCSCAN1", "forClass": 2 }
+          "ref": {
+            "tag": 214,
+            "tech": "SCSCAN1",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 20,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 23,
           "y": 7,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 25,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         }
       ]
     ],
-    "tail": { "d0": [1.0374999046325684], "d2": [396], "w2c": 5000, "w30": 12 },
+    "tail": {
+      "d0": [1.0374999046325684],
+      "d2": [396],
+      "w2c": 5000,
+      "w30": 12
+    },
     "slots": [
       {
         "a": 1,
@@ -1768,7 +2812,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -1783,7 +2831,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -1798,7 +2850,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -1813,7 +2869,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -1828,7 +2888,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -1843,7 +2907,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -1858,7 +2926,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -1873,7 +2945,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 6,
@@ -1888,7 +2964,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 8,
@@ -1903,7 +2983,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 10,
@@ -1918,7 +3002,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 12,
@@ -1933,7 +3021,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       },
       {
         "a": 5,
@@ -1948,7 +3040,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 7,
@@ -1963,7 +3059,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 9,
@@ -1978,14 +3078,18 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 20,
     "type": 111,
-    "name": "Авианосец",
+    "name": "Carrier",
     "base": [
       4.000000059604645, 51.400000005960464, 2186, 436.0000001490116, 872,
       1416.2400172948837
@@ -1995,60 +3099,112 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 11,
           "y": 25,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 29,
           "y": 26,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 11,
           "y": 50,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 29,
           "y": 49,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 18,
           "y": 15,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 21,
           "y": 15,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         }
@@ -2057,112 +3213,200 @@
         {
           "x": 12,
           "y": 7,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 7,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 15,
-          "ref": { "tag": 214, "tech": "SCSCAN1", "forClass": 2 }
+          "ref": {
+            "tag": 214,
+            "tech": "SCSCAN1",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 15,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 28,
           "y": 16,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 21,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 28,
           "y": 21,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 26,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 28,
           "y": 26,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 31,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 26,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 7,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 11,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 21,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 27,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 33,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 32,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 28,
           "y": 32,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 8,
           "y": 33,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 6,
           "y": 16,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         },
         {
           "x": 7,
           "y": 25,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 23,
           "y": 38,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         }
       ]
     ],
@@ -2186,7 +3430,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -2201,7 +3449,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -2216,7 +3468,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -2231,7 +3487,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -2246,7 +3506,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -2261,14 +3525,18 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 48,
     "type": 111,
-    "name": "Истребитель",
+    "name": "Fighter",
     "base": [
       0.20000000298023224, 2.8000000715255737, 44.900000400841236, 18.5, 27,
       78.43999936431646
@@ -2278,45 +3546,82 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 165, "tech": "SCASTEE", "forClass": 1 },
+    "hull": {
+      "tag": 165,
+      "tech": "SCASTEE",
+      "forClass": 1
+    },
     "layers": [
       [
         {
           "x": 2,
           "y": 11,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         },
         {
           "x": 19,
           "y": 9,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         },
         {
           "x": 6,
           "y": 25,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 17,
           "y": 19,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 15,
           "y": 25,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.04500000178813934], "d2": [24], "w2c": 0, "w30": 45 },
+    "tail": {
+      "d0": [0.04500000178813934],
+      "d2": [24],
+      "w2c": 0,
+      "w30": 45
+    },
     "slots": [
       {
         "a": 1,
@@ -2331,7 +3636,11 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       },
       {
         "a": 0,
@@ -2346,98 +3655,166 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       }
     ]
   },
   {
     "bodyId": 52,
     "type": 111,
-    "name": "Колониальный",
+    "name": "Colonial",
     "base": [10, 134, 2501, 380, 740, 1725.760016322136],
     "head": [512, 1, 0, 0, 52],
     "body": [13, 3, 391, 0],
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [],
       [
         {
           "x": 11,
           "y": 20,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 32,
           "y": 23,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 10,
-          "ref": { "tag": 230, "tech": "SCCOLONY", "forClass": 2 }
+          "ref": {
+            "tag": 230,
+            "tech": "SCCOLONY",
+            "forClass": 2
+          }
         },
         {
           "x": 2,
           "y": 28,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 29,
           "y": 29,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 36,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 32,
           "y": 36,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 40,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 46,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 20,
           "y": 49,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 17,
           "y": 30,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 27,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 21,
           "y": 22,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 17,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 12,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         }
       ]
     ],
@@ -2452,7 +3829,7 @@
   {
     "bodyId": 52,
     "type": 111,
-    "name": "Боевой корвет",
+    "name": "Battle corvette",
     "base": [
       10.400000154972076, 63.400000005960464, 1728, 394.8000003397465, 902,
       1886.760016322136
@@ -2462,78 +3839,146 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 23,
           "y": 17,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 26,
           "y": 17,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 26,
           "y": 14,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 23,
           "y": 14,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 15,
           "y": 46,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 34,
           "y": 33,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 34,
           "y": 25,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 2,
           "y": 23,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         }
@@ -2542,150 +3987,275 @@
         {
           "x": 35,
           "y": 24,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 1,
           "y": 21,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 34,
           "y": 16,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 29,
           "y": 25,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 35,
           "y": 31,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 2,
           "y": 38,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 4,
           "y": 11,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 31,
           "y": 35,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 25,
           "y": 31,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 4,
           "y": 32,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 19,
           "y": 37,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 31,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 21,
           "y": 25,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 21,
           "y": 19,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 15,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 15,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 10,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 10,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 23,
           "y": 12,
-          "ref": { "tag": 214, "tech": "SCSCAN1", "forClass": 2 }
+          "ref": {
+            "tag": 214,
+            "tech": "SCSCAN1",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 40,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 46,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 20,
           "y": 47,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 1,
           "y": 25,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 21,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.9574999213218689], "d2": [391], "w2c": 5000, "w30": 9 },
+    "tail": {
+      "d0": [0.9574999213218689],
+      "d2": [391],
+      "w2c": 5000,
+      "w30": 9
+    },
     "slots": [
       {
         "a": 0,
@@ -2700,7 +4270,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -2715,7 +4289,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -2730,7 +4308,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -2745,7 +4327,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -2760,7 +4346,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -2775,7 +4365,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -2790,7 +4384,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 1,
@@ -2805,7 +4403,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 10,
@@ -2820,7 +4422,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 9,
@@ -2835,7 +4441,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 8,
@@ -2850,7 +4460,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 11,
@@ -2865,7 +4479,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 12,
@@ -2880,7 +4498,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       },
       {
         "a": 5,
@@ -2895,14 +4517,18 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 52,
     "type": 111,
-    "name": "Авианосец",
+    "name": "Carrier",
     "base": [
       0.800000011920929, 31.400000005960464, 1946, 362.8000001013279, 604,
       1118.760016322136
@@ -2912,42 +4538,78 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 15,
           "y": 46,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 34,
           "y": 25,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 2,
           "y": 23,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 24,
           "y": 15,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         }
@@ -2956,91 +4618,164 @@
         {
           "x": 22,
           "y": 12,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 22,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 16,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 10,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 40,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 46,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 20,
           "y": 48,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 21,
           "y": 39,
-          "ref": { "tag": 214, "tech": "SCSCAN1", "forClass": 2 }
+          "ref": {
+            "tag": 214,
+            "tech": "SCSCAN1",
+            "forClass": 2
+          }
         },
         {
           "x": 31,
           "y": 25,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         },
         {
           "x": 30,
           "y": 33,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         },
         {
           "x": 2,
           "y": 28,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         },
         {
           "x": 21,
           "y": 19,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 33,
           "y": 19,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 25,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 22,
           "y": 30,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 30,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 35,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.181099995970726], "d2": [391], "w2c": 5000, "w30": 12 },
+    "tail": {
+      "d0": [0.181099995970726],
+      "d2": [391],
+      "w2c": 5000,
+      "w30": 12
+    },
     "slots": [
       {
         "a": 4,
@@ -3055,7 +4790,11 @@
         "j": 2,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -3070,7 +4809,11 @@
         "j": 2,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 1,
@@ -3085,7 +4828,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -3100,14 +4847,18 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 80,
     "type": 111,
-    "name": "Истребитель",
+    "name": "Fighter",
     "base": [
       0.20000000298023224, 6.800000220537186, 80.40000070631504, 46, 40,
       143.03999881446362
@@ -3117,65 +4868,118 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 165, "tech": "SCASTEE", "forClass": 1 },
+    "hull": {
+      "tag": 165,
+      "tech": "SCASTEE",
+      "forClass": 1
+    },
     "layers": [
       [
         {
           "x": 34,
           "y": 16,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 23,
           "y": 16,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 18,
           "y": 18,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 26,
           "y": 27,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 32,
           "y": 27,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 38,
           "y": 27,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 20,
           "y": 27,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 45,
           "y": 14,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         },
         {
           "x": 16,
           "y": 14,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         }
       ]
     ],
-    "tail": { "d0": [0.04500000178813934], "d2": [28], "w2c": 0, "w30": 90 },
+    "tail": {
+      "d0": [0.04500000178813934],
+      "d2": [28],
+      "w2c": 0,
+      "w30": 90
+    },
     "slots": [
       {
         "a": 1,
@@ -3190,7 +4994,11 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       },
       {
         "a": 0,
@@ -3205,98 +5013,166 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       }
     ]
   },
   {
     "bodyId": 84,
     "type": 111,
-    "name": "Колониальный",
+    "name": "Colonial",
     "base": [10, 134, 2346, 380, 740, 1669.9600141048431],
     "head": [512, 1, 0, 0, 84],
     "body": [17, 3, 378, 0],
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [],
       [
         {
           "x": 31,
           "y": 29,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 45,
           "y": 31,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 41,
           "y": 25,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 41,
           "y": 19,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 41,
           "y": 13,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 46,
           "y": 40,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 45,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 25,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 35,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 46,
           "y": 45,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 13,
           "y": 40,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 13,
           "y": 35,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 16,
           "y": 16,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 21,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 13,
           "y": 26,
-          "ref": { "tag": 230, "tech": "SCCOLONY", "forClass": 2 }
+          "ref": {
+            "tag": 230,
+            "tech": "SCCOLONY",
+            "forClass": 2
+          }
         }
       ]
     ],
@@ -3311,7 +5187,7 @@
   {
     "bodyId": 84,
     "type": 111,
-    "name": "Боевой корвет",
+    "name": "Battle corvette",
     "base": [
       6.400000095367432, 54.80000001192093, 1502, 384.0000002980232, 788,
       1530.9600141048431
@@ -3321,78 +5197,146 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 32,
           "y": 45,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 29,
           "y": 45,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 32,
           "y": 42,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 29,
           "y": 42,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 48,
           "y": 43,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 44,
           "y": 25,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 13,
           "y": 43,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 16,
           "y": 25,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         }
@@ -3401,117 +5345,214 @@
         {
           "x": 17,
           "y": 13,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 44,
           "y": 13,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 47,
           "y": 24,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 13,
           "y": 24,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 47,
           "y": 30,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 41,
           "y": 17,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 46,
           "y": 36,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 26,
           "y": 29,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 18,
           "y": 17,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 17,
           "y": 22,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 17,
           "y": 28,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 13,
           "y": 34,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 31,
           "y": 29,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 41,
           "y": 23,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 41,
           "y": 29,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 46,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 35,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 25,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.7335999011993408], "d2": [378], "w2c": 4000, "w30": 15 },
+    "tail": {
+      "d0": [0.7335999011993408],
+      "d2": [378],
+      "w2c": 4000,
+      "w30": 15
+    },
     "slots": [
       {
         "a": 2,
@@ -3526,7 +5567,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -3541,7 +5586,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -3556,7 +5605,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -3571,7 +5624,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -3586,7 +5643,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 1,
@@ -3601,7 +5662,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -3616,7 +5681,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -3631,7 +5700,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 5,
@@ -3646,7 +5719,11 @@
         "j": 2,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 6,
@@ -3661,7 +5738,11 @@
         "j": 2,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 10,
@@ -3676,7 +5757,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       },
       {
         "a": 9,
@@ -3691,14 +5776,18 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 84,
     "type": 111,
-    "name": "Авианосец",
+    "name": "Carrier",
     "base": [
       0, 21.400000005960464, 1557, 271.6000000536442, 490, 834.9600141048431
     ],
@@ -3707,24 +5796,44 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 44,
           "y": 24,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 16,
           "y": 24,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         }
@@ -3733,76 +5842,137 @@
         {
           "x": 46,
           "y": 36,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 41,
           "y": 21,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 17,
           "y": 16,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 43,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 35,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 25,
           "y": 44,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 31,
           "y": 29,
-          "ref": { "tag": 214, "tech": "SCSCAN1", "forClass": 2 }
+          "ref": {
+            "tag": 214,
+            "tech": "SCSCAN1",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 29,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 18,
           "y": 22,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 41,
           "y": 27,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         },
         {
           "x": 17,
           "y": 27,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         },
         {
           "x": 41,
           "y": 15,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 46,
           "y": 43,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 47,
           "y": 30,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.09680000692605972], "d2": [378], "w2c": 5000, "w30": 9 },
+    "tail": {
+      "d0": [0.09680000692605972],
+      "d2": [378],
+      "w2c": 5000,
+      "w30": 9
+    },
     "slots": [
       {
         "a": 1,
@@ -3817,7 +5987,11 @@
         "j": 2,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -3832,14 +6006,18 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 112,
     "type": 111,
-    "name": "Истребитель",
+    "name": "Fighter",
     "base": [
       0.20000000298023224, 5.60000017285347, 71.00000062584877, 38.5, 39,
       126.5599989593029
@@ -3849,60 +6027,109 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 165, "tech": "SCASTEE", "forClass": 1 },
+    "hull": {
+      "tag": 165,
+      "tech": "SCASTEE",
+      "forClass": 1
+    },
     "layers": [
       [
         {
           "x": 28,
           "y": 10,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 19,
           "y": 12,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 11,
           "y": 9,
-          "ref": { "tag": 121, "tech": "SCGNYD", "forClass": 1 }
+          "ref": {
+            "tag": 121,
+            "tech": "SCGNYD",
+            "forClass": 1
+          }
         },
         {
           "x": 25,
           "y": 18,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 20,
           "y": 21,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 16,
           "y": 18,
-          "ref": { "tag": 96, "tech": "SCDRNUK1", "forClass": 1 }
+          "ref": {
+            "tag": 96,
+            "tech": "SCDRNUK1",
+            "forClass": 1
+          }
         },
         {
           "x": 35,
           "y": 7,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         },
         {
           "x": 9,
           "y": 7,
-          "ref": { "tag": 227, "tech": "SCLLUG", "forClass": 1 },
+          "ref": {
+            "tag": 227,
+            "tech": "SCLLUG",
+            "forClass": 1
+          },
           "turret": {
-            "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 },
+            "ref": {
+              "tag": 35,
+              "tech": "SCWBST",
+              "forClass": 1
+            },
             "flag": 1
           }
         }
       ]
     ],
-    "tail": { "d0": [0.04500000178813934], "d2": [27], "w2c": 0, "w30": 78 },
+    "tail": {
+      "d0": [0.04500000178813934],
+      "d2": [27],
+      "w2c": 0,
+      "w30": 78
+    },
     "slots": [
       {
         "a": 1,
@@ -3917,7 +6144,11 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       },
       {
         "a": 0,
@@ -3932,78 +6163,130 @@
         "j": 1,
         "k": 0,
         "l": 0,
-        "ref": { "tag": 35, "tech": "SCWBST", "forClass": 1 }
+        "ref": {
+          "tag": 35,
+          "tech": "SCWBST",
+          "forClass": 1
+        }
       }
     ]
   },
   {
     "bodyId": 116,
     "type": 111,
-    "name": "Колониальный",
+    "name": "Colonial",
     "base": [10, 118, 1884, 280, 540, 1434.0400094985962],
     "head": [512, 1, 0, 0, 116],
     "body": [21, 2, 353, 0],
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [],
       [
         {
           "x": 9,
           "y": 33,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 18,
           "y": 35,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 20,
           "y": 28,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 28,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 18,
           "y": 42,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 42,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 27,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 17,
           "y": 23,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 20,
           "y": 9,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 10,
           "y": 9,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 13,
           "y": 14,
-          "ref": { "tag": 230, "tech": "SCCOLONY", "forClass": 2 }
+          "ref": {
+            "tag": 230,
+            "tech": "SCCOLONY",
+            "forClass": 2
+          }
         }
       ]
     ],
@@ -4018,7 +6301,7 @@
   {
     "bodyId": 116,
     "type": 111,
-    "name": "Боевой корвет",
+    "name": "Battle corvette",
     "base": [
       8.00000011920929, 44.400000005960464, 1081, 309.2000003159046, 646,
       1424.0400094985962
@@ -4028,78 +6311,146 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 15,
           "y": 50,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 18,
           "y": 50,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 18,
           "y": 47,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 15,
           "y": 47,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 29,
           "y": 31,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 2,
           "y": 31,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 15,
           "y": 23,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 16,
           "y": 2,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         }
@@ -4108,111 +6459,204 @@
         {
           "x": 1,
           "y": 32,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 31,
           "y": 28,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 },
+            "ref": {
+              "tag": 76,
+              "tech": "SCRYD",
+              "forClass": 2
+            },
             "flag": 2
           }
         },
         {
           "x": 1,
           "y": 28,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 21,
           "y": 6,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 11,
           "y": 6,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 10,
           "y": 10,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 20,
           "y": 11,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 21,
           "y": 33,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 21,
           "y": 28,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 14,
           "y": 15,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 13,
           "y": 21,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 15,
           "y": 27,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 15,
           "y": 33,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 27,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 33,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 18,
           "y": 43,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 43,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.7885999083518982], "d2": [353], "w2c": 4000, "w30": 9 },
+    "tail": {
+      "d0": [0.7885999083518982],
+      "d2": [353],
+      "w2c": 4000,
+      "w30": 9
+    },
     "slots": [
       {
         "a": 4,
@@ -4227,7 +6671,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -4242,7 +6690,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -4257,7 +6709,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 4,
@@ -4272,7 +6728,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -4287,7 +6747,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -4302,7 +6766,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 1,
@@ -4317,7 +6785,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -4332,7 +6804,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 11,
@@ -4347,7 +6823,11 @@
         "j": 2,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 10,
@@ -4362,7 +6842,11 @@
         "j": 2,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 76, "tech": "SCRYD", "forClass": 2 }
+        "ref": {
+          "tag": 76,
+          "tech": "SCRYD",
+          "forClass": 2
+        }
       },
       {
         "a": 9,
@@ -4377,7 +6861,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       },
       {
         "a": 6,
@@ -4392,7 +6880,11 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 5,
@@ -4407,14 +6899,18 @@
         "j": 1,
         "k": 8,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       }
     ]
   },
   {
     "bodyId": 116,
     "type": 111,
-    "name": "Авианосец",
+    "name": "Carrier",
     "base": [
       0.800000011920929, 24.200000017881393, 1099, 229.60000011324883, 472,
       776.0400094985962
@@ -4424,47 +6920,87 @@
     "s50": 0,
     "s58": 1,
     "s54": 0,
-    "hull": { "tag": 176, "tech": "SCASTEE", "forClass": 2 },
+    "hull": {
+      "tag": 176,
+      "tech": "SCASTEE",
+      "forClass": 2
+    },
     "layers": [
       [
         {
           "x": 16,
           "y": 23,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 16,
           "y": 2,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 },
+            "ref": {
+              "tag": 43,
+              "tech": "SCWBST",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 15,
           "y": 47,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 1,
           "y": 31,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         },
         {
           "x": 30,
           "y": 31,
-          "ref": { "tag": 219, "tech": "SCTWR1", "forClass": 2 },
+          "ref": {
+            "tag": 219,
+            "tech": "SCTWR1",
+            "forClass": 2
+          },
           "turret": {
-            "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 },
+            "ref": {
+              "tag": 8,
+              "tech": "SCLLSR",
+              "forClass": 2
+            },
             "flag": 1
           }
         }
@@ -4473,61 +7009,110 @@
         {
           "x": 15,
           "y": 21,
-          "ref": { "tag": 214, "tech": "SCSCAN1", "forClass": 2 }
+          "ref": {
+            "tag": 214,
+            "tech": "SCSCAN1",
+            "forClass": 2
+          }
         },
         {
           "x": 18,
           "y": 42,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 27,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 12,
           "y": 42,
-          "ref": { "tag": 103, "tech": "SCDRNUK1", "forClass": 2 }
+          "ref": {
+            "tag": 103,
+            "tech": "SCDRNUK1",
+            "forClass": 2
+          }
         },
         {
           "x": 15,
           "y": 34,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 15,
           "y": 29,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 20,
           "y": 10,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 21,
           "y": 33,
-          "ref": { "tag": 197, "tech": "SCCL0", "forClass": 2 }
+          "ref": {
+            "tag": 197,
+            "tech": "SCCL0",
+            "forClass": 2
+          }
         },
         {
           "x": 20,
           "y": 27,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 9,
           "y": 33,
-          "ref": { "tag": 127, "tech": "SCGNYD", "forClass": 2 }
+          "ref": {
+            "tag": 127,
+            "tech": "SCGNYD",
+            "forClass": 2
+          }
         },
         {
           "x": 13,
           "y": 13,
-          "ref": { "tag": 207, "tech": "SCANG1", "forClass": 2 }
+          "ref": {
+            "tag": 207,
+            "tech": "SCANG1",
+            "forClass": 2
+          }
         }
       ]
     ],
-    "tail": { "d0": [0.30750003457069397], "d2": [353], "w2c": 4000, "w30": 9 },
+    "tail": {
+      "d0": [0.30750003457069397],
+      "d2": [353],
+      "w2c": 4000,
+      "w30": 9
+    },
     "slots": [
       {
         "a": 1,
@@ -4542,7 +7127,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       },
       {
         "a": 0,
@@ -4557,7 +7146,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 43, "tech": "SCWBST", "forClass": 2 }
+        "ref": {
+          "tag": 43,
+          "tech": "SCWBST",
+          "forClass": 2
+        }
       },
       {
         "a": 2,
@@ -4572,7 +7165,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       },
       {
         "a": 3,
@@ -4587,7 +7184,11 @@
         "j": 1,
         "k": 64,
         "l": 0,
-        "ref": { "tag": 8, "tech": "SCLLSR", "forClass": 2 }
+        "ref": {
+          "tag": 8,
+          "tech": "SCLLSR",
+          "forClass": 2
+        }
       }
     ]
   }

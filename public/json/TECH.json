@@ -1,1 +1,2184 @@
-[{"id":"PHYSICS","ru":"Физика","parents":[],"category":"fundamental"},{"id":"BIOLOGY","ru":"Биология","parents":[],"category":"fundamental"},{"id":"CHEMISTRY","ru":"Химия","parents":[],"category":"fundamental"},{"id":"MATHEMATICS","ru":"Математика","parents":[],"category":"fundamental"},{"id":"MINIM","ru":"Миниатюризация","parents":[{"id":"PHYSICS","points":0}],"category":"applied"},{"id":"CONSTENG","ru":"Автоматизация","parents":[{"id":"MATHEMATICS","points":10}],"category":"applied"},{"id":"FORCEFIELDS","ru":"Силовые поля","parents":[{"id":"MATHEMATICS","points":5399},{"id":"PHYSICS","points":10000}],"category":"applied"},{"id":"LTPLASMA","ru":"Холодная плазма","parents":[{"id":"BIOLOGY","points":1030},{"id":"CHEMISTRY","points":2160},{"id":"PHYSICS","points":4599}],"category":"applied"},{"id":"ULTPART","ru":"Элементарные частицы","parents":[{"id":"PHYSICS","points":358}],"category":"applied"},{"id":"SUBSPACE","ru":"Подпространство","parents":[{"id":"BIOLOGY","points":1030},{"id":"MATHEMATICS","points":2224}],"category":"applied"},{"id":"FIELDTHEO","ru":"Теория поля","parents":[{"id":"MATHEMATICS","points":424},{"id":"CHEMISTRY","points":216}],"category":"applied"},{"id":"ANTIMAT","ru":"Антиматерия","parents":[{"id":"BIOLOGY","points":400},{"id":"CHEMISTRY","points":400}],"category":"applied"},{"id":"ADVBACT","ru":"Синтез бактерий","parents":[{"id":"BIOLOGY","points":17600}],"category":"applied"},{"id":"STABREGS","ru":"Области стабильности","parents":[{"id":"BIOLOGY","points":103},{"id":"CHEMISTRY","points":103},{"id":"MATHEMATICS","points":103}],"category":"applied"},{"id":"PLASMAALLOYS","ru":"Плазменные сплавы","parents":[{"id":"BIOLOGY","points":129},{"id":"CHEMISTRY","points":251},{"id":"MATHEMATICS","points":103}],"category":"applied"},{"id":"HTSUPERCOND","ru":"Сверхпроводники","parents":[{"id":"CHEMISTRY","points":463},{"id":"PHYSICS","points":744}],"category":"applied"},{"id":"THERMONUC","ru":"Термоядерный синтез","parents":[{"id":"PHYSICS","points":0}],"category":"applied"},{"id":"BIOALLOYS","ru":"Биологические сплавы","parents":[{"id":"BIOLOGY","points":10400}],"category":"applied"},{"id":"FASTCALC","ru":"Быстрые вычисления","parents":[{"id":"MATHEMATICS","points":5000}],"category":"applied"},{"id":"ANTIGRAV","ru":"Антигравитация","parents":[{"id":"BIOLOGY","points":50000},{"id":"CHEMISTRY","points":3599},{"id":"MATHEMATICS","points":3599},{"id":"PHYSICS","points":50000}],"category":"applied"},{"id":"LIGHTCRUISER","ru":"Легкий крейсер","parents":[{"id":"CONSTENG","points":3090},{"id":"PHYSICS","points":5000},{"id":"CHEMISTRY","points":5000},{"id":"MATHEMATICS","points":5000},{"id":"BIOLOGY","points":5000}],"category":"movie","movie":"ALAGA"},{"id":"HEAVYCRUISER","ru":"Тяжелый крейсер","parents":[{"id":"CONSTENG","points":7500},{"id":"PHYSICS","points":7000},{"id":"CHEMISTRY","points":7000},{"id":"MATHEMATICS","points":7000},{"id":"BIOLOGY","points":7000}],"category":"movie","movie":"ALAGA"},{"id":"LINEARCRUISER","ru":"Линейный крейсер","parents":[{"id":"CONSTENG","points":15900},{"id":"PHYSICS","points":45000},{"id":"CHEMISTRY","points":45000},{"id":"MATHEMATICS","points":45000},{"id":"BIOLOGY","points":45000}],"category":"movie","movie":"ALAGA"},{"id":"DREDNOUGHT","ru":"Дредноут","parents":[{"id":"CONSTENG","points":45000},{"id":"PHYSICS","points":100000},{"id":"CHEMISTRY","points":100000},{"id":"MATHEMATICS","points":100000},{"id":"BIOLOGY","points":100000}],"category":"movie","movie":"ALAGA"},{"id":"BATTLEPLATFORM","ru":"Боевая платформа","parents":[{"id":"ADVBACT","points":9000},{"id":"PHYSICS","points":10000},{"id":"CHEMISTRY","points":10000},{"id":"MATHEMATICS","points":10000},{"id":"BIOLOGY","points":10000}],"category":"movie","movie":"ALAGA"},{"id":"INTERCEPTOR","ru":"Перехватчик","parents":[{"id":"MINIM","points":1500}],"category":"movie","movie":"ALAGA"},{"id":"HEAVYFIGHTER","ru":"Тяжелый истребитель","parents":[{"id":"MINIM","points":4500}],"category":"movie","movie":"ALAGA"},{"id":"SHUTTLE","ru":"Штурмовой Шаттл","parents":[{"id":"MINIM","points":10500}],"category":"movie","movie":"ALAGA"},{"id":"SCDRNUK1","ru":"Атомный двигатель","parents":[{"id":"THERMONUC","points":0}],"category":"movie","movie":"DRNUK1"},{"id":"SCANG1","ru":"Ангар","parents":[{"id":"THERMONUC","points":0},{"id":"CONSTENG","points":0}],"category":"movie","movie":"ANG1"},{"id":"SCANG2","ru":"Двухярусный ангар","parents":[{"id":"CONSTENG","points":4700},{"id":"THERMONUC","points":600},{"id":"FASTCALC","points":216}],"category":"movie","movie":"ANG2"},{"id":"SCANG3","ru":"Антигравитационный ангар","parents":[{"id":"ANTIGRAV","points":1399}],"category":"movie","movie":"ANG3"},{"id":"SCABUR0","ru":"Буриидиумная броня","parents":[{"id":"SUBSPACE","points":30000}],"category":"movie","movie":"ABUR0"},{"id":"SCABURA","ru":"Активная буриидиумная броня","parents":[{"id":"SUBSPACE","points":50599},{"id":"ANTIGRAV","points":10000},{"id":"STABREGS","points":10000}],"category":"movie","movie":"ABURA"},{"id":"SCALAG0","ru":"Лагоновая броня","parents":[{"id":"BIOALLOYS","points":3500}],"category":"movie","movie":"ALAG0"},{"id":"SCALAG2","ru":"Усиленая лагоновая броня","parents":[{"id":"BIOALLOYS","points":5500}],"category":"movie","movie":"ALAG2"},{"id":"SCALAGA","ru":"Активная лагоновая броня","parents":[{"id":"BIOALLOYS","points":7500},{"id":"STABREGS","points":6000}],"category":"movie","movie":"ALAGA"},{"id":"SCARIID0","ru":"Риидиумная броня","parents":[{"id":"CONSTENG","points":1006},{"id":"HTSUPERCOND","points":2244},{"id":"ULTPART","points":216}],"category":"movie","movie":"ARIID0"},{"id":"SCARIID2","ru":"Усиленая риидиумная броня","parents":[{"id":"CONSTENG","points":1006},{"id":"HTSUPERCOND","points":4244},{"id":"ULTPART","points":1216},{"id":"STABREGS","points":636}],"category":"movie","movie":"ARIID2"},{"id":"SCARIIDA","ru":"Активная риидиумная броня","parents":[{"id":"HTSUPERCOND","points":5023},{"id":"CONSTENG","points":1006},{"id":"ULTPART","points":1056},{"id":"STABREGS","points":7040}],"category":"movie","movie":"ARIIDA"},{"id":"SCAALU","ru":"Алюминевая броня","parents":[{"id":"MINIM","points":0}],"category":"movie","movie":"ASTEE"},{"id":"SCASTEE","ru":"Стальная броня","parents":[{"id":"MINIM","points":0}],"category":"movie","movie":"ASTEE"},{"id":"SCASTEE2","ru":"Усиленая стальная броня","parents":[{"id":"CONSTENG","points":216}],"category":"movie","movie":"ASTEE"},{"id":"SCDRNUK2","ru":"Сдвоенный атомный двигатель","parents":[{"id":"THERMONUC","points":316}],"category":"movie","movie":"DRNUK2"},{"id":"SCDRIO","ru":"Ионный двигатель","parents":[{"id":"SUBSPACE","points":2400},{"id":"ULTPART","points":3599},{"id":"FIELDTHEO","points":5855}],"category":"movie","movie":"DRIO"},{"id":"SCDRIM","ru":"Импульсный двигатель","parents":[{"id":"THERMONUC","points":600},{"id":"ULTPART","points":2500}],"category":"movie","movie":"DRIM"},{"id":"SCDRQA","ru":"Квазиволновой двигатель","parents":[{"id":"THERMONUC","points":6600},{"id":"SUBSPACE","points":7599},{"id":"ULTPART","points":2600},{"id":"LTPLASMA","points":3096}],"category":"movie","movie":"DRQA"},{"id":"SCDRPZ","ru":"Плазменный двигатель","parents":[{"id":"SUBSPACE","points":1399},{"id":"ULTPART","points":744},{"id":"LTPLASMA","points":4056}],"category":"movie","movie":"DRPZ"},{"id":"SCDRG1","ru":"АГ двигатель","parents":[{"id":"ANTIGRAV","points":2000}],"category":"movie","movie":"DRG1"},{"id":"SCDRG2","ru":"АГ двигатель мод. 1","parents":[{"id":"ANTIGRAV","points":8000}],"category":"movie","movie":"DRG2"},{"id":"SCDRG3","ru":"АГ двигатель мод. 2","parents":[{"id":"ANTIGRAV","points":20000}],"category":"movie","movie":"DRG3"},{"id":"SCDRAM","ru":"Двигатель на антиматерии","parents":[{"id":"THERMONUC","points":6600},{"id":"SUBSPACE","points":8400},{"id":"ULTPART","points":3599},{"id":"LTPLASMA","points":8784},{"id":"ANTIMAT","points":18399}],"category":"movie","movie":"DRAM"},{"id":"SCGNAGR1","ru":"АГ генератор","parents":[{"id":"ANTIGRAV","points":3599}],"category":"movie","movie":"GNAGR1"},{"id":"SCGNG2","ru":"АГ генератор мод. 1","parents":[{"id":"ANTIGRAV","points":11256}],"category":"movie","movie":"GNG2"},{"id":"SCGNAGR3","ru":"АГ генератор мод. 2","parents":[{"id":"ANTIGRAV","points":33599}],"category":"movie","movie":"GNAGR3"},{"id":"SCGNAM","ru":"Генератор на антиматерии","parents":[{"id":"THERMONUC","points":7295},{"id":"ULTPART","points":5935},{"id":"ANTIMAT","points":18600}],"category":"movie","movie":"GNAM"},{"id":"SCGNEIT","ru":"Нейтронный генератор","parents":[{"id":"THERMONUC","points":216},{"id":"ULTPART","points":122},{"id":"SUBSPACE","points":2022}],"category":"movie","movie":"GNEIT"},{"id":"SCGNPLZ","ru":"Плазменный генератор","parents":[{"id":"ULTPART","points":2183},{"id":"LTPLASMA","points":10599}],"category":"movie","movie":"GNPLZ"},{"id":"SCGNPR","ru":"Протонный генератор","parents":[{"id":"THERMONUC","points":600},{"id":"ULTPART","points":3303}],"category":"movie","movie":"GNPR"},{"id":"SCGNYD","ru":"Ядерный генератор","parents":[{"id":"THERMONUC","points":0}],"category":"movie","movie":"GNYD"},{"id":"SCGNIO","ru":"Ионный генератор","parents":[{"id":"THERMONUC","points":1056},{"id":"FIELDTHEO","points":6855}],"category":"movie","movie":"GNIO"},{"id":"SCGNQZ","ru":"Квазиволновой генератор","parents":[{"id":"THERMONUC","points":5303},{"id":"ULTPART","points":4704},{"id":"FIELDTHEO","points":2623},{"id":"SUBSPACE","points":14940}],"category":"movie","movie":"GNQZ"},{"id":"SCMI1A","ru":"Атомный MIRV 6","parents":[{"id":"THERMONUC","points":1776},{"id":"CONSTENG","points":1056},{"id":"FASTCALC","points":5000},{"id":"FIELDTHEO","points":744},{"id":"HTSUPERCOND","points":463}],"category":"movie","movie":"MI1A"},{"id":"SCMIR1","ru":"Протонный MIRV 6","parents":[{"id":"ULTPART","points":8000},{"id":"CONSTENG","points":2623},{"id":"FASTCALC","points":6000},{"id":"FIELDTHEO","points":1776},{"id":"HTSUPERCOND","points":1056}],"category":"movie","movie":"MIR1"},{"id":"SCMIR3","ru":"MIRV 10 антиматерия","parents":[{"id":"PLASMAALLOYS","points":1399},{"id":"BIOALLOYS","points":1399},{"id":"ANTIMAT","points":29000},{"id":"FASTCALC","points":15000}],"category":"movie","movie":"MIR3"},{"id":"SCRAM","ru":"Ракета с антиматерией","parents":[{"id":"ANTIMAT","points":18623}],"category":"movie","movie":"RAM"},{"id":"SCRPRT","ru":"Протонная ракета","parents":[{"id":"THERMONUC","points":336},{"id":"CONSTENG","points":216},{"id":"ULTPART","points":7000}],"category":"movie","movie":"RPRT"},{"id":"SCRYD","ru":"Ядерная ракета","parents":[{"id":"THERMONUC","points":0}],"category":"movie","movie":"RYD"},{"id":"SCTFT","ru":"Фотонная торпеда","parents":[{"id":"THERMONUC","points":744},{"id":"CONSTENG","points":463},{"id":"SUBSPACE","points":2360},{"id":"FIELDTHEO","points":5160}],"category":"movie","movie":"TFT"},{"id":"SCTAMT","ru":"Торпеда с антиматерией","parents":[{"id":"ANTIMAT","points":21760}],"category":"movie","movie":"TAMT"},{"id":"SCTPLZ","ru":"Плазменная ракета","parents":[{"id":"THERMONUC","points":1935},{"id":"PLASMAALLOYS","points":2000},{"id":"LTPLASMA","points":3000}],"category":"movie","movie":"TPLZ"},{"id":"SCTYD","ru":"Ядерная торпеда","parents":[{"id":"THERMONUC","points":181},{"id":"PLASMAALLOYS","points":103}],"category":"movie","movie":"TYD"},{"id":"SCSCAN1","ru":"Инфракрасный сканнер","parents":[{"id":"SUBSPACE","points":0}],"category":"movie","movie":"SCAN1"},{"id":"SCSCAN2","ru":"Квазиволновой сканнер","parents":[{"id":"SUBSPACE","points":5599}],"category":"movie","movie":"SCAN2"},{"id":"SCSHAG0","ru":"Антигравитационный щит","parents":[{"id":"ANTIGRAV","points":13183},{"id":"FORCEFIELDS","points":12984}],"category":"movie","movie":"SHAG0"},{"id":"SCSHAG1","ru":"АГ щит мод. 1","parents":[{"id":"ANTIGRAV","points":20000},{"id":"FORCEFIELDS","points":15000}],"category":"movie","movie":"SHAG1"},{"id":"SCSHAG2","ru":"АГ щит мод. 2","parents":[{"id":"FIELDTHEO","points":20984},{"id":"FORCEFIELDS","points":20984},{"id":"ANTIGRAV","points":35599}],"category":"movie","movie":"SHAG2"},{"id":"SCSHIO","ru":"Ионный щит","parents":[{"id":"THERMONUC","points":4704},{"id":"FIELDTHEO","points":10399},{"id":"FORCEFIELDS","points":10399},{"id":"STABREGS","points":463}],"category":"movie","movie":"SHIO"},{"id":"SCSHNT","ru":"Неитронный щит","parents":[{"id":"SUBSPACE","points":6044},{"id":"FIELDTHEO","points":3599},{"id":"FORCEFIELDS","points":3000}],"category":"movie","movie":"SHNT"},{"id":"SCSHPR","ru":"Протонный щит","parents":[{"id":"THERMONUC","points":1776},{"id":"ULTPART","points":9600},{"id":"FORCEFIELDS","points":6000}],"category":"movie","movie":"SHPR"},{"id":"SCSHPZ","ru":"Плазменный щит","parents":[{"id":"LTPLASMA","points":18000},{"id":"FORCEFIELDS","points":600}],"category":"movie","movie":"SHPZ"},{"id":"SCSHYD","ru":"Ядерный щит","parents":[{"id":"THERMONUC","points":336},{"id":"FIELDTHEO","points":521},{"id":"FORCEFIELDS","points":300}],"category":"movie","movie":"SHYD"},{"id":"SCWBR","ru":"Барионная пушка","parents":[{"id":"ULTPART","points":3599},{"id":"SUBSPACE","points":18599},{"id":"FASTCALC","points":2623},{"id":"STABREGS","points":6600}],"category":"movie","movie":"WBR"},{"id":"SCWAPR","ru":"Антипротонная пушка","parents":[{"id":"ULTPART","points":15099},{"id":"STABREGS","points":4016}],"category":"movie","movie":"WAPR"},{"id":"SCWANT","ru":"Антинейтринная пушка","parents":[{"id":"THERMONUC","points":13990},{"id":"ULTPART","points":13990},{"id":"LTPLASMA","points":2183},{"id":"HTSUPERCOND","points":9096},{"id":"FIELDTHEO","points":40210},{"id":"FASTCALC","points":10776},{"id":"STABREGS","points":6600}],"category":"movie","movie":"WANT"},{"id":"SCWANT1","ru":"Тяжелая антинейтринная пушка","parents":[{"id":"THERMONUC","points":13990},{"id":"ULTPART","points":13990},{"id":"LTPLASMA","points":2183},{"id":"HTSUPERCOND","points":9096},{"id":"FIELDTHEO","points":55210},{"id":"FASTCALC","points":10776},{"id":"STABREGS","points":6600}],"category":"movie","movie":"WANT"},{"id":"SCWPLZ","ru":"Плазменная пушка","parents":[{"id":"LTPLASMA","points":1003}],"category":"movie","movie":"WPLZ"},{"id":"SCWBZN","ru":"Бозонная пушка","parents":[{"id":"THERMONUC","points":6600},{"id":"ULTPART","points":25099},{"id":"LTPLASMA","points":9575},{"id":"HTSUPERCOND","points":3599},{"id":"FASTCALC","points":10143},{"id":"STABREGS","points":3599}],"category":"movie","movie":"WBZN"},{"id":"SCWBST","ru":"Бластер","parents":[{"id":"THERMONUC","points":0}],"category":"movie","movie":"WBST"},{"id":"SCWBL2","ru":"Тяжелый бластер","parents":[{"id":"THERMONUC","points":103},{"id":"ULTPART","points":216}],"category":"movie","movie":"WBL2"},{"id":"SCWBL3","ru":"Автоматический бластер","parents":[{"id":"THERMONUC","points":216},{"id":"FIELDTHEO","points":163}],"category":"movie","movie":"WBL3"},{"id":"SCWAZA","ru":"Авт. антимезонная пушка","parents":[{"id":"ANTIMAT","points":19600},{"id":"ULTPART","points":3599}],"category":"movie","movie":"WAZA"},{"id":"SCWAMZ","ru":"Антимезонная пушка","parents":[{"id":"ANTIMAT","points":13600},{"id":"ULTPART","points":1399}],"category":"movie","movie":"WAMZ"},{"id":"SCWGRV","ru":"Гравитационная пушка","parents":[{"id":"ANTIGRAV","points":100}],"category":"movie","movie":"WGRV"},{"id":"SCLAFS","ru":"Автоматический фазер","parents":[{"id":"THERMONUC","points":744},{"id":"ULTPART","points":463},{"id":"SUBSPACE","points":1300}],"category":"movie","movie":"LAFS"},{"id":"SCLFTN","ru":"Фотонная пушка","parents":[{"id":"THERMONUC","points":10391},{"id":"ULTPART","points":10345},{"id":"HTSUPERCOND","points":6600},{"id":"FIELDTHEO","points":23599},{"id":"STABREGS","points":1399},{"id":"FASTCALC","points":1399},{"id":"SUBSPACE","points":1399}],"category":"movie","movie":"LFTN"},{"id":"SCLHIO","ru":"Тяжелая ионная пушка","parents":[{"id":"THERMONUC","points":3096},{"id":"ULTPART","points":2776},{"id":"HTSUPERCOND","points":1056},{"id":"FIELDTHEO","points":8000}],"category":"movie","movie":"LHIO"},{"id":"SCLMES","ru":"Мезонная пушка","parents":[{"id":"THERMONUC","points":10464},{"id":"ANTIMAT","points":11783},{"id":"HTSUPERCOND","points":4704},{"id":"FIELDTHEO","points":2623},{"id":"STABREGS","points":1399}],"category":"movie","movie":"LMES"},{"id":"SCLHMS","ru":"Мезонный ускоритель","parents":[{"id":"THERMONUC","points":12600},{"id":"ANTIMAT","points":14000},{"id":"HTSUPERCOND","points":10016},{"id":"FIELDTHEO","points":5076},{"id":"STABREGS","points":3599},{"id":"FASTCALC","points":5099}],"category":"movie","movie":"LHMS"},{"id":"SCLION","ru":"Ионная пушка","parents":[{"id":"THERMONUC","points":1704},{"id":"ULTPART","points":2623},{"id":"HTSUPERCOND","points":463},{"id":"FIELDTHEO","points":5000}],"category":"movie","movie":"LION"},{"id":"SCLNTR","ru":"Ускоритель нейтрино","parents":[{"id":"THERMONUC","points":15000},{"id":"ULTPART","points":15000},{"id":"HTSUPERCOND","points":15000},{"id":"FIELDTHEO","points":10000},{"id":"STABREGS","points":20600},{"id":"FASTCALC","points":20600},{"id":"SUBSPACE","points":40000}],"category":"movie","movie":"LNTR"},{"id":"SCLNTR1","ru":"Тяжелый ускоритель нейтрино","parents":[{"id":"THERMONUC","points":17000},{"id":"ULTPART","points":17000},{"id":"HTSUPERCOND","points":17000},{"id":"FIELDTHEO","points":15000},{"id":"STABREGS","points":25600},{"id":"FASTCALC","points":25600},{"id":"SUBSPACE","points":55000}],"category":"movie","movie":"LNTR"},{"id":"SCLPR1","ru":"Протонная пушка","parents":[{"id":"THERMONUC","points":5000},{"id":"ULTPART","points":14399},{"id":"HTSUPERCOND","points":1399},{"id":"FIELDTHEO","points":744},{"id":"STABREGS","points":10399},{"id":"FASTCALC","points":10399}],"category":"movie","movie":"LPR1"},{"id":"SCLPR2","ru":"Тяжелая протонная пушка","parents":[{"id":"THERMONUC","points":6600},{"id":"ULTPART","points":17600},{"id":"HTSUPERCOND","points":3599},{"id":"FIELDTHEO","points":6600},{"id":"STABREGS","points":12399},{"id":"FASTCALC","points":12399}],"category":"movie","movie":"LPR2"},{"id":"SCLPHS","ru":"Фазер","parents":[{"id":"THERMONUC","points":744},{"id":"ULTPART","points":463},{"id":"SUBSPACE","points":300}],"category":"movie","movie":"LPHS"},{"id":"SCLLS2","ru":"Сдвоенный лазер","parents":[{"id":"THERMONUC","points":336},{"id":"ULTPART","points":156}],"category":"movie","movie":"LLS2"},{"id":"SCLHVL","ru":"Тяжелый лазер","parents":[{"id":"THERMONUC","points":303},{"id":"ANTIMAT","points":180}],"category":"movie","movie":"LHVL"},{"id":"SCLLSR","ru":"Лазер","parents":[{"id":"THERMONUC","points":0}],"category":"movie","movie":"LLSR"},{"id":"SCTWR1","ru":"Оружейный форт","parents":[{"id":"CONSTENG","points":0}],"category":"movie","movie":"TWR1"},{"id":"SCTWR2","ru":"Оружейный форт мод. 1","parents":[{"id":"CONSTENG","points":247}],"category":"movie","movie":"TWR2"},{"id":"SCTWR3","ru":"Оружейный форт мод. 2","parents":[{"id":"FASTCALC","points":1},{"id":"CONSTENG","points":2670}],"category":"movie","movie":"TWR3"},{"id":"SCTWR4","ru":"Оружейный форт мод. 3","parents":[{"id":"FASTCALC","points":6623},{"id":"CONSTENG","points":8670}],"category":"movie","movie":"TWR4"},{"id":"SCLLUG","ru":"Пилон для легкого оружия","parents":[{"id":"CONSTENG","points":0}],"category":"movie","movie":"LLUG"},{"id":"SCMLUG","ru":"Пилон","parents":[{"id":"CONSTENG","points":744},{"id":"MINIM","points":1600}],"category":"movie","movie":"MLUG"},{"id":"SCHLUG","ru":"Пилон для тяжелого оружия","parents":[{"id":"FASTCALC","points":500},{"id":"MINIM","points":4700}],"category":"movie","movie":"HLUG"},{"id":"SCCOLONY","ru":"Колонизационный модуль","parents":[],"category":"movie","movie":"COLN"},{"id":"SCDESCENT","ru":"Десантный модуль","parents":[],"category":"movie","movie":"DEST"},{"id":"SCCL0","ru":"Топливный бак","parents":[{"id":"CONSTENG","points":0}],"category":"movie","movie":"CL0"},{"id":"SCCL1","ru":"Топливный бак мод. 1","parents":[{"id":"CONSTENG","points":293}],"category":"movie","movie":"CL1"},{"id":"SCCL2","ru":"Топливный бак мод. 2","parents":[{"id":"CONSTENG","points":5360},{"id":"SUBSPACE","points":1216},{"id":"HTSUPERCOND","points":1336},{"id":"LTPLASMA","points":1216},{"id":"FASTCALC","points":1216}],"category":"movie","movie":"CL2"},{"id":"SCCL3","ru":"Топливный бак мод. 3","parents":[{"id":"CONSTENG","points":5000},{"id":"ADVBACT","points":2000}],"category":"movie","movie":"CL3"},{"id":"SCCL4","ru":"Топливный бак мод. 4","parents":[{"id":"CONSTENG","points":7099},{"id":"SUBSPACE","points":3599},{"id":"HTSUPERCOND","points":1399},{"id":"LTPLASMA","points":2000},{"id":"FASTCALC","points":2599},{"id":"PLASMAALLOYS","points":6600},{"id":"ADVBACT","points":7000}],"category":"movie","movie":"CL4"}]
+[
+  {
+    "id": "PHYSICS",
+    "name": "Physics",
+    "parents": [],
+    "category": "fundamental"
+  },
+  {
+    "id": "BIOLOGY",
+    "name": "Biology",
+    "parents": [],
+    "category": "fundamental"
+  },
+  {
+    "id": "CHEMISTRY",
+    "name": "Chemistry",
+    "parents": [],
+    "category": "fundamental"
+  },
+  {
+    "id": "MATHEMATICS",
+    "name": "Mathematics",
+    "parents": [],
+    "category": "fundamental"
+  },
+  {
+    "id": "MINIM",
+    "name": "Miniaturization",
+    "parents": [
+      {
+        "id": "PHYSICS",
+        "points": 0
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "CONSTENG",
+    "name": "Automation",
+    "parents": [
+      {
+        "id": "MATHEMATICS",
+        "points": 10
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "FORCEFIELDS",
+    "name": "Force Fields",
+    "parents": [
+      {
+        "id": "MATHEMATICS",
+        "points": 5399
+      },
+      {
+        "id": "PHYSICS",
+        "points": 10000
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "LTPLASMA",
+    "name": "Cold Plasma",
+    "parents": [
+      {
+        "id": "BIOLOGY",
+        "points": 1030
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 2160
+      },
+      {
+        "id": "PHYSICS",
+        "points": 4599
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "ULTPART",
+    "name": "Elementary Particles",
+    "parents": [
+      {
+        "id": "PHYSICS",
+        "points": 358
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "SUBSPACE",
+    "name": "Subspace",
+    "parents": [
+      {
+        "id": "BIOLOGY",
+        "points": 1030
+      },
+      {
+        "id": "MATHEMATICS",
+        "points": 2224
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "FIELDTHEO",
+    "name": "Field Theory",
+    "parents": [
+      {
+        "id": "MATHEMATICS",
+        "points": 424
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 216
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "ANTIMAT",
+    "name": "Antimatter",
+    "parents": [
+      {
+        "id": "BIOLOGY",
+        "points": 400
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 400
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "ADVBACT",
+    "name": "Bacteria Synthesis",
+    "parents": [
+      {
+        "id": "BIOLOGY",
+        "points": 17600
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "STABREGS",
+    "name": "Stability Areas",
+    "parents": [
+      {
+        "id": "BIOLOGY",
+        "points": 103
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 103
+      },
+      {
+        "id": "MATHEMATICS",
+        "points": 103
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "PLASMAALLOYS",
+    "name": "Plasma Alloys",
+    "parents": [
+      {
+        "id": "BIOLOGY",
+        "points": 129
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 251
+      },
+      {
+        "id": "MATHEMATICS",
+        "points": 103
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "HTSUPERCOND",
+    "name": "Superconductors",
+    "parents": [
+      {
+        "id": "CHEMISTRY",
+        "points": 463
+      },
+      {
+        "id": "PHYSICS",
+        "points": 744
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "THERMONUC",
+    "name": "Thermonuclear Fusion",
+    "parents": [
+      {
+        "id": "PHYSICS",
+        "points": 0
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "BIOALLOYS",
+    "name": "Biological Alloys",
+    "parents": [
+      {
+        "id": "BIOLOGY",
+        "points": 10400
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "FASTCALC",
+    "name": "Fast Computing",
+    "parents": [
+      {
+        "id": "MATHEMATICS",
+        "points": 5000
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "ANTIGRAV",
+    "name": "Antigravity",
+    "parents": [
+      {
+        "id": "BIOLOGY",
+        "points": 50000
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 3599
+      },
+      {
+        "id": "MATHEMATICS",
+        "points": 3599
+      },
+      {
+        "id": "PHYSICS",
+        "points": 50000
+      }
+    ],
+    "category": "applied"
+  },
+  {
+    "id": "LIGHTCRUISER",
+    "name": "Light Cruiser",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 3090
+      },
+      {
+        "id": "PHYSICS",
+        "points": 5000
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 5000
+      },
+      {
+        "id": "MATHEMATICS",
+        "points": 5000
+      },
+      {
+        "id": "BIOLOGY",
+        "points": 5000
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAGA"
+  },
+  {
+    "id": "HEAVYCRUISER",
+    "name": "Heavy Cruiser",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 7500
+      },
+      {
+        "id": "PHYSICS",
+        "points": 7000
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 7000
+      },
+      {
+        "id": "MATHEMATICS",
+        "points": 7000
+      },
+      {
+        "id": "BIOLOGY",
+        "points": 7000
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAGA"
+  },
+  {
+    "id": "LINEARCRUISER",
+    "name": "Battlecruiser",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 15900
+      },
+      {
+        "id": "PHYSICS",
+        "points": 45000
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 45000
+      },
+      {
+        "id": "MATHEMATICS",
+        "points": 45000
+      },
+      {
+        "id": "BIOLOGY",
+        "points": 45000
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAGA"
+  },
+  {
+    "id": "DREDNOUGHT",
+    "name": "Dreadnought",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 45000
+      },
+      {
+        "id": "PHYSICS",
+        "points": 100000
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 100000
+      },
+      {
+        "id": "MATHEMATICS",
+        "points": 100000
+      },
+      {
+        "id": "BIOLOGY",
+        "points": 100000
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAGA"
+  },
+  {
+    "id": "BATTLEPLATFORM",
+    "name": "Battle Platform",
+    "parents": [
+      {
+        "id": "ADVBACT",
+        "points": 9000
+      },
+      {
+        "id": "PHYSICS",
+        "points": 10000
+      },
+      {
+        "id": "CHEMISTRY",
+        "points": 10000
+      },
+      {
+        "id": "MATHEMATICS",
+        "points": 10000
+      },
+      {
+        "id": "BIOLOGY",
+        "points": 10000
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAGA"
+  },
+  {
+    "id": "INTERCEPTOR",
+    "name": "Interceptor",
+    "parents": [
+      {
+        "id": "MINIM",
+        "points": 1500
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAGA"
+  },
+  {
+    "id": "HEAVYFIGHTER",
+    "name": "Heavy Fighter",
+    "parents": [
+      {
+        "id": "MINIM",
+        "points": 4500
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAGA"
+  },
+  {
+    "id": "SHUTTLE",
+    "name": "Assault Shuttle",
+    "parents": [
+      {
+        "id": "MINIM",
+        "points": 10500
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAGA"
+  },
+  {
+    "id": "SCDRNUK1",
+    "name": "Atomic Engine",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "DRNUK1"
+  },
+  {
+    "id": "SCANG1",
+    "name": "Hangar",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 0
+      },
+      {
+        "id": "CONSTENG",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "ANG1"
+  },
+  {
+    "id": "SCANG2",
+    "name": "Two-Tier Hangar",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 4700
+      },
+      {
+        "id": "THERMONUC",
+        "points": 600
+      },
+      {
+        "id": "FASTCALC",
+        "points": 216
+      }
+    ],
+    "category": "movie",
+    "movie": "ANG2"
+  },
+  {
+    "id": "SCANG3",
+    "name": "Antigravity Hangar",
+    "parents": [
+      {
+        "id": "ANTIGRAV",
+        "points": 1399
+      }
+    ],
+    "category": "movie",
+    "movie": "ANG3"
+  },
+  {
+    "id": "SCABUR0",
+    "name": "Buriidium Armor",
+    "parents": [
+      {
+        "id": "SUBSPACE",
+        "points": 30000
+      }
+    ],
+    "category": "movie",
+    "movie": "ABUR0"
+  },
+  {
+    "id": "SCABURA",
+    "name": "Active Buriidium Armor",
+    "parents": [
+      {
+        "id": "SUBSPACE",
+        "points": 50599
+      },
+      {
+        "id": "ANTIGRAV",
+        "points": 10000
+      },
+      {
+        "id": "STABREGS",
+        "points": 10000
+      }
+    ],
+    "category": "movie",
+    "movie": "ABURA"
+  },
+  {
+    "id": "SCALAG0",
+    "name": "Lagon Armor",
+    "parents": [
+      {
+        "id": "BIOALLOYS",
+        "points": 3500
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAG0"
+  },
+  {
+    "id": "SCALAG2",
+    "name": "Reinforced Lagon Armor",
+    "parents": [
+      {
+        "id": "BIOALLOYS",
+        "points": 5500
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAG2"
+  },
+  {
+    "id": "SCALAGA",
+    "name": "Active Lagon Armor",
+    "parents": [
+      {
+        "id": "BIOALLOYS",
+        "points": 7500
+      },
+      {
+        "id": "STABREGS",
+        "points": 6000
+      }
+    ],
+    "category": "movie",
+    "movie": "ALAGA"
+  },
+  {
+    "id": "SCARIID0",
+    "name": "Riidium Armor",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 1006
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 2244
+      },
+      {
+        "id": "ULTPART",
+        "points": 216
+      }
+    ],
+    "category": "movie",
+    "movie": "ARIID0"
+  },
+  {
+    "id": "SCARIID2",
+    "name": "Reinforced Riidium Armor",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 1006
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 4244
+      },
+      {
+        "id": "ULTPART",
+        "points": 1216
+      },
+      {
+        "id": "STABREGS",
+        "points": 636
+      }
+    ],
+    "category": "movie",
+    "movie": "ARIID2"
+  },
+  {
+    "id": "SCARIIDA",
+    "name": "Active Riidium Armor",
+    "parents": [
+      {
+        "id": "HTSUPERCOND",
+        "points": 5023
+      },
+      {
+        "id": "CONSTENG",
+        "points": 1006
+      },
+      {
+        "id": "ULTPART",
+        "points": 1056
+      },
+      {
+        "id": "STABREGS",
+        "points": 7040
+      }
+    ],
+    "category": "movie",
+    "movie": "ARIIDA"
+  },
+  {
+    "id": "SCAALU",
+    "name": "Aluminum Armor",
+    "parents": [
+      {
+        "id": "MINIM",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "ASTEE"
+  },
+  {
+    "id": "SCASTEE",
+    "name": "Steel Armor",
+    "parents": [
+      {
+        "id": "MINIM",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "ASTEE"
+  },
+  {
+    "id": "SCASTEE2",
+    "name": "Reinforced Steel Armor",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 216
+      }
+    ],
+    "category": "movie",
+    "movie": "ASTEE"
+  },
+  {
+    "id": "SCDRNUK2",
+    "name": "Twin Atomic Engine",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 316
+      }
+    ],
+    "category": "movie",
+    "movie": "DRNUK2"
+  },
+  {
+    "id": "SCDRIO",
+    "name": "Ion Engine",
+    "parents": [
+      {
+        "id": "SUBSPACE",
+        "points": 2400
+      },
+      {
+        "id": "ULTPART",
+        "points": 3599
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 5855
+      }
+    ],
+    "category": "movie",
+    "movie": "DRIO"
+  },
+  {
+    "id": "SCDRIM",
+    "name": "Pulse Engine",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 600
+      },
+      {
+        "id": "ULTPART",
+        "points": 2500
+      }
+    ],
+    "category": "movie",
+    "movie": "DRIM"
+  },
+  {
+    "id": "SCDRQA",
+    "name": "Quasiwave Engine",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 6600
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 7599
+      },
+      {
+        "id": "ULTPART",
+        "points": 2600
+      },
+      {
+        "id": "LTPLASMA",
+        "points": 3096
+      }
+    ],
+    "category": "movie",
+    "movie": "DRQA"
+  },
+  {
+    "id": "SCDRPZ",
+    "name": "Plasma Engine",
+    "parents": [
+      {
+        "id": "SUBSPACE",
+        "points": 1399
+      },
+      {
+        "id": "ULTPART",
+        "points": 744
+      },
+      {
+        "id": "LTPLASMA",
+        "points": 4056
+      }
+    ],
+    "category": "movie",
+    "movie": "DRPZ"
+  },
+  {
+    "id": "SCDRG1",
+    "name": "AG Engine",
+    "parents": [
+      {
+        "id": "ANTIGRAV",
+        "points": 2000
+      }
+    ],
+    "category": "movie",
+    "movie": "DRG1"
+  },
+  {
+    "id": "SCDRG2",
+    "name": "AG Engine Mod. 1",
+    "parents": [
+      {
+        "id": "ANTIGRAV",
+        "points": 8000
+      }
+    ],
+    "category": "movie",
+    "movie": "DRG2"
+  },
+  {
+    "id": "SCDRG3",
+    "name": "AG Engine Mod. 2",
+    "parents": [
+      {
+        "id": "ANTIGRAV",
+        "points": 20000
+      }
+    ],
+    "category": "movie",
+    "movie": "DRG3"
+  },
+  {
+    "id": "SCDRAM",
+    "name": "Antimatter Engine",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 6600
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 8400
+      },
+      {
+        "id": "ULTPART",
+        "points": 3599
+      },
+      {
+        "id": "LTPLASMA",
+        "points": 8784
+      },
+      {
+        "id": "ANTIMAT",
+        "points": 18399
+      }
+    ],
+    "category": "movie",
+    "movie": "DRAM"
+  },
+  {
+    "id": "SCGNAGR1",
+    "name": "AG Generator",
+    "parents": [
+      {
+        "id": "ANTIGRAV",
+        "points": 3599
+      }
+    ],
+    "category": "movie",
+    "movie": "GNAGR1"
+  },
+  {
+    "id": "SCGNG2",
+    "name": "AG Generator Mod. 1",
+    "parents": [
+      {
+        "id": "ANTIGRAV",
+        "points": 11256
+      }
+    ],
+    "category": "movie",
+    "movie": "GNG2"
+  },
+  {
+    "id": "SCGNAGR3",
+    "name": "AG Generator Mod. 2",
+    "parents": [
+      {
+        "id": "ANTIGRAV",
+        "points": 33599
+      }
+    ],
+    "category": "movie",
+    "movie": "GNAGR3"
+  },
+  {
+    "id": "SCGNAM",
+    "name": "Antimatter Generator",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 7295
+      },
+      {
+        "id": "ULTPART",
+        "points": 5935
+      },
+      {
+        "id": "ANTIMAT",
+        "points": 18600
+      }
+    ],
+    "category": "movie",
+    "movie": "GNAM"
+  },
+  {
+    "id": "SCGNEIT",
+    "name": "Neutron Generator",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 216
+      },
+      {
+        "id": "ULTPART",
+        "points": 122
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 2022
+      }
+    ],
+    "category": "movie",
+    "movie": "GNEIT"
+  },
+  {
+    "id": "SCGNPLZ",
+    "name": "Plasma Generator",
+    "parents": [
+      {
+        "id": "ULTPART",
+        "points": 2183
+      },
+      {
+        "id": "LTPLASMA",
+        "points": 10599
+      }
+    ],
+    "category": "movie",
+    "movie": "GNPLZ"
+  },
+  {
+    "id": "SCGNPR",
+    "name": "Proton Generator",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 600
+      },
+      {
+        "id": "ULTPART",
+        "points": 3303
+      }
+    ],
+    "category": "movie",
+    "movie": "GNPR"
+  },
+  {
+    "id": "SCGNYD",
+    "name": "Nuclear Generator",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "GNYD"
+  },
+  {
+    "id": "SCGNIO",
+    "name": "Ion Generator",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 1056
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 6855
+      }
+    ],
+    "category": "movie",
+    "movie": "GNIO"
+  },
+  {
+    "id": "SCGNQZ",
+    "name": "Quasiwave Generator",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 5303
+      },
+      {
+        "id": "ULTPART",
+        "points": 4704
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 2623
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 14940
+      }
+    ],
+    "category": "movie",
+    "movie": "GNQZ"
+  },
+  {
+    "id": "SCMI1A",
+    "name": "Atomic MIRV 6",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 1776
+      },
+      {
+        "id": "CONSTENG",
+        "points": 1056
+      },
+      {
+        "id": "FASTCALC",
+        "points": 5000
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 744
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 463
+      }
+    ],
+    "category": "movie",
+    "movie": "MI1A"
+  },
+  {
+    "id": "SCMIR1",
+    "name": "Proton MIRV 6",
+    "parents": [
+      {
+        "id": "ULTPART",
+        "points": 8000
+      },
+      {
+        "id": "CONSTENG",
+        "points": 2623
+      },
+      {
+        "id": "FASTCALC",
+        "points": 6000
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 1776
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 1056
+      }
+    ],
+    "category": "movie",
+    "movie": "MIR1"
+  },
+  {
+    "id": "SCMIR3",
+    "name": "MIRV 10 Antimatter",
+    "parents": [
+      {
+        "id": "PLASMAALLOYS",
+        "points": 1399
+      },
+      {
+        "id": "BIOALLOYS",
+        "points": 1399
+      },
+      {
+        "id": "ANTIMAT",
+        "points": 29000
+      },
+      {
+        "id": "FASTCALC",
+        "points": 15000
+      }
+    ],
+    "category": "movie",
+    "movie": "MIR3"
+  },
+  {
+    "id": "SCRAM",
+    "name": "Antimatter Missile",
+    "parents": [
+      {
+        "id": "ANTIMAT",
+        "points": 18623
+      }
+    ],
+    "category": "movie",
+    "movie": "RAM"
+  },
+  {
+    "id": "SCRPRT",
+    "name": "Proton Missile",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 336
+      },
+      {
+        "id": "CONSTENG",
+        "points": 216
+      },
+      {
+        "id": "ULTPART",
+        "points": 7000
+      }
+    ],
+    "category": "movie",
+    "movie": "RPRT"
+  },
+  {
+    "id": "SCRYD",
+    "name": "Nuclear Missile",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "RYD"
+  },
+  {
+    "id": "SCTFT",
+    "name": "Photon Torpedo",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 744
+      },
+      {
+        "id": "CONSTENG",
+        "points": 463
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 2360
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 5160
+      }
+    ],
+    "category": "movie",
+    "movie": "TFT"
+  },
+  {
+    "id": "SCTAMT",
+    "name": "Antimatter Torpedo",
+    "parents": [
+      {
+        "id": "ANTIMAT",
+        "points": 21760
+      }
+    ],
+    "category": "movie",
+    "movie": "TAMT"
+  },
+  {
+    "id": "SCTPLZ",
+    "name": "Plasma Missile",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 1935
+      },
+      {
+        "id": "PLASMAALLOYS",
+        "points": 2000
+      },
+      {
+        "id": "LTPLASMA",
+        "points": 3000
+      }
+    ],
+    "category": "movie",
+    "movie": "TPLZ"
+  },
+  {
+    "id": "SCTYD",
+    "name": "Nuclear Torpedo",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 181
+      },
+      {
+        "id": "PLASMAALLOYS",
+        "points": 103
+      }
+    ],
+    "category": "movie",
+    "movie": "TYD"
+  },
+  {
+    "id": "SCSCAN1",
+    "name": "Infrared Scanner",
+    "parents": [
+      {
+        "id": "SUBSPACE",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "SCAN1"
+  },
+  {
+    "id": "SCSCAN2",
+    "name": "Quasiwave Scanner",
+    "parents": [
+      {
+        "id": "SUBSPACE",
+        "points": 5599
+      }
+    ],
+    "category": "movie",
+    "movie": "SCAN2"
+  },
+  {
+    "id": "SCSHAG0",
+    "name": "Antigravity Shield",
+    "parents": [
+      {
+        "id": "ANTIGRAV",
+        "points": 13183
+      },
+      {
+        "id": "FORCEFIELDS",
+        "points": 12984
+      }
+    ],
+    "category": "movie",
+    "movie": "SHAG0"
+  },
+  {
+    "id": "SCSHAG1",
+    "name": "AG Shield Mod. 1",
+    "parents": [
+      {
+        "id": "ANTIGRAV",
+        "points": 20000
+      },
+      {
+        "id": "FORCEFIELDS",
+        "points": 15000
+      }
+    ],
+    "category": "movie",
+    "movie": "SHAG1"
+  },
+  {
+    "id": "SCSHAG2",
+    "name": "AG Shield Mod. 2",
+    "parents": [
+      {
+        "id": "FIELDTHEO",
+        "points": 20984
+      },
+      {
+        "id": "FORCEFIELDS",
+        "points": 20984
+      },
+      {
+        "id": "ANTIGRAV",
+        "points": 35599
+      }
+    ],
+    "category": "movie",
+    "movie": "SHAG2"
+  },
+  {
+    "id": "SCSHIO",
+    "name": "Ion Shield",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 4704
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 10399
+      },
+      {
+        "id": "FORCEFIELDS",
+        "points": 10399
+      },
+      {
+        "id": "STABREGS",
+        "points": 463
+      }
+    ],
+    "category": "movie",
+    "movie": "SHIO"
+  },
+  {
+    "id": "SCSHNT",
+    "name": "Neutron Shield",
+    "parents": [
+      {
+        "id": "SUBSPACE",
+        "points": 6044
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 3599
+      },
+      {
+        "id": "FORCEFIELDS",
+        "points": 3000
+      }
+    ],
+    "category": "movie",
+    "movie": "SHNT"
+  },
+  {
+    "id": "SCSHPR",
+    "name": "Proton Shield",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 1776
+      },
+      {
+        "id": "ULTPART",
+        "points": 9600
+      },
+      {
+        "id": "FORCEFIELDS",
+        "points": 6000
+      }
+    ],
+    "category": "movie",
+    "movie": "SHPR"
+  },
+  {
+    "id": "SCSHPZ",
+    "name": "Plasma Shield",
+    "parents": [
+      {
+        "id": "LTPLASMA",
+        "points": 18000
+      },
+      {
+        "id": "FORCEFIELDS",
+        "points": 600
+      }
+    ],
+    "category": "movie",
+    "movie": "SHPZ"
+  },
+  {
+    "id": "SCSHYD",
+    "name": "Nuclear Shield",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 336
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 521
+      },
+      {
+        "id": "FORCEFIELDS",
+        "points": 300
+      }
+    ],
+    "category": "movie",
+    "movie": "SHYD"
+  },
+  {
+    "id": "SCWBR",
+    "name": "Baryon Cannon",
+    "parents": [
+      {
+        "id": "ULTPART",
+        "points": 3599
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 18599
+      },
+      {
+        "id": "FASTCALC",
+        "points": 2623
+      },
+      {
+        "id": "STABREGS",
+        "points": 6600
+      }
+    ],
+    "category": "movie",
+    "movie": "WBR"
+  },
+  {
+    "id": "SCWAPR",
+    "name": "Antiproton Cannon",
+    "parents": [
+      {
+        "id": "ULTPART",
+        "points": 15099
+      },
+      {
+        "id": "STABREGS",
+        "points": 4016
+      }
+    ],
+    "category": "movie",
+    "movie": "WAPR"
+  },
+  {
+    "id": "SCWANT",
+    "name": "Antineutrino Cannon",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 13990
+      },
+      {
+        "id": "ULTPART",
+        "points": 13990
+      },
+      {
+        "id": "LTPLASMA",
+        "points": 2183
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 9096
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 40210
+      },
+      {
+        "id": "FASTCALC",
+        "points": 10776
+      },
+      {
+        "id": "STABREGS",
+        "points": 6600
+      }
+    ],
+    "category": "movie",
+    "movie": "WANT"
+  },
+  {
+    "id": "SCWANT1",
+    "name": "Heavy Antineutrino Cannon",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 13990
+      },
+      {
+        "id": "ULTPART",
+        "points": 13990
+      },
+      {
+        "id": "LTPLASMA",
+        "points": 2183
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 9096
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 55210
+      },
+      {
+        "id": "FASTCALC",
+        "points": 10776
+      },
+      {
+        "id": "STABREGS",
+        "points": 6600
+      }
+    ],
+    "category": "movie",
+    "movie": "WANT"
+  },
+  {
+    "id": "SCWPLZ",
+    "name": "Plasma Cannon",
+    "parents": [
+      {
+        "id": "LTPLASMA",
+        "points": 1003
+      }
+    ],
+    "category": "movie",
+    "movie": "WPLZ"
+  },
+  {
+    "id": "SCWBZN",
+    "name": "Boson Cannon",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 6600
+      },
+      {
+        "id": "ULTPART",
+        "points": 25099
+      },
+      {
+        "id": "LTPLASMA",
+        "points": 9575
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 3599
+      },
+      {
+        "id": "FASTCALC",
+        "points": 10143
+      },
+      {
+        "id": "STABREGS",
+        "points": 3599
+      }
+    ],
+    "category": "movie",
+    "movie": "WBZN"
+  },
+  {
+    "id": "SCWBST",
+    "name": "Blaster",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "WBST"
+  },
+  {
+    "id": "SCWBL2",
+    "name": "Heavy Blaster",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 103
+      },
+      {
+        "id": "ULTPART",
+        "points": 216
+      }
+    ],
+    "category": "movie",
+    "movie": "WBL2"
+  },
+  {
+    "id": "SCWBL3",
+    "name": "Automatic Blaster",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 216
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 163
+      }
+    ],
+    "category": "movie",
+    "movie": "WBL3"
+  },
+  {
+    "id": "SCWAZA",
+    "name": "Auto Antimeson Cannon",
+    "parents": [
+      {
+        "id": "ANTIMAT",
+        "points": 19600
+      },
+      {
+        "id": "ULTPART",
+        "points": 3599
+      }
+    ],
+    "category": "movie",
+    "movie": "WAZA"
+  },
+  {
+    "id": "SCWAMZ",
+    "name": "Antimeson Cannon",
+    "parents": [
+      {
+        "id": "ANTIMAT",
+        "points": 13600
+      },
+      {
+        "id": "ULTPART",
+        "points": 1399
+      }
+    ],
+    "category": "movie",
+    "movie": "WAMZ"
+  },
+  {
+    "id": "SCWGRV",
+    "name": "Gravity Cannon",
+    "parents": [
+      {
+        "id": "ANTIGRAV",
+        "points": 100
+      }
+    ],
+    "category": "movie",
+    "movie": "WGRV"
+  },
+  {
+    "id": "SCLAFS",
+    "name": "Automatic Phaser",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 744
+      },
+      {
+        "id": "ULTPART",
+        "points": 463
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 1300
+      }
+    ],
+    "category": "movie",
+    "movie": "LAFS"
+  },
+  {
+    "id": "SCLFTN",
+    "name": "Photon Cannon",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 10391
+      },
+      {
+        "id": "ULTPART",
+        "points": 10345
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 6600
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 23599
+      },
+      {
+        "id": "STABREGS",
+        "points": 1399
+      },
+      {
+        "id": "FASTCALC",
+        "points": 1399
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 1399
+      }
+    ],
+    "category": "movie",
+    "movie": "LFTN"
+  },
+  {
+    "id": "SCLHIO",
+    "name": "Heavy Ion Cannon",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 3096
+      },
+      {
+        "id": "ULTPART",
+        "points": 2776
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 1056
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 8000
+      }
+    ],
+    "category": "movie",
+    "movie": "LHIO"
+  },
+  {
+    "id": "SCLMES",
+    "name": "Meson Cannon",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 10464
+      },
+      {
+        "id": "ANTIMAT",
+        "points": 11783
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 4704
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 2623
+      },
+      {
+        "id": "STABREGS",
+        "points": 1399
+      }
+    ],
+    "category": "movie",
+    "movie": "LMES"
+  },
+  {
+    "id": "SCLHMS",
+    "name": "Meson Accelerator",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 12600
+      },
+      {
+        "id": "ANTIMAT",
+        "points": 14000
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 10016
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 5076
+      },
+      {
+        "id": "STABREGS",
+        "points": 3599
+      },
+      {
+        "id": "FASTCALC",
+        "points": 5099
+      }
+    ],
+    "category": "movie",
+    "movie": "LHMS"
+  },
+  {
+    "id": "SCLION",
+    "name": "Ion Cannon",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 1704
+      },
+      {
+        "id": "ULTPART",
+        "points": 2623
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 463
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 5000
+      }
+    ],
+    "category": "movie",
+    "movie": "LION"
+  },
+  {
+    "id": "SCLNTR",
+    "name": "Neutrino Accelerator",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 15000
+      },
+      {
+        "id": "ULTPART",
+        "points": 15000
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 15000
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 10000
+      },
+      {
+        "id": "STABREGS",
+        "points": 20600
+      },
+      {
+        "id": "FASTCALC",
+        "points": 20600
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 40000
+      }
+    ],
+    "category": "movie",
+    "movie": "LNTR"
+  },
+  {
+    "id": "SCLNTR1",
+    "name": "Heavy Neutrino Accelerator",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 17000
+      },
+      {
+        "id": "ULTPART",
+        "points": 17000
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 17000
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 15000
+      },
+      {
+        "id": "STABREGS",
+        "points": 25600
+      },
+      {
+        "id": "FASTCALC",
+        "points": 25600
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 55000
+      }
+    ],
+    "category": "movie",
+    "movie": "LNTR"
+  },
+  {
+    "id": "SCLPR1",
+    "name": "Proton Cannon",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 5000
+      },
+      {
+        "id": "ULTPART",
+        "points": 14399
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 1399
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 744
+      },
+      {
+        "id": "STABREGS",
+        "points": 10399
+      },
+      {
+        "id": "FASTCALC",
+        "points": 10399
+      }
+    ],
+    "category": "movie",
+    "movie": "LPR1"
+  },
+  {
+    "id": "SCLPR2",
+    "name": "Heavy Proton Cannon",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 6600
+      },
+      {
+        "id": "ULTPART",
+        "points": 17600
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 3599
+      },
+      {
+        "id": "FIELDTHEO",
+        "points": 6600
+      },
+      {
+        "id": "STABREGS",
+        "points": 12399
+      },
+      {
+        "id": "FASTCALC",
+        "points": 12399
+      }
+    ],
+    "category": "movie",
+    "movie": "LPR2"
+  },
+  {
+    "id": "SCLPHS",
+    "name": "Phaser",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 744
+      },
+      {
+        "id": "ULTPART",
+        "points": 463
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 300
+      }
+    ],
+    "category": "movie",
+    "movie": "LPHS"
+  },
+  {
+    "id": "SCLLS2",
+    "name": "Twin Laser",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 336
+      },
+      {
+        "id": "ULTPART",
+        "points": 156
+      }
+    ],
+    "category": "movie",
+    "movie": "LLS2"
+  },
+  {
+    "id": "SCLHVL",
+    "name": "Heavy Laser",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 303
+      },
+      {
+        "id": "ANTIMAT",
+        "points": 180
+      }
+    ],
+    "category": "movie",
+    "movie": "LHVL"
+  },
+  {
+    "id": "SCLLSR",
+    "name": "Laser",
+    "parents": [
+      {
+        "id": "THERMONUC",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "LLSR"
+  },
+  {
+    "id": "SCTWR1",
+    "name": "Weapon Fort",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "TWR1"
+  },
+  {
+    "id": "SCTWR2",
+    "name": "Weapon Fort Mod. 1",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 247
+      }
+    ],
+    "category": "movie",
+    "movie": "TWR2"
+  },
+  {
+    "id": "SCTWR3",
+    "name": "Weapon Fort Mod. 2",
+    "parents": [
+      {
+        "id": "FASTCALC",
+        "points": 1
+      },
+      {
+        "id": "CONSTENG",
+        "points": 2670
+      }
+    ],
+    "category": "movie",
+    "movie": "TWR3"
+  },
+  {
+    "id": "SCTWR4",
+    "name": "Weapon Fort Mod. 3",
+    "parents": [
+      {
+        "id": "FASTCALC",
+        "points": 6623
+      },
+      {
+        "id": "CONSTENG",
+        "points": 8670
+      }
+    ],
+    "category": "movie",
+    "movie": "TWR4"
+  },
+  {
+    "id": "SCLLUG",
+    "name": "Light Weapon Pylon",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "LLUG"
+  },
+  {
+    "id": "SCMLUG",
+    "name": "Pylon",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 744
+      },
+      {
+        "id": "MINIM",
+        "points": 1600
+      }
+    ],
+    "category": "movie",
+    "movie": "MLUG"
+  },
+  {
+    "id": "SCHLUG",
+    "name": "Heavy Weapon Pylon",
+    "parents": [
+      {
+        "id": "FASTCALC",
+        "points": 500
+      },
+      {
+        "id": "MINIM",
+        "points": 4700
+      }
+    ],
+    "category": "movie",
+    "movie": "HLUG"
+  },
+  {
+    "id": "SCCOLONY",
+    "name": "Colonization Module",
+    "parents": [],
+    "category": "movie",
+    "movie": "COLN"
+  },
+  {
+    "id": "SCDESCENT",
+    "name": "Landing Module",
+    "parents": [],
+    "category": "movie",
+    "movie": "DEST"
+  },
+  {
+    "id": "SCCL0",
+    "name": "Fuel Tank",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 0
+      }
+    ],
+    "category": "movie",
+    "movie": "CL0"
+  },
+  {
+    "id": "SCCL1",
+    "name": "Fuel Tank Mod. 1",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 293
+      }
+    ],
+    "category": "movie",
+    "movie": "CL1"
+  },
+  {
+    "id": "SCCL2",
+    "name": "Fuel Tank Mod. 2",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 5360
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 1216
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 1336
+      },
+      {
+        "id": "LTPLASMA",
+        "points": 1216
+      },
+      {
+        "id": "FASTCALC",
+        "points": 1216
+      }
+    ],
+    "category": "movie",
+    "movie": "CL2"
+  },
+  {
+    "id": "SCCL3",
+    "name": "Fuel Tank Mod. 3",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 5000
+      },
+      {
+        "id": "ADVBACT",
+        "points": 2000
+      }
+    ],
+    "category": "movie",
+    "movie": "CL3"
+  },
+  {
+    "id": "SCCL4",
+    "name": "Fuel Tank Mod. 4",
+    "parents": [
+      {
+        "id": "CONSTENG",
+        "points": 7099
+      },
+      {
+        "id": "SUBSPACE",
+        "points": 3599
+      },
+      {
+        "id": "HTSUPERCOND",
+        "points": 1399
+      },
+      {
+        "id": "LTPLASMA",
+        "points": 2000
+      },
+      {
+        "id": "FASTCALC",
+        "points": 2599
+      },
+      {
+        "id": "PLASMAALLOYS",
+        "points": 6600
+      },
+      {
+        "id": "ADVBACT",
+        "points": 7000
+      }
+    ],
+    "category": "movie",
+    "movie": "CL4"
+  }
+]

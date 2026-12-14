@@ -34,11 +34,7 @@ export const Journal = () => {
       e.kind === 0 ? tech?.techs.find((x) => x.id === e.args[0]) : undefined;
     if (e.kind !== 0) return journalText(lang, t, e);
     if (!entry || !tech) return e.text;
-    const name =
-      (lang === "uk" ? tech.tables.uk.get(entry.ru) : undefined) ??
-      tech.tables.en.get(entry.ru) ??
-      entry.ru;
-    return `${t("New research")}: ${name}`;
+    return `${t("New research")}: ${t(entry.name)}`;
   };
   useEffect(() => {
     if (pausedBy !== null) game.openJournal();
