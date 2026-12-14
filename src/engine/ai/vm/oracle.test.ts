@@ -2,11 +2,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createMemoryState } from "./memoryState";
 import { Interpreter } from "./interp";
-import { parseRtqGen } from "./rtqgen";
+import { parseRtqText } from "./rtqtext";
 import { createEngine } from "../../index";
 import { installScriptData, makeVmScriptHost } from "../vmhost";
+import { readScriptText } from "./scriptFile";
 
-const gen = parseRtqGen(new Uint8Array(readFileSync("../game/rtq.gen")), new Uint8Array(readFileSync("../game/rtq.pht")));
+const gen = parseRtqText(readScriptText());
 
 type LogEntry = [tick: number, statement: string, cellBeforeCall: string];
 const log: LogEntry[] = JSON.parse(readFileSync("src/engine/fixtures/king_galaxy.json", "utf8")).snapshots.scriptLog;
@@ -38,7 +39,7 @@ describe("script VM bound to the KING galaxy against the native log", () => {
   // races 0, 3, 4, 5, 7, 8 are deterministic; one of the browser seeds must reproduce the full native row.
   const NATIVE_ROW = "011000-01";
   it("answers GET MAY ATTACK like native on every seed for the deterministic races, and the full row on some seed", () => {
-    installScriptData({ gen: new Uint8Array(readFileSync("../game/rtq.gen")), pht: new Uint8Array(readFileSync("../game/rtq.pht")) });
+    installScriptData({ text: readScriptText() });
     const real = Interpreter.prototype.ask;
     let answers: Record<number, number | undefined> = {};
     Interpreter.prototype.ask = function (this: Interpreter, statement: string, args?: never) {

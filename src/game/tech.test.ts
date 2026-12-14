@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseTech, parseUkTable, requires, unlocks } from "./tech";
+import { parseUkTable, requires, unlocks, type Tech } from "./tech";
 
-const all = parseTech(readFileSync(resolve(__dirname, "../../public/TECH.ALL")));
+const all = JSON.parse(readFileSync(resolve(__dirname, "../../public/json/TECH.json"), "utf8")) as Tech[];
 const uk = parseUkTable(readFileSync(resolve(__dirname, "../../../game/lang/uk.tsv"), "utf8"));
 
-describe("TECH.ALL", () => {
+describe("TECH.json", () => {
   it("parses all 122 entries with unique ids and names", () => {
     expect(all).toHaveLength(122);
     expect(new Set(all.map((t) => t.id)).size).toBe(122);

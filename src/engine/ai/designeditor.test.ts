@@ -1,11 +1,10 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseEquip } from "../../game/equip";
-import { parseDesigns } from "../../game/designs";
+import type { Design } from "../../game/designs";
 import { designStats, itemOf, mountCheck, ownHulls, placeCheck, placeableItems, type PlacedItem } from "./designeditor";
 
 const root = new URL("../../../public/design/", import.meta.url);
-const stock = parseDesigns(new Uint8Array(fs.readFileSync(new URL("default.ds", root))), parseEquip(new Uint8Array(fs.readFileSync(new URL("equip.all", root)))));
+const stock = JSON.parse(fs.readFileSync(new URL("default.json", root), "utf8")) as Design[];
 
 /** The stock designs of the game as decks of PlacedItems. */
 const decksOf = (d: (typeof stock)[number]): PlacedItem[][] =>

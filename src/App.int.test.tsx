@@ -83,7 +83,7 @@ describe("screen switch", () => {
     vi.spyOn(host, "loadFromSlot").mockResolvedValue(true);
     useGame.setState({ slots: slots([2]) });
     const { container } = render(<Screen />);
-    const img = (n: number) => container.querySelector(`img[src="/slots/${n}.jpg"]`)!;
+    const img = (n: number) => container.querySelector(`img[src="/ui/menu/slots/${n}.jpg"]`)!;
     await u.click(img(2)); // inert before Load game
     expect(useGame.getState().screen).toBe("menu");
     await u.click(screen.getByText("Load game"));

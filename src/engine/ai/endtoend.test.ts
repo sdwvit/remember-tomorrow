@@ -6,6 +6,7 @@ import { createEngine } from "../index";
 import { loadNativeSave } from "../../game/nativeSave";
 import { parseEquip } from "../../game/equip";
 import { installScriptData } from "./vmhost";
+import { readScriptText } from "./vm/scriptFile";
 
 const equip = parseEquip(new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/equip.all"))));
 
@@ -49,7 +50,7 @@ describe("AI end to end on the KING scenario (new game)", () => {
 
 describe("AI end to end with the race scripts (rtq.gen)", () => {
   it("runs two years on native_save8 and a year on KING with the VM answering", () => {
-    installScriptData({ gen: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/rtq.gen"))), pht: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/rtq.pht"))) });
+    installScriptData({ text: readScriptText() });
     try {
       const n = loadNativeSave(slot("native_save8"), 7, equip);
       const e = createEngine({ ...n.init, ai: true });

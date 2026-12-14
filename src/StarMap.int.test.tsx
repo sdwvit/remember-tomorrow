@@ -154,7 +154,7 @@ describe("star bitmaps", () => {
   const num = (n: string) => Number(/STGL(\d{3})\.png/.exec(src(n))![1]);
   it("each system uses a native STGL picture: colour row (kind), size block, depth step; pixelated", () => {
     render(<Screen />);
-    for (const n of ["Sol", "Alpha Centauri", "Vega"]) expect(src(n)).toMatch(/^\/starmap\/stars\/STGL\d{3}\.png$/);
+    for (const n of ["Sol", "Alpha Centauri", "Vega"]) expect(src(n)).toMatch(/^\/ui\/starmap\/stars\/STGL\d{3}\.png$/);
     const sol = SYSTEMS.find((s) => s.name === "Sol")!;
     const k = sol.id % 8; // fixtures have no scenario type
     expect(Math.floor(num("Sol") / 30)).toBe(k);
@@ -298,8 +298,8 @@ describe("backdrop", () => {
     useGame.setState({ scenarioFile: "KING.SCN" });
     render(<Screen />);
     const src = document.querySelector(".starmap__bg img")!.getAttribute("src")!;
-    expect(src).toMatch(/^\/starmap\/bg\/[1-9]\.jpg$/);
-    expect(src).toBe(`/starmap/bg/${bgIndex("king.scn") + 1}.jpg`);
+    expect(src).toMatch(/^\/ui\/starmap\/bg\/[1-9]\.jpg$/);
+    expect(src).toBe(`/ui/starmap/bg/${bgIndex("king.scn") + 1}.jpg`);
     for (const f of ["KING.SCN", "SPHERE.SCN", "X.SCN"]) expect(bgIndex(f)).toBeLessThan(9);
   });
 

@@ -29,7 +29,7 @@ describe("game-over screen", () => {
     const terminate = vi.spyOn(host, "terminate").mockResolvedValue(undefined as never);
     useGame.setState({ gameOver: "victory" });
     render(<Screen />);
-    expect(document.querySelector<HTMLImageElement>(".gameover__pic")!.src).toContain("/gameover/COL4NEW.png");
+    expect(document.querySelector<HTMLImageElement>(".gameover__pic")!.src).toContain("/ui/gameover/COL4NEW.png");
     expect(screen.getByText(/final battle/i)).toBeTruthy();
     expect(setGameOverMusic).toHaveBeenCalledWith("victory");
     await act(async () => { fireEvent.click(document.querySelector(".gameover")!); });
@@ -42,7 +42,7 @@ describe("game-over screen", () => {
   it("failure: PERNEW backdrop", () => {
     useGame.setState({ gameOver: "failure" });
     render(<Screen />);
-    expect(document.querySelector<HTMLImageElement>(".gameover__pic")!.src).toContain("/gameover/PERNEW.png");
+    expect(document.querySelector<HTMLImageElement>(".gameover__pic")!.src).toContain("/ui/gameover/PERNEW.png");
     expect(setGameOverMusic).toHaveBeenCalledWith("failure");
   });
 });

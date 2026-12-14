@@ -10,7 +10,7 @@
 .tech__topbar { flex: none; padding: 10px 14px; border: 1px solid #3a3a42; border-radius: 4px; background: rgba(0, 0, 0, 0.6); }
 .tech .tech__alloc { width: 100%; }
 .tech__disc, .tech__details, .tech__app {
-  box-sizing: border-box; border: 24px solid transparent; border-image: url(/research/div-border.svg) 30 / 24px stretch; background: none;
+  box-sizing: border-box; border: 24px solid transparent; border-image: url(/ui/common/div-border.svg) 30 / 24px stretch; background: none;
 }
 .tech__disc { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 10px 16px; }
 /* the discipline block is a CSS grid: columns lock | scientist-quota bar | scientists | knowledge; each discipline is a centred name line above its row */
@@ -36,7 +36,7 @@
 .tech__field:hover, .tech__field:focus-visible { color: #fff; }
 .tech__field.is-selected { background: rgba(60, 140, 60, 0.5); color: #fff; } /* the field shown in the slot (its model or its needs), same green as a selected applied row */
 
-.tech__app { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(72px, 1fr) auto; padding: 5px 10px; background: url(/research/galaxy.png) no-repeat right 10% bottom 10% / auto; }
+.tech__app { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(72px, 1fr) auto; padding: 5px 10px; background: url(/ui/tech/galaxy.png) no-repeat right 10% bottom 10% / auto; }
 .tech__app-title { text-align: center; color: #ffe08a; font-size: 17px; letter-spacing: 2px; text-transform: uppercase; }
 .tech__app-heads, .tech__others-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; box-sizing: border-box; padding: 0 5px; }
 .tech__app-heads .tech__hd:nth-child(2) { grid-column: 4; } .tech__app-heads .tech__hd:nth-child(3), .tech__others-pts { grid-column: 5; } .tech__others-sci { grid-column: 4; } .tech__others-label { grid-column: 4 / 6; text-align: center; } /* the Total row sits under the Scientists and Knowledge columns, as the core window's does */

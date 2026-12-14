@@ -1,4 +1,4 @@
-.timew { position: relative; flex: none; box-sizing: border-box; width: 240px; min-width: 240px; min-height: 85px; background: url(/starmap/time.svg) 0 0 / 100% 100%; color: #5fe6ff; }
+.timew { position: relative; flex: none; box-sizing: border-box; width: 240px; min-width: 240px; min-height: 85px; background: url(/ui/starmap/time.svg) 0 0 / 100% 100%; color: #5fe6ff; }
 .timew > * { position: absolute; }
 .timew__title { left: 117px; top: 8px; width: 113px; height: 16px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .timew__step { top: 25px; width: 12px; height: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; line-height: 12px; cursor: pointer; }

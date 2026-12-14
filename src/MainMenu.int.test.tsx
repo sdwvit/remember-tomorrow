@@ -13,19 +13,19 @@ const SCENARIOS = [
   { file: "TRYPTOPH.SCN", ru: "Триптофан", en: "Tryptophan", races: ["HUMAN", "VAGAL"] },
 ];
 const RACE_ART = {
-  HUMAN: "/races/HUMAN.jpg",
-  VAGAL: "/races/VAGAL.jpg",
-  SHARA: "/races/SHARA.jpg",
-  MAGEL: "/races/MAGEL.png",
-  ERIAN: "/races/ERIAN.jpg",
-  GAVAK: "/races/GAVAK.jpg",
+  HUMAN: "/ui/races/HUMAN.jpg",
+  VAGAL: "/ui/races/VAGAL.jpg",
+  SHARA: "/ui/races/SHARA.jpg",
+  MAGEL: "/ui/races/MAGEL.png",
+  ERIAN: "/ui/races/ERIAN.jpg",
+  GAVAK: "/ui/races/GAVAK.jpg",
 } as const;
 const RACE_LABEL = { HUMAN: "Humans", VAGAL: "Vagals", SHARA: "Sharatars", MAGEL: "Magellans", ERIAN: "Erians", GAVAK: "Gavaks" };
 
 const art = (src: string) => document.querySelector(`img[src="${src}"]`) as HTMLImageElement;
 const raceButton = (r: keyof typeof RACE_ART) => art(RACE_ART[r]).closest(".button") as HTMLElement;
 const textButton = (t: string) => screen.getByText(t).closest(".button") as HTMLElement;
-const slotButton = (n: number) => art(`/slots/${n}.jpg`).closest(".button") as HTMLElement;
+const slotButton = (n: number) => art(`/ui/menu/slots/${n}.jpg`).closest(".button") as HTMLElement;
 const isInert = (el: HTMLElement) => el.classList.contains("is-disabled");
 
 const setup = () => {

@@ -6,7 +6,7 @@ import type { DialogRequest } from "../ai/script";
 export type DialogView = DialogRequest & {
   /** The empire that speaks (the race whose script rule opened the conversation), or null when the rule belongs to no race (a global rule). */
   speakerRace: number | null;
-  /** Asset code of the speaker (public/diplomacy/<code>.webm is its video portrait), null with `speakerRace`. */
+  /** Asset code of the speaker (public/videos/<code>.webm is its video portrait), null with `speakerRace`. */
   speakerCode: RaceCode | null;
 };
 

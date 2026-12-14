@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseCellInfo } from "./cellinfo";
+import { cellInfoFromJson } from "./cellinfo";
 import { parseEquip } from "./equip";
-import { parseDesigns } from "./designs";
+import type { Design } from "./designs";
 import { hullById, parseHulls } from "./hulls";
 
-const R = (p: string) => resolve(__dirname, "../../../", p);
-const hulls = parseHulls(readFileSync(R("web/public/design/hulls.json"), "utf8"));
-const cli = (h: { cells: string }) => parseCellInfo(readFileSync(R(`web/public/design/cellinfo/${h.cells}`)));
+const R = (p: string) => resolve(__dirname, "../../", p);
+const hulls = parseHulls(readFileSync(R("public/json/design/hulls.json"), "utf8"));
+const cli = (h: { cells: string }) => cellInfoFromJson(JSON.parse(readFileSync(R(`public/json/design/cellinfo/${h.cells}`), "utf8")));
 
 describe("hull table (exported from the exe)", () => {
   it("94 hulls with unique body ids and a CELLINFO file each", () => {
     expect(hulls).toHaveLength(94);
     expect(new Set(hulls.map((h) => h.id)).size).toBe(94);
   });
-  it("every cell file parses to its grid, all bytes consumed, tallies match the mask", () => {
+  it("every cell file parses to its grid, tallies match the mask", () => {
     for (const h of hulls) {
       const c = cli(h);
       expect([c.w, c.h, c.layers], h.cells).toEqual([h.gridW, h.gridH, h.layers]);
@@ -28,12 +28,11 @@ describe("hull table (exported from the exe)", () => {
   });
   it("fighter hull z1: 39x40, two-bit mask, pictures", () => {
     const h = hullById(hulls, 96)!;
-    expect(h).toMatchObject({ cells: "z1.cli", gridW: 39, gridH: 40, layers: 1, pictures: ["Z2_1"] });
+    expect(h).toMatchObject({ cells: "z1.json", gridW: 39, gridH: 40, layers: 1, pictures: ["Z2_1"] });
     expect(cli(h).turrets.length).toBeGreaterThan(0);
   });
   it("every stock design sits on a known hull and its items lie on cells of that hull", () => {
-    const eq = parseEquip(readFileSync(R("game/equip.all")));
-    for (const d of parseDesigns(readFileSync(R("game/DEFAULT.DS")), eq)) {
+    for (const d of (JSON.parse(readFileSync(R("public/json/design/default.json"), "utf8")) as Design[])) {
       const h = hullById(hulls, d.bodyId)!;
       expect(h, d.name).toBeDefined();
       const c = cli(h);

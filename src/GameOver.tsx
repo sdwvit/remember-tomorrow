@@ -24,7 +24,7 @@ export const GameOver = () => {
   if (!outcome) return null;
   return (
     <div className={`gameover gameover--${outcome}`} role="dialog" onClick={game.terminateGame}>
-      <img className="gameover__pic" src={assetUrl(`/gameover/${BACKDROP[outcome]}.png`)} alt="" />
+      <img className="gameover__pic" src={assetUrl(`/ui/gameover/${BACKDROP[outcome]}.png`)} alt="" />
       <div className="gameover__text">
         <Text size={28} bold>{t(outcome === "victory" ? "Victory" : "Defeat")}</Text>
         <Text size={16}>{GAME_OVER_TEXT[outcome][lang === "uk" ? "uk" : "en"].join("\n\n")}</Text>

@@ -105,7 +105,7 @@ export function MainMenu() {
             <ArtButton
               art="MHUMAN"
               className="art--cut-br-50"
-              photo={assetUrl("/races/HUMAN.jpg")}
+              photo={assetUrl("/ui/races/HUMAN.jpg")}
               w={143}
               h={169}
               selected={shownRace === "HUMAN"}
@@ -117,7 +117,7 @@ export function MainMenu() {
             <ArtButton
               art="MVAGAL"
               className="art--cut-tr-50"
-              photo={assetUrl("/races/VAGAL.jpg")}
+              photo={assetUrl("/ui/races/VAGAL.jpg")}
               flip
               w={124}
               h={115}
@@ -131,7 +131,7 @@ export function MainMenu() {
               art="MSHARA"
               className="art--cut-br-100"
               labelTop
-              photo={assetUrl("/races/SHARA.jpg")}
+              photo={assetUrl("/ui/races/SHARA.jpg")}
               w={126}
               h={223}
               selected={shownRace === "SHARA"}
@@ -238,7 +238,7 @@ export function MainMenu() {
             <ArtButton
               art="MMAGEL"
               className="art--cut-bl-50"
-              photo={assetUrl("/races/MAGEL.png")}
+              photo={assetUrl("/ui/races/MAGEL.png")}
               w={146}
               h={171}
               selected={shownRace === "MAGEL"}
@@ -250,7 +250,7 @@ export function MainMenu() {
             <ArtButton
               art="MERIAN"
               className="art--cut-tl-50"
-              photo={assetUrl("/races/ERIAN.jpg")}
+              photo={assetUrl("/ui/races/ERIAN.jpg")}
               w={130}
               h={115}
               selected={shownRace === "ERIAN"}
@@ -263,7 +263,7 @@ export function MainMenu() {
               art="MGAVAK"
               className="art--cut-bl-100"
               labelTop
-              photo={assetUrl("/races/GAVAK.jpg")}
+              photo={assetUrl("/ui/races/GAVAK.jpg")}
               w={137}
               h={229}
               selected={shownRace === "GAVAK"}

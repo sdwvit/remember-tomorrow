@@ -11,14 +11,14 @@ import { loadDesignData } from "./game/designData";
 import { game, useGame } from "./store";
 import { closeDesignDb } from "./game/designStore";
 
-const pub = (p: string) => readFileSync(resolve(__dirname, "../public/design", p));
+const pub = (p: string) => readFileSync(resolve(__dirname, "../public/json/design", p));
 const ab = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 
 beforeEach(async () => {
   await closeDesignDb();
   vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("fetch", async (url: string) => {
-    const p = url.replace("/design/", "");
+    const p = url.replace("/json/design/", "");
     return p.endsWith(".json") ? { text: async () => pub(p).toString("utf8") } : { arrayBuffer: async () => ab(pub(p)) };
   });
   useGame.setState((g) => ({ settings: { ...g.settings, language: "en" } }));

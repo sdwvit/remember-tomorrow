@@ -110,7 +110,7 @@ export const Tech = () => {
       if (needRef.current) setNeedId(undefined); // Esc first closes the needs panel, then leaves the screen
       else game.toStarMap();
     };
-    fetch(assetUrl("/research/tech/tech.json")).then((r) => r.json()).then((m) => live && setPics(m)).catch(() => {}); // frame counts of the spin strips (tools/assets/web_techpics.py)
+    fetch(assetUrl("/json/research/techpics.json")).then((r) => r.json()).then((m) => live && setPics(m)).catch(() => {}); // frame counts of the spin strips (tools/assets/web_techpics.py)
     window.addEventListener("keydown", on);
     return () => {
       live = false;
@@ -225,7 +225,7 @@ export const Tech = () => {
             picked && pics[picOf(picked)] ? (
               <div className="tech__picture">
                 <div className="tech__anim" style={{ aspectRatio: `${pics[picOf(picked)].w} / ${pics[picOf(picked)].h}`, "--frames": pics[picOf(picked)].frames } as React.CSSProperties}>
-                  <img key={picked} className="tech__picture-img" src={assetUrl(`/research/tech/${picOf(picked)}.png`)} alt={name(byId.get(picked) ?? { ru: picked })} />
+                  <img key={picked} className="tech__picture-img" src={assetUrl(`/ui/research/tech/${picOf(picked)}.png`)} alt={name(byId.get(picked) ?? { ru: picked })} />
                 </div>
               </div>
             ) : <div className="tech__picture is-empty" />

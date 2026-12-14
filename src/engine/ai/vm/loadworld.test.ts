@@ -4,9 +4,10 @@ import { parseDipsav } from "../../../game/native/dipsav";
 import { createMemoryState } from "./memoryState";
 import { Interpreter } from "./interp";
 import { loadSavedWorld, racesWithRules } from "./loadworld";
-import { parseRtqGen } from "./rtqgen";
+import { parseRtqText } from "./rtqtext";
+import { readScriptText } from "./scriptFile";
 
-const gen = parseRtqGen(new Uint8Array(readFileSync("../game/rtq.gen")), new Uint8Array(readFileSync("../game/rtq.pht")));
+const gen = parseRtqText(readScriptText());
 const saved = parseDipsav(new Uint8Array(readFileSync("src/game/fixtures/native_save8/dipsav.11")));
 
 describe("loading the script world of a native save", () => {

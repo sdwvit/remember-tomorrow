@@ -9,6 +9,7 @@ import { createEngine } from "../index";
 import { loadNativeSave } from "../../game/nativeSave";
 import { parseEquip } from "../../game/equip";
 import { installScriptData } from "./vmhost";
+import { readScriptText } from "./vm/scriptFile";
 
 const equip = parseEquip(new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/equip.all"))));
 const slot = (dir: string) => {
@@ -20,7 +21,7 @@ const slot = (dir: string) => {
 
 describe("script trigger outside a method frame (native_save3a, seed 5)", () => {
   it("runs to tick 900 without a VM error", () => {
-    installScriptData({ gen: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/rtq.gen"))), pht: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/rtq.pht"))) });
+    installScriptData({ text: readScriptText() });
     try {
       const e = createEngine({ ...loadNativeSave(slot("native_save3a"), 5, equip).init, ai: true });
       for (let tick = 1; tick <= 900; tick++) {

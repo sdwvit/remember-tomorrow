@@ -15,8 +15,8 @@
   border-image-repeat: stretch;
   color: #7dff7d;
 }
-.plate__face.is-normal { border-image-source: url(/plates/normal.png); }
-.plate__face.is-hover { border-image-source: url(/plates/hover.png); }
-.plate__face.is-pressed { border-image-source: url(/plates/pressed.png); }
+.plate__face.is-normal { border-image-source: url(/ui/common/plates/normal.png); }
+.plate__face.is-hover { border-image-source: url(/ui/common/plates/hover.png); }
+.plate__face.is-pressed { border-image-source: url(/ui/common/plates/pressed.png); }
 .plate__face.is-lit { color: #fff; }
 .plate__face .plate__label { font-size: 42cqh; color: inherit; padding: 0 0.9em; white-space: nowrap; }

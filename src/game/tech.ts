@@ -1,5 +1,5 @@
 import { assetUrl } from "../assetUrl";
-// game/TECH.ALL reader: [TECHNOLOGY] "ID" / Info "<name>" / Movie "<clip>" / Parents N + N lines `"PARENT" points`.
+// public/TECH.ALL reader (utf-8; the original file is cp1251, converted when the game folder is picked): [TECHNOLOGY] "ID" / Info "<name>" / Movie "<clip>" / Parents N + N lines `"PARENT" points`.
 // Fundamental = the four root sciences (SCCOLONY and SCDESCENT also have no parents but are applied); Applied = no Movie; the rest have a research movie.
 export type TechCategory = "fundamental" | "applied" | "movie";
 export interface Tech {
@@ -14,7 +14,7 @@ export interface Tech {
 export const FUNDAMENTAL = ["PHYSICS", "BIOLOGY", "CHEMISTRY", "MATHEMATICS"];
 
 export const parseTech = (bytes: Uint8Array): Tech[] => {
-  const text = new TextDecoder("windows-1251").decode(bytes).replace(/\r/g, "");
+  const text = new TextDecoder("utf-8").decode(bytes).replace(/\r/g, "");
   const out: Tech[] = [];
   let cur: Tech | undefined;
   for (const raw of text.split("\n")) {
@@ -49,12 +49,12 @@ export const parseUkTable = (text: string): Map<string, string> => {
 export const requires = (all: Tech[], id: string) => all.find((t) => t.id === id)?.parents ?? [];
 export const unlocks = (all: Tech[], id: string) => all.filter((t) => t.parents.some((p) => p.id === id));
 
-/** Browser side: public/TECH.ALL and the dev server's /api/lang/en, /api/lang/uk. */
+/** Browser side: public/json/TECH.json (converted from the original TECH.ALL by the game-folder installer) and the dev server's /api/lang/en, /api/lang/uk. */
 export const loadTech = async () => {
-  const [bytes, en, uk] = await Promise.all([
-    fetch(assetUrl("/TECH.ALL")).then((r) => r.arrayBuffer()),
+  const [techs, en, uk] = await Promise.all([
+    fetch(assetUrl("/json/TECH.json")).then(async (r) => JSON.parse(await r.text()) as Tech[]),
     fetch(assetUrl("/api/lang/en")).then((r) => r.text()),
     fetch(assetUrl("/api/lang/uk")).then((r) => r.text()),
   ]);
-  return { techs: parseTech(new Uint8Array(bytes)), tables: { en: parseUkTable(en), uk: parseUkTable(uk) } };
+  return { techs, tables: { en: parseUkTable(en), uk: parseUkTable(uk) } };
 };

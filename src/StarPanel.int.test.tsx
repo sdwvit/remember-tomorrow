@@ -78,10 +78,10 @@ describe("StarPanel click", () => {
 describe("StarPanel leader", () => {
   it("uses a /races picture for every empire", () => {
     render(<StarPanel system={own} playerRace="Земляне" />);
-    expect(document.querySelector(".starpanel__leader")!.getAttribute("src")).toBe("/races/HUMAN.jpg"); // empire 6
+    expect(document.querySelector(".starpanel__leader")!.getAttribute("src")).toBe("/ui/races/HUMAN.jpg"); // empire 6
     document.body.innerHTML = "";
     render(<StarPanel system={enemy} playerRace="Земляне" />);
-    expect(document.querySelector(".starpanel__leader")!.getAttribute("src")).toBe("/races/URGAN.jpg"); // Urgan: user-supplied picture
-    for (let e = 0; e < 9; e++) expect(leaderSrc(e)).toMatch(/^\/races\//); // all nine empires, incl. Dril (2) and Logan (4)
+    expect(document.querySelector(".starpanel__leader")!.getAttribute("src")).toBe("/ui/races/URGAN.jpg"); // Urgan: user-supplied picture
+    for (let e = 0; e < 9; e++) expect(leaderSrc(e)).toMatch(/^\/ui\/races\//); // all nine empires, incl. Dril (2) and Logan (4)
   });
 });

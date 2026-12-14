@@ -166,7 +166,7 @@ export const Economy = () => {
         <div className="eco__resources">
           <div className="eco__icons" aria-hidden="true">
             {RES.map((r) => (
-              <span key={r.name} className="eco__icon" style={{ backgroundImage: `url(/planets/resource${r.i}_anim.png)` }} />
+              <span key={r.name} className="eco__icon" style={{ backgroundImage: `url(/ui/planets/resource${r.i}_anim.png)` }} />
             ))}
           </div>
           <table className="eco__table">
@@ -194,10 +194,10 @@ export const Economy = () => {
           <PlateButton h={42} onPress={() => toggle("spaceport")}>{t("Spaceport")}</PlateButton>
         </nav>
       </section>
-      <section className="eco__view" style={{ "--backdrop": planet ? `url(/economy/backdrop/L${backdrop(planet.type, planet.id)}.png)` : "none" } as React.CSSProperties}>
+      <section className="eco__view" style={{ "--backdrop": planet ? `url(/ui/economy/backdrop/L${backdrop(planet.type, planet.id)}.png)` : "none" } as React.CSSProperties}>
         <div className={`eco__scene${planet ? " eco__content" : ""}`} aria-label={t("Planet surface")}>
           {BUILDING_SPRITES.filter((s) => hasBuilt(s.kind)).sort((a, b) => a.order - b.order).map((s) => (
-            <button key={s.kind} type="button" className="eco__building" aria-label={t(built(s.kind)?.label ?? "")} style={{ gridColumn: `${s.x + 1} / span ${s.w}`, gridRow: `${s.y - HUB_VIEW_TOP + 1} / span ${s.h}`, backgroundImage: `url(/economy/buildings/${s.slug}.png)`, zIndex: s.order }} onClick={() => setBld(s.kind)}>
+            <button key={s.kind} type="button" className="eco__building" aria-label={t(built(s.kind)?.label ?? "")} style={{ gridColumn: `${s.x + 1} / span ${s.w}`, gridRow: `${s.y - HUB_VIEW_TOP + 1} / span ${s.h}`, backgroundImage: `url(/ui/economy/buildings/${s.slug}.png)`, zIndex: s.order }} onClick={() => setBld(s.kind)}>
               {(built(s.kind)?.built ?? 0) > 1 && <span className="eco__count">{built(s.kind)?.built}</span>}
             </button>
           ))}

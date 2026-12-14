@@ -6,7 +6,7 @@ import { assetUrl } from "./assetUrl";
 
 // Star details of the star map's right panel (native FUN_004a1130, one block per planet). Own planets: blue-violet text with Pop/Free numbers;
 // other races' planets of an explored star: tan text without those numbers; a star the player has not explored: an empty (black) panel.
-// Art: web/public/planets/ (tools/assets/web_planets.py). A planet sphere turns (its 31 frames, 32 for the rich planet's Earth) only while hovered.
+// Art: web/public/ui/planets/ (tools/assets/web_planets.py). A planet sphere turns (its 31 frames, 32 for the rich planet's Earth) only while hovered.
  // sphere size and layout are in StarPanel.css, in units of the panel width (cqw), so the panel scales with the window
 const MOVIE_NORMAL = [4, 1, 0, 2]; // PLANTYPE.INI: the four "Нормальная" variants (which one a planet gets is not in the scenario file: by planet id)
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]; // native shows I..III then "IV" (cap 4 planets per star); the web goes on
@@ -23,14 +23,14 @@ const sign = (n: number) => (n > 0 ? "+" : "") + n; // negative numbers carry th
 // native empire id -> main-menu race picture (public/races). Order = the owner-adjective table at exe 0x4dda20 (Sharatar, Erian, Dril, Gavak, Logan,
 // Magellan, Human, Vagal, Urgan); Dril, Logan and Urgan are not playable: their pictures are user-supplied (assets/art/races), so every empire 0..8 has one.
 const RACE_PHOTO: Record<number, string> = Object.fromEntries(RACES.map((r) => [r.slot, r.photo]));
-export const leaderSrc = (empire: number): string => RACE_PHOTO[empire] ?? assetUrl(`/planets/leader${empire}.png`);
+export const leaderSrc = (empire: number): string => RACE_PHOTO[empire] ?? assetUrl(`/ui/planets/leader${empire}.png`);
 
 export const movieOf = (type: string, planetId: number): number => (type === "Богатая" ? 3 : type === "Бедная" ? 5 : MOVIE_NORMAL[planetId % 4]);
 
 // frames of each movie strip (web_planets.py): the 8 PLANTYPE movies have 31, the rich planet's Earth has 32 (cut from the gif)
 export const FRAMES: Record<number, number> = { 3: 32 };
 const Sphere = ({ movie }: { movie: number }) => (
-  <div className="starpanel__sphere" data-movie={movie} style={{ backgroundImage: `url(/planets/planet${movie}.png)`, "--frames": FRAMES[movie] ?? 31 } as React.CSSProperties} />
+  <div className="starpanel__sphere" data-movie={movie} style={{ backgroundImage: `url(/ui/planets/planet${movie}.png)`, "--frames": FRAMES[movie] ?? 31 } as React.CSSProperties} />
 );
 
 export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRace?: string }) => {
@@ -58,7 +58,7 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
             </div>
             <div className="starpanel__body">
               <div className="starpanel__pic">
-                <div className="starpanel__res">{e?.resources.map((on, k) => on && <img key={k} src={assetUrl(`/planets/resource${k}.png`)} alt="" />)}</div>
+                <div className="starpanel__res">{e?.resources.map((on, k) => on && <img key={k} src={assetUrl(`/ui/planets/resource${k}.png`)} alt="" />)}</div>
                 <Sphere movie={movieOf(p.type, p.id ?? i)} />
               </div>
               <div className="starpanel__rows">

@@ -47,7 +47,7 @@ describe("Diplomacy screen", () => {
     const first = document.querySelectorAll(".dip__cell")[0];
     expect(first.textContent).toContain("Sharatars");
     expect(first.textContent).toContain("Not met");
-    expect(document.querySelector('.dip__cell img[src="/races/SHARA.jpg"]')).not.toBeNull();
+    expect(document.querySelector('.dip__cell img[src="/ui/races/SHARA.jpg"]')).not.toBeNull();
     expect(screen.queryByRole("region", { name: "Audience" })).toBeNull();
     expect(document.querySelector(".dip__cell.is-selected")).toBe(document.querySelector(".dip__cell.is-own")); // entering the screen selects our own empire
     expect(off("Start conversation")).toBe(true); // our own empire: the summary is shown, talking is off
@@ -60,7 +60,7 @@ describe("Diplomacy screen", () => {
     render(<Diplomacy />);
     const own = document.querySelector(".dip__cell.is-own") as HTMLElement;
     expect(own.textContent).toContain("Your empire");
-    expect(own.querySelector('img[src="/races/HUMAN.jpg"]')).not.toBeNull();
+    expect(own.querySelector('img[src="/ui/races/HUMAN.jpg"]')).not.toBeNull();
     await u.click(own);
     expect(own).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByRole("region", { name: "Audience" })).toBeNull();
@@ -177,8 +177,8 @@ describe("Diplomacy screen", () => {
     await u.click(btn("Start conversation"));
     expect(side().querySelector(".dip__about")).toBeNull();
     const v = side().querySelector(".dip__clip video") as HTMLVideoElement; // the native clip replaces the photo for the conversation
-    expect(v.getAttribute("src")).toBe("/diplomacy/SHARA.webm");
-    expect(v.getAttribute("poster")).toBe("/races/SHARA.jpg");
+    expect(v.getAttribute("src")).toBe("/videos/SHARA.webm");
+    expect(v.getAttribute("poster")).toBe("/ui/races/SHARA.jpg");
     expect(v.loop && v.muted).toBe(true);
     expect(side().querySelector(".dip__clip img")).toBeNull();
     act(() => { v.dispatchEvent(new Event("error")); }); // a missing file keeps the photo

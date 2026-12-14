@@ -1,7 +1,7 @@
 import type { BattleHullClass, BattleShip } from "./engine/battle/types";
 import { assetUrl } from "./assetUrl";
 
-// The game's isometric battle sprites (tools/assets/web_battle_ships.py -> public/battle/ships/manifest.json + one sheet per set).
+// The game's isometric battle sprites (tools/assets/web_battle_ships.py -> public/json/battle/ships/manifest.json + one sheet per set).
 // A sheet is 8 x 8 frames, row-major, 64 headings (frame 0 faces +y, 16 right, 32 up, 48 left), anchor = frame centre; a set is one body at one zoom column.
 type Set = { file: string; w: number; h: number; frames: number; cols: number; zoom: number };
 type Manifest = { bodies: Record<string, Record<string, string>>; sets: Record<string, Set>; zoomOfColumn: number[] };
@@ -9,7 +9,7 @@ export type Sprite = { img: CanvasImageSource; w: number; h: number; cols: numbe
 
 let manifest: Manifest | null = null;
 let loading: Promise<void> | null = null;
-const load = () => (loading ??= fetch(assetUrl("/battle/ships/manifest.json")).then((r) => r.json()).then((m: Manifest) => { manifest = m && m.bodies ? m : { bodies: {}, sets: {}, zoomOfColumn: [] }; }, () => { manifest = { bodies: {}, sets: {}, zoomOfColumn: [] }; }));
+const load = () => (loading ??= fetch(assetUrl("/json/battle/ships/manifest.json")).then((r) => r.json()).then((m: Manifest) => { manifest = m && m.bodies ? m : { bodies: {}, sets: {}, zoomOfColumn: [] }; }, () => { manifest = { bodies: {}, sets: {}, zoomOfColumn: [] }; }));
 
 // Until every battle ship carries its design's bodyId: the type number a hull class usually is (a guess, not native).
 const GUESS_TYPE: Record<BattleHullClass, number> = { fighter: 0, frigate: 1, defender: 4, cruiser: 5, carrier: 7, base: 8 };
@@ -42,7 +42,7 @@ export const spriteOf = (s: BattleShip, scale: number): Sprite | null => {
   let img = images.get(name);
   if (!img) {
     if (typeof Image === "undefined") return null;
-    img = new Image(); img.src = assetUrl(`/battle/ships/${set.file}`); images.set(name, img);
+    img = new Image(); img.src = assetUrl(`/ui/battle/ships/${set.file}`); images.set(name, img);
     return null;
   }
   if (!img.complete || img.naturalWidth <= 0) return null;

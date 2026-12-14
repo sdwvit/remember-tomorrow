@@ -5,7 +5,7 @@ import { useT } from "./i18n";
 import "./art.css";
 import { assetUrl } from "./assetUrl";
 
-const M = assetUrl("/menu/images/");
+const M = assetUrl("/ui/menu/images/");
 type BS = { hover: boolean; down: boolean };
 const pick = (base: string, s: BS, active = false) =>
   `${M}${base}${active ? "03" : s.down ? "02" : s.hover ? "01" : "00"}.png`;
@@ -99,7 +99,7 @@ export const SlotButton = ({
     <Button disabled={!on} onPress={() => game.pressSlot(n)} onShiftPress={() => game.uploadSlot(n)} w={w} h={h}>
       {(s) => (
         <div className={`slot${s.hover ? " is-hover" : ""}`} style={{ "--w": `${w}px`, "--h": `${h}px` } as CSSProperties}>
-          <img src={assetUrl(`/slots/${n}.jpg`)} draggable={false} className={`slot__img art__clip${n === 4 ? " slot--cut-br-100" : n === 8 ? " slot--cut-bl-100" : ""}${!on ? " is-inert" : s.down || s.hover ? " is-active" : ""}`} />
+          <img src={assetUrl(`/ui/menu/slots/${n}.jpg`)} draggable={false} className={`slot__img art__clip${n === 4 ? " slot--cut-br-100" : n === 8 ? " slot--cut-bl-100" : ""}${!on ? " is-inert" : s.down || s.hover ? " is-active" : ""}`} />
           {on && (saving || (s.hover && date)) && (
             <div className="art__caption slot__date">
               <Text className="art__caption-text">{date ?? t("Empty")}</Text>

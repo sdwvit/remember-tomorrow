@@ -104,7 +104,7 @@ describe("background setting", () => {
     const auto = img()!.getAttribute("src");
     expect(auto).toMatch(/\/starmap\/bg\/[1-9]\.jpg$/);
     set("background", 5);
-    expect(img()!.getAttribute("src")).toBe("/starmap/bg/5.jpg");
+    expect(img()!.getAttribute("src")).toBe("/ui/starmap/bg/5.jpg");
     set("background", -1);
     expect(img()).toBeNull();
     set("background", 0);

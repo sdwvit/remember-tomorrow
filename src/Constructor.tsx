@@ -22,7 +22,7 @@ const KIND_LABEL: Record<EquipKind, string> = {
 };
 // the native order of the six category buttons (rtui/binds/designer.txt: weapons, engines, generators, armour, shields, special)
 const TABS: EquipKind[] = ["WEAPON", "ENGINE", "GENERATOR", "ARMOUR", "SHIELD", "SPECIAL"];
-const pic = (n: string) => assetUrl(`/design/pic/${n}.png`);
+const pic = (n: string) => assetUrl(`/ui/design/pic/${n}.png`);
 // Where each widget sits, in the units of the original 1671x941 layout [x, y, w, h]; Constructor.css turns them into % of the desk, so the screen fills any window shape.
 const HOLE = {
   tab0: [167, 22, 169, 30], tab1: [349, 22, 174, 30], tab2: [535, 22, 172, 30], tab3: [720, 22, 171, 30], tab4: [904, 21, 172, 31], tab5: [1089, 22, 179, 30],
@@ -90,7 +90,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       if (first) setDraft(structuredClone(first));
     });
     listDesigns().then((l) => live && setMine(l));
-    fetch(assetUrl("/research/tech/tech.json")).then((r) => r.json()).then((m) => live && setSpins(m)).catch(() => {});
+    fetch(assetUrl("/json/research/techpics.json")).then((r) => r.json()).then((m) => live && setSpins(m)).catch(() => {});
     const on = (e: KeyboardEvent) => e.key === "Escape" && (edit ? edit.onCancel() : game.toStarMap());
     window.addEventListener("keydown", on);
     return () => { live = false; window.removeEventListener("keydown", on); };
@@ -208,7 +208,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         <div className="constructor__preview" style={at("preview")} aria-hidden>
           {pick && spins[picOf(pick)] ? (
             <div className="constructor__spin" style={{ aspectRatio: `${spins[picOf(pick)].w} / ${spins[picOf(pick)].h}`, "--frames": spins[picOf(pick)].frames } as React.CSSProperties}>
-              <img key={pick} src={assetUrl(`/research/tech/${picOf(pick)}.png`)} alt="" />
+              <img key={pick} src={assetUrl(`/ui/research/tech/${picOf(pick)}.png`)} alt="" />
             </div>
           ) : hull.pictures[layer] && <img src={pic(hull.pictures[layer])} alt="" />}
         </div>

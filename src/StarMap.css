@@ -10,7 +10,7 @@
 }
 .starmap__map {
   border-width: 22px 24px 6px 32px;
-  border-image: url(/starmap/map.svg) 22 24 6 32 fill / 22px 24px 6px 32px stretch;
+  border-image: url(/ui/starmap/map.svg) 22 24 6 32 fill / 22px 24px 6px 32px stretch;
   min-width: 560px;
   min-height: 400px;
   position: relative;
@@ -27,7 +27,7 @@
   box-sizing: border-box;
   border-style: solid;
   border-width: 22px 24px 6px 32px;
-  border-image: url(/starmap/map.svg) 22 24 6 32 fill / 22px 24px 6px 32px stretch;
+  border-image: url(/ui/starmap/map.svg) 22 24 6 32 fill / 22px 24px 6px 32px stretch;
 }
 .starmap__bar {
   position: relative;
@@ -35,11 +35,11 @@
   margin: -22px 0 -6px -4px; /* -4px: the frame's side caps differ (32 / 24), keeps the block centred on the whole width */
   width: 260px;
   height: 56px;
-  background: url(/starmap/bar.svg) -150px 0 no-repeat; /* the controls art, never stretched */
+  background: url(/ui/starmap/bar.svg) -150px 0 no-repeat; /* the controls art, never stretched */
 }
 .starmap__status {
   border-width: 22px 24px 6px 32px;
-  border-image: url(/starmap/map.svg) 22 24 6 32 fill / 22px 24px 6px 32px stretch; /* the map frame */
+  border-image: url(/ui/starmap/map.svg) 22 24 6 32 fill / 22px 24px 6px 32px stretch; /* the map frame */
   min-width: 560px;
   min-height: 50px;
   height: 50px;
@@ -50,7 +50,7 @@
 .starmap__side,
 .starmap__buttons {
   border-width: 22px 10px 12px 10px;
-  border-image: url(/starmap/side.svg) 22 10 12 10 fill / 22px 10px 12px 10px stretch;
+  border-image: url(/ui/starmap/side.svg) 22 10 12 10 fill / 22px 10px 12px 10px stretch;
 }
 .starmap__side {
   min-width: 240px;
@@ -142,7 +142,7 @@
 }
 /* vanilla: no ring; the owner shows as a "*" beside the star */
 .starmap__owner { position: absolute; left: calc(50% + 5px); /* from the dot centre (the selected dot is bigger, the mark must not move); centred between the star centre and the first fleet icon (12..20 px) */ top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-start; gap: 0; pointer-events: none; }
-.starmap__mark { display: block; width: 6px; height: 12px; background: var(--c); -webkit-mask: url(/starmap/font/G042.png) no-repeat; mask: url(/starmap/font/G042.png) no-repeat; image-rendering: pixelated; }
+.starmap__mark { display: block; width: 6px; height: 12px; background: var(--c); -webkit-mask: url(/ui/starmap/font/G042.png) no-repeat; mask: url(/ui/starmap/font/G042.png) no-repeat; image-rendering: pixelated; }
 .starmap__star {
   opacity: var(--dim, 1);
   position: absolute;
@@ -187,7 +187,7 @@
   position: relative;
   width: 240px;
   height: 85px;
-  background-image: url(/starmap/time.svg);
+  background-image: url(/ui/starmap/time.svg);
   background-size: 100% 100%;
   cursor: default;
 }
@@ -316,9 +316,9 @@
 .starmap__fleet { position: absolute; left: var(--px); top: var(--py); transform: translate(-50%, -50%); z-index: var(--z); display: flex; align-items: center; gap: 2px; cursor: pointer; color: var(--c); }
 /* the native fleet mark: font glyph 3 (a fleet with ships above the smallest class) or 4, tinted with the owner colour (g_004aac00) */
 .starmap__fleet-icon { display: block; width: 8px; height: 12px; background: var(--c); -webkit-mask: var(--g) no-repeat; mask: var(--g) no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 1px #000); }
-.starmap__fleet-icon--g3 { --g: url(/starmap/font/G003.png); }
-.starmap__fleet-icon--g4 { --g: url(/starmap/font/G004.png); }
-.starmap__fleet-icon--g5 { --g: url(/starmap/font/G005.png); }
+.starmap__fleet-icon--g3 { --g: url(/ui/starmap/font/G003.png); }
+.starmap__fleet-icon--g4 { --g: url(/ui/starmap/font/G004.png); }
+.starmap__fleet-icon--g5 { --g: url(/ui/starmap/font/G005.png); }
 /* selection: the same white corner brackets as a selected star */
 .starmap__fleet--selected::after {
   content: ""; position: absolute; inset: -2px; pointer-events: none; --b: #fff;

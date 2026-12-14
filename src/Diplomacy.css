@@ -8,7 +8,7 @@
 .dip__list, .dip__panel {
   container-type: inline-size;
   display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 14px 16px; box-sizing: border-box;
-  border: 24px solid transparent; border-image: url(/research/div-border.svg) 30 / 24px stretch; background: none; /* the same frame as the tech screen panels */
+  border: 24px solid transparent; border-image: url(/ui/common/div-border.svg) 30 / 24px stretch; background: none; /* the same frame as the tech screen panels */
 }
 .dip .dip__heading { color: #ffe08a; font-size: 18px; text-align: center; flex: none; }
 .dip__list { flex: none; align-self: start; } /* the list never grows: it is as tall as its cells */

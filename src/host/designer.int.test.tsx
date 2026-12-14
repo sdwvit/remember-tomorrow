@@ -32,7 +32,7 @@ beforeEach(async () => {
   (globalThis as any).indexedDB = new IDBFactory();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.stubGlobal("fetch", async (url: string) => {
-    if (url.startsWith("/design/")) return url.endsWith(".json") ? { text: async () => pub(url).toString("utf8") } : { arrayBuffer: async () => ab(pub(url)) };
+    if (url.startsWith("/json/design/")) return url.endsWith(".json") ? { text: async () => pub(url).toString("utf8") } : { arrayBuffer: async () => ab(pub(url)) };
     return { json: async () => ({}), text: async () => "[]" };
   });
   useGame.setState((g) => ({ settings: { ...g.settings, language: "en" } }));

@@ -18,10 +18,28 @@ const TEMPLATES: Record<number, string> = {
 const WAR_US = "{0} declared war on us!";
 const WAR_BETWEEN = "{0} and {1} went to war!";
 
-export const journalText = (lang: "en" | "uk", t: (s: string) => string, e: { kind: number; args: string[]; text: string }): string => {
-  const template = e.kind === 10 ? (e.args.length === 1 ? WAR_US : e.args.length === 2 ? WAR_BETWEEN : undefined) : TEMPLATES[e.kind];
+export const journalText = (
+  lang: "en" | "uk",
+  t: (s: string) => string,
+  e: { kind: number; args: string[]; text: string },
+): string => {
+  const template =
+    e.kind === 10
+      ? e.args.length === 1
+        ? WAR_US
+        : e.args.length === 2
+          ? WAR_BETWEEN
+          : undefined
+      : TEMPLATES[e.kind];
   if (!template) return e.text;
-  const arg = (a: string): string => (e.kind === 5 ? tr(lang, a) : e.kind === 8 || e.kind === 10 || e.kind === 11 ? raceLabel(t, a) : a);
+  const arg = (a: string): string =>
+    e.kind === 5
+      ? tr(lang, a)
+      : e.kind === 8 || e.kind === 10 || e.kind === 11
+        ? raceLabel(t, a)
+        : a;
   if (e.kind !== 3 && e.kind !== 4 && e.args.length === 0) return e.text;
-  return t(template).replace(/\{(\d)\}/g, (_, i) => arg(e.args[Number(i)] ?? ""));
+  return t(template).replace(/\{(\d)\}/g, (_, i) =>
+    arg(e.args[Number(i)] ?? ""),
+  );
 };

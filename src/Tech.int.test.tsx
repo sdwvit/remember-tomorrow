@@ -7,16 +7,16 @@ import { Tech } from "./Tech";
 import { game, useGame } from "./store";
 import { host } from "./host/host";
 
-const bytes = readFileSync(resolve(__dirname, "../public/TECH.ALL"));
+const techJson = readFileSync(resolve(__dirname, "../public/json/TECH.json"), "utf8");
 const en = readFileSync(resolve(__dirname, "../../game/lang/en.tsv"), "utf8");
 const tsv = readFileSync(resolve(__dirname, "../../game/lang/uk.tsv"), "utf8");
 
 beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string) =>
-    url === "/research/tech/tech.json"
+    url === "/json/research/techpics.json"
       ? { json: async () => new Proxy({}, { get: (_t, k) => (typeof k === "string" ? { w: 210, h: 145, frames: 30 } : undefined), has: () => true }) }
-      : url === "/TECH.ALL"
-      ? { arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) }
+      : url === "/json/TECH.json"
+      ? { text: async () => techJson }
       : { text: async () => (url === "/api/lang/en" ? en : tsv) });
   useGame.setState((g) => ({ settings: { ...g.settings, language: "en" } }));
 });

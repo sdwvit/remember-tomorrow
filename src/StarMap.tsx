@@ -42,7 +42,7 @@ export type StarMapProps = {
   preview?: boolean; // inert backdrop of the settings dialog: no keyboard, no navigation
 };
 // Native star pictures (PICTURE.PKG STGL000..239): 30 per colour (kind 0..7), 10 per size class (2 = biggest first), 10 depth steps each (0 = nearest, biggest).
-const starSrc = (y: Sys, depth: number) => assetUrl(`/starmap/stars/STGL${String(30 * (((y.kind ?? y.id) % 8 + 8) % 8) + 10 * (2 - Math.max(0, Math.min(2, y.sizeClass ?? 1))) + Math.max(0, Math.min(9, depth))).padStart(3, "0")}.png`);
+const starSrc = (y: Sys, depth: number) => assetUrl(`/ui/starmap/stars/STGL${String(30 * (((y.kind ?? y.id) % 8 + 8) % 8) + 10 * (2 - Math.max(0, Math.min(2, y.sizeClass ?? 1))) + Math.max(0, Math.min(9, depth))).padStart(3, "0")}.png`);
 // Race colours (ring, label, owner line); stars nobody owns are grey.
 const OWNER: Record<string, string> = { Earth: "#7dff7d", Aliens: "#ff6a6a", Free: "#c8c8c8", "Ничья": "#c8c8c8", ...Object.fromEntries(RACES.map((r) => [r.nativeName, r.color])) };
 const ownerColor = (o: string) => OWNER[o] ?? "#c8c8c8";
@@ -82,7 +82,7 @@ export const bgIndex = (file: string, n = BG_COUNT_WEB) => {
 };
 const Backdrop = ({ file, pick, view, scale, w, h, level }: { level: number; file: string; pick: number; view: View; scale: number; w: number; h: number }) => {
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
-  const src = assetUrl(`/starmap/bg/${pick > 0 ? pick : bgIndex(file) + 1}.jpg`); // 0 auto (hash of the scenario), 1..9 a fixed picture
+  const src = assetUrl(`/ui/starmap/bg/${pick > 0 ? pick : bgIndex(file) + 1}.jpg`); // 0 auto (hash of the scenario), 1..9 a fixed picture
   const s = nat ? 1.15 * Math.max(w / nat.w, h / nat.h) : 1.15;
   const mx = nat ? (nat.w * s - w) / 2 : 0, my = nat ? (nat.h * s - h) / 2 : 0;
   const lim = (v: number, m: number) => Math.max(-0.4 * m, Math.min(0.4 * m, v));

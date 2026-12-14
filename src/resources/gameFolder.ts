@@ -1,11 +1,12 @@
 import { scenarioRow } from "../game/scenario";
+import { parseTech } from "../game/tech";
 import type { ResourceSource } from "./source";
 
 const ci = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /**
  * The original game folder (TECH.ALL, lang/*.tsv, SCENARIO/*.SCN, PTN77F.ttf), possibly picked one or two levels above, answered as the /api data and the font the game fetches.
- * Returns null when the folder has no TECH.ALL.
+ * Returns null when the folder has no TECH.ALL (it is answered as TECH.json).
  */
 export const gameFolderSource = async (source: ResourceSource): Promise<ResourceSource | null> => {
   const paths = source.list();
@@ -16,7 +17,9 @@ export const gameFolderSource = async (source: ResourceSource): Promise<Resource
   const find = (name: string) => paths.find((p) => { const r = rel(p); return r !== null && ci(r, name); });
 
   const out = new Map<string, Blob>();
-  out.set("TECH.ALL", (await source.get(tech))!);
+  // The original file is cp1251 text; the app reads it as JSON.
+  const techText = new TextDecoder("windows-1251").decode(await (await source.get(tech))!.arrayBuffer());
+  out.set("json/TECH.json", new Blob([JSON.stringify(parseTech(new TextEncoder().encode(techText)))], { type: "application/json" }));
   for (const code of ["en", "uk"]) {
     const p = find(`lang/${code}.tsv`);
     if (p) out.set(`api/lang/${code}`, (await source.get(p))!);

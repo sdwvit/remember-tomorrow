@@ -1,0 +1,242 @@
+[
+ {
+  "id": 0,
+  "slug": "riidium",
+  "name": "Риидиумный Комплекс",
+  "x": 96,
+  "y": 406,
+  "w": 131,
+  "h": 101,
+  "drawOrder": 1,
+  "spin": {
+   "w": 215,
+   "h": 168,
+   "frames": 64,
+   "dx": 6,
+   "dy": 0,
+   "src": "BLD9",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 1,
+  "slug": "plutonium",
+  "name": "Плутониевая Шахта",
+  "x": 186,
+  "y": 460,
+  "w": 134,
+  "h": 102,
+  "drawOrder": 6,
+  "spin": {
+   "w": 217,
+   "h": 158,
+   "frames": 64,
+   "dx": 5,
+   "dy": 8,
+   "src": "BLDC",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 2,
+  "slug": "iron",
+  "name": "Железная Шахта",
+  "x": 59,
+  "y": 455,
+  "w": 149,
+  "h": 106,
+  "drawOrder": 7,
+  "spin": {
+   "w": 224,
+   "h": 156,
+   "frames": 64,
+   "dx": 1,
+   "dy": 12,
+   "src": "BLDB",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 3,
+  "slug": "organic",
+  "name": "Органическая Шахта",
+  "x": 192,
+  "y": 389,
+  "w": 137,
+  "h": 123,
+  "drawOrder": 2,
+  "spin": {
+   "w": 174,
+   "h": 159,
+   "frames": 64,
+   "dx": 26,
+   "dy": 8,
+   "src": "BLD2",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 4,
+  "slug": "transfer",
+  "name": "Трансфер",
+  "x": 525,
+  "y": 460,
+  "w": 164,
+  "h": 102,
+  "drawOrder": 8,
+  "spin": {
+   "w": 220,
+   "h": 136,
+   "frames": 64,
+   "dx": 3,
+   "dy": 32,
+   "src": "BLD8",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 5,
+  "slug": "spaceport",
+  "name": "Космопорт",
+  "x": 402,
+  "y": 405,
+  "w": 134,
+  "h": 105,
+  "drawOrder": 3,
+  "spin": {
+   "w": 216,
+   "h": 168,
+   "frames": 64,
+   "dx": 5,
+   "dy": 0,
+   "src": "BLD4",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 6,
+  "slug": "laboratory",
+  "name": "Лаборатория",
+  "x": 500,
+  "y": 393,
+  "w": 146,
+  "h": 114,
+  "drawOrder": 4,
+  "spin": {
+   "w": 190,
+   "h": 168,
+   "frames": 64,
+   "dx": 19,
+   "dy": 0,
+   "src": "BLD1",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 7,
+  "slug": "agrarian",
+  "name": "Аграрный Комплекс",
+  "x": 415,
+  "y": 474,
+  "w": 149,
+  "h": 82,
+  "drawOrder": 9,
+  "spin": {
+   "w": 218,
+   "h": 132,
+   "frames": 64,
+   "dx": 4,
+   "dy": 36,
+   "src": "BLD3",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 8,
+  "slug": "factory",
+  "name": "Планетарный Завод",
+  "x": 308,
+  "y": 468,
+  "w": 128,
+  "h": 93,
+  "drawOrder": 10,
+  "spin": {
+   "w": 223,
+   "h": 150,
+   "frames": 64,
+   "dx": 2,
+   "dy": 18,
+   "src": "BLD5",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 9,
+  "slug": "orbital",
+  "name": "Орбитальный Завод",
+  "x": 360,
+  "y": 190,
+  "w": 64,
+  "h": 48,
+  "drawOrder": 11,
+  "spin": {
+   "w": 223,
+   "h": 138,
+   "frames": 64,
+   "dx": 2,
+   "dy": 30,
+   "src": "BLDE",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 10,
+  "slug": "academy",
+  "name": "Академия",
+  "x": 404,
+  "y": 378,
+  "w": 126,
+  "h": 86,
+  "drawOrder": 0,
+  "spin": {
+   "w": 224,
+   "h": 154,
+   "frames": 64,
+   "dx": 1,
+   "dy": 14,
+   "src": "BLD7",
+   "srcW": 225,
+   "srcH": 168
+  }
+ },
+ {
+  "id": 11,
+  "slug": "extra",
+  "name": null,
+  "x": 315,
+  "y": 411,
+  "w": 113,
+  "h": 94,
+  "drawOrder": 5,
+  "spin": {
+   "w": 217,
+   "h": 147,
+   "frames": 64,
+   "dx": 5,
+   "dy": 21,
+   "src": "BLDA",
+   "srcW": 225,
+   "srcH": 168
+  }
+ }
+]

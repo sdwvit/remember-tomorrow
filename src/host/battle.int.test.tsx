@@ -13,6 +13,7 @@ import { loadNativeSave } from "../game/nativeSave";
 import { parseEquip } from "../game/equip";
 import { installScriptData } from "../engine/ai/vmhost";
 import * as realPersist from "../persist";
+import { readScriptText } from "../engine/ai/vm/scriptFile";
 
 const bytes = readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"));
 const equip = parseEquip(new Uint8Array(readFileSync(resolve(__dirname, "../../../game/equip.all"))));
@@ -30,7 +31,7 @@ beforeEach(async () => {
 });
 
 it("a parked battle opens store.battle; Continue dispatches battleResult and the clock may run again", async () => {
-  installScriptData({ gen: new Uint8Array(readFileSync(resolve(__dirname, "../../../game/rtq.gen"))), pht: new Uint8Array(readFileSync(resolve(__dirname, "../../../game/rtq.pht"))) });
+  installScriptData({ text: readScriptText() });
   try {
     let engine!: ReturnType<typeof realEngine.createEngine>;
     const h = createHost({

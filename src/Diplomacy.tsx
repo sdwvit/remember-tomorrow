@@ -45,12 +45,12 @@ const Cell = ({ e, selected, speaking, onPick }: { e: Row; selected: boolean; sp
   );
 };
 
-// The native conversation clip of an empire (public/diplomacy/<CODE>.webm, the code of its photo); the photo stays if the file cannot be played.
+// The native conversation clip of an empire (public/videos/<CODE>.webm, the code of its photo); the photo stays if the file cannot be played.
 const Clip = ({ photo }: { photo: string }) => {
   const [failed, setFailed] = useState(false);
   const code = /\/([A-Z]+)\.\w+$/.exec(photo)?.[1];
   if (!code || failed) return <img className="dip__photo is-large" src={photo} alt="" />;
-  return <video className="dip__video is-large" src={assetUrl(`/diplomacy/${code}.webm`)} poster={photo} autoPlay loop muted playsInline onError={() => setFailed(true)} />;
+  return <video className="dip__video is-large" src={assetUrl(`/videos/${code}.webm`)} poster={photo} autoPlay loop muted playsInline onError={() => setFailed(true)} />;
 };
 
 // The audience with the selected empire: attitude, agreements and the actions of the native dialog.

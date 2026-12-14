@@ -9,6 +9,7 @@ import { installScriptData } from "./ai/vmhost";
 import { type Galaxy } from "./ai/model";
 import { EMPIRE_COUNT } from "./races";
 import { validateWinConditions, type WinCondition } from "./winConditions";
+import { readScriptText } from "./ai/vm/scriptFile";
 
 const equip = parseEquip(new Uint8Array(readFileSync(resolve(__dirname, "../../../game/equip.all"))));
 const slot = (dir: string) => {
@@ -18,7 +19,7 @@ const slot = (dir: string) => {
   return files;
 };
 const fresh = (winConditions?: WinCondition[]) => {
-  installScriptData({ gen: new Uint8Array(readFileSync(resolve(__dirname, "../../../game/rtq.gen"))), pht: new Uint8Array(readFileSync(resolve(__dirname, "../../../game/rtq.pht"))) });
+  installScriptData({ text: readScriptText() });
   const e = createEngine({ ...loadNativeSave(slot("native_save3a"), 5, equip).init, ai: true, ...(winConditions ? { winConditions } : {}) });
   return { e, g: e.debugGalaxy!()! };
 };

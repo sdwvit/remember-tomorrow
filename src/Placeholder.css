@@ -11,7 +11,7 @@
   box-sizing: border-box;
   border-style: solid;
   border-width: 22px 24px 6px 32px;
-  border-image: url(/starmap/map.svg) 22 24 6 32 fill / 22px 24px 6px 32px stretch;
+  border-image: url(/ui/starmap/map.svg) 22 24 6 32 fill / 22px 24px 6px 32px stretch;
   display: flex;
   flex-direction: column;
   align-items: center;

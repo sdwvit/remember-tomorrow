@@ -6,6 +6,7 @@ import { createEngine } from "../index";
 import { loadNativeSave } from "../../game/nativeSave";
 import { parseEquip } from "../../game/equip";
 import { installScriptData } from "../ai/vmhost";
+import { readScriptText } from "../ai/vm/scriptFile";
 
 const equip = parseEquip(new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/equip.all"))));
 const slot = (dir: string) => {
@@ -17,7 +18,7 @@ const slot = (dir: string) => {
 
 describe("interactive battle (native_save3a, seed 5)", () => {
   it("parks a battle, blocks time, and applies the result to the fleets", () => {
-    installScriptData({ gen: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/rtq.gen"))), pht: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/rtq.pht"))) });
+    installScriptData({ text: readScriptText() });
     try {
       const e = createEngine({ ...loadNativeSave(slot("native_save3a"), 5, equip).init, ai: true });
       const g = e.debugGalaxy!()!;
@@ -51,7 +52,7 @@ describe("interactive battle (native_save3a, seed 5)", () => {
     } finally { installScriptData(null); }
   }, 60000);
   it("a retreat sends the player's fleets away from the star", () => {
-    installScriptData({ gen: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/rtq.gen"))), pht: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/rtq.pht"))) });
+    installScriptData({ text: readScriptText() });
     try {
       const e = createEngine({ ...loadNativeSave(slot("native_save3a"), 5, equip).init, ai: true });
       const g = e.debugGalaxy!()!;

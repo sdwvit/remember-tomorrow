@@ -40,7 +40,7 @@
 .constructor button { cursor: pointer; }
 .constructor button:disabled { opacity: 0.45; cursor: default; }
 
-.constructor__space { background: #05030c url(/starmap/bg/1.jpg) center / cover; }
+.constructor__space { background: #05030c url(/ui/starmap/bg/1.jpg) center / cover; }
 .constructor__slot { display: flex; }
 .constructor__btn { --h: 100%; width: 100%; }
 .constructor__preview { background: #021428; overflow: hidden; display: flex; align-items: center; justify-content: center; }

@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { unportedEngineState } from "../script";
 import { createMemoryState } from "./memoryState";
 import { Interpreter, SCRIPT_FALSE, SCRIPT_TRUE } from "./interp";
-import { parseRtqGen } from "./rtqgen";
+import { parseRtqText } from "./rtqtext";
+import { readScriptText } from "./scriptFile";
 
-const gen = parseRtqGen(new Uint8Array(readFileSync("../game/rtq.gen")), new Uint8Array(readFileSync("../game/rtq.pht")));
+const gen = parseRtqText(readScriptText());
 
 describe("script interpreter", () => {
   it("declares the class scopes from the class block", () => {

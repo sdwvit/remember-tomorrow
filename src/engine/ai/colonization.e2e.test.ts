@@ -8,6 +8,7 @@ import { installScriptData } from "./vmhost";
 import type { Galaxy, ShipDesign, ShipGroup } from "./model";
 import { NO_EMPIRE } from "./model";
 import { RACES } from "../races";
+import { readScriptText } from "./vm/scriptFile";
 
 const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
 const newGame = (seed = 5) => createEngine({ scenario: scenario(), seed, newGameTick: true, ai: true, playerRace: "Люди" });
@@ -18,7 +19,7 @@ const planetsOf = (g: Galaxy, e: number) => g.planets.filter((p) => p.owner === 
 
 describe("colonization end to end", () => {
   // The browser installs the compiled AI scripts at start (game/scriptData.ts).
-  beforeAll(() => installScriptData({ gen: new Uint8Array(readFileSync("../game/rtq.gen")), pht: new Uint8Array(readFileSync("../game/rtq.pht")) }));
+  beforeAll(() => installScriptData({ text: readScriptText() }));
   afterAll(() => installScriptData(null));
 
   it("a player colony ship settles a free slot: the planet becomes the player's with an economy", () => {

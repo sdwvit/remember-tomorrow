@@ -7,6 +7,7 @@ import { loadNativeSave } from "../../game/nativeSave";
 import { parseEquip } from "../../game/equip";
 import { EMPIRE_RACES } from "../races";
 import { installScriptData } from "./vmhost";
+import { readScriptText } from "./vm/scriptFile";
 
 const equip = parseEquip(new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/equip.all"))));
 const slot = (dir: string) => {
@@ -15,7 +16,7 @@ const slot = (dir: string) => {
   for (const f of readdirSync(base)) { const b = readFileSync(resolve(base, f)); files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; }
   return files;
 };
-const gen = () => ({ gen: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/rtq.gen"))), pht: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/rtq.pht"))) });
+const gen = () => ({ text: readScriptText() });
 
 describe("diplomacy attitudes from the saved script world", () => {
   it("the screen shows the save's GET RELATIONS VALUE, not a derived value", () => {

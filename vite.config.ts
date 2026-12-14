@@ -81,7 +81,7 @@ const nativeSaves = (): Plugin => ({
     });
   },
 });
-// Language tables: /api/lang/<en|uk> = game/lang/*.tsv. (TECH.ALL is a plain static file, public/TECH.ALL, git-ignored.)
+// Language tables: /api/lang/<en|uk> = game/lang/*.tsv. (TECH.json is a plain static file, public/json/TECH.json, git-ignored.)
 const techData = (): Plugin => ({
   name: "rt-tech",
   configureServer(server) {
@@ -102,7 +102,7 @@ const techData = (): Plugin => ({
 // GitHub Pages serves the site from a sub-path (https://<user>.github.io/<repo>/): the workflow sets VITE_BASE=/<repo>/. Vite moves the CSS / HTML
 // urls by itself; the asset urls written as string literals in the source ("/planets/x.png", fetch("/api/lang/en")) are moved here at build time.
 // Only a root directory followed by a slash is touched, so the route paths ("/starmap", "/economy/7") stay as they are.
-const ASSET_ROOTS = "planets|battle|audio|research|design|economy|diplomacy|gameover|menu|starmap|races|slots|plates|fonts|script|api";
+const ASSET_ROOTS = "ui|audio|videos|design|fonts|script|api";
 const assetUrlBase = (base: string): Plugin => {
   const prefix = base.replace(/\/$/, "");
   const literal = new RegExp(`(["'\`(])/(${ASSET_ROOTS})/`, "g");

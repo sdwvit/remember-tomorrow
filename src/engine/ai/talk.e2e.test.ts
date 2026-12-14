@@ -8,6 +8,7 @@ import type { ShipDesign } from "./model";
 import { installScriptData, makeVmScriptHost } from "./vmhost";
 import type { Galaxy } from "./model";
 import type { ScriptHost } from "./script";
+import { readScriptText } from "./vm/scriptFile";
 
 const RESOURCE_BASE = 0x34; // planet +0x34 + 4 * resource (scriptbind.ts)
 const BURMITON = 0;
@@ -37,7 +38,7 @@ const choose = (host: ScriptHost, label: string | RegExp) => {
 };
 
 describe("player audience", () => {
-  beforeAll(() => installScriptData({ gen: new Uint8Array(readFileSync("../game/rtq.gen")), pht: new Uint8Array(readFileSync("../game/rtq.pht")) }));
+  beforeAll(() => installScriptData({ text: readScriptText() }));
   afterAll(() => installScriptData(null));
 
   it("the engine command opens the talk menu of a met race and the options lead back to it", () => {
