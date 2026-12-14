@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="522" viewBox="0 0 560 522">
+<title>Map frame — simplified metallic interface</title>
+<defs>
+  <linearGradient id="metal" x1="0" y1="0" x2="0.8" y2="1">
+    <stop stop-color="#3b5151"/><stop offset="0.42" stop-color="#263737"/><stop offset="1" stop-color="#1b292b"/>
+  </linearGradient>
+  <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#425b5b"/><stop offset="0.25" stop-color="#344949"/><stop offset="0.8" stop-color="#253536"/><stop offset="1" stop-color="#1a2829"/>
+  </linearGradient>
+  <linearGradient id="inset" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#10191a"/><stop offset="1" stop-color="#1a2526"/>
+  </linearGradient>
+</defs>
+<path d="M8 0H552Q560 0 560 8V514Q560 522 552 522H8Q0 522 0 514V8Q0 0 8 0ZM35 22H533Q536 22 536 25V498Q536 501 533 501H35Q32 501 32 498V25Q32 22 35 22Z" fill="url(#metal)" fill-rule="evenodd"/>
+<rect x="0.5" y="0.5" width="559" height="521" rx="7.5" fill="none" stroke="#536b6a" stroke-width="1"/>
+<rect x="2.5" y="2.5" width="555" height="517" rx="5.5" fill="none" stroke="#142021" stroke-width="1"/>
+<path d="M8 3.5H552 M3.5 8V514" fill="none" stroke="#425655" stroke-width="1" stroke-linejoin="round"/>
+<path d="M8 518.5H552 M556.5 8V514" fill="none" stroke="#111c1d" stroke-width="1" stroke-linejoin="round"/>
+<rect x="28.5" y="18.5" width="511" height="486" rx="6" fill="none" stroke="#48605e" stroke-width="1"/>
+<rect x="30.5" y="20.5" width="507" height="482" rx="4" fill="none" stroke="#111a1b" stroke-width="3"/>
+<path d="M35 501.5H533 M536.5 25V498" fill="none" stroke="#617371" stroke-width="1" stroke-linejoin="round"/>
+<path d="M40 11.0l5 -4.0H265l5 4.0l-5 4.0H45Z" fill="#182526" stroke="#101a1b" stroke-width="1" stroke-linejoin="round"/><path d="M46 14H264" fill="none" stroke="#46605e" stroke-width="1" stroke-linejoin="round"/><path d="M47 9H263" fill="none" stroke="#2e4141" stroke-width="1" stroke-linejoin="round"/>
+<path d="M290 11.0l5 -4.0H515l5 4.0l-5 4.0H295Z" fill="#182526" stroke="#101a1b" stroke-width="1" stroke-linejoin="round"/><path d="M296 14H514" fill="none" stroke="#46605e" stroke-width="1" stroke-linejoin="round"/><path d="M297 9H513" fill="none" stroke="#2e4141" stroke-width="1" stroke-linejoin="round"/>
+<path d="M274 11l6 -3 6 3 -6 3Z" fill="#425957" stroke="#192829" stroke-width="1" stroke-linejoin="round"/>
+<path d="M40 511.0l5 -4.0H265l5 4.0l-5 4.0H45Z" fill="#182526" stroke="#101a1b" stroke-width="1" stroke-linejoin="round"/><path d="M46 514H264" fill="none" stroke="#46605e" stroke-width="1" stroke-linejoin="round"/><path d="M47 509H263" fill="none" stroke="#2e4141" stroke-width="1" stroke-linejoin="round"/>
+<path d="M290 511.0l5 -4.0H515l5 4.0l-5 4.0H295Z" fill="#182526" stroke="#101a1b" stroke-width="1" stroke-linejoin="round"/><path d="M296 514H514" fill="none" stroke="#46605e" stroke-width="1" stroke-linejoin="round"/><path d="M297 509H513" fill="none" stroke="#2e4141" stroke-width="1" stroke-linejoin="round"/>
+<path d="M274 511l6 -3 6 3 -6 3Z" fill="#425957" stroke="#192829" stroke-width="1" stroke-linejoin="round"/>
+<path d="M14.5 33l6.5 5V243l-6.5 5l-6.5 -5V38Z" fill="#182526" stroke="#142021" stroke-width="1" stroke-linejoin="round"/><path d="M20 39V242" fill="none" stroke="#425a58" stroke-width="1" stroke-linejoin="round"/>
+<path d="M14.5 274l6.5 5V484l-6.5 5l-6.5 -5V279Z" fill="#182526" stroke="#142021" stroke-width="1" stroke-linejoin="round"/><path d="M20 280V483" fill="none" stroke="#425a58" stroke-width="1" stroke-linejoin="round"/>
+<path d="M8 252h13l-3 9 3 9h-13l3 -9Z" fill="url(#rail)" stroke="#172324" stroke-width="1" stroke-linejoin="round"/>
+<path d="M547.5 33l4.5 5V243l-4.5 5l-4.5 -5V38Z" fill="#182526" stroke="#142021" stroke-width="1" stroke-linejoin="round"/><path d="M551 39V242" fill="none" stroke="#425a58" stroke-width="1" stroke-linejoin="round"/>
+<path d="M547.5 274l4.5 5V484l-4.5 5l-4.5 -5V279Z" fill="#182526" stroke="#142021" stroke-width="1" stroke-linejoin="round"/><path d="M551 280V483" fill="none" stroke="#425a58" stroke-width="1" stroke-linejoin="round"/>
+<path d="M543 252h9l-3 9 3 9h-9l3 -9Z" fill="url(#rail)" stroke="#172324" stroke-width="1" stroke-linejoin="round"/>
+</svg>

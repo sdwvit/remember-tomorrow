@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="56" viewBox="0 0 560 56">
+<title>Control bar, empty — simplified metallic interface</title>
+<defs>
+  <linearGradient id="metal" x1="0" y1="0" x2="0.8" y2="1">
+    <stop stop-color="#3b5151"/><stop offset="0.42" stop-color="#263737"/><stop offset="1" stop-color="#1b292b"/>
+  </linearGradient>
+  <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#425b5b"/><stop offset="0.25" stop-color="#344949"/><stop offset="0.8" stop-color="#253536"/><stop offset="1" stop-color="#1a2829"/>
+  </linearGradient>
+  <linearGradient id="inset" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#10191a"/><stop offset="1" stop-color="#1a2526"/>
+  </linearGradient>
+</defs>
+<path d="M7 0H553Q560 0 560 7V49Q560 56 553 56H7Q0 56 0 49V7Q0 0 7 0Z" fill="url(#metal)" fill-rule="evenodd"/>
+<rect x="0.5" y="0.5" width="559" height="55" rx="6.5" fill="none" stroke="#536b6a" stroke-width="1"/>
+<rect x="2.5" y="2.5" width="555" height="51" rx="4.5" fill="none" stroke="#142021" stroke-width="1"/>
+<path d="M7 3.5H553 M3.5 7V49" fill="none" stroke="#425655" stroke-width="1" stroke-linejoin="round"/>
+<path d="M7 52.5H553 M556.5 7V49" fill="none" stroke="#111c1d" stroke-width="1" stroke-linejoin="round"/>
+<rect x="8" y="22" width="544" height="26" rx="3" fill="url(#inset)" stroke="#142021" stroke-width="2"/>
+<rect x="9.5" y="23.5" width="541" height="23" rx="2" fill="none" stroke="#344747" stroke-width="1"/>
+<path d="M17 11.5l5 -4.5H266l5 4.5l-5 4.5H22Z" fill="#182526" stroke="#101a1b" stroke-width="1" stroke-linejoin="round"/><path d="M23 15H265" fill="none" stroke="#46605e" stroke-width="1" stroke-linejoin="round"/><path d="M24 9H264" fill="none" stroke="#2e4141" stroke-width="1" stroke-linejoin="round"/>
+<path d="M289 11.5l5 -4.5H538l5 4.5l-5 4.5H294Z" fill="#182526" stroke="#101a1b" stroke-width="1" stroke-linejoin="round"/><path d="M295 15H537" fill="none" stroke="#46605e" stroke-width="1" stroke-linejoin="round"/><path d="M296 9H536" fill="none" stroke="#2e4141" stroke-width="1" stroke-linejoin="round"/>
+<path d="M275 11.5l5 -3 5 3 -5 3Z" fill="#425957" stroke="#192829" stroke-width="1" stroke-linejoin="round"/>
+<path d="M15 51.5H545" fill="none" stroke="#455957" stroke-width="1" stroke-linejoin="round"/>
+</svg>
