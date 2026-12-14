@@ -2,7 +2,14 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
+import type { ServerResponse } from "node:http";
 import { scenarioRow } from "./src/game/scenario";
+
+// The game folder may be absent (the browser then asks for it, see src/ResourceGate.tsx): answer 404 instead of crashing the middleware.
+const notFound = (res: ServerResponse) => {
+  res.statusCode = 404;
+  res.end("game files not found");
+};
 
 // Scenario list: lists game/SCENARIO/*.SCN and hands each file's bytes to the TS parser (src/game/scenario.ts).
 const SCENARIO_DIR = resolve(__dirname, "../game/SCENARIO");
@@ -10,6 +17,7 @@ const scenarios = (): Plugin => ({
   name: "rt-scenarios",
   configureServer(server) {
     server.middlewares.use("/api/scenarios", (_req, res) => {
+      if (!existsSync(SCENARIO_DIR)) return notFound(res);
       const list = readdirSync(SCENARIO_DIR)
         .filter((f) => /\.scn$/i.test(f))
         .sort()
@@ -24,7 +32,7 @@ const scenarios = (): Plugin => ({
       const name = decodeURIComponent(
         (req.url ?? "").split("?")[0].replace(/^\//, ""),
       );
-      const file = /^[\w.-]+\.scn$/i.test(name)
+      const file = /^[\w.-]+\.scn$/i.test(name) && existsSync(SCENARIO_DIR)
         ? readdirSync(SCENARIO_DIR).find(
             (f) => f.toLowerCase() === name.toLowerCase(),
           )
@@ -73,14 +81,10 @@ const nativeSaves = (): Plugin => ({
     });
   },
 });
-// Tech tree: /api/tech = game/TECH.ALL bytes (cp1251, parsed in the browser by src/game/tech.ts), /api/lang/<en|uk> = game/lang/*.tsv.
+// Language tables: /api/lang/<en|uk> = game/lang/*.tsv. (TECH.ALL is a plain static file, public/TECH.ALL, git-ignored.)
 const techData = (): Plugin => ({
   name: "rt-tech",
   configureServer(server) {
-    server.middlewares.use("/api/tech", (_req, res) => {
-      res.setHeader("content-type", "application/octet-stream");
-      res.end(readFileSync(resolve(GAME_DIR, "TECH.ALL")));
-    });
     server.middlewares.use("/api/lang/", (req, res) => {
       const code = (req.url ?? "").split("?")[0].replace(/^\//, "");
       if (!/^(en|uk)$/.test(code)) {
@@ -88,6 +92,7 @@ const techData = (): Plugin => ({
         res.end("no such language");
         return;
       }
+      if (!existsSync(resolve(GAME_DIR, `lang/${code}.tsv`))) return notFound(res);
       res.setHeader("content-type", "text/plain; charset=utf-8");
       res.end(readFileSync(resolve(GAME_DIR, `lang/${code}.tsv`)));
     });
@@ -95,7 +100,7 @@ const techData = (): Plugin => ({
 });
 
 // GitHub Pages serves the site from a sub-path (https://<user>.github.io/<repo>/): the workflow sets VITE_BASE=/<repo>/. Vite moves the CSS / HTML
-// urls by itself; the asset urls written as string literals in the source ("/planets/x.png", fetch("/api/tech")) are moved here at build time.
+// urls by itself; the asset urls written as string literals in the source ("/planets/x.png", fetch("/api/lang/en")) are moved here at build time.
 // Only a root directory followed by a slash is touched, so the route paths ("/starmap", "/economy/7") stay as they are.
 const ASSET_ROOTS = "planets|battle|audio|research|design|economy|diplomacy|gameover|menu|starmap|races|slots|plates|fonts|script|api";
 const assetUrlBase = (base: string): Plugin => {
