@@ -1,6 +1,5 @@
 import sharp from "sharp";
 import fs from "fs";
-import * as Iconv from "iconv-lite";
 import {
   DENSITY,
   HEIGHT,
@@ -77,113 +76,98 @@ function getClique(star, clique = cliqueCache[star]) {
   return clique;
 }
 
-/**
- *
- * @param {Bitmap} bitmap
- * @param {Star[]} stars
- */
-function createTunnels(bitmap, stars) {
-  stars.forEach((star) => {
-    const { x, y } = star;
+const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 
-    walkInRadius(
-      y,
-      x,
-      Math.max(WIDTH, HEIGHT),
-      (yy, xx) => {
-        if (x === xx && y === yy) {
-          return;
-        }
-        const anotherStar = bitmap[yy][xx];
-        if (isAStar(anotherStar)) {
-          if (star !== anotherStar && !anotherStar.tunnels.has(star)) {
-            star.tunnels.add(/** @type {Star} */ anotherStar);
-            anotherStar.tunnels.add(/** @type {Star} */ star);
-            tunnelCount++;
-          }
-        }
-      },
-      HEIGHT,
-      WIDTH,
-      () => star.tunnels.size > MIN_TUNNELS_PER_STAR
-    );
-  });
+function link(a, b) {
+  if (a === b || a.tunnels.has(b)) return false;
+  a.tunnels.add(b);
+  b.tunnels.add(a);
+  tunnelCount++;
+  return true;
 }
 
 /**
- *
- * @param {Bitmap} bitmap
+ * Uniform grid for nearest-star queries.
  * @param {Star[]} stars
  */
-function ensureTunnels(bitmap, stars) {
-  stars.forEach((star) => getClique(star)); // build cache
-  const cliqueSet = new Set(Object.values(cliqueCache));
+function buildGrid(stars) {
+  const cell = Math.max(1, Math.sqrt((WIDTH * HEIGHT) / stars.length));
+  const cols = Math.ceil(WIDTH / cell);
+  const rows = Math.ceil(HEIGHT / cell);
+  const cells = new Map();
+  stars.forEach((s) => {
+    const key = Math.floor(s.y / cell) * cols + Math.floor(s.x / cell);
+    (cells.get(key) ?? cells.set(key, []).get(key)).push(s);
+  });
 
-  while (cliqueSet.size) {
-    const cluster = cliqueSet.entries().next().value[0];
-
-    const star = cluster.entries().next().value[0];
-    /** @type {Star} */
-    let P2;
-    /** @type {Star} */
-    let P1;
-    walkInRadius(
-      star.y,
-      star.x,
-      Math.max(HEIGHT, WIDTH),
-      (yy, xx) => {
-        if (star.x === xx && star.y === yy) {
-          return;
-        }
-        const anotherStar = bitmap[yy][xx];
-        if (isAStar(anotherStar)) {
-          if (
-            star !== anotherStar &&
-            !getClique(star).has(/** @type {Star} */ anotherStar)
-          ) {
-            P2 = /** @type {Star} */ anotherStar;
+  /** k nearest stars to `star` that pass `accept`, scanning rings of cells outwards. */
+  return function nearest(star, k, accept = () => true) {
+    const cx = Math.floor(star.x / cell);
+    const cy = Math.floor(star.y / cell);
+    let best = [];
+    for (let r = 0; r <= Math.max(cols, rows); r++) {
+      for (let gy = cy - r; gy <= cy + r; gy++) {
+        if (gy < 0 || gy >= rows) continue;
+        const edgeRow = gy === cy - r || gy === cy + r;
+        for (let gx = cx - r; gx <= cx + r; gx += edgeRow ? 1 : 2 * r || 1) {
+          if (gx < 0 || gx >= cols) continue;
+          for (const s of cells.get(gy * cols + gx) ?? []) {
+            if (s !== star && accept(s)) best.push(s);
           }
         }
-      },
-      HEIGHT,
-      WIDTH,
-      () => !!P2
-    );
-    if (!P2) {
-      return;
-    }
-    walkInRadius(
-      P2.y,
-      P2.x,
-      Math.max(HEIGHT, WIDTH),
-      (yy, xx) => {
-        if (P2.x === xx && P2.y === yy) {
-          return;
-        }
-        const anotherStar = bitmap[yy][xx];
-        if (isAStar(anotherStar)) {
-          if (
-            star !== anotherStar &&
-            getClique(star).has(/** @type {Star} */ anotherStar)
-          ) {
-            P1 = /** @type {Star} */ anotherStar;
-          }
-        }
-      },
-      HEIGHT,
-      WIDTH,
-      () => !!P1
-    );
-    P1.tunnels.add(P2);
-    P2.tunnels.add(P1);
-    getClique(P2).forEach((elem) => {
-      cliqueCache[elem] = cluster;
-      if (cluster.has(elem)) {
-        return;
       }
-      cluster.add(elem);
+      best = best.sort((a, b) => dist2(star, a) - dist2(star, b)).slice(0, k);
+      // anything in an unscanned ring is farther than r * cell
+      if (best.length === k && dist2(star, best[k - 1]) <= (r * cell) ** 2) break;
+    }
+    return best;
+  };
+}
+
+/** Connect every star to its nearest neighbours. @param {Star[]} stars */
+function createTunnels(stars) {
+  const nearest = buildGrid(stars);
+  stars.forEach((star) =>
+    nearest(star, MIN_TUNNELS_PER_STAR + 1).forEach((near) => link(star, near)),
+  );
+}
+
+/**
+ * Join disconnected groups (Boruvka): each round, every group links to the
+ * closest star outside it. Groups at least halve per round.
+ * @param {Star[]} stars
+ */
+function ensureTunnels(stars) {
+  const nearest = buildGrid(stars);
+  for (;;) {
+    const group = new Map();
+    let id = 0;
+    stars.forEach((s) => {
+      if (group.has(s)) return;
+      const stack = [s];
+      group.set(s, id);
+      while (stack.length) {
+        stack.pop().tunnels.forEach((t) => {
+          if (!group.has(t)) {
+            group.set(t, id);
+            stack.push(t);
+          }
+        });
+      }
+      id++;
     });
-    cliqueSet.delete(getClique(P2));
+    if (id === 1) return;
+
+    const bestPerGroup = new Map();
+    stars.forEach((s) => {
+      const [t] = nearest(s, 1, (o) => group.get(o) !== group.get(s));
+      if (!t) return;
+      const cur = bestPerGroup.get(group.get(s));
+      if (!cur || dist2(s, t) < cur.d) {
+        bestPerGroup.set(group.get(s), { a: s, b: t, d: dist2(s, t) });
+      }
+    });
+    bestPerGroup.forEach(({ a, b }) => link(a, b));
   }
 }
 
@@ -217,6 +201,8 @@ const bitmap = await toBitmap(grayscaleRaw);
 console.log("Converted!");
 console.log("Marking random stars...");
 walkBitmap(bitmap, markRandomStars);
+// land pixels that never got a star are not part of the map: drop them
+bitmap.forEach((row) => row.forEach((v, x) => { if (v === 1) row[x] = null; }));
 await saveAsPng(
   "2.png",
   sharp(bitmapToRaw(bitmap, randomStars), {
@@ -225,16 +211,17 @@ await saveAsPng(
       height: HEIGHT,
       channels: 1,
     },
-  })
+  }),
 );
 console.log(`Marked ${randomStars.length} stars!`);
 console.log("Creating tunnels...");
-createTunnels(bitmap, randomStars);
-ensureTunnels(bitmap, randomStars);
+createTunnels(randomStars);
+ensureTunnels(randomStars);
 console.log(`Created ${tunnelCount} tunnels!`);
-cliqueCache = {}
+cliqueCache = {};
 randomStars.forEach((star) => getClique(star)); // build cache
-let a = new Set(Object.values(cliqueCache))
+const groups = new Set(randomStars.map((s) => getClique(s))).size;
+console.log(`Groups: ${groups}, isolated: ${randomStars.filter((s) => !s.tunnels.size).length}`);
 const resultingRaw = bitmapToRaw(bitmap, randomStars);
 await saveAsPng(
   "3.png",
@@ -244,18 +231,13 @@ await saveAsPng(
       height: HEIGHT,
       channels: 1,
     },
-  })
+  }),
 );
 console.log("Picking homes for each race...");
 pickRacesStar(randomStars);
 console.log("Picked!");
 console.log("Generating SCN file...");
 const scenario = generateScenario(randomStars);
-// noinspection JSUnresolvedVariable
-fs.writeFileSync(
-  `${SCENARIO_NAME}.scn`,
-
-  Iconv.default.encode(scenario, "win1251")
-);
+fs.writeFileSync(`${SCENARIO_NAME}.scn`, scenario, "utf-8");
 console.log("Generated!");
 console.log("Done!");

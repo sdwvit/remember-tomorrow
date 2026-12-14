@@ -25,9 +25,9 @@ export const PLANET_QUALITY = [
 ];
 export const HEIGHT = 300;
 export const WIDTH = 300;
-export const DENSITY = 0.9;
+export const DENSITY = 0.7;
 export const THRESHOLD = 125;
-export const SCENARIO_NAME = "whale";
+export const SCENARIO_NAME = "my-scenario";
 export const MIN_TUNNELS_PER_STAR = 1;
 export const PREFIXES = [
   "Альфа",

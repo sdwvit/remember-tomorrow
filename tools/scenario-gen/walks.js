@@ -65,19 +65,17 @@ export function walkBitmap(bitmap, cb) {
  * @param {(y: number, x: number) => void} cb
  */
 export function walkLine(p1, p2, cb) {
-  // y1 = ax1 + b |
-  // y2 = ax2 + b |
-  // y1 - y2 = ax1 - ax2
-  // a = (y1 - y2) / (x1 - x2)
-  const a = (p1.y - p2.y) / (p1.x - p2.x);
-  const b = p2.y - a * p2.x;
-  let yy = 0;
-  for (
-    let xx = Math.min(p1.x, p2.x);
-    xx < Math.max(p1.x, p2.x);
-    xx += 0.1 / Math.abs(a)
-  ) {
-    yy = a * xx + b;
-    cb(Math.round(yy), Math.round(xx));
+  const steps = Math.max(Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y));
+  let py = p1.y;
+  let px = p1.x;
+  for (let i = 0; i <= steps; i++) {
+    const t = steps ? i / steps : 0;
+    const y = Math.round(p1.y + (p2.y - p1.y) * t);
+    const x = Math.round(p1.x + (p2.x - p1.x) * t);
+    // diagonal step: add a corner pixel so the line is 4-connected
+    if (y !== py && x !== px) cb(py, x);
+    cb(y, x);
+    py = y;
+    px = x;
   }
 }

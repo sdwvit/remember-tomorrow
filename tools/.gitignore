@@ -9,7 +9,6 @@ node_modules
 *.img
 *.dat
 *.11
-*.scn
 *.st
 *.num
 *.cli
@@ -26,4 +25,4 @@ CELLINFO
 *.rht
 *.lw
 *.wav
-*.jpg
+
