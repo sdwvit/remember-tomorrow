@@ -10,7 +10,7 @@
 // The one thing a native save does not hold is the random seed: native srand() is only ever called with DAT_005a9f28, a 64-bit frame
 // counter that starts at 0 when the program starts and grows by 1 per frame (set at 0x4bc6ad, incremented at 0x4bc88b; srand callers: start_new_game
 // 004bebb0 and the UI rebuilds 004a26f0 / 004a27d0 / 004a28b0), and no save file contains it. So a load draws a fresh seed from the host.
-import kingEconomy from "../engine/data/king_economy.json";
+import { economyBase } from "../engine/economy/economyBase";
 import type { EconItemJson, EconPlanetJson, EconSnapshot } from "../engine/economy/state";
 import type { EngineInit, FleetInit, GroupInit, ResearchView } from "../engine";
 import { buildGalaxy } from "../engine/ai/galaxy";
@@ -276,8 +276,7 @@ export function loadNativeSave(files: Files, seed: number = Date.now() >>> 0, eq
   }
   const race = scn.playerRace ?? "";
   const local = EMPIRE_RACES.indexOf(race);
-  const king = kingEconomy as unknown as EconSnapshot;
-  const version = parseVersion(findOpt(files, "version.num")); // plain text, a missing file reads as 0x66 (native 004bf180)
+    const version = parseVersion(findOpt(files, "version.num")); // plain text, a missing file reads as 0x66 (native 004bf180)
   const science = parseScience(decryptNative(find(files, "science.dat")));
   const ai = parseAiState(decryptNative(find(files, "aistate.dat")));
   const monitor = parseMonitor(decryptNative(find(files, "monitor.st")));
@@ -290,11 +289,10 @@ export function loadNativeSave(files: Files, seed: number = Date.now() >>> 0, eq
   }
   // constants of the economy (tables, planner inputs) come from the bundled snapshot; the research is the player's race out of science.dat
   const economy: EconSnapshot = {
-    ...king,
+    ...economyBase,
     planets,
     localEmpire: local,
     rngDraws: 0,
-    scenarioSha256: undefined,
     research: researchOf(science, local),
     provTotals: science.scientists.map((x) => x.count),
   };

@@ -2,13 +2,14 @@ import { diff } from "./approx";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { loadPlanet, loadPlannerData, type EconSnapshot } from "./state";
+import { kingEconomy } from "../fixtures/kingEconomy";
 import { NeedTables, planetIdle } from "./planner";
 import { EconPlanet, type Item } from "./tickOutput";
 
 // (the native return value is stale eax in the oracle, 256 or a pointer, so only the planet record, items and flags are compared.)
 // The real native g_00423800 on 792 prepared states (fixtures/planner_oracle.json, gen_planner_oracle.sh), g_004230e0 stubbed to 0.
 const rd = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
-const econ = rd("../data/king_economy.json") as EconSnapshot & {
+const econ = kingEconomy as EconSnapshot & {
   planets: { index: number }[];
 };
 // the oracle's "subs" decode the +0x10 cost list of an item (the +0x14 sub-list of a new ship item is not dumped)

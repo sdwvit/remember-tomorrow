@@ -23,7 +23,7 @@ const rawCounts = (bytes: Uint8Array): Record<string, number> => {
 };
 
 // Starting planets of each faction as the FILES hold them (checked by hand against the raw text and, for KING, against the native
-// dump king_economy.json: 1 planet per empire there too). Most scenarios give 1; the exceptions are listed explicitly.
+// dump fixtures/king_start.json: 1 planet per empire there too). Most scenarios give 1; the exceptions are listed explicitly.
 const ONE = 1;
 const native = (code: RaceCode) => RACES.find((r) => r.code === code)!.nativeName;
 const EXPECTED_MORE: Record<string, Record<string, number>> = {

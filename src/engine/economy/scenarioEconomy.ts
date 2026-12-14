@@ -1,21 +1,25 @@
-// Initial planet economy for a scenario that has no native dump (everything but KING.SCN).
-// Method (approximation, no native dump exists for these files):
-//  - the global data (item tables, planner constants, research state, rng plan) is KING's snapshot: those are init.dat / game
-//    constants, not per scenario;
-//  - an owned planet starts as the KING home planet of the same empire (record + the 9 queued items of the native constructor
-//    g_00424250 for an owned planet); the file's planet type word and n are NOT applied to it. A second planet of the same
-//    empire (SPHERE, PEP1) gets a copy of that template;
-//  - a neutral planet is built by the native constructor rules (genExtraPlanet) from a seed-derived private rng.
-//  - native planet index = reverse file order, as in the KING dump.
+// Initial planet economy of a scenario, constructed from the file the way the native new-game setup does it:
+//  - the main rng is seeded and the draws of the setup that runs before the planets are skipped (PRE_PLANET_DRAWS: g_004a92c0 9,
+//    g_0048b310 48; the counts were measured on KING, their effect is not ported);
+//  - every planet of the file goes through the planet constructor (genPlanet = g_00424250 + the item queue of g_00424db0) with its
+//    type word and owner, in native array order: stars in reverse file order, a star's planets in file order;
+//  - the global data (item tables, planner constants, type records, research state, rng plan) is economyBase.
+// Verified on KING.SCN: all 50 planets and the 485 draws consumed equal the native dump (scenarioEconomy.test.ts).
 import { MsvcRng } from "../rng";
 import { EMPIRE_RACES } from "../races";
+import { PLANET_TYPE } from "../nativeWords";
 import type { ScnFull } from "../../game/scenarioFull";
-import { genExtraPlanet } from "./extraPlanets";
+import type { EconomyBase } from "./economyBase";
+import { planetGenDataOf } from "./extraPlanets";
+import { genPlanet } from "./planetGen";
 import { dumpPlanet, loadTables, type EconPlanetJson, type EconSnapshot } from "./state";
 
-const SEED_SALT = 0x5ce7; // private stream, separate from the engine's main rng and from the extra planets' stream (0x5017)
+const PRE_PLANET_DRAWS = 9 + 48;
+const NEUTRAL = 9;
+const DEFAULT_LOCAL = 6; // human
+const TYPE_INDEX: Record<string, number> = { [PLANET_TYPE.rich]: 0, [PLANET_TYPE.poor]: 1, [PLANET_TYPE.normal]: 2 };
 
-/** The player's empire id: the chosen race, else the scenario's own PlayerRace, else the KING default (human). */
+/** The player's empire id: the chosen race, else the scenario's own PlayerRace, else the default (human). */
 export const localEmpireOf = (scn: ScnFull, playerRace: string | undefined, fallback: number): number => {
   const byName = (n: string | undefined): number => (n ? EMPIRE_RACES.indexOf(n) : -1);
   const e = byName(playerRace);
@@ -29,64 +33,38 @@ export const localEmpireOf = (scn: ScnFull, playerRace: string | undefined, fall
   return fallback;
 };
 
-/** Build the starting economy of `scn` from KING's snapshot (`base`); undefined when the base cannot make neutral planets. */
+/** The starting economy of `scn`; undefined when it has no planets or the base has no planet type records. */
 export function buildScenarioEconomy(
   scn: ScnFull,
-  base: EconSnapshot,
+  base: EconomyBase,
   playerRace: string | undefined,
   seed: number,
 ): EconSnapshot | undefined {
-  const tables = loadTables(base);
-  const homeOf = new Map<number, EconPlanetJson>(); // KING home planet by empire id (own planets have 9 items)
-  for (const p of base.planets) {
-    const empire = new DataView(Uint8Array.from(p.rec.match(/../g)!.map((h) => parseInt(h, 16))).buffer).getInt32(
-      0xc,
-      true,
-    );
-    if (empire !== 9 && !homeOf.has(empire)) {
-      homeOf.set(empire, p);
-    }
-  }
-  const rng = new MsvcRng((seed ^ SEED_SALT) >>> 0);
-  const out: EconPlanetJson[] = [];
-  for (let star = 0; star < scn.stars.length; star++) {
-    scn.stars[star].planets.forEach((planet, slot) => {
-      const empire = EMPIRE_RACES.indexOf(planet.owner);
-      const template = empire >= 0 ? homeOf.get(empire) : undefined;
-      if (template) {
-        out.push({
-          star,
-          slot,
-          rec: template.rec,
-          items: structuredClone(template.items),
-        });
-        return;
-      }
-      const g = genExtraPlanet(base, tables, rng, planet.type);
-      if (!g) {
-        return;
-      }
-      out.push({
-        star,
-        slot,
-        rec: dumpPlanet(g),
-        items: g.items.map((i) => ({
-          type: i.type,
-          costs: i.costs ? i.costs.map((c) => [c.kind, c.amt] as [number, number]) : null,
-        })),
-      });
-    });
-  }
-  if (!out.length) {
+  const data = planetGenDataOf(base, loadTables({ ...base, localEmpire: 0, planets: [] }));
+  if (!data) {
     return undefined;
   }
-  out.forEach((p, k) => {
-    p.index = out.length - 1 - k;
+  const order = scn.stars
+    .flatMap((s, star) => s.planets.map((p, slot) => ({ star, slot, p })))
+    .sort((a, b) => b.star - a.star || a.slot - b.slot); // native array order
+  const rng = new MsvcRng(seed);
+  rng.skip(PRE_PLANET_DRAWS);
+  const planets: EconPlanetJson[] = order.map(({ star, slot, p }, index) => {
+    const empire = EMPIRE_RACES.indexOf(p.owner);
+    const g = genPlanet(rng, TYPE_INDEX[p.type] ?? 2, empire >= 0 ? empire : NEUTRAL, data);
+    return {
+      star,
+      slot,
+      index,
+      rec: dumpPlanet(g),
+      items: g.items.map((i) => ({
+        type: i.type,
+        costs: i.costs ? i.costs.map((c) => [c.kind, c.amt] as [number, number]) : null,
+      })),
+    };
   });
-  const { scenarioSha256: _drop, ...rest } = base;
-  return {
-    ...rest,
-    localEmpire: localEmpireOf(scn, playerRace, base.localEmpire),
-    planets: out,
-  };
+  if (!planets.length) {
+    return undefined;
+  }
+  return { ...base, localEmpire: localEmpireOf(scn, playerRace, DEFAULT_LOCAL), planets, rngDraws: rng.draws };
 }

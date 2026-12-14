@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import kingEconomy from "../data/king_economy.json";
+import { kingEconomy } from "../fixtures/kingEconomy";
 import { loadPlanet, loadTables, type EconSnapshot } from "./state";
 import { tickPlanetOutput } from "./tickOutput";
 import { monthlyGrowth, MONTHS_PER_YEAR, planetStats } from "./planetStats";
 
-const econ = kingEconomy as unknown as EconSnapshot;
+const econ = kingEconomy;
 
 describe("planetStats (native 00425730)", () => {
   it("monthlyGrowth equals the population change of one real tick, on every planet of KING", () => {

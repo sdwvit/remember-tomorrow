@@ -2,8 +2,7 @@ export type * from "./types";
 import { parseScenarioFull } from "../game/scenarioFull";
 import type { ResearchView, GameDate, PlanetView, StarView } from "./types";
 import { MsvcRng } from "./rng";
-import { sha256Hex } from "./sha256";
-import kingEconomy from "./data/king_economy.json";
+import { economyBase } from "./economy/economyBase";
 import { tickEconomy, type TickEconomyOpts } from "./economy/tick";
 import { dumpPlanet, loadPlanet, loadPlannerData, loadTables } from "./economy/state";
 import type { EconPlanet } from "./economy/tickOutput";
@@ -93,23 +92,19 @@ const planetViewsOf = (galaxy: Galaxy): PlanetView[] =>
     .flatMap((s) => s.planets.map((p) => ({ id: p.id, starId: s.id, name: p.type })))
     .sort((a, b) => a.id - b.id);
 
-// Stage 0 step 2: stars and planets come from the full scenario reader (ids = file order). Commands are still rejected with
-// "no-economy" when the scenario has no bundled economy (only KING.SCN has one so far).
+// Stage 0 step 2: stars and planets come from the full scenario reader (ids = file order). The start economy is passed in (init.economy)
+// or constructed from the file (buildScenarioEconomy). Commands are rejected with
+// "no-economy" only when the caller passes economy:false or the derived economy comes out empty (no planets).
 export function createEngine(init: EngineInit): Engine {
   const scn = parseScenarioFull(init.scenario);
   const header = scn.header;
   const committed: Command[] = [];
   // economy state: planets by file planet id (matched to the snapshot by star index + slot), tables, prov totals
-  const kingSnapshot = kingEconomy as unknown as EconSnapshot;
-  const isKing = sha256Hex(init.scenario) === kingSnapshot.scenarioSha256;
-  // no native dump for this scenario: derive the start economy from the file (economy/scenarioEconomy.ts); not stored in the save,
-  // a restore regenerates it from seed + playerRace
+  // the caller's economy (a save's) is used as given; without one the start economy is constructed from the file
+  // (economy/scenarioEconomy.ts). The constructed one is not stored in a save: a restore rebuilds it from seed + playerRace
   const generated =
-    init.economy === undefined && !isKing
-      ? buildScenarioEconomy(scn, kingSnapshot, init.playerRace, init.seed)
-      : undefined;
-  const econ: EconSnapshot | undefined =
-    init.economy === false ? undefined : (init.economy ?? (isKing ? kingSnapshot : generated));
+    init.economy === undefined ? buildScenarioEconomy(scn, economyBase, init.playerRace, init.seed) : undefined;
+  const econ: EconSnapshot | undefined = init.economy === false ? undefined : (init.economy ?? generated);
   // research settings are state the commands change: a private deep copy of the bundled initial state
   const savedEconomy = () => {
     if (generated) {

@@ -3,12 +3,13 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { createEngine, restoreEngine } from "./index";
 import type { EconSnapshot } from "./economy/state";
+import { kingEconomy } from "./fixtures/kingEconomy";
 
-// KING.SCN end to end: createEngine with the economy snapshot (data/king_economy.json), tickOutput for each planet in native index
+// KING.SCN end to end: createEngine with the economy snapshot (fixtures/kingEconomy.ts), tickOutput for each planet in native index
 // order, compared with the native C pass (fixtures/king_tick_output.json from gen_king_tick_output.sh).
 const rd = (p: string) => readFileSync(new URL(p, import.meta.url));
 const scn = new Uint8Array(rd("../../../game/SCENARIO/KING.SCN"));
-const econ = JSON.parse(rd("./data/king_economy.json").toString()) as EconSnapshot & { planets: { index: number }[] };
+const econ = kingEconomy as EconSnapshot & { planets: { index: number }[] };
 const oracle = JSON.parse(rd("./fixtures/king_tick_output.json").toString()) as { steps: { rec: string }[] };
 const f32 = (hex: string, off: number) => Buffer.from(hex, "hex").readFloatLE(off);
 const i32 = (hex: string, off: number) => Buffer.from(hex, "hex").readInt32LE(off);

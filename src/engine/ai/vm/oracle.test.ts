@@ -4,6 +4,7 @@ import { createMemoryState } from "./memoryState";
 import { Interpreter } from "./interp";
 import { parseRtqText } from "./rtqtext";
 import { createEngine } from "../../index";
+import { kingEconomy } from "../../fixtures/kingEconomy";
 import { installScriptData, makeVmScriptHost } from "../vmhost";
 import { readScriptText } from "./scriptFile";
 
@@ -61,6 +62,7 @@ describe("script VM bound to the KING galaxy against the native log", () => {
         answers = {};
         const e = createEngine({
           scenario: new Uint8Array(readFileSync("../game/SCENARIO/KING.SCN")),
+          economy: kingEconomy, // the native log was taken on this galaxy: only the AI rng varies with the seed
           seed,
           ai: true,
         });

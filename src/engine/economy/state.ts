@@ -30,6 +30,7 @@ export type EconSnapshot = {
   // memory image of the native tables, Remember.exe virtual addresses base .. base + len:
   // hi_idx 0x5099d4, lo_idx 0x509b90, hi_val 0x509de4, lo_val 0x509fa0, scale 0x50aaa4, prod_b 0x50abd0
   tables: { base: number; hex: string };
+  planetTypes?: Record<number, number[]>; // per planet type: the 9 floats a new planet copies to +0x10..+0x30 (type table entry +0x4c..+0x6c, loaded from the game data at start)
   planets: EconPlanetJson[];
   scenarioSha256?: string; // sha256 of the .SCN this economy belongs to; the engine bundles it for exactly these bytes
   research?: ResearchView; // research state of the local race (static until the tech tick is ported)
@@ -39,7 +40,7 @@ export type EconSnapshot = {
   planner?: PlannerJson; // idle planner inputs (type records, constants); without it the tick skips the planner
 };
 
-const unhex = (h: string) =>
+export const unhex = (h: string) =>
   Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
 const hex = (b: Uint8Array) =>
   Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");

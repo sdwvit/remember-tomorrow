@@ -1,5 +1,5 @@
 /* Oracle for the KING.SCN economy pass: runs the native C tick_planet_output (modules/economy/tick_output.c, gcc -m32 host build) on the planets of
-   data/king_economy.json, one planet at a time in native index order, and prints after each step the 0xb8 record (hex), the provision totals and prod_b.
+   data/economy_base.json + fixtures/king_start.json, one planet at a time in native index order, and prints after each step the 0xb8 record (hex), the provision totals and prod_b.
    Input (stdin, text, written by gen_king_tick_output.sh): "<localEmpire> <tableBase>\n<table image hex>\n<n>\n" then per planet:
    "<rec hex>\n<nitems>\n" and per item "<type> <ncosts> <kind> <amt> ...\n". */
 #include <stdio.h>
