@@ -1,0 +1,22 @@
+{
+  "name": "remember_tomorrow_104b6_win32",
+  "version": "1.0.0",
+  "description": "",
+  "type": "module",
+  "main": "tech.all.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "tech": "node tech.all.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "iconv-lite": "0.6.3",
+    "prettier": "2.4.1",
+    "sharp": "^0.29.3",
+    "windows-1251": "^3.0.4"
+  },
+  "devDependencies": {
+    "@types/sharp": "0.29.5"
+  }
+}
