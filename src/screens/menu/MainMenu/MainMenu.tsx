@@ -208,7 +208,7 @@ export function MainMenu() {
                   {t("Save game")}
                 </PlateButton>
               )}
-              <PlateButton className="menu__button" disabled={modal} onPress={game.loadGame}>
+              <PlateButton className="menu__button" disabled={modal || !canContinue} onPress={game.loadGame}>
                 {t("Load game")}
               </PlateButton>
               {inGame && (

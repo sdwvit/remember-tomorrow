@@ -393,6 +393,9 @@ export function restoreEngine(saved: SavedState): Engine {
       continue;
     } // retired command: the contact cadence is a UI setting now
     const r = e.dispatch(c);
+    if (!r.ok && c.type === "answerDialog") {
+      continue;
+    } // an answer to a conversation the rules no longer open (a repeated first meeting): nothing to answer
     if (!r.ok) {
       throw new Error(`replay failed: ${r.error.message}`);
     }

@@ -423,6 +423,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
           continue;
         }
         stepsSinceMonth = 0;
+        if (useGame.getState().settings.attitudeRecovery) {
+          engine.dispatch({ type: "recoverAttitudes" });
+        }
         // first-contact check every N advanced months; N is the live setting, so a change applies at once
         if (++sinceContactCheck >= Math.max(1, useGame.getState().settings.contactCheckEvery)) {
           sinceContactCheck = 0;
@@ -437,7 +440,11 @@ export function createHost(over: Partial<HostDeps> = {}) {
       if (!ok || !due) {
         return;
       } // the game runs every step, the screen follows at publishEvery(speed) steps
-      publish();
+      const { screen, settings } = useGame.getState();
+      // "Follow clock in planet/tech screens" off: those two screens keep the numbers they opened with while the clock runs
+      if (settings.followClock || (screen !== "economy" && screen !== "tech")) {
+        publish();
+      }
       if (now - lastSave >= 1000) {
         lastSave = now;
         void autosave();

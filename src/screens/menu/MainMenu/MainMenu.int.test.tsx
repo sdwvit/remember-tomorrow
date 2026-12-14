@@ -304,6 +304,12 @@ describe("menu in a game and slot modes", () => {
     expect(isInert(slotButton(1))).toBe(true);
     expect(screen.queryByText("Empty")).toBeNull();
   });
+  it("Load game is inert while no slot holds a save", async () => {
+    const user = setup();
+    expect(isInert(textButton("Load game"))).toBe(true);
+    await user.click(textButton("Load game"));
+    expect(useGame.getState().slotsMode).toBe(null);
+  });
   it("Load game: only filled slots are active, labels on hover; Save / Load again or leaving cancels the mode", async () => {
     dated();
     useGame.setState({ inGame: true });

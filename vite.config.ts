@@ -11,8 +11,13 @@ const notFound = (res: ServerResponse) => {
   res.end("game files not found");
 };
 
+// The game folder: ../game, or public/game (git-ignored copy of SCENARIO, lang and SAVE1..8) when ../game is not there.
+const GAME_DIR = existsSync(resolve(__dirname, "../game/SCENARIO"))
+  ? resolve(__dirname, "../game")
+  : resolve(__dirname, "public/game");
+
 // Scenario list: lists game/SCENARIO/*.SCN and hands each file's bytes to the TS parser (src/game/scenario.ts).
-const SCENARIO_DIR = resolve(__dirname, "../game/SCENARIO");
+const SCENARIO_DIR = resolve(GAME_DIR, "SCENARIO");
 const scenarios = (): Plugin => ({
   name: "rt-scenarios",
   configureServer(server) {
@@ -51,7 +56,6 @@ const scenarios = (): Plugin => ({
 
 // Native game saves: game/SAVE1..8 (one folder per slot). /api/saves lists the filled slots (date = newest file time),
 // /api/saves/<n>/<file> serves a file as is.
-const GAME_DIR = resolve(__dirname, "../game");
 const nativeSaves = (): Plugin => ({
   name: "rt-native-saves",
   configureServer(server) {

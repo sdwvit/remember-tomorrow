@@ -12,7 +12,7 @@ import {
   tickOutput,
 } from "./economy";
 import { deleteDesign, saveDesign } from "./designs";
-import { fail } from "./result";
+import { accepted, fail } from "./result";
 import { battleResult } from "./battle";
 import { journalCommand } from "./journal";
 
@@ -46,6 +46,9 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       return journalCommand(ctx, cmd);
     case "battleResult":
       return battleResult(ctx, cmd);
+    case "recoverAttitudes":
+      ctx.diplomacy.recoverAttitudes();
+      return accepted(ctx, cmd, "diplomacy");
     case "checkContacts":
       return checkContacts(ctx, cmd);
     case "meetRace":

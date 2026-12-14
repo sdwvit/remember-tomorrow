@@ -319,7 +319,16 @@ export const StarMap = ({
     }
     return owners.filter((o) => !fleets.some((f) => f.starId === y.id && f.owner === o));
   };
-  const fleetSeen = (f: FleetMark) => f.owner === playerRace || (f.starId != null && !unexploredIds.has(f.starId)); // other races' fleets show only parked at an explored star
+  // stars the player can see into: explored ones, and those one tunnel away from an explored star (a route leads there; visited or not)
+  const seeableIds = useMemo(() => {
+    const ids = new Set(systems.filter((y) => y.explored !== false).map((y) => y.id));
+    for (const l of tunnels) {
+      if (!unexploredIds.has(l.a)) ids.add(l.b);
+      if (!unexploredIds.has(l.b)) ids.add(l.a);
+    }
+    return ids;
+  }, [systems, tunnels, unexploredIds]);
+  const fleetSeen = (f: FleetMark) => f.owner === playerRace || (f.starId != null && seeableIds.has(f.starId)); // other races' fleets show parked at an explored star or a neighbour of one
   // The star's context menu lists the player's own planets (name as in the star panel); a star with none of them, e.g. one only enemies own, gets no menu.
   const starMenuPlanets = (y: Sys) =>
     (y.planetList ?? [])

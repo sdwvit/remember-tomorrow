@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createEngine, restoreEngine } from "./index";
-import { attitudeBand } from "./diplomacy";
+import { attitudeBand, ATTITUDE_RECOVERY_MONTHS } from "./diplomacy";
 
 const king = new Uint8Array(readFileSync(new URL("../../../game/SCENARIO/KING.SCN", import.meta.url)));
 const mk = () => createEngine({ scenario: king, seed: 1 });
@@ -18,6 +18,13 @@ describe("diplomacy", () => {
       "friendly",
       "allied",
     ]);
+  });
+  it("attitude recovery leaves neutral attitudes alone", () => {
+    const e = mk();
+    for (let i = 0; i < ATTITUDE_RECOVERY_MONTHS; i++) {
+      e.dispatch({ type: "recoverAttitudes" });
+    }
+    expect(e.snapshot().diplomacy!.entries.every((x) => x.attitude === 5)).toBe(true); // neutral stays neutral
   });
   it("starts from [Relations]: eight other empires, all neutral 5/9, unmet, no agreements", () => {
     const d = mk().snapshot().diplomacy!;

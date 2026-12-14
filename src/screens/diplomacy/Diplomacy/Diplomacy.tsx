@@ -24,8 +24,6 @@ import {
 import type { DiplomacyEntry } from "../../../engine/diplomacy";
 import { assetUrl } from "../../../lib/assetUrl";
 
-const optionHeight = (label: string) => 30 + 19 * (Math.ceil(label.length / 22) - 1); // a script option wraps inside its plate (a quarter of the panel wide, small font): about 22 characters a line
-
 // A list row: another empire, or our own (`own`: it has no relations with itself, so every relation field is empty and every action off).
 type Row = DiplomacyEntry & { own?: boolean };
 const ownRow = (race: string): Row => ({
@@ -110,6 +108,7 @@ const Clip = ({ photo }: { photo: string }) => {
 // Selected empire: its summary (read-only) and, once the conversation is started, the reply box and the actions of the native dialog.
 const Audience = ({
   e,
+  me,
   reply,
   about,
   talking,
@@ -118,6 +117,7 @@ const Audience = ({
   script,
 }: {
   e: Row;
+  me?: string; // our race (native name): the colour of our answers
   reply: string | null;
   about: string;
   talking: boolean;
@@ -128,18 +128,37 @@ const Audience = ({
   const t = useT();
   const lang = useGame((g) => g.settings.language);
   const say = (pieces: string[]) => pieces.map((p) => tr(lang, p)).join(""); // the script glues the pieces together
+  const [picked, setPicked] = useState<number | null>(null); // the chosen answer, sent by OK
+  const dialogKey = script ? `${script.text}|${script.options.map((o) => o.value).join(",")}` : "";
+  useEffect(() => setPicked(null), [dialogKey]);
   const info = empireOf(e.race);
+  const raceColor = (race?: string) => RACES.find((x) => x.nativeName === race)?.color;
   let replyBlock = null;
   if (script) {
     replyBlock = (
-      <div role="status">
-        <Text>{say(script.parts.length ? script.parts : [script.text])}</Text>
+      <div role="status" className="dip__dialog">
+        <Text className="dip__speech" color={raceColor(e.race)}>{`— ${say(script.parts.length ? script.parts : [script.text])}`}</Text>
+        {script.waitForChoice && (
+          <div className="dip__choices" style={{ "--mine": raceColor(me) } as React.CSSProperties}>
+            {script.options.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                className={`dip__choice${picked === o.value ? " is-picked" : ""}`}
+                aria-pressed={picked === o.value}
+                onClick={() => setPicked(o.value)}
+              >
+                {`— ${say(o.labelParts)}`}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     );
   } else if (reply) {
     replyBlock = (
       <div role="status">
-        <Text>
+        <Text className="dip__speech" color={raceColor(e.race)}>
           {reply
             .split(": ")
             .map((p) => t(p))
@@ -193,22 +212,14 @@ const Audience = ({
             <ScrollBox className="dip__reply">{replyBlock}</ScrollBox>
             {script ? (
               <div className="dip__actions">
-                {script.waitForChoice ? (
-                  script.options.map((o, _i, all) => (
-                    <PlateButton
-                      key={o.value}
-                      className="dip__action dip__action--script"
-                      h={Math.max(...all.map((x) => optionHeight(say(x.labelParts))))}
-                      onPress={() => game.answerDialog(o.value)}
-                    >
-                      {say(o.labelParts)}
-                    </PlateButton>
-                  ))
-                ) : (
-                  <PlateButton className="dip__action" h={34} onPress={() => game.answerDialog(0)}>
-                    {t("OK")}
-                  </PlateButton>
-                )}
+                <PlateButton
+                  className="dip__action"
+                  h={34}
+                  disabled={script.waitForChoice && picked === null}
+                  onPress={() => game.answerDialog(script.waitForChoice ? (picked ?? 0) : 0)}
+                >
+                  {t("OK")}
+                </PlateButton>
               </div>
             ) : (
               <div className="dip__actions">
@@ -362,6 +373,7 @@ export const Diplomacy = () => {
         {chosen ? (
           <Audience
             e={chosen}
+            me={view?.me}
             reply={reply}
             about={raceTexts ? raceDescription(raceTexts, chosen.race, lang) : ""}
             talking={talking}

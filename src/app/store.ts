@@ -17,7 +17,7 @@ import type {
 } from "../engine";
 import type { BattleResult, BattleSession } from "../engine/battle/types";
 import type { AiTuning } from "../engine";
-import { FLEET_TABLE_COLUMNS } from "../engine";
+import { FLEET_TABLE_COLUMNS } from "../engine/ai/fleettable";
 import { nextPlanetSort } from "../engine/economy/planetList";
 import { applyFullscreen, watchFullscreen } from "../lib/fullscreen";
 import { importNativeFiles, pickSaveFiles } from "../game/nativeSaves";

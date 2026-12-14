@@ -5,7 +5,7 @@
 // The attitude value toward the player is script state in the original ("GET RELATIONS VALUE", default 5, 1..9; update_relation_value 0044f0e0);
 // between two AI races it is derived from the masks: allied 9, enemy 1, else 5. The player pair keeps a stored value here.
 // What is NOT native: the AI scripts that answer proposals live in script data of the exe and are not decoded. proposeAlliance is accepted
-// by a fixed rule (see proposeAlliance), breakAgreement drops the attitude to neutral; monthly attitude drift is not implemented.
+// by a fixed rule (see proposeAlliance), breakAgreement drops the attitude to neutral; attitude recovery (+1 per 100 years up to neutral) is in recoverAttitudes.
 import { EMPIRE_RACES } from "./races";
 import type { RaceRow } from "./ai/model";
 import { empireSet, unionOf, without, type EmpireSet } from "./ai/empireSet";
@@ -27,6 +27,8 @@ export type DiplomacyView = { me: string; entries: DiplomacyEntry[] };
 
 export const ATTITUDE_MAX = 9;
 export const ATTITUDE_NEUTRAL = 5;
+/** Attitude recovery: 1 point per 100 game years. */
+export const ATTITUDE_RECOVERY_MONTHS = 1200;
 /** rt_attitude_word (modules/diplomacy/rt_attitude.h): <=1 war, <=4 hostile, 5 neutral, <=8 friendly, 9 allied. */
 export const attitudeBand = (v: number): RelationBand => {
   if (v <= 1) {
@@ -207,6 +209,22 @@ export class Diplomacy {
     this.attitude[e] = ATTITUDE_NEUTRAL;
     this.changed.add(e);
     return null;
+  }
+
+  private monthsRecovering = 0;
+  /** The "Attitude recovery" setting, called once a month: every 100 game years (1200 months) an attitude below neutral (not at war) gains 1 point, until it reaches neutral. */
+  recoverAttitudes(): void {
+    if (++this.monthsRecovering < ATTITUDE_RECOVERY_MONTHS) {
+      return;
+    }
+    this.monthsRecovering = 0;
+    for (let e = 0; e < EMPIRE_RACES.length; e++) {
+      const v = this.shown(e);
+      if (e !== this.local && !this.rec[e].enemies.has(this.local) && v < ATTITUDE_NEUTRAL) {
+        this.attitude[e] = v + 1;
+        this.changed.add(e);
+      }
+    }
   }
 
   /** [Stop joint scientific research]: clears the scientific bit both ways. */

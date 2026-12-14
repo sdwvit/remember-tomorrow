@@ -1,6 +1,6 @@
 import { HOME, project, unproject, zoomAround, type Cam } from "./camera";
 import { radiusOf, type Sprite } from "../../lib/hullSprites";
-import type { BattleCommand, BattleHullClass, BattleShip, BattleView, ShipId, Vec2 } from "../../engine/battle/types";
+import type { BattleCommand, BattleShip, BattleView, ShipId, Vec2 } from "../../engine/battle/types";
 
 // The battle playfield, split from the React screen so the projection, picking and order logic are testable without a canvas.
 // It uses the star map's camera (camera.ts: the same pan, wheel zoom and limits; yaw and pitch stay 0 for now, no rotation UI) and its general projection,

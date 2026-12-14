@@ -199,7 +199,7 @@
   min-width: 0;
   display: grid;
   grid-template-columns: auto 1fr;
-  grid-template-rows: auto minmax(3em, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 10px 20px;
   align-content: stretch;
   align-items: start;
@@ -264,10 +264,10 @@
   grid-column: 2 / 4;
 }
 .dip__reply {
-  --size: 20px;
+  --size: 24px;
   grid-column: 1 / -1;
   align-self: stretch;
-  min-height: 3em;
+  min-height: 0;
   padding: 12px 16px;
   border: 1px solid #3a3a42;
   border-radius: 20px;
@@ -277,7 +277,9 @@
 .dip__row {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: stretch;
+  align-self: stretch;
+  min-height: 0;
   gap: 8px;
   grid-column: 1 / -1;
 }
@@ -286,15 +288,16 @@
   min-width: 0;
 }
 .dip__actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
   gap: 6px;
   flex: 1 1 0;
   min-width: 0;
-  max-height: 38cqh;
+  min-height: 0;
   overflow-y: auto;
-}
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+} /* buttons keep their own height and sit in the vertical middle of the column; it never stretches them */
 .dip__action {
   width: 100%;
   flex-shrink: 0;
@@ -304,10 +307,19 @@
   text-align: center;
   margin: auto;
 }
-.dip .dip__action .plate__face .plate__label {
-  font-size: 18px;
+.dip .dip__action .plate,
+.dip .dip__action .plate__face {
+  flex: 1 1 auto;
 }
-.dip .dip__action--script .plate__face .plate__label {
+.dip .dip__action,
+.dip .dip__action .plate,
+.dip .dip__action .plate__face {
+  height: auto;
+  min-height: 34px;
+  container-type: normal;
+  --bw: 12px;
+} /* an action sizes from its wrapped text (no fixed height, no size container); the grid above equalises them */
+.dip .dip__action .plate__face .plate__label {
   display: block;
   min-width: 0;
   max-width: 100%;
@@ -315,8 +327,8 @@
   white-space: normal;
   text-align: center;
   overflow-wrap: anywhere;
-  line-height: 1.05;
-  padding: 0 14px;
+  line-height: 1.1;
+  padding: 4px 14px;
 }
 .dip__clip {
   align-items: center;
@@ -337,3 +349,35 @@
   background: rgba(30, 90, 40, 0.65);
   box-shadow: 0 0 12px 2px rgba(125, 255, 125, 0.6);
 } /* the empire a script conversation is with */
+.dip__dialog {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) minmax(min-content, 1fr);
+  min-height: 100%;
+} /* the speech takes the upper half of the reply box, the answers start at its middle (both grow if the text is longer) */
+.dip__choices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6em;
+  padding-top: 1em;
+}
+.dip .dip__choice {
+  all: unset;
+  box-sizing: border-box;
+  max-width: 100%;
+  cursor: pointer;
+  color: var(--mine, #7dff7d);
+  font-family: PTN77F, sans-serif;
+  font-size: var(--size); /* the reply's own text size (.text reads the same variable) */
+  overflow-wrap: anywhere;
+} /* a dialog answer reads as a link under the speech */
+.dip .dip__choice:hover,
+.dip .dip__choice:focus-visible {
+  color: #fff;
+}
+.dip .dip__choice.is-picked {
+  color: #fff;
+} /* the answer waiting for OK */
+.dip .dip__action:not(.is-disabled) {
+  cursor: pointer;
+}

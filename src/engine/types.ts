@@ -39,6 +39,7 @@ export type Command =
   // Clock (native widget DAT_005b458c: +0x28 running flag, speed step DAT_005b4590 0..7). The host paces advanceTick by `clock.ticksPerSecond`.
   | { type: "setPaused"; paused: boolean }
   // Diplomacy (engine/diplomacy.ts). `race` is the other empire's scenario (Russian) name. meetRace = first contact (sets the knownby bits).
+  | { type: "recoverAttitudes" } // the monthly attitude drift toward neutral; the host sends it while the "Attitude recovery" setting is on
   | { type: "checkContacts" } // run the first-contact rule (planet or fleet in a shared star); also runs once at engine creation
   | { type: "meetRace"; race: string }
   | { type: "proposeAlliance"; race: string }
