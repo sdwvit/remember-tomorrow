@@ -1,0 +1,28 @@
+# Interactive tactical battle (RT-190)
+
+Owner: rt-w1. The player's fights at a star are played by the player; AI-vs-AI fights stay the brief battle (`../ai/battle.ts`).
+
+## Flow
+1. `../ai/orbit.ts` calls `BattleHost.interactiveBattle`; `../aiHost.ts` parks the fight in `ctx.battle` (`pending.ts`).
+2. `engine.pendingBattle()` returns the `BattleSession` (`types.ts` is the contract with the screen). While it waits, `advanceTick` / `advanceStep` / `fleetOrder` are refused.
+3. The screen sends `BattleCommand`s and calls `step(ticks)`; when `view().result` is set it dispatches `{ type: "battleResult", result }`, which applies the survivors to the fleets (`applyBattleResult`).
+
+## Files
+- `types.ts` contract. `sides.ts` side lists (004aae30). `combat.ts` design numbers. `ship.ts` ship records (0045bcc0). `sim.ts` frame step. `session.ts` session. `pending.ts` slot and losses.
+
+## Deployment and commands
+- When the player is attacked (`playerAttacked`, the foreign fleet entered) the session starts in deployment: `view().deployment`, the clock is stopped, `move` and `formation` place ships at once, `launchFighters` / `assignHangar` rearrange hangars, `start` begins the fight. Retreat stays possible. Native: the frame loop runs `UI+0x320` sub-iterations per frame, 0 = paused (0045ac70, 00470050); the banner is 0046dbe0.
+- Command ids of the native panel (dispatcher 00474d60, menu builder 00475e20): select all small / large / all / add, deselect, groups, move, attack, to hangars (order 8), retreat (2), escort, wait (6), act independently (5), act on command (9), missiles allow / one / forbid (00474bb0 / 00474be0), create group, match speed (004735a0), normal speed (00473620), formations (00477ee0 -> 004773f0), launch fighters (00473b40).
+- Hangar fighters start docked in the carrier (`docked`), cannot be hit and do not fire; a docked fighter of an independent carrier launches when an enemy comes within 160 units, and at once when the carrier is gone.
+- Formations are ported from 004773f0 (`formation.ts`): spacing = twice the mean ship radius; Front, Phalanx, Hammer, Wedge, Reinforced phalanx and Triple hammer follow the native slot recurrences; a slot is the leader's position plus the lateral/rank pair rotated by the leader's heading (004545b0: x = cos*lateral + sin*rank, y = cos*rank - sin*lateral, heading index 0..63 in 64ths of a turn), so rank 'behind' depends on the native heading origin, which was not pinned down; we put ranks behind the leader. Menu ids 0x23 (orthogonal reprojection, 004773f0 case 8) and 0x24 (tight front) are unreachable: the dispatcher 00474d60 only routes 0x1b..0x23 and no menu entry or AI call (00456dc0 picks 0x1d/0x1e/0x1f/0x21/0x22) produces them, so they are not ported. Launch (00473800): a fighter appears at the carrier's centre scattered 15..59 units, as an idle ship.
+- Read from 00472e00: Wait (case 6) = stop in place + "act on command" (the ship still fires); Escort (case 3) applies to small ships only; Retreat (case 2) applies to ships with a retreat ability and no carrier; "act independently" (case 5) sets the independent flag (+0xac); the order state lives at ship +0x70.
+
+## Model
+- hp = ships of the stack still alive (native group count, impact 004720f0: shield takes damage first, the rest passes by the design's pass share). A stack's pool is count * design health.
+- One sim tick = 4 native frames; arena 768 x 576; ranges x0.25.
+
+## Approximations and deviations
+- "act on command" (no automatic chase) and the auto-launch range (160) are our own: no native auto-launch was found (00473800 is only reached from the launch commands 00473a90/00473b40). Native launch has no capacity limit and no assign command: it releases every docked fighter of the chosen group (a fighter must be in the carrier's hangar list); `assignHangar` is our deployment-only addition for the user's "rearrange hangars" description.
+- Arena scale, projectile flight, ship speed scale and shield recharge are tuned, not read from native code.
+- A battle over 6000 ticks ends as "retreated" (stalemate).
+- A retreat sends the surviving player fleets to the retreat link star (planRoute + setFleetRoute); no route = the fleet is lost. The opponent never retreats. "BATTLE FINISHED" goes to the script VM (star, opponent, won).

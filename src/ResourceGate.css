@@ -1,0 +1,6 @@
+.resource-gate { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: #05080c; color: #cfd8dc; font-family: system-ui, sans-serif; }
+.resource-gate h1 { margin: 0; font-size: 28px; color: #e8c96a; }
+.resource-gate p { margin: 0; max-width: 560px; font-size: 16px; }
+.resource-gate__pick { padding: 10px 28px; font-size: 18px; color: #1b1405; background: #e8c96a; border: 0; border-radius: 4px; cursor: pointer; }
+.resource-gate__pick:hover { background: #f5dc8a; }
+.resource-gate__error { color: #ff7a6b; }

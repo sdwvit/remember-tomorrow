@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { createBattleSession } from "./session";
+import type { BattleSides, SideEntry } from "./sides";
+import type { ShipDesign, ShipGroup, Fleet } from "../ai/model";
+
+const design = (name: string, combat = true): ShipDesign => ({
+  id: 1, invasionModules: 0, health: 50, shipClass: 2, sizeIndex: 2, attack: 1, defence: 1, name, capacity: 1, costs: [0, 0, 0, 0, 0], range: 5,
+  ...(combat ? { combat: { hullPoints: 400, armour: 5, shield: 20, shieldInterval: 4, shieldPass: 0.5, speed: 3, mounts: [] } } : {}),
+});
+const entry = (owner: number, name: string, count: number, canRetreat = false, carrier: ShipGroup | null = null, children: ShipGroup[] = []): SideEntry => {
+  const group = { design: design(name), count, children } as unknown as ShipGroup;
+  return { group, fleet: { owner } as Fleet, design: group.design, count, carrier, canRetreat };
+};
+const rng = () => { let s = 7; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s & 0x7fff; }; };
+
+describe("battle setup (batch a)", () => {
+  const carrier = entry(6, "Carrier", 1);
+  carrier.group.children = [{ design: design("Fighter"), count: 12, children: [] } as unknown as ShipGroup];
+  const sides: BattleSides = {
+    player: [carrier, entry(6, "Fighter", 12, false, carrier.group), entry(6, "Cruiser", 2, true)],
+    enemy: [entry(2, "Raider", 5)],
+  };
+  const make = (canRetreat = true) => createBattleSession({ starName: "Sol", sides, rng: rng(), canRetreat });
+
+  it("creates one ship per entry with the design's numbers", () => {
+    const v = make().view();
+    expect(v.ships).toHaveLength(4);
+    const cruiser = v.ships.find((s) => s.name === "Cruiser")!;
+    expect(cruiser).toMatchObject({ side: "player", race: 6, hp: 2, maxHp: 2, shield: 20, canRetreat: true, action: "idle" });
+    expect(v.sides).toEqual({ player: [6], enemy: [2] });
+    expect(v.result).toBeNull();
+  });
+  it("starts the player inside the arena and the enemy outside at x = -1", () => {
+    const v = make().view();
+    for (const s of v.ships.filter((x) => x.side === "player")) { expect(s.pos.x).toBeGreaterThanOrEqual(0); expect(s.pos.x).toBeLessThan(v.arena.width); }
+    for (const s of v.ships.filter((x) => x.side === "enemy")) expect(s.pos.x).toBe(-1);
+  });
+  it("a hangar child names its carrier", () => {
+    const v = make().view();
+    const fighter = v.ships.find((s) => s.name === "Fighter")!;
+    expect(fighter.carrierId).toBe(v.ships.find((s) => s.name === "Carrier")!.id);
+  });
+  it("selection only takes the player's ships; retreat ends the battle with the survivors", () => {
+    const s = make();
+    const v = s.view();
+    s.command({ type: "select", ships: [v.ships[0].id, v.ships[3].id] });
+    expect(s.view().selected).toEqual([v.ships[0].id]);
+    s.command({ type: "retreat" });
+    const r = s.view().result!;
+    expect(r.outcome).toBe("retreated");
+    expect(r.playerSurvivors).toEqual(expect.arrayContaining([{ name: "Cruiser", count: 2 }]));
+    expect(s.view().canRetreat).toBe(false);
+  });
+  it("retreat is ignored when the player has no retreat link", () => {
+    const s = make(false);
+    s.command({ type: "retreat" });
+    expect(s.view().result).toBeNull();
+  });
+});

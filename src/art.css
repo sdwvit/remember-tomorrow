@@ -1,0 +1,41 @@
+/* Race / difficulty / save-slot buttons (ArtButton.tsx). */
+/* every picture in the main menu has its four corners cut by 24 px */
+.art__clip {
+  --clip: 24px;
+  /* each corner can be overridden: --clip-tl / -tr / -br / -bl */
+  --tl: var(--clip-tl, var(--clip));
+  --tr: var(--clip-tr, var(--clip));
+  --br: var(--clip-br, var(--clip));
+  --bl: var(--clip-bl, var(--clip));
+  clip-path: polygon(var(--tl) 0, calc(100% - var(--tr)) 0, 100% var(--tr), 100% calc(100% - var(--br)), calc(100% - var(--br)) 100%, var(--bl) 100%, 0 calc(100% - var(--bl)), 0 var(--tl));
+}
+.art--cut-br-50 .art__clip { --clip-br: 50px; }
+.art--cut-bl-50 .art__clip { --clip-bl: 50px; }
+.art--cut-tl-50 .art__clip { --clip-tl: 50px; }
+.art--cut-tr-50 .art__clip { --clip-tr: 50px; }
+.art--cut-br-100 .art__clip { --clip-br: 100px; }
+.art--cut-bl-100 .art__clip { --clip-bl: 100px; }
+.slot--cut-br-100 { --clip-br: 100px; } /* slot 4 */
+.slot--cut-bl-100 { --clip-bl: 100px; } /* slot 8 */
+.art__photo {
+  display: block;
+  width: var(--w);
+  height: var(--h);
+  object-fit: cover;
+  object-position: 50% 8%;
+  opacity: 0.7;
+}
+.art__photo.is-active { opacity: 1; }
+.art__photo.is-inert { opacity: 0.35; filter: grayscale(1); }
+.art__photo.is-flip { transform: scaleX(-1); }
+
+/* the name or date strip along the bottom edge on hover */
+.art__caption { width: 100%; padding: 2px; background: rgba(0, 0, 0, 0.6); text-align: center; box-sizing: content-box; }
+.art__caption .art__caption-text { font-size: 12px; color: #fff; }
+.art__caption.is-selected .art__caption-text { color: #7dff7d; } /* the picked race / level keeps its label, in green */
+
+.slot { position: relative; width: var(--w); height: var(--h); overflow: hidden; }
+.slot__img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.5; }
+.slot__img.is-active { opacity: 1; }
+.slot__img.is-inert { opacity: 0.35; filter: grayscale(1); }
+.slot__date { position: absolute; left: 0; right: 0; bottom: 0; width: auto; }

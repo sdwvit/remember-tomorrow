@@ -1,0 +1,131 @@
+import { strength, strengthBars } from "./battleField";
+import { bodyOf, radiusOf, setFor } from "./hullSprites";
+import { describe, expect, it } from "vitest";
+import { drawField, drawMinimap, minimapToWorld, minimapScale, homeCam, orderForClick, projection, shipAt, shipsInBox, toScreen, toWorld, zoomCam, frameFor } from "./battleField";
+import { stubBattle } from "./test/stubBattle";
+import type { BattleView } from "./engine/battle/types";
+
+const view = (): BattleView => stubBattle().view();
+const pr = (v: BattleView, w = 1000, h = 600) => projection(homeCam(v.arena), w, h, v.arena);
+
+describe("battle field camera and picking (the star map camera)", () => {
+  it("world -> screen -> world round-trips, and zoom keeps the point under the cursor", () => {
+    const v = view(), p = pr(v);
+    const q = toScreen(p, 300, 250);
+    const w = toWorld(p, q.sx, q.sy)!;
+    expect(w.x).toBeCloseTo(300, 6); expect(w.y).toBeCloseTo(250, 6);
+    const cam = zoomCam(p, 1.15 ** 3, 700, 120);
+    const p2 = projection(cam, 1000, 600, v.arena);
+    const before = toWorld(p, 700, 120)!, after = toWorld(p2, 700, 120)!;
+    expect(after.x).toBeCloseTo(before.x, 6); expect(after.y).toBeCloseTo(before.y, 6);
+    expect(p2.scale).toBeGreaterThan(p.scale);
+    expect(zoomCam(projection({ ...homeCam(v.arena), zoom: 6 }, 1000, 600, v.arena), 2, 500, 300).zoom).toBe(6); // the star map's limit
+  });
+
+  it("clicks: an own ship selects (shift adds), an enemy is attacked, empty space moves, nothing without a selection", () => {
+    const v = view(), p = pr(v);
+    const at = (x: number, y: number) => { const q = toScreen(p, x, y); return [q.sx, q.sy] as const; };
+    expect(orderForClick(v, p, ...at(100, 200), false)).toEqual({ type: "select", ships: [1] });
+    expect(orderForClick({ ...v, selected: [2] }, p, ...at(100, 200), true)).toEqual({ type: "select", ships: [2, 1] });
+    expect(orderForClick({ ...v, selected: [1] }, p, ...at(900, 400), false)).toEqual({ type: "attack", ships: [1], target: 4 });
+    const mv = orderForClick({ ...v, selected: [1] }, p, ...at(500, 100), false);
+    expect(mv).toMatchObject({ type: "move", ships: [1] });
+    expect((mv as { to: { x: number } }).to.x).toBeCloseTo(500, 6);
+    expect(orderForClick(v, p, ...at(500, 100), false)).toBeNull();
+    expect(orderForClick({ ...v, selected: [1] }, p, ...at(900, 200), false)).toMatchObject({ type: "attack", target: 3 });
+  });
+
+  it("picking follows the zoom and tiny far ships are still hit; destroyed ships are not", () => {
+    const v = view();
+    const far = projection({ ...homeCam(v.arena), zoom: 0.5 }, 1000, 600, v.arena);
+    const q = toScreen(far, 100, 200);
+    expect(shipAt(v, far, q.sx + 4, q.sy)?.id).toBe(1); // 4 px away at a hull radius of ~10 px: hit
+    const dead: BattleView = { ...v, ships: v.ships.map((s) => (s.id === 1 ? { ...s, action: "destroyed" as const } : s)) };
+    expect(shipAt(dead, far, q.sx, q.sy)).toBeNull();
+  });
+
+  it("a depth tie goes to the ship nearer the viewer when positions carry z", () => {
+    const v = view();
+    const a = { ...v.ships[0], id: 10, pos: { x: 500, y: 300, z: -5 } };
+    const b = { ...v.ships[0], id: 11, pos: { x: 500, y: 300, z: 5 } };
+    const p = projection({ ...homeCam(v.arena), pitch: 0.4 }, 1000, 600, v.arena); // a tilted camera: the two ships separate on screen
+    const q = toScreen(p, 500, 300, 5);
+    expect(shipAt({ ...v, ships: [a, b] }, p, q.sx, q.sy)?.id).toBe(11);
+  });
+
+  it("a box selects only the player's ships whose centre lies inside", () => {
+    const v = view(), p = pr(v);
+    const a = toScreen(p, 50, 150), b = toScreen(p, 950, 450);
+    expect(shipsInBox(v, p, a.sx, a.sy, b.sx, b.sy)).toEqual([1, 2]);
+    const c = toScreen(p, 50, 150), d = toScreen(p, 150, 250);
+    expect(shipsInBox(v, p, c.sx, c.sy, d.sx, d.sy)).toEqual([1]);
+  });
+
+  it("draws only ships inside the viewport (a thousand ships, zoomed into a corner)", () => {
+    const v = view();
+    const many: BattleView = { ...v, ships: Array.from({ length: 1000 }, (_, i) => ({ ...v.ships[0], id: 100 + i, side: i % 2 ? "enemy" as const : "player" as const, pos: { x: (i % 40) * 25, y: Math.floor(i / 40) * 24 } })) };
+    const ctx = new Proxy({}, { get: (_t, k) => (k === "rect" || k === "moveTo" || k === "lineTo" ? () => {} : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
+    const all = drawField(ctx, many, pr(many), 1);
+    expect(all).toBe(1000);
+    const zoomed = drawField(ctx, many, projection({ ...homeCam(many.arena), zoom: 6, cx: 100, cy: 100 }, 1000, 600, many.arena), 1);
+    expect(zoomed).toBeLessThan(200);
+    expect(zoomed).toBeGreaterThan(0);
+  });
+
+  it("the minimap maps its pixels to the arena and draws every live ship once", () => {
+    const v = view();
+    const w = 200, h = 100;
+    const k = minimapScale(v.arena, w, h);
+    const p = minimapToWorld(v.arena, w, h, (w - v.arena.width * k) / 2 + 300 * k, (h - v.arena.height * k) / 2 + 250 * k);
+    expect(p.x).toBeCloseTo(300, 6); expect(p.y).toBeCloseTo(250, 6);
+    let rects = 0;
+    const ctx = new Proxy({}, { get: (_t, key) => (key === "rect" ? () => { rects++; } : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
+    drawMinimap(ctx, view(), pr(v), w, h, 1);
+    expect(rects).toBe(4); // the stub's four ships
+  });
+
+  it("hull art: ships with a sprite are drawn as pictures (any size), the rest as polygons", () => {
+    const v = view();
+    let images = 0;
+    const ctx = new Proxy({}, { get: (_t, key) => (key === "drawImage" ? () => { images++; } : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
+    const sprite = { img: {} as CanvasImageSource, w: 10, h: 8, cols: 8, frames: 64, zoom: 1 };
+    drawField(ctx, v, pr(v), 1, null, { sprite: () => sprite });
+    expect(images).toBe(4);
+    images = 0;
+    drawField(ctx, v, projection({ ...homeCam(v.arena), zoom: 0.2 }, 1000, 600, v.arena), 1, null, { sprite: () => sprite }); // even the smallest hulls get a picture
+    expect(images).toBe(4);
+  });
+
+  it("heading frames: 64 headings, frame 0 faces +y, 16 right, 32 up, 48 left (native 0044f790)", () => {
+    const at = (deg: number) => frameFor((deg * Math.PI) / 180, 64);
+    expect(at(90)).toBeLessThanOrEqual(1); // +y = down the screen
+    expect(at(0)).toBe(17); // +x: the native rule adds one on the right half
+    expect(Math.abs(at(-90) - 32)).toBeLessThanOrEqual(1);
+    expect(at(180)).toBe(48);
+    for (let d = -360; d <= 360; d += 7) { const f = at(d); expect(f).toBeGreaterThanOrEqual(0); expect(f).toBeLessThan(64); }
+  });
+  it("sprite sets: body from race and type, types 9 / 10 borrow 4 / 7, the column nearest the scale", () => {
+    expect(bodyOf({ race: 2, hullClass: "fighter", bodyId: 40 })).toBe(40);
+    expect(bodyOf({ race: 2, hullClass: "fighter", bodyId: 41 })).toBe(36);
+    expect(bodyOf({ race: 2, hullClass: "cruiser" })).toBe(37);
+    const m = { zoomOfColumn: [0.5, 1, 1.6, 2, 2.4, 3, 4.4, 8.8], bodies: { "5": { "3": "A", "5": "B" } } };
+    expect(setFor(m, 5, 2.9)).toBe("B");
+    expect(setFor(m, 5, 0.3)).toBe("A");
+    expect(setFor(m, 6, 1)).toBeNull();
+  });
+  it("ship radius follows the native class order: fighter < interceptor < heavy fighter < shuttle << corvette < light < heavy cruiser < battlecruiser < dreadnought", () => {
+    const r = (type: number) => radiusOf({ race: 1, hullClass: "fighter", bodyId: 16 + type });
+    const radii = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(r);
+    for (let i = 1; i < radii.length; i++) expect(radii[i]).toBeGreaterThan(radii[i - 1]);
+    expect(r(4) / r(3)).toBeGreaterThan(4); // a corvette dwarfs any small craft
+    expect(r(9)).toBe(r(4)); expect(r(10)).toBe(r(8)); // satellite = corvette, platform = dreadnought
+    expect(radiusOf({ race: 0, hullClass: "base", bodyId: 3, radius: 7 })).toBe(7); // the engine's own radius wins
+  });
+  it("strength bars share one scale: the larger side's starting total", () => {
+    const v = view();
+    const ships = [{ ...v.ships[0], side: "player" as const, hp: 4, maxHp: 4, id: 1 }, { ...v.ships[0], side: "player" as const, hp: 2, maxHp: 4, id: 2 }, { ...v.ships[0], side: "enemy" as const, hp: 4, maxHp: 4, id: 3 }];
+    const b = strengthBars({ ...v, ships, selected: [2] });
+    expect(b.own).toBeCloseTo(6 / 8); expect(b.enemy).toBeCloseTo(4 / 8); expect(b.selected).toBeCloseTo(2 / 8);
+    expect(strength(ships)).toBe(10);
+  });
+});

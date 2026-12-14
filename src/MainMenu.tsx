@@ -1,0 +1,315 @@
+import { useEffect, useState } from "react";
+import {
+  Row,
+  Col,
+  Text,
+  Button,
+  ScrollBox,
+  Frame,
+} from "./ui";
+import { ArtButton, SlotButton } from "./ArtButton";
+import { PlateButton } from "./PlateButton";
+import { useT } from "./i18n";
+import { CustomDifficulty } from "./CustomDifficulty";
+import { Settings } from "./Settings";
+import "./MainMenu.css";
+import {
+  useGame,
+  game,
+  canContinue as canContinueSel,
+  canSave,
+  canStart,
+} from "./store";
+import { assetUrl } from "./assetUrl";
+
+// The difficulty row is DIFF_ROW_H tall at full size and scales down with the window; its buttons are shares of it.
+// Every save slot has the same box (concept art is 800 px tall, about 0.7-0.8 wide to high, cropped to fit); 4 slots plus gaps fill the column.
+const SLOT_W = 130;
+const SLOT_H = 159; // 130 x 159 keeps the 80:98 ratio
+const SLOT_H_TALL = SLOT_H + 60; // slots 4 and 8 (the bottom ones, with the big cut corner) are taller
+const DIFF_ROW_H = 167; // the tallest difficulty picture
+
+// The pictures (race art, save slots, difficulty row) scale together by one factor k, applied as CSS zoom, so shapes, the 24 px corner clips and
+// ratios look the same at every size. k = 1 at full size (1344x840 and up); it follows the smaller of what the height and the width allow:
+//   height: slots column 720 (3 x 159 + 219 + gaps) + difficulty row 167 + 10 gap + 40 frame padding + about 60 of title and list minimum
+//   width: four 150 px columns + 4 gaps + the centre column 340 + 40 frame padding
+// Race art goes below k = 0.5 (about 720 px wide / 450 px high), the slots below k = 0.35 (about 580 px wide / 350 px high).
+export const menuScale = (w: number, h: number) => {
+  const k = Math.min(1, (h - 110) / 887, (w - 420) / 640);
+  return { k: Math.max(0.2, k), races: k >= 0.5, slots: k >= 0.35 };
+};
+const useMenuScale = () => {
+  const [s, set] = useState(() => menuScale(window.innerWidth, window.innerHeight));
+  useEffect(() => {
+    const on = () => set(menuScale(window.innerWidth, window.innerHeight));
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  // the stylesheet reads the factor and the two hide flags from the root element
+  useEffect(() => {
+    const r = document.documentElement;
+    r.style.setProperty("--menu-k", String(s.k));
+    r.dataset.menuRaces = s.races ? "1" : "0";
+    r.dataset.menuSlots = s.slots ? "1" : "0";
+    return () => {
+      r.style.removeProperty("--menu-k");
+      delete r.dataset.menuRaces;
+      delete r.dataset.menuSlots;
+    };
+  }, [s]);
+  return s;
+};
+
+// The rest of the layout (title shape, scenario list, button column) is in MainMenu.css.
+
+export function MainMenu() {
+  const scenarios = useGame((g) => g.scenarios);
+  const t = useT();
+  const canContinue = useGame(canContinueSel);
+  const saveOn = useGame(canSave);
+  const inGame = useGame((g) => g.inGame);
+  useMenuScale();
+  // UI-only state stays local until we commit.
+  const [scenario, setScenario] = useState<number | null>(null);
+  const [race, setRace] = useState("HUMAN");
+  const [level, setLevel] = useState("NORM");
+  const [custom, setCustom] = useState<{ scenario: string; race: string; level: string } | null>(null); // the custom-difficulty form (Shift+click on a difficulty)
+  const openCustom = (lv: string) => { if (scenario === null || !canStart(scenario)) return; setLevel(lv); setCustom({ scenario: scenarios[scenario].file, race, level: lv }); };
+  // the picked scenario decides which races are playable; with none picked, none are
+  const allowed = scenario === null ? [] : (scenarios[scenario]?.races ?? []);
+  // in a game the menu shows that game: its scenario, race and level selected, nothing else pickable (Terminate game first)
+  const running = useGame((g) => g.running);
+  const engineError = useGame((g) => g.engineError);
+  const live = inGame && running !== null;
+  const slotsMode = useGame((g) => g.slotsMode);
+  const modal = slotsMode !== null; // Save / Load open: only the slots stay active (Esc or picking a slot leaves it)
+  const shownScenario = live ? scenarios.findIndex((x) => x.file === running.scenario) : scenario;
+  const shownRace = live ? running.race : race;
+  const shownLevel = live ? running.level : level;
+  const playable = (r: string) => !live && allowed.includes(r);
+  const dim = (r: string) => modal || (live ? r !== running.race : !playable(r)); // art that is not the running / pickable one
+  useEffect(() => game.slotsOff, []); // leaving the menu cancels Save / Load mode
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && useGame.getState().slotsMode && game.slotsOff();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, []);
+
+  return (
+    <Frame grow={1} pad={20}>
+      <Settings />
+      {custom && <CustomDifficulty start={custom} onCancel={() => setCustom(null)} />}
+      <Col className="menu__body" shrink>
+        <Row className="menu__main" shrink>
+          <Col className="menu__races">
+            <ArtButton
+              art="MHUMAN"
+              className="art--cut-br-50"
+              photo={assetUrl("/races/HUMAN.jpg")}
+              w={143}
+              h={169}
+              selected={shownRace === "HUMAN"}
+              label={t("Humans")}
+              inert={dim("HUMAN")}
+              disabled={live || modal}
+              onPress={() => setRace("HUMAN")}
+            />
+            <ArtButton
+              art="MVAGAL"
+              className="art--cut-tr-50"
+              photo={assetUrl("/races/VAGAL.jpg")}
+              flip
+              w={124}
+              h={115}
+              selected={shownRace === "VAGAL"}
+              label={t("Vagals")}
+              inert={dim("VAGAL")}
+              disabled={live || modal}
+              onPress={() => setRace("VAGAL")}
+            />
+            <ArtButton
+              art="MSHARA"
+              className="art--cut-br-100"
+              labelTop
+              photo={assetUrl("/races/SHARA.jpg")}
+              w={126}
+              h={223}
+              selected={shownRace === "SHARA"}
+              label={t("Sharatars")}
+              inert={dim("SHARA")}
+              disabled={live || modal}
+              onPress={() => setRace("SHARA")}
+            />
+          </Col>
+          <Col className="menu__slots">
+            <SlotButton n={1} w={SLOT_W} h={SLOT_H} />
+            <SlotButton n={2} w={SLOT_W} h={SLOT_H} />
+            <SlotButton n={3} w={SLOT_W} h={SLOT_H} />
+            <SlotButton n={4} w={SLOT_W} h={SLOT_H_TALL} />
+          </Col>
+          <Col className="menu__centre" shrink>
+            <Col className="menu__title" shrink>
+              {/* the outline: the same shape filled with the frame colour, the black shape one pixel inside it */}
+              <Col className="menu__title-inner" shrink>
+                <Text className="menu__title-text" bold>
+                  {t("Scenarios")}
+                </Text>
+              </Col>
+            </Col>
+            <ScrollBox className="menu__scenarios" shrink>
+              {scenarios.map(({ file, en }, i) => (
+                <Row key={file} className="menu__scenario-row">
+                  <Button
+                    disabled={live || modal}
+                    onPress={() => {
+                      const next = scenario === i ? null : i;
+                      setScenario(next);
+                      // keep the race if the new scenario allows it, else take its first one
+                      const rs = next === null ? [] : scenarios[next].races;
+                      if (rs.length && !rs.includes(race)) setRace(rs[0]);
+                    }}
+                  >
+                    <Text className={`menu__scenario${i === shownScenario ? " is-picked" : ""}`}>
+                      {en}
+                    </Text>
+                  </Button>
+                </Row>
+              ))}
+            </ScrollBox>
+            <Col className="menu__buttons" shrink>
+              {!inGame && (
+                <PlateButton
+                  className="menu__button"
+                  disabled={modal || !canStart(scenario)}
+                  onPress={() => {
+                    scenario !== null &&
+                    game.newGame({
+                      scenario: scenarios[scenario].file,
+                      race,
+                      level,
+                    });
+                  }}
+                >
+                  {t(canStart(scenario) ? "New game" : "Select scenario for new game")}
+                </PlateButton>
+              )}
+              {engineError && <div role="alert"><Text size={12}>{t(engineError)}</Text></div>}
+              <PlateButton className="menu__button" disabled={modal || !canContinue} onPress={game.continueGame}>
+                {t("Continue")}
+              </PlateButton>
+              {inGame && (
+                <PlateButton
+                  className="menu__button"
+                  disabled={modal || !saveOn}
+                  onPress={game.saveGame}
+                >
+                  {t("Save game")}
+                </PlateButton>
+              )}
+              <PlateButton className="menu__button" disabled={modal} onPress={game.loadGame}>
+                {t("Load game")}
+              </PlateButton>
+              {inGame && (
+                <PlateButton
+                  className="menu__button"
+                  disabled={modal}
+                  onPress={() => {
+                    game.terminateGame();
+                    setScenario(null);
+                    setRace("HUMAN");
+                    setLevel("NORM");
+                  }}
+                >
+                  {t("Terminate game")}
+                </PlateButton>
+              )}
+              <PlateButton className="menu__button" disabled={modal} onPress={game.options}>
+                {t("Settings")}
+              </PlateButton>
+            </Col>
+          </Col>
+          <Col className="menu__slots">
+            <SlotButton n={5} w={SLOT_W} h={SLOT_H} />
+            <SlotButton n={6} w={SLOT_W} h={SLOT_H} />
+            <SlotButton n={7} w={SLOT_W} h={SLOT_H} />
+            <SlotButton n={8} w={SLOT_W} h={SLOT_H_TALL} />
+          </Col>
+          <Col className="menu__races">
+            <ArtButton
+              art="MMAGEL"
+              className="art--cut-bl-50"
+              photo={assetUrl("/races/MAGEL.png")}
+              w={146}
+              h={171}
+              selected={shownRace === "MAGEL"}
+              label={t("Magellans")}
+              inert={dim("MAGEL")}
+              disabled={live || modal}
+              onPress={() => setRace("MAGEL")}
+            />
+            <ArtButton
+              art="MERIAN"
+              className="art--cut-tl-50"
+              photo={assetUrl("/races/ERIAN.jpg")}
+              w={130}
+              h={115}
+              selected={shownRace === "ERIAN"}
+              label={t("Erians")}
+              inert={dim("ERIAN")}
+              disabled={live || modal}
+              onPress={() => setRace("ERIAN")}
+            />
+            <ArtButton
+              art="MGAVAK"
+              className="art--cut-bl-100"
+              labelTop
+              photo={assetUrl("/races/GAVAK.jpg")}
+              w={137}
+              h={229}
+              selected={shownRace === "GAVAK"}
+              label={t("Gavaks")}
+              inert={dim("GAVAK")}
+              disabled={live || modal}
+              onPress={() => setRace("GAVAK")}
+            />
+          </Col>
+        </Row>
+        <Row className="menu__levels" shrink>
+          <ArtButton
+            art="MEASY"
+            of={DIFF_ROW_H}
+            inert={live ? shownLevel !== "EASY" : scenario === null}
+            disabled={live || modal}
+            w={223}
+            h={167}
+            selected={shownLevel === "EASY"}
+            onPress={() => setLevel("EASY")}
+            onShiftPress={() => openCustom("EASY")}
+          />
+          <ArtButton
+            art="MNORM"
+            of={DIFF_ROW_H}
+            inert={live ? shownLevel !== "NORM" : scenario === null}
+            disabled={live || modal}
+            w={296}
+            h={98}
+            selected={shownLevel === "NORM"}
+            onPress={() => setLevel("NORM")}
+            onShiftPress={() => openCustom("NORM")}
+          />
+          <ArtButton
+            art="MIMPS"
+            of={DIFF_ROW_H}
+            inert={live ? shownLevel !== "HARD" : scenario === null}
+            disabled={live || modal}
+            w={223}
+            h={161}
+            selected={shownLevel === "HARD"}
+            onPress={() => setLevel("HARD")}
+            onShiftPress={() => openCustom("HARD")}
+          />
+        </Row>
+      </Col>
+    </Frame>
+  );
+}

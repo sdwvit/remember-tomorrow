@@ -1,0 +1,92 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.hoisted(() => {
+  globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
+  HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {} })) as never;
+  for (const k of ["clientWidth", "clientHeight"] as const) Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get: () => (k === "clientWidth" ? 900 : 600) });
+  globalThis.ResizeObserver = class { constructor(private cb: () => void) {} observe() { this.cb(); } unobserve() {} disconnect() {} } as never;
+});
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { IDBFactory } from "fake-indexeddb";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { Screen } from "./Screen";
+import { createHost } from "./host/host";
+import { useGame } from "./store";
+import * as realPersist from "./persist";
+
+// A game where the player owns no planet at all (a new game with 0 owned planets): the real KING.SCN stars, the player race is one nobody has.
+const scn = (f: string) => readFileSync(resolve(__dirname, "../../game/SCENARIO", f));
+const junk = (el: HTMLElement) => el.textContent!.match(/NaN|undefined|\[object|Infinity/g);
+
+const setup = async (explored: boolean, file = "KING.SCN") => {
+  const h = createHost({ fetchScenario: async () => scn(file) });
+  await h.newGame({ scenario: file, race: "HUMAN", level: "NORM" });
+  const g = useGame.getState();
+  useGame.setState({
+    playerRace: "Nobody", startStarId: null, fleets: [],
+    systems: g.systems.map((s) => ({ ...s, home: false, explored, planetList: s.planetList?.map((p) => ({ ...p, home: false })) })),
+  });
+  return h;
+};
+
+beforeEach(async () => {
+  await realPersist.closeDb();
+  (globalThis as any).indexedDB = new IDBFactory();
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  cleanup();
+});
+
+describe("a player with 0 owned planets", () => {
+  for (const [file, explored] of [["KING.SCN", true], ["KING.SCN", false], ["PEPTIDE.SCN", true], ["PEPTIDE.SCN", false]] as const) {
+    it(`star map, star panel, neutral/enemy planet click, time widget (${file}, explored stars: ${explored})`, async () => {
+      const h = await setup(explored, file);
+      useGame.setState({ screen: "starmap" });
+      const { container } = render(<Screen />);
+      expect(container.querySelectorAll(".starmap__system").length).toBeGreaterThan(5);
+      expect(container.querySelector(".starmap__system--home")).toBeNull();
+      expect(junk(container)).toBeNull();
+      // select every star in turn (right click selects), click every planet in its panel: nothing opens, nothing breaks
+      for (const el of Array.from(container.querySelectorAll<HTMLElement>(".starmap__system")).slice(0, 40)) {
+        fireEvent.pointerDown(el, { button: 2, clientX: 400, clientY: 300, pointerId: 1 });
+        fireEvent.pointerUp(el, { button: 2, clientX: 400, clientY: 300, pointerId: 1 });
+        for (const p of Array.from(container.querySelectorAll<HTMLElement>(".starpanel__planet"))) fireEvent.click(p);
+        expect(junk(container)).toBeNull();
+        expect(useGame.getState().screen).toBe("starmap"); // no own planet: a click opens nothing
+      }
+      expect(container.querySelector(".timew")).not.toBeNull();
+      expect(junk(container.querySelector(".timew") as HTMLElement)).toBeNull();
+      h.terminate();
+    });
+  }
+
+  it("the economy screen has nothing to show: no foreign planet is opened by default, no junk", async () => {
+    const h = await setup(true);
+    act(() => useGame.setState({ screen: "economy", economyPlanetId: null }));
+    const { container } = render(<Screen />);
+    expect(junk(container)).toBeNull();
+    expect(container.querySelector(".eco__content")).toBeNull();
+    expect(container.textContent).toContain("No planet selected");
+    h.terminate();
+  });
+});
+
+describe("the PEPTIDE scenario as it starts (the player's own planet or none)", () => {
+  it("the star map, every star panel and the economy screen show no junk", async () => {
+    const h = createHost({ fetchScenario: async () => scn("PEPTIDE.SCN") });
+    await h.newGame({ scenario: "PEPTIDE.SCN", race: "HUMAN", level: "NORM" });
+    useGame.setState({ screen: "starmap" });
+    const { container } = render(<Screen />);
+    expect(container.querySelectorAll(".starmap__system").length).toBeGreaterThan(100);
+    expect(junk(container)).toBeNull();
+    for (const el of Array.from(container.querySelectorAll<HTMLElement>(".starmap__system")).slice(0, 60)) {
+      fireEvent.pointerDown(el, { button: 2, clientX: 400, clientY: 300, pointerId: 1 });
+      fireEvent.pointerUp(el, { button: 2, clientX: 400, clientY: 300, pointerId: 1 });
+      expect(junk(container)).toBeNull();
+    }
+    act(() => useGame.setState({ screen: "economy", economyPlanetId: null }));
+    expect(junk(container)).toBeNull();
+    h.terminate();
+  });
+});

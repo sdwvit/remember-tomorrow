@@ -1,0 +1,284 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import "./Economy.css";
+import { ListWindow } from "./ListWindow";
+import { PlateButton } from "./PlateButton";
+import { useT } from "./i18n";
+import { game, useGame } from "./store";
+import { GameClock } from "./GameClock";
+import { listDesigns } from "./game/designStore";
+import { NATIVE_TEXT } from "./nativeText";
+import { mapState } from "./mapState";
+import { BUILDING_SPRITES, HUB_VIEW, HUB_VIEW_TOP } from "./buildingSprites";
+import type { PlanetListColumn, PlanetListSort } from "./engine/economy/planetList";
+
+
+// Economy screen of one planet. Responsive CSS grid (no absolute positioning, no transform), frames drawn in CSS and inline SVG (no bitmap frame
+// art): left panel (planet name, date, resource table with gem icons), right column (four stats, three section buttons), the planet-type
+// backdrop below across the full width with the lab status and the round exit button. Planet: store.economyPlanetId (route /economy/<id>), data = the engine's
+// PlanetEconView from the snapshot, refreshed each tick. The six resource names and their order, and the content layout, are our reading
+// (no native screenshot of this screen yet): rows follow the stock[] order of the planet record.
+// rows as the original lists them (screenshot): Burmiton, Riidium, Metal, Organics, Plutonium, Provisions = resource indices 0..5 (native names: scriptbind RESOURCE_NAMES; resource<i>.png and stock[i] use the same index)
+const RES = [
+  { name: "Burmiton", i: 0, color: "#ac8058" },
+  { name: "Riidium", i: 1, color: "#718e9e" },
+  { name: "Metal", i: 2, color: "#929694" },
+  { name: "Organics", i: 3, color: "#648f77" },
+  { name: "Plutonium", i: 4, color: "#69b7b3" },
+  { name: "Provisions", i: 5, color: "#ad7756" },
+];
+const pct = (m: number) => `${m >= 1 ? "+" : "-"}${Math.abs(Math.round((m - 1) * 100))}%`;
+const num = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+// PLANTYPE.INI order = native backdrop L<i> (0042b34b picks DAT_0050aa70[planet type index]): Rich 0, Poor 1, then the four "Нормальная" variants 2..5
+// (which variant a planet gets is not in the scenario file: by planet id, as the star panel does for the planet movie)
+const backdrop = (type: string, id: number) => (type === "Богатая" ? 0 : type === "Бедная" ? 1 : 2 + (id % 4));
+type Win = "projects" | "planets" | "spaceport";
+const WIN_TITLE: Record<Win, string> = { projects: "Choose project", planets: "Planet list", spaceport: "Spaceport" };
+const WIN_START: Record<Win, { x: number; y: number }> = { projects: { x: -110, y: -30 }, planets: { x: 0, y: 0 }, spaceport: { x: 110, y: 30 } }; // staggered so three open windows do not hide each other
+const PLANET_COLS: [PlanetListColumn, string][] = [["name", "Planet"], ["type", "Type"], ["population", "Population"], ["research", "Research"], ["production", "Production"], ["task", "Building"]];
+// a second window opened by a pick in the first (ship design, automaton type, spaceport destination, amount)
+type Sub = { title: string; items: { key: string; label: string }[]; pick: (key: string) => void; amount?: { value: string; ok: (amount: number) => void }; text?: string };
+
+export const Economy = () => {
+  const t = useT();
+  const id = useGame((g) => g.economyPlanetId);
+  const systems = useGame((g) => g.systems);
+  const [open, setOpen] = useState<Win[]>([]); // the floating windows of the section buttons, one per button, last = on top
+  const toggle = (w: Win) => setOpen((o) => (o.includes(w) ? o.filter((x) => x !== w) : [...o, w]));
+  const close = (w: Win) => setOpen((o) => o.filter((x) => x !== w));
+  const raise = (w: Win) => setOpen((o) => (o[o.length - 1] === w ? o : [...o.filter((x) => x !== w), w]));
+  const [sub, setSub] = useState<Sub | null>(null);
+  const [chosen, setChosen] = useState<number | null>(null); // queue row selected for removal (index in the planet's items)
+  const [bld, setBld] = useState<number | null>(null); // building type whose window is open (a click on its sprite)
+  const [sort, setSort] = useState<PlanetListSort>(null);
+  const [rev, setRev] = useState(0); // bumped after each command so the menus are asked again
+  const [amount, setAmount] = useState("");
+  const winOpen = useRef(false);
+  winOpen.current = open.length > 0 || sub !== null || bld !== null;
+  const top = useRef({ sub: false, bld: false });
+  top.current = { sub: sub !== null, bld: bld !== null }; // the key handler is set up once, so it reads the open windows from here
+  useEffect(() => {
+    // the Constructor's saved designs become the player's ship designs of the engine (the ship picker lists them); saving replaces by name
+    void listDesigns().then((ds) => ds.forEach((d) => game.saveDesign(d)));
+  }, []);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key === " " && !e.repeat && !(e.target instanceof HTMLInputElement)) {
+        e.preventDefault(); // Space pauses and resumes the game clock, as on the star map (not while typing an amount)
+        game.setPaused(!useGame.getState().paused);
+      }
+      if (e.key === "Escape") escape();
+    };
+    const escape = () => (winOpen.current ? (top.current.sub ? setSub(null) : top.current.bld ? setBld(null) : setOpen((o) => o.slice(0, -1))) : game.toStarMap());
+    window.addEventListener("keydown", on);
+    return () => {
+      window.removeEventListener("keydown", on);
+    };
+  }, []);
+  const mine = useGame((g) => g.playerRace);
+  const planet = useMemo(() => {
+    const all = systems.flatMap((s) => (s.planetEcon ?? []).map((p) => ({ ...p, star: s.name, type: s.planetList?.find((q) => q.id === p.id)?.type ?? "", label: `${s.name}-${(s.planetList?.findIndex((q) => q.id === p.id) ?? 0) + 1}`, own: mine !== "" && s.planetList?.some((q) => q.id === p.id && q.owner === mine) === true })));
+    return (id === null ? all.find((p) => p.own) : all.find((p) => p.id === id)) ?? null; // no id (route /economy): the player's first planet; none when the player owns none
+  }, [id, systems, mine]);
+  const e = planet?.econ;
+  const pid = planet?.id ?? null;
+  const items = (w: Win) => {
+    void rev;
+    const labelled = (rows: { id: string | number; label: string }[]) => rows.map((r) => ({ key: String(r.id), label: t(r.label) }));
+    if (pid === null) return [];
+    if (w === "projects") return labelled(game.projectMenu(pid).filter((r) => r.enabled));
+    if (w === "spaceport") return game.spaceportFleets(pid).map((f) => ({ key: String(f.fleetId), label: f.name, cells: [f.name, String(f.ships), f.model, f.speed === null ? "–" : String(f.speed), f.range === null ? "–" : String(f.range)] }));
+    return game.planetList(sort).map((r) => ({ key: String(r.planetId), label: r.name, cells: [r.name, r.type, String(r.population), String(r.research), String(r.production), t(r.task)] }));
+  };
+  const buildings = useMemo(() => (pid === null ? null : game.planetBuildings(pid)), [pid, rev, systems]);
+  const built = (kind: number) => buildings?.buildings.find((b) => b.kind === kind);
+  const hasBuilt = (kind: number) => (built(kind)?.built ?? 0) > 0; // a sprite is drawn only for a finished building (native 00428290); a queued order has none
+  // window of one building (native 0042c760): the rows the game offers, "Информация" first; a disabled row is left out (the native game does nothing on it)
+  const buildingItems = (kind: number) => (pid === null ? [] : game.buildingMenu(pid, kind).filter((r) => r.enabled).map((r) => ({ key: r.id, label: t(r.label) })));
+  const buildingPick = (kind: number, action: "info" | "destroy" | "destroyOne" | "destroyAll") => {
+    if (pid === null) return;
+    if (action === "info") {
+      const info = game.buildingInfo(kind);
+      if (info) setSub({ title: info.title, items: [], pick: () => {}, text: t(info.text) });
+      return;
+    }
+    game.buildingAction(pid, kind, action);
+    setRev((v) => v + 1);
+    if (game.buildingMenu(pid, kind).length === 0) setBld(null); // the last one is gone
+  };
+  // native queue text ("<name> <N>мес.", "Корабль <design> <N>мес.", "<name> (не хватает ресурсов)"): the project name, the word for months and the note are translated
+  const queueText = (label: string) => {
+    const name = Object.keys(NATIVE_TEXT).filter((k) => label.startsWith(k)).sort((a, b) => b.length - a.length)[0];
+    return (name ? t(name) + label.slice(name.length) : label).replace("мес.", t("mo.")).replace("(не хватает ресурсов)", t("(not enough resources)"));
+  };
+  const pick = (w: Win, key: string) => {
+    if (pid === null) return close(w);
+    if (w === "planets") {
+      game.openPlanet(Number(key));
+      return close(w);
+    }
+    if (w === "spaceport") { // a fleet row: leave the economy screen, the star map opens centred on that fleet with it selected
+      mapState.focusFleet = Number(key);
+      return game.toStarMap();
+    }
+    const choices = key === "ship" || key === "automate" || key === "changeAutomaton" ? game.projectChoices(pid, key) : [];
+    if (choices.length === 0) {
+      game.chooseProject(pid, key);
+      return setRev((v) => v + 1);
+    }
+    setSub({ title: key === "ship" ? "Ship" : "Automaton type", items: choices.map((c) => ({ key: c.id, label: t(c.label) })), pick: (choice) => {
+      if (choice === "newPrototype") return void useGame.setState({ screen: "design" });
+      game.chooseProject(pid, key, choice, 1);
+      setSub(null);
+      setRev((v) => v + 1);
+    } });
+  };
+  const st = pid === null ? undefined : game.planetStats(pid);
+  const yr = (n: number) => `(${n >= 0 ? "+" : ""}${Math.round(n)}${t("/yr")})`; // growth per year
+  // value after the bonus, then in parentheses the value before it and the bonus (the engine gives the value with the modifier applied, so base = value / modifier)
+  const bonus = (v: number | undefined, m: number | undefined) => (v === undefined ? "–" : m === undefined || m <= 0 ? String(v) : `${v} (${Math.round(v / m)} ${pct(m)})`);
+  const stat = (label: string, value: string) => (
+    <div className="eco__stat">
+      <span className="eco__statlabel">
+        {t(label)}
+        <svg aria-hidden="true"><use href="#eco-engraving" /></svg>
+      </span>
+      <output className="eco__readout">{value}</output>
+    </div>
+  );
+  return (
+    <main className="eco">
+      <section className="eco__left" aria-label={t("Planetary resources")}>
+        <div className="eco__planet">
+        {/* shared vector primitives: the engraving under a stat label, the gem of a resource row */}
+        <svg width="0" height="0" aria-hidden="true" className="eco__defs">
+        <defs>
+          <symbol id="eco-engraving" viewBox="0 0 100 12"><path d="M1 2h13l6 7h19l5-6h12m-43 0 3 3m28 5h18l7-8h18l7 7h5M24 2h10m39 7h10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /><path d="m49 5 3 3-3 3-3-3zM65 2l2 2-2 2-2-2z" fill="currentColor" /></symbol>
+          <symbol id="eco-gem" viewBox="0 0 16 16"><path d="m8 1 6 4v6l-6 4-6-4V5z" fill="currentColor" stroke="#242325" /><path d="m8 1 1 7 5-3M2 5l7 3-1 7" fill="none" stroke="#fff" strokeOpacity=".35" /></symbol>
+        </defs>
+        </svg>
+          {planet?.label ?? ""}
+        </div>
+        <div className="eco__time">
+          <span className="eco__caption">{t("Time")}</span>
+          <GameClock />
+        </div>
+        <h2 className="eco__title">{t("Planetary resources")}</h2>
+        <div className="eco__resources">
+          <div className="eco__icons" aria-hidden="true">
+            {RES.map((r) => (
+              <span key={r.name} className="eco__icon" style={{ backgroundImage: `url(/planets/resource${r.i}_anim.png)` }} />
+            ))}
+          </div>
+          <table className="eco__table">
+            <tbody>
+              {RES.map((r) => (
+                <tr key={r.name}>
+                  <th scope="row">{t(r.name)}</th>
+                  <td>{e ? num(e.stock[r.i] ?? 0) : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section className="eco__right">
+        <div className="eco__stats">
+          {stat("Workers", st ? `${st.workers} ${yr(st.workersPerYear)}` : "–")}
+          {stat("Research", st ? bonus(st.science, e?.sciMod) : "")}
+          {stat("Population", st ? `${st.population} ${yr(st.populationPerYear)}` : "–")}
+          {stat("Production", st ? bonus(st.production, e?.prodMod) : "")}
+        </div>
+        <nav className="eco__nav">
+          <PlateButton h={42} onPress={() => toggle("projects")}>{t("Construction")}</PlateButton>
+          <PlateButton h={42} onPress={() => toggle("planets")}>{t("Planet list")}</PlateButton>
+          <PlateButton h={42} onPress={() => toggle("spaceport")}>{t("Spaceport")}</PlateButton>
+        </nav>
+      </section>
+      <section className="eco__view" style={{ "--backdrop": planet ? `url(/economy/backdrop/L${backdrop(planet.type, planet.id)}.png)` : "none" } as React.CSSProperties}>
+        <div className={`eco__scene${planet ? " eco__content" : ""}`} aria-label={t("Planet surface")}>
+          {BUILDING_SPRITES.filter((s) => hasBuilt(s.kind)).sort((a, b) => a.order - b.order).map((s) => (
+            <button key={s.kind} type="button" className="eco__building" aria-label={t(built(s.kind)?.label ?? "")} style={{ gridColumn: `${s.x + 1} / span ${s.w}`, gridRow: `${s.y - HUB_VIEW_TOP + 1} / span ${s.h}`, backgroundImage: `url(/economy/buildings/${s.slug}.png)`, zIndex: s.order }} onClick={() => setBld(s.kind)}>
+              {(built(s.kind)?.built ?? 0) > 1 && <span className="eco__count">{built(s.kind)?.built}</span>}
+            </button>
+          ))}
+        </div>
+        {!planet && <p className="eco__note">{t("No planet selected")}</p>}
+        <ul className="eco__status" aria-label={t("In progress")}>
+          {(pid === null ? [] : game.planetQueue(pid)).map((q) => (
+            <li key={q.index}>
+              <button
+                type="button"
+                className={`eco__queue${chosen === q.index ? " is-chosen" : ""}`}
+                onClick={() => {
+                  if (chosen !== q.index) return setChosen(q.index); // first click selects, the second removes the order
+                  if (pid !== null) game.cancelProject(pid, q.index);
+                  setChosen(null);
+                  setRev((v) => v + 1);
+                }}
+                onContextMenu={(ev) => {
+                  ev.preventDefault();
+                  setChosen(null); // right click undoes the selection
+                }}
+              >
+                {queueText(q.label)}
+              </button>
+              {q.lacking && q.missing.map((m) => <span key={m.label} className="eco__missing">{`${t(m.label)}: ${m.amount}`}</span>)}
+            </li>
+          ))}
+        </ul>
+        <div className="eco__window">
+          {/* TEMP: the item lists come from the engine's native menus (rt-w2 projectMenu, rt-w1 planet list / spaceport); until then only the project window has its three native rows */}
+          {(Object.keys(WIN_TITLE) as Win[]).filter((w) => open.includes(w)).map((w) => (
+            <ListWindow
+              key={w}
+              id={`economy.${w}`}
+              title={t(WIN_TITLE[w])}
+              closeLabel={t("Close")}
+              items={items(w)}
+              head={w === "planets" ? PLANET_COLS.map(([k, l]) => ({ key: k, label: t(l) })) : w === "spaceport" ? game.fleetTableColumns.map((c) => ({ key: c, label: t(c[0].toUpperCase() + c.slice(1)) })) : undefined} // the header is drawn even when there are no rows
+              onHead={(k) => w === "planets" && setSort(game.nextPlanetSort(sort, k as PlanetListColumn))}
+              initial={WIN_START[w]}
+              layer={open.indexOf(w) + 1}
+              onFocus={() => raise(w)}
+              onPick={(k) => pick(w, k)}
+              onClose={() => close(w)}
+            />
+          ))}
+          {bld !== null && (
+            <ListWindow
+              key={`b${bld}`}
+              id="economy.building"
+              title={`${t(built(bld)?.label ?? "")}${(built(bld)?.built ?? 0) > 1 ? ` ×${built(bld)?.built}` : ""}`}
+              closeLabel={t("Close")}
+              items={buildingItems(bld)}
+              initial={{ x: -60, y: 40 }}
+              layer={9}
+              onPick={(k) => buildingPick(bld, k as "info" | "destroy" | "destroyOne" | "destroyAll")}
+              onClose={() => setBld(null)}
+            />
+          )}
+          {sub && (
+            <ListWindow
+              key="sub"
+              id="economy.sub"
+              title={t(sub.title)}
+              closeLabel={t("Close")}
+              items={sub.items}
+              initial={{ x: 40, y: 60 }}
+              layer={10}
+              onPick={sub.pick}
+              onClose={() => setSub(null)}
+              footer={sub.text !== undefined ? <p className="listwin__text">{sub.text}</p> : sub.amount && (
+                <form className="listwin__foot" onSubmit={(ev) => { ev.preventDefault(); const n = Number(amount); if (n > 0) sub.amount?.ok(n); }}>
+                  <input type="number" min={1} value={amount} onChange={(ev) => setAmount(ev.target.value)} aria-label={t("Amount")} />
+                  <button type="submit">{t("OK")}</button>
+                </form>
+              )}
+            />
+          )}
+        </div>
+        <div className="eco__exit"><PlateButton w={145.5} h={42} onPress={game.toStarMap}>{t("Back")}</PlateButton></div>
+      </section>
+    </main>
+  );
+};

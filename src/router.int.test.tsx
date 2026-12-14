@@ -1,0 +1,109 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act } from "@testing-library/react";
+import { pathFor, routeFor } from "./routes";
+import { initRouter } from "./router";
+import { useGame } from "./store";
+
+let stop: (() => void) | undefined;
+const go = (path: string) => history.replaceState(null, "", path);
+const start = async (over: Parameters<typeof initRouter>[0]) => {
+  const r = initRouter(over);
+  stop = r.stop;
+  await act(async () => { await r.ready; });
+};
+const noGame = { restored: Promise.resolve(false), hasEngine: () => false };
+const withGame = { restored: Promise.resolve(true), hasEngine: () => true };
+
+beforeEach(() => { vi.spyOn(console, "log").mockImplementation(() => {}); go("/"); });
+afterEach(() => { stop?.(); stop = undefined; });
+
+describe("path <-> route", () => {
+  it("maps every screen both ways, settings is the menu with the overlay", () => {
+    for (const s of ["menu", "starmap", "design", "diplomacy", "economy", "tech"] as const) expect(routeFor(pathFor({ screen: s, settings: false }))).toEqual({ screen: s, settings: false });
+    expect(routeFor("/settings")).toEqual({ screen: "menu", settings: true });
+    expect(routeFor("/starmap/")).toEqual({ screen: "starmap", settings: false });
+    expect(routeFor("/economy/12")).toEqual({ screen: "economy", settings: false, planetId: 12 });
+    expect(pathFor({ screen: "economy", settings: false, planetId: 12 })).toBe("/economy/12");
+    expect(routeFor("/nope")).toEqual({ screen: "menu", settings: false });
+  });
+});
+
+describe("router", () => {
+  it("screen changes push URLs, Back and Forward restore the screens", async () => {
+    await start(withGame);
+    act(() => useGame.setState({ screen: "starmap" }));
+    expect(location.pathname).toBe("/starmap");
+    act(() => useGame.setState({ screen: "economy" }));
+    expect(location.pathname).toBe("/economy");
+    await act(async () => { history.back(); await new Promise((r) => setTimeout(r, 20)); });
+    expect(location.pathname).toBe("/starmap");
+    expect(useGame.getState().screen).toBe("starmap");
+    await act(async () => { history.forward(); await new Promise((r) => setTimeout(r, 20)); });
+    expect(useGame.getState().screen).toBe("economy");
+  });
+
+  it("settings overlay has its own path", async () => {
+    await start(withGame);
+    act(() => useGame.setState({ settingsOpen: true }));
+    expect(location.pathname).toBe("/settings");
+    act(() => useGame.setState({ settingsOpen: false }));
+    expect(location.pathname).toBe("/");
+  });
+
+  it("deep link with a restored game opens that screen and marks the game running (refresh keeps progress)", async () => {
+    go("/design");
+    await start(withGame);
+    expect(useGame.getState().screen).toBe("design");
+    expect(useGame.getState().inGame).toBe(true);
+    expect(location.pathname).toBe("/design");
+  });
+
+  it("a game screen with no saved game redirects to / without adding a history entry", async () => {
+    const before = history.length;
+    go("/tech");
+    await start(noGame);
+    expect(useGame.getState().screen).toBe("menu");
+    expect(location.pathname).toBe("/");
+    expect(history.length).toBe(before);
+  });
+
+  it("the URL is left alone until the restore finishes", async () => {
+    go("/starmap");
+    let done!: (b: boolean) => void;
+    const r = initRouter({ restored: new Promise((res) => (done = res)), hasEngine: () => true });
+    stop = r.stop;
+    act(() => useGame.setState({ screen: "menu" }));
+    expect(location.pathname).toBe("/starmap");
+    await act(async () => { done(true); await r.ready; });
+    expect(location.pathname).toBe("/starmap");
+  });
+
+  it("Back onto a game screen after the game is gone goes to the menu", async () => {
+    let engine = true;
+    await start({ restored: Promise.resolve(true), hasEngine: () => engine });
+    act(() => useGame.setState({ screen: "starmap" }));
+    act(() => useGame.setState({ screen: "menu" }));
+    engine = false;
+    await act(async () => { history.back(); await new Promise((r) => setTimeout(r, 20)); });
+    expect(useGame.getState().screen).toBe("menu");
+    expect(location.pathname).toBe("/");
+  });
+
+  it("?scenario=KING.SCN starts that scenario on the star map and cleans the URL", async () => {
+    go("/?scenario=KING.SCN");
+    const start1 = vi.fn();
+    await start({ ...noGame, startScenario: start1 });
+    expect(start1).toHaveBeenCalledWith("KING.SCN");
+    expect(useGame.getState().screen).toBe("starmap");
+    expect(location.pathname + location.search).toBe("/starmap");
+  });
+
+  it("the old #starmap=KING.SCN link still works", async () => {
+    go("/#starmap=KING.SCN");
+    const start1 = vi.fn();
+    await start({ ...noGame, startScenario: start1 });
+    expect(start1).toHaveBeenCalledWith("KING.SCN");
+    expect(location.pathname).toBe("/starmap");
+  });
+});

@@ -1,0 +1,78 @@
+// End to end through createEngine (new game, AI on): the player's colonize / land orders and the AI's own colonization.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createEngine } from "../index";
+import { createFleet } from "./fleetops";
+import { installScriptData } from "./vmhost";
+import type { Galaxy, ShipDesign, ShipGroup } from "./model";
+import { NO_EMPIRE } from "./model";
+import { RACES } from "../races";
+
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
+const newGame = (seed = 5) => createEngine({ scenario: scenario(), seed, newGameTick: true, ai: true, playerRace: "Люди" });
+
+const design = (colony: number, descent: number): ShipDesign => ({ id: 1, invasionModules: descent, colonyModules: colony, health: 10, shipClass: 2, attack: 4, defence: 2, range: 50, refs: 1, name: "T", capacity: 0, costs: [0, 0, 0, 0, 0, 0, 0, 0, 0], speed: 3 } as unknown as ShipDesign);
+const group = (owner: number, colony: number, descent = 0): ShipGroup => ({ kind: 1, state: 0, target: null, design: design(colony, descent), count: 1, modules: colony, descent, children: [], loaded: 0, range: 50, owner } as unknown as ShipGroup);
+const planetsOf = (g: Galaxy, e: number) => g.planets.filter((p) => p.owner === e).length;
+
+describe("colonization end to end", () => {
+  // The browser installs the compiled AI scripts at start (game/scriptData.ts).
+  beforeAll(() => installScriptData({ gen: new Uint8Array(readFileSync("../game/rtq.gen")), pht: new Uint8Array(readFileSync("../game/rtq.pht")) }));
+  afterAll(() => installScriptData(null));
+
+  it("a player colony ship settles a free slot: the planet becomes the player's with an economy", () => {
+    const e = newGame();
+    const g = e.debugGalaxy!()!;
+    const star = g.stars.find((s) => s.slots.some((x) => x.owner === NO_EMPIRE) && !s.slots.some((x) => x.owner !== NO_EMPIRE))!;
+    const fleet = createFleet(g, [group(g.player, 2)], star);
+    fleet.owner = g.player;
+    expect(e.fleetMenu!(fleet.id)).toContain("colonize");
+    const slots = e.fleetSlots!(fleet.id, "colonize");
+    const before = planetsOf(g, g.player);
+    expect(e.dispatch({ type: "fleetOrder", fleetId: fleet.id, order: "colonize", slot: slots[0] }).ok).toBe(true);
+    expect(planetsOf(g, g.player)).toBe(before + 1);
+    const econ = e.snapshot().planets.find((p) => p.starId === star.id && p.econ?.empire === g.player)?.econ;
+    expect(econ?.queue.length).toBeGreaterThan(0);
+    expect(econ?.food).toBeGreaterThan(0);
+  });
+
+  it("landing troops on a foreign planet takes it at once (native 004a4fc0: the script does not turn a player attack into a war)", () => {
+    const e = newGame();
+    const g = e.debugGalaxy!()!;
+    const foe = g.races.map((_, i) => i).find((i) => i !== g.player && g.planets.some((p) => p.owner === i))!;
+    const star = g.stars.find((s) => s.slots.some((x) => x.owner === foe))!;
+    const idx = star.slots.findIndex((x) => x.owner === foe);
+    const fleet = createFleet(g, [group(g.player, 0, 3)], star);
+    fleet.owner = g.player;
+    expect(e.dispatch({ type: "fleetOrder", fleetId: fleet.id, order: "landTroops", slot: idx }).ok).toBe(true);
+    expect(star.slots[idx].owner).toBe(g.player);
+    expect(fleet.groups[0].descent).toBe(2);
+    expect(e.snapshot().planets.find((p) => p.starId === star.id && p.econ?.empire === g.player)).toBeDefined();
+  });
+
+  it("AI empires colonize free planets within 40 game years (480 months)", () => {
+    const e = newGame(5);
+    const g = e.debugGalaxy!()!;
+    const start = g.races.map((_, i) => planetsOf(g, i));
+    // A script conversation (first contact) stops the clock until it is answered, so a loop must answer it (the UI does). one advanceTick = one game month (10 ticks), so 480 advances = 40 game years. On seed 5 the first AI fleet appears in month 158 (13 years) and the first new colony in month 190.
+    for (let i = 0; i < 480; i++) {
+      if (e.snapshot().dialog) e.dispatch({ type: "answerDialog", choice: 0 });
+      e.dispatch({ type: "advanceTick" });
+    }
+    const gained = g.races.map((_, i) => planetsOf(g, i) - start[i]);
+    expect(gained.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(10);
+    expect(g.fleets.length).toBeGreaterThan(10);
+  });
+
+  it("the speaker of a first-contact conversation is already met while its dialog is open (deliberate rule, not native order)", () => {
+    const e = newGame();
+    const metOf = (race: string) => e.snapshot().diplomacy?.entries.find((x) => x.race === race)?.met;
+    for (let month = 0; month < 500 && !e.snapshot().dialog; month++) e.dispatch({ type: "advanceTick" });
+    const dialog = e.snapshot().dialog!;
+    expect(dialog.speakerRace).not.toBeNull();
+    const speaker = RACES[dialog.speakerRace!].nativeName;
+    expect(metOf(speaker)).toBe(true);
+    expect(e.snapshot().diplomacy?.entries.filter((x) => x.met).length).toBeGreaterThan(0);
+  });
+});

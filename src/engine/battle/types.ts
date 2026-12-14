@@ -1,0 +1,148 @@
+// Contract of the interactive tactical battle (RT-190), engine side <-> battle screen. The screen only reads a BattleView and sends BattleCommands; it never touches the sim.
+//
+// Native shape (scoped from 004aae30 / 0044c470 / StartE1XE 0045e1c0 / frame loop 0045ac70): the player enters a real-time fight when a fleet meets a hostile one at a star (BattleHost.interactiveBattle).
+// 004aae30 builds the two ship lists (the player's side DAT_005193dc and the other DAT_0051a444, each ship a 0x6d0-byte record linked by +0x6cc), StartE1XE runs frames
+// (0045ac70: per frame the ship AI 0047a330, movement 004720f0, weapons 0047fb10, collisions 00465cc0, projectiles 0045d230, until a side has no ships or the player retreats)
+// and returns true when the other side is empty; 004ab510 then applies the losses to the star's fleets and the script event "BATTLE FINISHED" goes out.
+// Plain JS numbers; positions are in world units of the arena (the arena is 768 x 576; ranges and speeds are the native numbers scaled to it, see sim.ts).
+
+export type BattleSide = "player" | "enemy";
+export type ShipId = number;
+
+/** z is optional (default 0): the screen may draw in 3D, the sim stays flat. */
+export type Vec2 = { x: number; y: number; z?: number };
+
+/** The hull classes the screen draws differently (native design class, see ai/createDesign). */
+export type BattleHullClass = "fighter" | "frigate" | "cruiser" | "carrier" | "defender" | "base";
+
+export type BattleShip = {
+  id: ShipId;
+  side: BattleSide;
+  race: number; // index into RACES
+  name: string; // design name
+  hullClass: BattleHullClass;
+  /** The design's body record id (race * 16 + type number, ShipDesign.bodyId): picks the isometric sprite set on the screen. */
+  bodyId?: number;
+  /** The ship's radius in field units (native 2 + width / 64 by body type); the screen draws the sprite 2 * radius across. Absent: the screen derives it from bodyId. */
+  radius?: number;
+  /** The design's weapons with the number of barrels, as the fleet info card lists them (native weapon names). */
+  weapons?: { name: string; count: number }[];
+  /** This ship can leave the battle by the retreat link. */
+  canRetreat?: boolean;
+  pos: Vec2;
+  /** Heading in radians, 0 = +x, counter-clockwise. */
+  facing: number;
+  speed: number; // world units per tick, current
+  /** Hit points: the ships of the stack still alive (the native group count, 004720f0): fractional while one ship is damaged, 0 when destroyed. maxHp is the count at the start. */
+  hp: number;
+  maxHp: number;
+  shield: number;
+  maxShield: number;
+  /** The ship's own current target, null when it has none. */
+  targetId: ShipId | null;
+  /** What the ship is doing now: its standing order or the automatic behaviour. */
+  action: "idle" | "moving" | "attacking" | "retreating" | "destroyed";
+  /** Where a move order leads, null when there is none. */
+  destination: Vec2 | null;
+  /** Fighters launched from a carrier: the carrier's id. */
+  carrierId: ShipId | null;
+  /** In a carrier's hangar (not on the field, cannot be hit or fire) until launched. Absent = false. */
+  docked?: boolean;
+  /** The standing order the ship carries out (the player's command). Absent = "none". */
+  order?: BattleOrderKind;
+  /** Whether the ship acts by itself (default) or only on the player's orders (native "Act independently" / "Act on command"). Absent = "independent". */
+  autonomy?: "independent" | "on-command";
+  /** Missile policy (native "Allow missiles" / "Allow one missile" / "Forbid missiles"). Absent = "allow". */
+  missiles?: "allow" | "allow-one" | "forbid";
+};
+
+export type BattleOrderKind = "none" | "move" | "attack" | "escort" | "wait" | "hold" | "toHangars";
+
+/** The formations of the native panel (004773f0): the selected ships line up around their centre, facing the enemy. */
+export type BattleFormation = "front" | "scatter" | "phalanx" | "hammer" | "wedge" | "reinforcedPhalanx" | "tripleHammer";
+
+export type BattleProjectile = {
+  id: number;
+  side: BattleSide;
+  kind: "beam" | "bolt" | "rocket";
+  pos: Vec2;
+  facing: number;
+  /** For a beam: where it ends this tick. */
+  to: Vec2 | null;
+};
+
+export type BattleResult = {
+  /** "won" = the enemy side has no ships left, "lost" = the player's side has none, "retreated" = the player left the field with the survivors. */
+  outcome: "won" | "lost" | "retreated";
+  /** Ships of the player's side still alive, by design name and count; the star's fleets are reduced to these. */
+  playerSurvivors: { name: string; count: number }[];
+  enemySurvivors: { name: string; count: number }[];
+  ticks: number;
+};
+
+/** The whole state the screen draws; a fresh object every tick (the screen may keep the previous one for interpolation). */
+export type BattleView = {
+  tick: number;
+  /** The arena in world units; (0, 0) is the top left; the native field 0x6000 x 0x4800 is shown at 1/32. */
+  arena: { width: number; height: number };
+  starName: string;
+  ships: BattleShip[];
+  projectiles: BattleProjectile[];
+  /** Races fighting on each side (allies share a side). */
+  sides: { player: number[]; enemy: number[] };
+  /** Ids the player currently has selected (the engine keeps the selection so a reload of the view does not lose it). */
+  selected: ShipId[];
+  paused: boolean;
+  /** True while the player may still arrange ships before the fight (native: "You can position your ships before the battle begins"): the clock does not run, move commands place ships at once, `start` ends it. */
+  deployment?: boolean;
+  /** The ten control groups (native Create group / Group n), each a list of ship ids; index 0 = group 1. */
+  groups?: ShipId[][];
+  /** True when the player may still order a retreat (a retreat link exists). */
+  canRetreat: boolean;
+  /** Null while the fight goes on. */
+  result: BattleResult | null;
+};
+
+/** Orders of the player; ships of the enemy side are never commanded from outside. */
+export type BattleCommand =
+  | { type: "select"; ships: ShipId[] }
+  | { type: "move"; ships: ShipId[]; to: Vec2 }
+  | { type: "attack"; ships: ShipId[]; target: ShipId }
+  /** Stop and fire at will (the default behaviour of an idle ship). */
+  | { type: "hold"; ships: ShipId[] }
+  /** The whole side leaves along the retreat link; the battle ends with "retreated". */
+  | { type: "retreat" }
+  /** Select by kind: fighters, large ships (everything that is not a fighter) or all; `add` keeps the current selection (native "Add to selection"). */
+  | { type: "selectKind"; kind: "fighters" | "large" | "all"; add?: boolean }
+  /** Control groups, slot 1..10 (native Create group Alt+F1..F10 / Group n F1..F10). */
+  | { type: "createGroup"; slot: number; ships: ShipId[] }
+  | { type: "selectGroup"; slot: number; add?: boolean }
+  /** Follow and protect a friendly ship (native Escort). */
+  | { type: "escort"; ships: ShipId[]; target: ShipId }
+  /** Stay put and hold fire until given an order (native Wait; APPROXIMATION of 00472e00 state 6). */
+  | { type: "wait"; ships: ShipId[] }
+  | { type: "autonomy"; ships: ShipId[]; mode: "independent" | "on-command" }
+  | { type: "missiles"; ships: ShipId[]; mode: "allow" | "allow-one" | "forbid" }
+  /** All selected ships fly at the speed of the slowest (native Match speed) / at their own top speed (Normal speed). */
+  | { type: "matchSpeed"; ships: ShipId[] }
+  | { type: "normalSpeed"; ships: ShipId[] }
+  | { type: "formation"; ships: ShipId[]; formation: BattleFormation }
+  /** Fighters leave their hangars (ships = carriers or fighters; empty list = every docked fighter of the player). */
+  | { type: "launchFighters"; ships: ShipId[] }
+  /** Fighters return to their carrier and dock (native "To hangars"). */
+  | { type: "toHangars"; ships: ShipId[] }
+  /** Deployment only: put a fighter into another carrier's hangar slot (native fighter rearrangement). */
+  | { type: "assignHangar"; fighter: ShipId; carrier: ShipId }
+  /** Ends the deployment phase; the clock starts. */
+  | { type: "start" }
+  | { type: "pause"; paused: boolean }
+  /** Simulation speed factor of the screen's own timer, 1 = native pace. */
+  | { type: "speed"; factor: 1 | 2 | 4 };
+
+/** What the engine exposes to the screen: dispatch a command, step the sim by `ticks`, read the view. */
+export interface BattleSession {
+  view(): BattleView;
+  command(cmd: BattleCommand): void;
+  /** Advance the simulation; returns the new view. A finished battle keeps returning its final view. */
+  step(ticks: number): BattleView;
+}

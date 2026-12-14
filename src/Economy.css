@@ -1,0 +1,43 @@
+/* Economy screen: responsive grid, frames in CSS (no bitmap frame art, no absolute positioning, no transform). The left panel spans both rows (its lower part
+   overlaps the backdrop like the original's stepped frame), the right column holds the stats and section buttons, the planet backdrop
+   (800x418, web/public/economy/backdrop) fills the rest. Sizes are fluid (clamp/fr). */
+.eco { --rim: clamp(8px, 1.3vw, 17px); --gap: clamp(6px, 0.85vw, 12px); flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(270px, 43fr) minmax(0, 57fr); grid-template-rows: minmax(0, 30fr) minmax(0, 14fr) minmax(0, 56fr); gap: 0 var(--gap); padding: var(--rim); box-sizing: border-box; font-size: clamp(12px, 1.35vw, 17px); color: #dbe4e3; overflow: hidden; background: linear-gradient(125deg, #55504b 0%, #29282a 19%, #353235 50%, #504846 83%, #29272a 100%); box-shadow: inset 0 0 0 2px #252326, inset 0 0 0 5px #514948, inset 0 0 0 7px #211f21; }
+.eco__defs { display: block; } /* zero-size svg that only holds the shared symbols */
+.eco__left { grid-column: 1; grid-row: 1 / 3; align-self: stretch; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); z-index: 1; min-width: 0; padding: 9px 11px 16px 8px; border: 1px solid #71645c; border-radius: 8px 9px 26px 8px; background: linear-gradient(155deg, #393635, #2d2b2d 65%, #443e3e); box-shadow: inset 0 0 0 3px #292628, 3px 5px 0 #181719; }
+.eco__planet { color: #6e9bb4; font-weight: bold; font-size: 0.8em; letter-spacing: 0.1em; padding: 0 6px 6px; text-transform: uppercase; min-height: 1.2em; }
+.eco__time { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 9px; border: 1px solid #181719; border-radius: 3px 3px 9px 9px; background: linear-gradient(#2c2a2b, #393534); }
+.eco__caption { font-size: 0.76em; color: #a3d0d0; letter-spacing: 0.06em; text-transform: uppercase; }
+.eco, .eco button, .eco input { font-family: inherit; } /* the game font (PTN77F, app.css) everywhere on the screen */
+.eco__readout { background: #090b10; border: 1px solid #171619; border-bottom-color: #63574f; box-shadow: inset 0 1px 4px #000; color: #e4e9e7; font-weight: 700; font-size: 0.92em; font-family: inherit; padding: 5px 9px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.eco__title { margin: 8px 0 6px; padding: 0 9px 6px; color: #6e9bb4; font-size: 0.82em; border-bottom: 1px solid #5b504a; }
+.eco__resources { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 6px; padding: 9px 8px 9px 5px; border-radius: 10px; border: 1px solid #211e20; background: linear-gradient(135deg, #262326, #4b4240); box-shadow: inset 0 0 0 2px #514945; }
+.eco__icons { display: flex; flex-direction: column; justify-content: space-around; align-items: center; }
+/* native animation of the resource column (PICTURE.PKG MIN00..09): 10 frames of 30x16 per icon in a strip, a frame every 133.33 ms */
+.eco__icon { display: block; width: 100%; aspect-ratio: 30 / 16; background: no-repeat 0 0 / 1000% 100%; image-rendering: pixelated; animation: eco-icon 1333.3ms steps(10) infinite; }
+@keyframes eco-icon { from { background-position-x: 0; } to { background-position-x: 111.111%; } }
+.eco__table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; background: #080f13; border: 1px solid #377b80; font-size: 0.79em; line-height: 1.18; }
+.eco__table th, .eco__table td { border: 1px solid #326c72; padding: 3px 7px; text-align: left; }
+.eco__table th { color: #82b3c5; font-weight: 600; letter-spacing: 0.045em; text-transform: uppercase; overflow-wrap: anywhere; }
+.eco__table td { width: 34%; color: #e6eeeb; font-weight: 700; font-size: 1.15em; font-family: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eco__right { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; align-content: stretch; min-width: 0; padding: 7px 5px 12px 1px; }
+.eco__stats { display: grid; grid-auto-rows: minmax(0, 1fr); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.eco__stat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(48px, 1fr); align-items: center; gap: 8px; min-height: 53px; padding: 7px 9px; border: 1px solid #151416; border-radius: 10px 6px 8px 10px; background: linear-gradient(145deg, #494240, #342f32 60%, #4d4441); box-shadow: inset 0 0 0 2px #675a53, 0 2px 0 #1c191b; }
+.eco__statlabel { min-width: 0; display: flex; flex-direction: column; gap: 5px; font-size: 0.76em; color: #a3d0d0; letter-spacing: 0.025em; text-transform: uppercase; overflow-wrap: anywhere; }
+.eco__statlabel svg { width: 100%; height: 11px; color: #83736b; opacity: 0.68; }
+.eco__nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; align-items: stretch; padding: 7px 8px 8px; border: 1px solid #1d1b1d; border-radius: 13px 13px 4px 4px; background: linear-gradient(#2a282a, #3e3738); box-shadow: inset 0 2px 0 #6b5d54; }
+.eco__view { grid-column: 1 / -1; grid-row: 2 / 4; min-width: 0; min-height: 0; border: 2px solid #171719; border-radius: 9px 14px 11px 12px; box-shadow: 0 0 0 2px #78695e, inset 0 0 0 2px #211b1c; background: var(--backdrop) center bottom / cover no-repeat, #12232c; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; padding: 12px 16px; }
+.eco__status { grid-column: 1 / -1; grid-row: 1 / 3; align-self: start; width: max-content; max-width: 56%; max-height: 40%; overflow-y: auto; background: transparent; justify-self: end; margin: 0 4% 0 0; padding: 0; list-style: none; text-align: left; z-index: 5; font-size: 1.1em; color: #e1efef; text-shadow: 0 2px 3px #13262d; min-height: 1em; }
+.eco__exit { grid-column: 2; grid-row: 3; justify-self: end; margin: 8px; display: flex; } /* the Back plate button, as in Diplomacy (dip__exit) */
+.eco__window { grid-area: 1 / 1 / 4 / 3; display: grid; place-items: center; z-index: 10; pointer-events: none; min-width: 0; min-height: 0; } /* spans the whole view so the floating window can be dragged anywhere inside it; only the window itself takes the pointer */
+.eco__window > * { pointer-events: auto; grid-area: 1 / 1; } /* all windows share the one cell, so they start from the same centre and never push each other */
+
+/* the planet surface: an 800x418 grid (one track per native pixel) scaled to the view; sprites sit in their native cells, so it stays responsive without absolute positioning */
+.eco__scene { z-index: 0; grid-area: 1 / 1 / 4 / 3; place-self: end center; height: 100%; max-width: 100%; aspect-ratio: 800 / 418; background: var(--backdrop) center / 100% 100% no-repeat; display: grid; grid-template-columns: repeat(800, 1fr); grid-template-rows: repeat(418, 1fr); min-height: 0; pointer-events: none; } /* the backdrop and the sprites share one 800x418 grid, so a sprite always sits on the same spot of the picture; the view behind it only fills what the scaled picture leaves free */
+.eco__building { display: grid; place-items: center; padding: 0; border: 0; background: no-repeat center / 100% 100%; cursor: pointer; pointer-events: auto; image-rendering: auto; }
+.eco__building:focus { outline: none; }
+.eco__count { color: #fff; font-weight: bold; font-size: 0.8em; text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000; }
+.eco__queue { display: block; width: 100%; white-space: nowrap; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; text-shadow: 0 2px 3px #13262d; }
+.eco__queue.is-chosen { color: #9a9a9a; } /* selected for removal: the disabled grey of the Tech screen's applied rows */
+.eco__missing { display: block; font-size: 0.9em; color: #e0b0a0; }
+
+.eco__note { grid-area: 1 / 1; place-self: center; margin: 0; color: #e1efef; text-shadow: 0 2px 3px #13262d; }

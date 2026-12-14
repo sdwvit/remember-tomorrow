@@ -1,0 +1,78 @@
+/* F10 settings dialog */
+.settings {
+  position: absolute;
+  inset: 0;
+  background: none; /* the screen underneath stays visible; only the panel is (80 %) translucent */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+.settings__preview { position: absolute; z-index: 0; inset: 0; display: flex; pointer-events: none; }
+.settings__preview .starmap { flex: 1; }
+.settings__preview .battle { flex: 1; }
+.settings__panel {
+  position: relative;
+  z-index: 1;
+  width: 720px;
+  max-width: 90%;
+  max-height: 90%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: rgba(5, 26, 24, 0.8);
+  border: 1px solid rgba(42, 143, 132, 0.8);
+  border-radius: 8px;
+}
+.settings__tabs {
+  display: flex;
+  gap: 8px;
+  height: 40px;
+}
+.settings__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 190px;
+  padding-top: 6px;
+}
+.settings__footer {
+  display: flex;
+  height: 40px;
+}
+.settings__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+.settings__label {
+  width: 230px;
+  flex: none;
+}
+.settings__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  align-items: center;
+}
+.settings__toggle {
+  display: flex;
+  height: 34px;
+  width: 100px;
+}
+/* the plate has container-type: size, so it has no intrinsic width: size by label length (--chars, set inline) plus the label's side padding */
+.settings__choice {
+  display: flex;
+  height: 34px;
+  min-width: 64px;
+  width: calc(var(--chars, 4) * 9.5px + 46px); /* about 9px per character at the 14px label size, plus 2 x (plate corner 9px + label padding 13px) */
+}
+.settings__slider {
+  flex: 1;
+  accent-color: #7dff7d;
+}

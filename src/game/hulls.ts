@@ -1,0 +1,23 @@
+// The hull table of Remember.exe (94 records) as exported by tools/assets/design_data.py to public/design/hulls.json, and hull lookups.
+// A body id is `raceNibble*16 + size step`: the design files and the hull table both use it. Race letters: D, E, G, L, M, S, U, V, Z (the nine races), SP = special bodies, PL = planet bases.
+export interface Hull {
+  /** body id as the design files write it */
+  id: number;
+  /** cells file name (lower case), e.g. "d1.cli" */
+  cells: string;
+  /** race letter of the file name */
+  race: string;
+  /** size step 1..9 (file name digit; "p" / "" for the special and planet bodies) */
+  step: string;
+  raceIndex: number;
+  layers: number;
+  gridW: number; gridH: number;
+  /** PICTURE.PKG names, one per layer */
+  pictures: string[];
+  /** picture size in pixels */
+  pic: [number, number];
+  cost: number;
+}
+
+export const parseHulls = (json: string): Hull[] => JSON.parse(json) as Hull[];
+export const hullById = (hulls: Hull[], id: number) => hulls.find((h) => h.id === id);

@@ -1,0 +1,29 @@
+/* Script conversation: the same translucent panel as the settings dialog, over any screen */
+.script-dialog {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+}
+.script-dialog__panel {
+  width: 560px;
+  max-width: 90%;
+  max-height: 90%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: rgba(5, 26, 24, 0.8);
+  border: 1px solid rgba(42, 143, 132, 0.8);
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+.script-dialog__panel .text { white-space: pre-wrap; overflow-wrap: anywhere; flex-shrink: 0; }
+.script-dialog__options { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; }
+.script-dialog__options > * { flex-shrink: 0; }
+.script-dialog .script-dialog__options .plate__face .plate__label { display: block; min-width: 0; max-width: 100%; font-size: 16px; white-space: normal; text-align: center; overflow-wrap: anywhere; line-height: 1.15; padding: 0 22px; }

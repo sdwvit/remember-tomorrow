@@ -1,0 +1,86 @@
+/* The shipyard / ship designer. The frame is plain CSS (steel panels, bevels, ornaments; no picture) and the widgets sit in its openings.
+   Positions come from the 1671x941 layout of the original screen as percentages of the desk, and the desk is the whole viewport, so everything stretches to any window shape.
+   --f is one layout pixel along the width: text and borders scale with it. */
+.constructor {
+  display: flex; flex: 1; min-width: 0; min-height: 0; overflow: hidden; align-items: center; justify-content: center;
+  width: 100vw; height: 100dvh; background: #000; color: #cfe8f0;
+}
+.constructor__loading { color: #8aa; }
+.constructor__desk {
+  --f: calc(100cqw / 1671); --u: calc(var(--f) * 1.75); /* --u = one native pixel of the ship picture (the old designer drew 10 px per cell) */
+  position: relative; container-type: inline-size; flex: none;
+  width: 100vw; height: 100dvh; font-size: calc(var(--f) * 19);
+}
+.constructor__desk > [style*="--x"], .constructor__frame > [style*="--x"] {
+  position: absolute; box-sizing: border-box; margin: 0;
+  left: calc(var(--x) / 16.71 * 1%); top: calc(var(--y) / 9.41 * 1%); width: calc(var(--w) / 16.71 * 1%); height: calc(var(--h) / 9.41 * 1%);
+}
+.constructor__frame { position: absolute; inset: 0; pointer-events: none; background: #0c1012; }
+.constructor__panel { /* a slab of brushed steel: light top-left edge, dark bottom-right edge, faint cracks */
+  background:
+    repeating-linear-gradient(77deg, transparent 0 calc(var(--f) * 23), rgba(0, 0, 0, 0.12) calc(var(--f) * 23) calc(var(--f) * 24), transparent calc(var(--f) * 24) calc(var(--f) * 61), rgba(255, 255, 255, 0.05) calc(var(--f) * 61) calc(var(--f) * 62)),
+    linear-gradient(135deg, #80898d, #59646a 42%, #6f7a7e 70%, #4e585d);
+  border-radius: calc(var(--f) * 18);
+  box-shadow: inset calc(var(--f) * 2) calc(var(--f) * 2) 0 #a6b2b6, inset calc(var(--f) * -2) calc(var(--f) * -2) 0 #2b3337, inset 0 0 0 calc(var(--f) * 6) rgba(20, 26, 29, 0.35), 0 0 0 calc(var(--f) * 2) #05080a;
+}
+.constructor__panel.is-top { border-radius: calc(var(--f) * 14) calc(var(--f) * 14) calc(var(--f) * 90) calc(var(--f) * 14); }
+.constructor__panel.is-left { border-radius: calc(var(--f) * 14) calc(var(--f) * 60) calc(var(--f) * 14) calc(var(--f) * 14); }
+.constructor__panel.is-dials { clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%, 0 85%, 15% 47%); border-radius: 0 calc(var(--f) * 14) calc(var(--f) * 14) 0; }
+.constructor__panel.is-bottom { border-radius: calc(var(--f) * 70) calc(var(--f) * 14) calc(var(--f) * 14) calc(var(--f) * 14); }
+.constructor__panel.is-star { /* the four-point compass ornaments */
+  background: #cfd8dc; box-shadow: none; border-radius: 0; opacity: 0.8;
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+}
+/* the bezel round every opening: a dark groove inside a lit steel ring */
+.constructor__space, .constructor__preview, .constructor__items, .constructor__list, .constructor__bar {
+  box-shadow: 0 0 0 calc(var(--f) * 3) #1b2226, 0 0 0 calc(var(--f) * 5) #8a979c, 0 0 0 calc(var(--f) * 7) #3a444a;
+}
+.constructor__space { box-shadow: 0 0 0 calc(var(--f) * 3) #1b2226, 0 0 0 calc(var(--f) * 6) #8a979c, 0 0 0 calc(var(--f) * 9) #3a444a, inset 0 0 calc(var(--f) * 30) rgba(0, 0, 0, 0.7); }
+.constructor button, .constructor input { font: inherit; color: inherit; }
+.constructor button { cursor: pointer; }
+.constructor button:disabled { opacity: 0.45; cursor: default; }
+
+.constructor__space { background: #05030c url(/starmap/bg/1.jpg) center / cover; }
+.constructor__slot { display: flex; }
+.constructor__btn { --h: 100%; width: 100%; }
+.constructor__preview { background: #021428; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.constructor__preview::before { /* the wireframe grid of the native preview window */
+  content: ""; position: absolute; inset: 0; opacity: 0.55;
+  background: linear-gradient(#1aa8e8 1px, transparent 1px) 0 0 / 11% 14%, linear-gradient(90deg, #1aa8e8 1px, transparent 1px) 0 0 / 7% 20%;
+}
+.constructor__preview img { position: relative; max-width: 80%; max-height: 80%; object-fit: contain; filter: hue-rotate(160deg) saturate(1.4) brightness(1.2); }
+.constructor__spin { position: relative; height: 80%; max-width: 80%; overflow: hidden; } /* the selected item's 3D spin: the strip's frames at 24 fps, as on the research screen */
+.constructor__preview .constructor__spin img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; height: 100%; width: calc(100% * var(--frames, 1)); filter: none; animation: tech-spin calc(var(--frames, 1) * 1s / 24) steps(var(--frames, 1)) infinite; }
+.constructor__items { background: #000; overflow: hidden; }
+.constructor__scroll { height: 100%; box-sizing: border-box; padding: 0 calc(var(--f) * 4); background: transparent; }
+.constructor__item { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; margin: 0 0 calc(var(--f) * 6); background: #0b1a24; border: 1px solid #2a4a5a; }
+.constructor__item img { width: 100%; aspect-ratio: 120 / 83; object-fit: contain; }
+.constructor__item.is-on, .constructor__design.is-on { background: #1e3a6e; border-color: #7fb0ff; color: #fff; }
+.constructor__view { display: flex; align-items: center; justify-content: center; overflow: hidden; z-index: 1; }
+.constructor__ship { position: relative; flex: none; width: calc(var(--cw) * 10 * var(--u)); height: calc(var(--ch) * 10 * var(--u)); }
+.constructor__hull, .constructor__cells { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.constructor__part, .constructor__ghost { position: absolute; left: calc(var(--px) * 10 * var(--u)); top: calc(var(--py) * 10 * var(--u)); width: calc(var(--pw) * 10 * var(--u)); height: calc(var(--ph) * 10 * var(--u)); box-sizing: border-box; }
+.constructor__part img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.constructor__part.is-loaded { background: #c8962866; outline: 1px solid #ffd36a; } /* a mount with its weapons */
+.constructor__part.is-empty { outline: 1px dashed #ff7f7f; } /* a mount with no weapon yet */
+.constructor__load { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; font-size: calc(var(--f) * 14); font-weight: 700; color: #ffe9a0; background: #000c; padding: 0 2px; white-space: nowrap; transform: translate(40%, 40%); }
+.constructor__load img { height: calc(var(--f) * 16); width: auto; }
+.constructor__ghost { pointer-events: none; border: 2px solid; }
+.constructor__ghost.is-ok { background: #3c8c4a66; border-color: #7fe08a; }
+.constructor__ghost.is-bad { background: #a03c3c66; border-color: #ff7f7f; }
+.constructor__clock { position: absolute; left: calc(var(--x) / 16.71 * 1%); top: calc(var(--y) / 9.41 * 1%); width: calc(var(--w) / 16.71 * 1%); height: calc(var(--h) / 9.41 * 1%); z-index: 2; }
+.constructor__title { text-align: center; line-height: 1; color: #8ff2ee; font-size: 140%; }
+.constructor__list { background: #000; overflow: hidden; }
+.constructor__design { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: #58a8ff; padding: 0 calc(var(--f) * 6); }
+.constructor__label { text-align: center; line-height: 1; text-transform: uppercase; color: #8ff2ee; font-size: 85%; white-space: nowrap; }
+.constructor__dial {
+  border: 0; border-radius: 50%; padding: 0; color: #12303a; font-weight: bold; font-size: 110%;
+  background: radial-gradient(circle at 45% 35%, #d8eef4, #7a97a6 60%, #4b6270);
+}
+.constructor__dial.is-on { background: radial-gradient(circle at 45% 35%, #f2fff0, #8fc79a 60%, #4f7a58); }
+.constructor__bar { background: #1c3a32; display: flex; align-items: center; gap: calc(var(--f) * 12); padding: 0 calc(var(--f) * 8); }
+.constructor__name { flex: 0 0 22%; min-width: 0; background: transparent; border: 0; border-bottom: 1px solid #4a7a6a; color: #bfeee0; padding: 0; }
+.constructor__stats { flex: 1; text-align: right; color: #8fc8b8; white-space: nowrap; overflow: hidden; }
+.constructor__clock { font-size: calc(var(--f) * 15); }
+.constructor__clock .gameclock { width: 100%; height: 100%; box-sizing: border-box; padding: 0; display: flex; align-items: center; justify-content: center; }
+.constructor__stats { font-size: 88%; overflow: hidden; text-overflow: ellipsis; }

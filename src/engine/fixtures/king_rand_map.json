@@ -1,0 +1,4680 @@
+{
+"_note": "rand draw -> planet field table for the planet constructor g_00424250 on KING.SCN, RT_SEED=1. Draws 0..56 are g_004a92c0 (9) and g_0048b310 (48), not planets; 'draw' indexes king_queues.json randLog. Types 0/1 copy 12 words from DAT_004e1c80+type*0x30 into +0x7c..0xa8 and draw fac/fb0/fb4 (r%100<50 -> 1.3/1.2/1.2 for type 0, 0.7/0.8/0.8 for type 1, else 1.0). Type>=2: 5 stock gates (word i<5: r%100<30 -> DAT_004e1ce0[i] else 0; i==4 with word0 != 0 clears +0x8c instead), words 5..11 = DAT_004e1ce0, then per multiplier r%100<30 -> 1.05, else a second draw r%100<50 -> 0.95 else 1.0. The economy tick draws no rand.",
+"verified": true,
+"planets": [
+{
+"planet": 0,
+"name": "Альфа Рака-1",
+"type": 0,
+"draws": [
+{
+"draw": 57,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 9741,
+"mod100": 41,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 58,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 27529,
+"mod100": 29,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 59,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 778,
+"mod100": 78,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.2999999523162842,
+"fb0": 1.2000000476837158,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 1,
+"name": "Бета Рака-1",
+"type": 2,
+"draws": [
+{
+"draw": 60,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 12316,
+"mod100": 16,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 61,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 3035,
+"mod100": 35,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 62,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 22190,
+"mod100": 90,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 63,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 1842,
+"mod100": 42,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 64,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 288,
+"mod100": 88,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 65,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 30106,
+"mod100": 6,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 66,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 9040,
+"mod100": 40,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 67,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 8942,
+"mod100": 42,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 68,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 19264,
+"mod100": 64,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 69,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 22648,
+"mod100": 48,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 0.949999988079071,
+"fb4": 0.949999988079071,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 2,
+"name": "Гамма Рака-1",
+"type": 2,
+"draws": [
+{
+"draw": 70,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 27446,
+"mod100": 46,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 71,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 23805,
+"mod100": 5,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 72,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 15890,
+"mod100": 90,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 73,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 6729,
+"mod100": 29,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 74,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 24370,
+"mod100": 70,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 75,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 15350,
+"mod100": 50,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 76,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 15006,
+"mod100": 6,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 77,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 31101,
+"mod100": 1,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 78,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 24393,
+"mod100": 93,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 79,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 3548,
+"mod100": 48,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 1.0499999523162842,
+"fb4": 0.949999988079071,
+"w7c": [
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 3,
+"name": "Дзета Рака-1",
+"type": 2,
+"draws": [
+{
+"draw": 80,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 19629,
+"mod100": 29,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 81,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 12623,
+"mod100": 23,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 82,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 24084,
+"mod100": 84,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 83,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 19954,
+"mod100": 54,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 84,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 18756,
+"mod100": 56,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 85,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 11840,
+"mod100": 40,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 86,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 4966,
+"mod100": 66,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 87,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 7376,
+"mod100": 76,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 88,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 13931,
+"mod100": 31,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 89,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 26308,
+"mod100": 8,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 1.0,
+"fb0": 0.949999988079071,
+"fb4": 1.0499999523162842,
+"w7c": [
+1.401298464324817e-45,
+1.401298464324817e-45,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 4,
+"name": "Альфа Центавра-1",
+"type": 2,
+"draws": [
+{
+"draw": 90,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 16944,
+"mod100": 44,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 91,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 32439,
+"mod100": 39,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 92,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 24626,
+"mod100": 26,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 93,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 11323,
+"mod100": 23,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 94,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 5537,
+"mod100": 37,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 95,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 21538,
+"mod100": 38,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 96,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 16118,
+"mod100": 18,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 97,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 2082,
+"mod100": 82,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 98,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 22929,
+"mod100": 29,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 99,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 16541,
+"mod100": 41,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 100,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 4833,
+"mod100": 33,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 0.949999988079071,
+"fb4": 0.949999988079071,
+"w7c": [
+0.0,
+0.0,
+1.401298464324817e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 5,
+"name": "Бета Центавра-1",
+"type": 0,
+"draws": [
+{
+"draw": 101,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 31115,
+"mod100": 15,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 102,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 4639,
+"mod100": 39,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 103,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 29658,
+"mod100": 58,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.2999999523162842,
+"fb0": 1.2000000476837158,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 6,
+"name": "Гамма Центавра-1",
+"type": 2,
+"draws": [
+{
+"draw": 104,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 22704,
+"mod100": 4,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 105,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 9930,
+"mod100": 30,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 106,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 13977,
+"mod100": 77,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 107,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 2306,
+"mod100": 6,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 108,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 31673,
+"mod100": 73,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 109,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 22386,
+"mod100": 86,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 110,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 5021,
+"mod100": 21,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 111,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 28745,
+"mod100": 45,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 112,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 26924,
+"mod100": 24,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 113,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 19072,
+"mod100": 72,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 114,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 6270,
+"mod100": 70,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 0.949999988079071,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 7,
+"name": "Альфа Весов-1",
+"type": 2,
+"draws": [
+{
+"draw": 115,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 5829,
+"mod100": 29,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 116,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 26777,
+"mod100": 77,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 117,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 15573,
+"mod100": 73,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 118,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 5097,
+"mod100": 97,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 119,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 16512,
+"mod100": 12,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 120,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 23986,
+"mod100": 86,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 121,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 13290,
+"mod100": 90,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 122,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 9161,
+"mod100": 61,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 123,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 18636,
+"mod100": 36,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 124,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 22355,
+"mod100": 55,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 125,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 24767,
+"mod100": 67,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0,
+"fb0": 0.949999988079071,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 8,
+"name": "Альфа Весов-2",
+"type": 2,
+"draws": [
+{
+"draw": 126,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 23655,
+"mod100": 55,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 127,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 15574,
+"mod100": 74,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 128,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 4031,
+"mod100": 31,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 129,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 12052,
+"mod100": 52,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 130,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 27350,
+"mod100": 50,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 131,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 1150,
+"mod100": 50,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 132,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 16941,
+"mod100": 41,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 133,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 21724,
+"mod100": 24,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 134,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 13966,
+"mod100": 66,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 135,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 3430,
+"mod100": 30,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 1.0499999523162842,
+"fb4": 0.949999988079071,
+"w7c": [
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 9,
+"name": "Дзета Центавра-1",
+"type": 2,
+"draws": [
+{
+"draw": 136,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 31107,
+"mod100": 7,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 137,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 30191,
+"mod100": 91,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 138,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 18007,
+"mod100": 7,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 139,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 11337,
+"mod100": 37,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 140,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 15457,
+"mod100": 57,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 141,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 12287,
+"mod100": 87,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 142,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 27753,
+"mod100": 53,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 143,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 10383,
+"mod100": 83,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 144,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 14945,
+"mod100": 45,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 145,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 8909,
+"mod100": 9,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 1.0,
+"fb0": 0.949999988079071,
+"fb4": 1.0499999523162842,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 10,
+"name": "Альфа Девы-1",
+"type": 2,
+"draws": [
+{
+"draw": 146,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 32209,
+"mod100": 9,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 147,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 9758,
+"mod100": 58,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 148,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 24221,
+"mod100": 21,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 149,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 18588,
+"mod100": 88,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 150,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 6422,
+"mod100": 22,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 151,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 24946,
+"mod100": 46,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 152,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 27506,
+"mod100": 6,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 153,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 13030,
+"mod100": 30,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 154,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 16413,
+"mod100": 13,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 155,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 29168,
+"mod100": 68,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 156,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 900,
+"mod100": 0,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 0.949999988079071,
+"fb4": 0.949999988079071,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 11,
+"name": "Бета Весов-1",
+"type": 2,
+"draws": [
+{
+"draw": 157,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 32591,
+"mod100": 91,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 158,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 18762,
+"mod100": 62,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 159,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 1655,
+"mod100": 55,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 160,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 17410,
+"mod100": 10,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 161,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 6359,
+"mod100": 59,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 162,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 27624,
+"mod100": 24,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 163,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 20537,
+"mod100": 37,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 164,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 21548,
+"mod100": 48,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 165,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 6483,
+"mod100": 83,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 166,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 27595,
+"mod100": 95,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 0.949999988079071,
+"fb4": 1.0,
+"w7c": [
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 12,
+"name": "Бета Весов-2",
+"type": 2,
+"draws": [
+{
+"draw": 167,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 4041,
+"mod100": 41,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 168,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 3602,
+"mod100": 2,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 169,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 24350,
+"mod100": 50,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 170,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 10291,
+"mod100": 91,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 171,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 30836,
+"mod100": 36,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 172,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 9374,
+"mod100": 74,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 173,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 11020,
+"mod100": 20,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 174,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 4596,
+"mod100": 96,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 175,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 24021,
+"mod100": 21,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 176,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 27348,
+"mod100": 48,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 177,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 23199,
+"mod100": 99,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 0.949999988079071,
+"fb4": 1.0,
+"w7c": [
+0.0,
+1.401298464324817e-45,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 13,
+"name": "Бета Девы-1",
+"type": 0,
+"draws": [
+{
+"draw": 178,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 19668,
+"mod100": 68,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 179,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 24484,
+"mod100": 84,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 180,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 8281,
+"mod100": 81,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.0,
+"fb0": 1.0,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 14,
+"name": "Гамма Девы-1",
+"type": 2,
+"draws": [
+{
+"draw": 181,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 4734,
+"mod100": 34,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 182,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 53,
+"mod100": 53,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 183,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 1999,
+"mod100": 99,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 184,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 26418,
+"mod100": 18,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 185,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 27938,
+"mod100": 38,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 186,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 6900,
+"mod100": 0,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 187,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 3788,
+"mod100": 88,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 188,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 18127,
+"mod100": 27,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 189,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 467,
+"mod100": 67,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 190,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 3728,
+"mod100": 28,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 0.949999988079071,
+"fb4": 0.949999988079071,
+"w7c": [
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 15,
+"name": "Альфа Льва-1",
+"type": 2,
+"draws": [
+{
+"draw": 191,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 14893,
+"mod100": 93,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 192,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 24648,
+"mod100": 48,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 193,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 22483,
+"mod100": 83,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 194,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 17807,
+"mod100": 7,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 195,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 2421,
+"mod100": 21,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 196,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 14310,
+"mod100": 10,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 197,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 6617,
+"mod100": 17,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 198,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 22813,
+"mod100": 13,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 1.0499999523162842,
+"fb4": 1.0499999523162842,
+"w7c": [
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 16,
+"name": "Гамма Весов-1",
+"type": 2,
+"draws": [
+{
+"draw": 199,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 9514,
+"mod100": 14,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 200,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 14309,
+"mod100": 9,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 201,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 7616,
+"mod100": 16,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 202,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 18935,
+"mod100": 35,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 203,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 17451,
+"mod100": 51,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 204,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 20600,
+"mod100": 0,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 205,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 5249,
+"mod100": 49,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 206,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 16519,
+"mod100": 19,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 207,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 31556,
+"mod100": 56,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 208,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 22798,
+"mod100": 98,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 0.949999988079071,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 17,
+"name": "Гамма Весов-2",
+"type": 2,
+"draws": [
+{
+"draw": 209,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 30303,
+"mod100": 3,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 210,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 6224,
+"mod100": 24,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 211,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 11008,
+"mod100": 8,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 212,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 5844,
+"mod100": 44,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 213,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 32609,
+"mod100": 9,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 214,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 14989,
+"mod100": 89,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 215,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 32702,
+"mod100": 2,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 216,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 3195,
+"mod100": 95,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 217,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 20485,
+"mod100": 85,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 218,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 3093,
+"mod100": 93,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 219,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 14343,
+"mod100": 43,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 1.0,
+"fb4": 0.949999988079071,
+"w7c": [
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 18,
+"name": "Альфа Скорпиона-1",
+"type": 2,
+"draws": [
+{
+"draw": 220,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 30523,
+"mod100": 23,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 221,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 1587,
+"mod100": 87,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 222,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 29314,
+"mod100": 14,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 223,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 9503,
+"mod100": 3,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 224,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 7448,
+"mod100": 48,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 225,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 25200,
+"mod100": 0,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 226,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 13458,
+"mod100": 58,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 227,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 6618,
+"mod100": 18,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 228,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 20580,
+"mod100": 80,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 229,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 19796,
+"mod100": 96,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 0.949999988079071,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 19,
+"name": "Арктур-1",
+"type": 2,
+"draws": [
+{
+"draw": 230,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 14798,
+"mod100": 98,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 231,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 15281,
+"mod100": 81,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 232,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 19589,
+"mod100": 89,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 233,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 20798,
+"mod100": 98,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 234,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 28009,
+"mod100": 9,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 235,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 27157,
+"mod100": 57,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 236,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 20472,
+"mod100": 72,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 237,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 23622,
+"mod100": 22,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 238,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 18538,
+"mod100": 38,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 239,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 12292,
+"mod100": 92,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0,
+"fb0": 1.0499999523162842,
+"fb4": 1.0,
+"w7c": [
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 20,
+"name": "Гамма Скорпиона-1",
+"type": 2,
+"draws": [
+{
+"draw": 240,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 6038,
+"mod100": 38,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 241,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 24179,
+"mod100": 79,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 242,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 18190,
+"mod100": 90,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 243,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 29657,
+"mod100": 57,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 244,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 7958,
+"mod100": 58,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 245,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 6191,
+"mod100": 91,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 246,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 19815,
+"mod100": 15,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 247,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 22888,
+"mod100": 88,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 248,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 19156,
+"mod100": 56,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 249,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 11511,
+"mod100": 11,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 1.0,
+"fb4": 1.0499999523162842,
+"w7c": [
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 21,
+"name": "Сириус-1",
+"type": 0,
+"draws": [
+{
+"draw": 250,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 16202,
+"mod100": 2,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 251,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 2634,
+"mod100": 34,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 252,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 24272,
+"mod100": 72,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.2999999523162842,
+"fb0": 1.2000000476837158,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 22,
+"name": "Дзета Девы-1",
+"type": 2,
+"draws": [
+{
+"draw": 253,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 20055,
+"mod100": 55,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 254,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 20328,
+"mod100": 28,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 255,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 22646,
+"mod100": 46,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 256,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 26362,
+"mod100": 62,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 257,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 4886,
+"mod100": 86,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 258,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 18875,
+"mod100": 75,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 259,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 28433,
+"mod100": 33,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 260,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 29869,
+"mod100": 69,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 261,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 20142,
+"mod100": 42,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 262,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 23844,
+"mod100": 44,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 263,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 1416,
+"mod100": 16,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 0.949999988079071,
+"fb4": 0.949999988079071,
+"w7c": [
+0.0,
+1.401298464324817e-45,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 23,
+"name": "Дзета Девы-2",
+"type": 2,
+"draws": [
+{
+"draw": 264,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 21881,
+"mod100": 81,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 265,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 31998,
+"mod100": 98,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 266,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 10322,
+"mod100": 22,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 267,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 18651,
+"mod100": 51,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 268,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 10021,
+"mod100": 21,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 269,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 5699,
+"mod100": 99,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 270,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 3557,
+"mod100": 57,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 271,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 28476,
+"mod100": 76,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 272,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 27892,
+"mod100": 92,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 273,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 24389,
+"mod100": 89,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 274,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 5075,
+"mod100": 75,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0,
+"fb0": 1.0,
+"fb4": 1.0,
+"w7c": [
+0.0,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 24,
+"name": "Солнце-1",
+"type": 0,
+"draws": [
+{
+"draw": 275,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 10712,
+"mod100": 12,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 276,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 2600,
+"mod100": 0,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 277,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 2510,
+"mod100": 10,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.2999999523162842,
+"fb0": 1.2000000476837158,
+"fb4": 1.2000000476837158,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 25,
+"name": "Солнце-2",
+"type": 0,
+"draws": [
+{
+"draw": 278,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 21003,
+"mod100": 3,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 279,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 26869,
+"mod100": 69,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 280,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 17861,
+"mod100": 61,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.2999999523162842,
+"fb0": 1.0,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 26,
+"name": "Солнце-3",
+"type": 0,
+"draws": [
+{
+"draw": 281,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 14688,
+"mod100": 88,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 282,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 13401,
+"mod100": 1,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 283,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 9789,
+"mod100": 89,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.0,
+"fb0": 1.2000000476837158,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 27,
+"name": "Дзета Весов-1",
+"type": 2,
+"draws": [
+{
+"draw": 284,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 15255,
+"mod100": 55,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 285,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 16423,
+"mod100": 23,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 286,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 5002,
+"mod100": 2,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 287,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 10585,
+"mod100": 85,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 288,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 24182,
+"mod100": 82,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 289,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 10285,
+"mod100": 85,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 290,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 27088,
+"mod100": 88,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 291,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 31426,
+"mod100": 26,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 292,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 28617,
+"mod100": 17,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 1.0,
+"fb0": 1.0499999523162842,
+"fb4": 1.0499999523162842,
+"w7c": [
+0.0,
+1.401298464324817e-45,
+1.401298464324817e-45,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 28,
+"name": "Дзета Весов-2",
+"type": 2,
+"draws": [
+{
+"draw": 293,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 23757,
+"mod100": 57,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 294,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 9832,
+"mod100": 32,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 295,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 30932,
+"mod100": 32,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 296,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 4169,
+"mod100": 69,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 297,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 2154,
+"mod100": 54,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 298,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 25721,
+"mod100": 21,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 299,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 17189,
+"mod100": 89,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 300,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 19976,
+"mod100": 76,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 301,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 31329,
+"mod100": 29,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 1.0,
+"fb4": 1.0499999523162842,
+"w7c": [
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 29,
+"name": "Бета Скорпиона-1",
+"type": 0,
+"draws": [
+{
+"draw": 302,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 2368,
+"mod100": 68,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 303,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 28692,
+"mod100": 92,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 304,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 21425,
+"mod100": 25,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.0,
+"fb0": 1.0,
+"fb4": 1.2000000476837158,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 30,
+"name": "Бета Льва-1",
+"type": 2,
+"draws": [
+{
+"draw": 305,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 10555,
+"mod100": 55,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 306,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 3434,
+"mod100": 34,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 307,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 16549,
+"mod100": 49,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 308,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 7441,
+"mod100": 41,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 309,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 9512,
+"mod100": 12,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 310,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 30145,
+"mod100": 45,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 311,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 18060,
+"mod100": 60,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 312,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 21718,
+"mod100": 18,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 313,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 3753,
+"mod100": 53,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 314,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 16139,
+"mod100": 39,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0,
+"fb0": 1.0499999523162842,
+"fb4": 0.949999988079071,
+"w7c": [
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 31,
+"name": "Альфа Водолея-1",
+"type": 2,
+"draws": [
+{
+"draw": 315,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 12423,
+"mod100": 23,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 316,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 16279,
+"mod100": 79,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 317,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 25996,
+"mod100": 96,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 318,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 16687,
+"mod100": 87,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 319,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 12529,
+"mod100": 29,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 320,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 22549,
+"mod100": 49,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 321,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 17437,
+"mod100": 37,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 322,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 19866,
+"mod100": 66,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 323,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 12949,
+"mod100": 49,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 324,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 193,
+"mod100": 93,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 325,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 23195,
+"mod100": 95,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 0.949999988079071,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 32,
+"name": "Гамма Льва-1",
+"type": 2,
+"draws": [
+{
+"draw": 326,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 3297,
+"mod100": 97,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 327,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 20416,
+"mod100": 16,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 328,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 28286,
+"mod100": 86,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 329,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 16105,
+"mod100": 5,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 330,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 24488,
+"mod100": 88,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 331,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 16282,
+"mod100": 82,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 332,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 12455,
+"mod100": 55,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 333,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 25734,
+"mod100": 34,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 334,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 18114,
+"mod100": 14,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 335,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 11701,
+"mod100": 1,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 1.0,
+"fb0": 0.949999988079071,
+"fb4": 1.0499999523162842,
+"w7c": [
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 33,
+"name": "Альфа Тельца-1",
+"type": 2,
+"draws": [
+{
+"draw": 336,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 31316,
+"mod100": 16,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 337,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 20671,
+"mod100": 71,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 338,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 5786,
+"mod100": 86,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 339,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 12263,
+"mod100": 63,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 340,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 4313,
+"mod100": 13,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 341,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 24355,
+"mod100": 55,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 342,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 31185,
+"mod100": 85,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 343,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 20053,
+"mod100": 53,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 344,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 912,
+"mod100": 12,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 345,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 10808,
+"mod100": 8,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 1.0,
+"fb0": 0.949999988079071,
+"fb4": 1.0499999523162842,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 34,
+"name": "Альфа Тельца-2",
+"type": 2,
+"draws": [
+{
+"draw": 346,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 1832,
+"mod100": 32,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 347,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 20945,
+"mod100": 45,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 348,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 4313,
+"mod100": 13,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 349,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 27756,
+"mod100": 56,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 350,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 28321,
+"mod100": 21,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 351,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 19558,
+"mod100": 58,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 352,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 23646,
+"mod100": 46,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 353,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 27982,
+"mod100": 82,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 354,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 481,
+"mod100": 81,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 355,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 4144,
+"mod100": 44,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 356,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 23196,
+"mod100": 96,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 1.0,
+"fb4": 1.0,
+"w7c": [
+0.0,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 35,
+"name": "Дзета Скорпиона-1",
+"type": 2,
+"draws": [
+{
+"draw": 357,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 20222,
+"mod100": 22,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 358,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 7129,
+"mod100": 29,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 359,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 2161,
+"mod100": 61,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 360,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 5535,
+"mod100": 35,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 361,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 20450,
+"mod100": 50,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 362,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 11173,
+"mod100": 73,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 363,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 10466,
+"mod100": 66,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 364,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 12044,
+"mod100": 44,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 365,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 21659,
+"mod100": 59,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 366,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 26292,
+"mod100": 92,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 367,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 26439,
+"mod100": 39,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0,
+"fb0": 1.0,
+"fb4": 0.949999988079071,
+"w7c": [
+1.401298464324817e-45,
+1.401298464324817e-45,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 36,
+"name": "Гамма Водолея-1",
+"type": 2,
+"draws": [
+{
+"draw": 368,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 17253,
+"mod100": 53,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 369,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 20024,
+"mod100": 24,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 370,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 26154,
+"mod100": 54,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 371,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 29510,
+"mod100": 10,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 372,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 4745,
+"mod100": 45,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 373,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 20649,
+"mod100": 49,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 374,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 13186,
+"mod100": 86,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 375,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 8313,
+"mod100": 13,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 376,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 4474,
+"mod100": 74,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 377,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 28022,
+"mod100": 22,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0,
+"fb0": 1.0499999523162842,
+"fb4": 0.949999988079071,
+"w7c": [
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 37,
+"name": "Бета Водолея-1",
+"type": 0,
+"draws": [
+{
+"draw": 378,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 2168,
+"mod100": 68,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 379,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 14018,
+"mod100": 18,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 380,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 18787,
+"mod100": 87,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.0,
+"fb0": 1.2000000476837158,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 38,
+"name": "Альфа Овна-1",
+"type": 2,
+"draws": [
+{
+"draw": 381,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 9905,
+"mod100": 5,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 382,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 17958,
+"mod100": 58,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 383,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 7391,
+"mod100": 91,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 384,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 10202,
+"mod100": 2,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 385,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 3625,
+"mod100": 25,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 386,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 26477,
+"mod100": 77,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 387,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 4414,
+"mod100": 14,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 388,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 9314,
+"mod100": 14,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 389,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 25824,
+"mod100": 24,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 0.949999988079071,
+"fb0": 1.0499999523162842,
+"fb4": 1.0499999523162842,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 39,
+"name": "Дзета Водолея-1",
+"type": 2,
+"draws": [
+{
+"draw": 390,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 29334,
+"mod100": 34,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 391,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 25874,
+"mod100": 74,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 392,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 24372,
+"mod100": 72,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 393,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 20159,
+"mod100": 59,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 394,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 11833,
+"mod100": 33,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 395,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 28070,
+"mod100": 70,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 396,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 7487,
+"mod100": 87,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 397,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 28297,
+"mod100": 97,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 398,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 7518,
+"mod100": 18,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 399,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 8177,
+"mod100": 77,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 400,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 17773,
+"mod100": 73,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0,
+"fb0": 0.949999988079071,
+"fb4": 1.0,
+"w7c": [
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 40,
+"name": "Бета Овна-1",
+"type": 2,
+"draws": [
+{
+"draw": 401,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 32270,
+"mod100": 70,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 402,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 1763,
+"mod100": 63,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 403,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 2668,
+"mod100": 68,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 404,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 17192,
+"mod100": 92,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 405,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 13985,
+"mod100": 85,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 406,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 3102,
+"mod100": 2,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 407,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 8480,
+"mod100": 80,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 408,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 29213,
+"mod100": 13,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 409,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 7627,
+"mod100": 27,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 0.949999988079071,
+"fb4": 1.0499999523162842,
+"w7c": [
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 41,
+"name": "Дзета Льва-1",
+"type": 2,
+"draws": [
+{
+"draw": 410,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 4802,
+"mod100": 2,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 411,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 4099,
+"mod100": 99,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 412,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 30527,
+"mod100": 27,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 413,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 2625,
+"mod100": 25,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 414,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 1543,
+"mod100": 43,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 415,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 1924,
+"mod100": 24,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 416,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 11023,
+"mod100": 23,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 417,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 29972,
+"mod100": 72,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 418,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 13061,
+"mod100": 61,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 1.0499999523162842,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 42,
+"name": "Дзета Льва-2",
+"type": 2,
+"draws": [
+{
+"draw": 419,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 14181,
+"mod100": 81,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 420,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 31003,
+"mod100": 3,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 421,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 27432,
+"mod100": 32,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 422,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 17505,
+"mod100": 5,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 423,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 27593,
+"mod100": 93,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 424,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 22725,
+"mod100": 25,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 425,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 13031,
+"mod100": 31,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 426,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 8492,
+"mod100": 92,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 427,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 142,
+"mod100": 42,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 428,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 17222,
+"mod100": 22,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 1.0,
+"fb4": 0.949999988079071,
+"w7c": [
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 43,
+"name": "Спика-1",
+"type": 2,
+"draws": [
+{
+"draw": 429,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 31286,
+"mod100": 86,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 430,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 13064,
+"mod100": 64,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 431,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 7900,
+"mod100": 0,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 432,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 19187,
+"mod100": 87,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 433,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 8360,
+"mod100": 60,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 434,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 22413,
+"mod100": 13,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 435,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 30974,
+"mod100": 74,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 436,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 14270,
+"mod100": 70,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 437,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 29170,
+"mod100": 70,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 438,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 235,
+"mod100": 35,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0499999523162842,
+"fb0": 1.0,
+"fb4": 0.949999988079071,
+"w7c": [
+0.0,
+0.0,
+1.401298464324817e-45,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 44,
+"name": "Дзета Овна-1",
+"type": 0,
+"draws": [
+{
+"draw": 439,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 30833,
+"mod100": 33,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 440,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 19711,
+"mod100": 11,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 441,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 25760,
+"mod100": 60,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.2999999523162842,
+"fb0": 1.2000000476837158,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 45,
+"name": "Гамма Овна-1",
+"type": 2,
+"draws": [
+{
+"draw": 442,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 18896,
+"mod100": 96,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 443,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 4667,
+"mod100": 67,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 444,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 7285,
+"mod100": 85,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 445,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 12550,
+"mod100": 50,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 446,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 140,
+"mod100": 40,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 447,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 13694,
+"mod100": 94,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 448,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 2695,
+"mod100": 95,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 449,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 21624,
+"mod100": 24,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 450,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 28019,
+"mod100": 19,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 1.0,
+"fb0": 1.0499999523162842,
+"fb4": 1.0499999523162842,
+"w7c": [
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 46,
+"name": "Бета Тельца-1",
+"type": 2,
+"draws": [
+{
+"draw": 451,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 2125,
+"mod100": 25,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 452,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 26576,
+"mod100": 76,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 453,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 21694,
+"mod100": 94,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 454,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 22658,
+"mod100": 58,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 455,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 26302,
+"mod100": 2,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 456,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 17371,
+"mod100": 71,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 457,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 22466,
+"mod100": 66,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 458,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 4678,
+"mod100": 78,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 459,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 22593,
+"mod100": 93,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 460,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 23851,
+"mod100": 51,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 461,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 25484,
+"mod100": 84,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0,
+"fb0": 1.0,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+0.0,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 47,
+"name": "Гамма Тельца-1",
+"type": 2,
+"draws": [
+{
+"draw": 462,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 1018,
+"mod100": 18,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 463,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 28464,
+"mod100": 64,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 464,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 21119,
+"mod100": 19,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 465,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 23152,
+"mod100": 52,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 466,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 2800,
+"mod100": 0,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 467,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 18087,
+"mod100": 87,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 468,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 31060,
+"mod100": 60,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 469,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 1926,
+"mod100": 26,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 470,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 9010,
+"mod100": 10,
+"formula": "r%100<30 -> 1.05"
+}
+],
+"fac": 1.0,
+"fb0": 1.0499999523162842,
+"fb4": 1.0499999523162842,
+"w7c": [
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+0.0,
+0.0,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 48,
+"name": "Дзета Тельца-1",
+"type": 2,
+"draws": [
+{
+"draw": 471,
+"caller": "0x82e1e96",
+"field": "w7c",
+"value": 4757,
+"mod100": 57,
+"formula": "stock gate 0: r%100<30 -> DAT_004e1ce0[0] else 0"
+},
+{
+"draw": 472,
+"caller": "0x82e1e96",
+"field": "w80",
+"value": 32170,
+"mod100": 70,
+"formula": "stock gate 1: r%100<30 -> DAT_004e1ce0[1] else 0"
+},
+{
+"draw": 473,
+"caller": "0x82e1e96",
+"field": "w84",
+"value": 20315,
+"mod100": 15,
+"formula": "stock gate 2: r%100<30 -> DAT_004e1ce0[2] else 0"
+},
+{
+"draw": 474,
+"caller": "0x82e1e96",
+"field": "w88",
+"value": 9576,
+"mod100": 76,
+"formula": "stock gate 3: r%100<30 -> DAT_004e1ce0[3] else 0"
+},
+{
+"draw": 475,
+"caller": "0x82e1e96",
+"field": "w8c",
+"value": 30227,
+"mod100": 27,
+"formula": "stock gate 4: r%100<30 -> DAT_004e1ce0[4] else 0"
+},
+{
+"draw": 476,
+"caller": "0x82e1ee9",
+"field": "fac",
+"value": 12043,
+"mod100": 43,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 477,
+"caller": "0x82e2827",
+"field": "fac2",
+"value": 22758,
+"mod100": 58,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 478,
+"caller": "0x82e1f1a",
+"field": "fb0",
+"value": 7164,
+"mod100": 64,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 479,
+"caller": "0x82e2857",
+"field": "fb02",
+"value": 5109,
+"mod100": 9,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+},
+{
+"draw": 480,
+"caller": "0x82e1f4b",
+"field": "fb4",
+"value": 7882,
+"mod100": 82,
+"formula": "r%100<30 -> 1.05"
+},
+{
+"draw": 481,
+"caller": "0x82e2887",
+"field": "fb42",
+"value": 17086,
+"mod100": 86,
+"formula": "(first draw >=30) r%100<50 -> 0.95 else 1.0"
+}
+],
+"fac": 1.0,
+"fb0": 0.949999988079071,
+"fb4": 1.0,
+"w7c": [
+0.0,
+0.0,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45,
+1.401298464324817e-45,
+5.605193857299268e-45,
+5.605193857299268e-45,
+4.203895392974451e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+},
+{
+"planet": 49,
+"name": "Альфа Лебедя-1",
+"type": 0,
+"draws": [
+{
+"draw": 482,
+"caller": "0x82e1dec",
+"field": "fac",
+"value": 29565,
+"mod100": 65,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 483,
+"caller": "0x82e1e18",
+"field": "fb0",
+"value": 3487,
+"mod100": 87,
+"formula": "r%100<50 -> bonus"
+},
+{
+"draw": 484,
+"caller": "0x82e1e44",
+"field": "fb4",
+"value": 29577,
+"mod100": 77,
+"formula": "r%100<50 -> bonus"
+}
+],
+"fac": 1.0,
+"fb0": 1.0,
+"fb4": 1.0,
+"w7c": [
+1.401298464324817e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+2.802596928649634e-45,
+1.401298464324817e-45,
+1.401298464324817e-45,
+1.1210387714598537e-44,
+1.401298464324817e-44,
+8.407790785948902e-45,
+1.401298464324817e-45,
+0.0,
+1.401298464324817e-45
+],
+"match": true
+}
+]
+}
