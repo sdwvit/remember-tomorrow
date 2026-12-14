@@ -7,6 +7,7 @@ public/*
 !public/favicon.png
 !public/fonts/
 !public/json/
+!public/script/
 !public/ui/
 public/ui/*/*
 !public/ui/common/

@@ -1,12 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { tr } from "./i18n";
+import { DIALOG_TEXT } from "./engine/dialogText";
 
 describe("script dialog texts", () => {
   it("translate through tr() and keep the spaces the script glues pieces with", () => {
-    expect(tr("uk", "Приветствуем тебя, ")).toBe("Вітаємо тебе, ");
-    expect(tr("en", " не хочет войны! Пусть могучий сосед наш обретет хоть толику разума, и одумается. Пока мы не получим подтверждения вашим словам, ни один наш боевой корабль не выйдет из дока.")).toMatch(/^ does not want war!/);
+    expect(tr("en", "we_greet_you ")).toMatch(
+      /^We greet you, star brothers.* $/,
+    );
+    expect(tr("uk", "we_greet_you ")).toMatch(/^Вітаємо вас.* $/);
   });
-  it("unknown text stays as the script wrote it", () => {
-    expect(tr("uk", "Что-то новое ")).toBe("Что-то новое ");
+  it("a case form has its own key", () => {
+    expect(tr("en", "sharatar_empire_gen")).toBe("Sharatar Empire");
+    expect(tr("uk", "sharatar_empire_gen")).toBe("Шаратарської Імперії");
+    expect(tr("uk", "sharatar_empire")).toBe("Шаратарська Імперія");
   });
+  it("unknown key shows as written", () => {
+    expect(tr("uk", "Something new ")).toBe("Something new ");
+  });
+  it.each(Object.entries(DIALOG_TEXT))(
+    "%s has English and Ukrainian",
+    (_k, v) => {
+      expect(v.en.trim()).not.toBe("");
+      expect(v.uk.trim()).not.toBe("");
+    },
+  );
 });

@@ -475,7 +475,7 @@ export const D: Record<string, { uk: string }> = {
   "Loading designs...": { uk: "Завантаження проєктів..." },
 };
 
-// A text the engine took from the native game (Russian) is translated from nativeText.ts, in both languages; the others use D (English keys).
+// A text the engine took from the native game (Russian) is translated from nativeText.ts, in both languages; a key of the AI script uses DIALOG_TEXT; the others use D (English keys).
 export const tr = (lang: "en" | "uk", s: string) => {
   const key = s.trim(),
     native = Object.hasOwn(NATIVE_TEXT, key) ? NATIVE_TEXT[key] : undefined;

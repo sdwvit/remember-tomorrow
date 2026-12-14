@@ -1,0 +1,3503 @@
+// AI script of Remember Tomorrow (replaces rtq.gen and rtq.pht). C-like pseudo-code in a plain-text .rtq file (associate it with C or Rust highlighting in your IDE); it is read by engine/ai/vm/rtqtext.ts, never run as JS.
+// Syntax overview: see the header of src/engine/ai/vm/rtqtext.ts. `#12 rule Name(...)` = phrase 12 (rtq.pht), `@kind` = a node kind without a readable form.
+header 86 8 11 39 31;
+
+// ---- top-level tree 0 ----
+{
+  #0 #1 rule(i3, i4, i5) {
+    if (i3 < i4) {
+      return i4;
+    } else {
+      if (i3 > i5) {
+        return i5;
+      } else {
+        return i3;
+      }
+    }
+  }
+
+  #2 rule[8448](i6) {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (oT.raceID == i6) {
+        return oT;
+      } else { }
+    }
+    if (i6 == o1.raceID) {
+      return o1;
+    } else {
+      return Class0;
+    }
+  }
+
+  #3 rule[8448]() {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (oT == this) {
+        answer(oT.raceID);
+        stop;
+      } else { }
+    }
+    answer(o1.raceID);
+  }
+
+  #4 rule(i7) {
+    insert#1(list1, i7);
+  }
+
+  #5 rule(i8) {
+    insert#1(list2, i8);
+  }
+
+  #6 rule(i9) {
+    insert#1(list3, i9);
+  }
+
+  #7 rule(i10) {
+    i10 = phrase1(i3 = i10, i4 = 0, i5 = 2);
+    switch (i10) {
+      case 0: {
+        clear(list1);
+        on#-7 (pattern '"enumerate callback"'(), 0, 1, pattern '"finalize enumerate"'()) phrase4(i7 = i0);
+      }
+      case 1: {
+        clear(list2);
+        on#-11 (pattern '"enumerate callback"'(), 0, 2, pattern '"finalize enumerate"'()) phrase5(i8 = i0);
+      }
+      case 2: {
+        clear(list3);
+        on#-15 (pattern '"enumerate callback"'(), 0, 3, pattern '"finalize enumerate"'()) phrase6(i9 = i0);
+      }
+      default: { }
+    }
+  }
+
+  #8 rule() {
+    emit pattern "finalize enumerate"();
+  }
+
+  #9 rule[1024]() {
+    i_4 = 0;
+    for#1 (iT = 1; !(iT > length(list1)); { iT += 1; }) {
+      i_2 = get(list1, iT);
+      i_4 += planetResourceTotal(i_2);
+    }
+    return i_4;
+  }
+
+  #10 rule[1024]() {
+    i_4 = 0;
+    for#1 (iT = 1; !(iT > length(list1)); { iT += 1; }) {
+      i_2 = get(list1, iT);
+      i_4 += fleetAttackPercent(i_2);
+    }
+    return i_4;
+  }
+
+  #11 rule[8192](i11, i12, i13) {
+    if (i11 == 0) {
+      oT = phrase2(i6 = i12);
+      if (!(oT == Class0)) {
+        with (oT) call CheckIfAskPeace();
+      } else { }
+    } else { }
+  }
+
+  #12 rule(i14, i15, i16) {
+    if (hasPresenceAt(i16, i15) == TRUE) {
+      on#-16 ((pattern "T"() + 1), 0) phrase11(i11 = i14, i12 = i15, i13 = i16);
+    } else { }
+  }
+
+  #13 rule[16384](i17, i18) {
+    if ((i17 < 9) && (i18 < 9)) {
+      oT = phrase2(i6 = i17);
+      o_2 = phrase2(i6 = i18);
+      if (!(oT == Class0) && !(o_2 == Class0)) {
+        with (oT) call StartWar(o_2);
+      } else { }
+    } else { }
+  }
+
+  #14 rule[8192](i19) {
+    if (i19 < 9) {
+      oT = phrase2(i6 = i19);
+      if (!(oT == Class0)) {
+        oT.NeedToAnnounceWar = TRUE;
+        with (oT) call StartWarWithPhrase(o1);
+        on#-20 ((pattern "T"() + 2), 0) oT.NeedToAnnounceWar = FALSE;
+      } else { }
+    } else { }
+  }
+
+  #15 rule[16384](i20, i21) {
+    if ((i20 < 9) && (i21 < 9)) {
+      oT = phrase2(i6 = i20);
+      o_2 = phrase2(i6 = i21);
+      if (!(oT == Class0) && !(o_2 == Class0)) {
+        with (oT) call MakeAlliance(o_2);
+        with (oT) call SetPartners(o_2, 3);
+      } else { }
+    } else { }
+  }
+
+  #16 rule[8192](i22) {
+    oT = phrase2(i6 = i22);
+    remove#3(list0, oT);
+    o1 = oT;
+  }
+
+  #17 rule[8448](o2) {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      oT.NewPlayerAlly = o2;
+    }
+  }
+
+  #18 rule[8448](o3) {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (oT.NewPlayerAlly == o3) {
+        oT.NewPlayerAlly = Class0;
+      } else { }
+    }
+  }
+
+  #19 rule() {
+    sayOption(("we_are_envoys " ++ (o1.RaceNameFullRod ++ "come_to_you")), 1);
+    sayOption(("we_greet_you " ++ (o1.RaceNameFullRod ++ "come_to_you_in")), 2);
+  }
+
+  #20 rule() {
+    say(" ");
+    sayOption(("attention_you_are " ++ o1.RaceNameFullRod), 0);
+    askMenu();
+  }
+
+  #21 rule(o4) {
+    sayOption(("we_are_representatives " ++ (o1.RaceNameFullRod ++ ("we_greet_the " ++ (o4.RaceNameFullRod ++ "please_accept_modest")))), 1);
+    sayOption(("the_government_and " ++ (o1.RaceNameFullRod ++ (" greet_the_fleet " ++ (o4.RaceNameFullRod ++ "we_are_glad")))), 2);
+  }
+
+  #22 rule(o5) {
+    sayOption("decline_the_duel", 1);
+    sayOption("accept_the_challenge", 2);
+    switch (askMenu()) {
+      case 1: {
+        with (o5) call CowardPhrase();
+        with (o5) call DecreaseRelationsMin(1);
+        with (o5) call DecreaseRelationsMin(1);
+      }
+      case 2: {
+        if (startStrongestDesignBattle(o5.raceID) == 0) {
+          with (o5) call RespectPhrase();
+          with (o5) call IncreaseRelationsMin(9);
+        } else {
+          with (o5) call CowardPhrase();
+          with (o5) call DecreaseRelationsMin(1);
+        }
+      }
+      default: { }
+    }
+  }
+
+  #23 rule[256]() {
+    for#1 (iT = 8; !(iT < 4); { iT -= 1; }) {
+      phrase7(i10 = 2);
+      eachShipOfRace(iT);
+      phrase8();
+      if (length(list3) > 0) {
+        sayOption(("class " ++ (hullClassName(iT) ++ (" (" ++ (length(list3) ++ ")")))), iT);
+      } else { }
+    }
+    with (o1) call StopChatUC();
+    return askMenu();
+  }
+
+  #24 rule[512](i23) {
+    phrase7(i10 = 2);
+    eachShipOfRace(i23);
+    phrase8();
+    for#1 (iT = 1; !(iT > length(list3)); { iT += 1; }) {
+      i_2 = get(list3, iT);
+      sayOption(("model " ++ designName(i_2)), i_2);
+    }
+    with (o1) call StopChatUC();
+    return askMenu();
+  }
+
+  #25 rule CheckDeclareWar[512]() {
+    i_2 = indexOf(this.WarNotAllowedWithRace, o1);
+    if ((i_2 == 0) && (block(pushThis(this), call InWar(o1), popThis()) == FALSE)) {
+      iT = (3 - this.Relations);
+      if ((iT > 0) && (weightedChoice(block(iT, 2)) == 1)) {
+        on#-24 ((pattern "T"() + 6), 0, 6, pattern((('"' ++ ("start war internal " ++ (this.raceID ++ (" " ++ o1.raceID)))) ++ '"'))) with (this) call StartWarWithPhrase(o1);
+      } else { }
+    } else { }
+    with (this) call CheckBreakAlliance();
+  }
+
+  #26 rule CheckProposeAlliance() {
+  }
+
+  #27 rule CheckBreakAlliance[256]() {
+    if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+      iT = (6 - this.Relations);
+      if ((iT > 0) && (weightedChoice#1(block(iT, 2)) == 1)) {
+        on#-28 ((pattern "T"() + 6), 0) with (this) call BreakAllianceWithPhrase(o1);
+      } else { }
+    } else { }
+  }
+
+  #28 rule IncreaseRelationsMin(i24) {
+    if (this.Relations < i24) {
+      if (!(this.Relations == 0)) {
+        this.Relations = i24;
+      } else { }
+    } else {
+      if (this.Relations < 9) {
+        this.Relations += 1;
+      } else { }
+    }
+    with (this) call CheckProposeAlliance();
+  }
+
+  #29 rule IncreaseRelationsMax(i25) {
+    if ((this.Relations < i25) && !(this.Relations == 0)) {
+      this.Relations += 1;
+    } else { }
+    with (this) call CheckProposeAlliance();
+  }
+
+  #30 rule IncreaseRelationsMinMax(i26, i27) {
+    if (this.Relations < i26) {
+      with (this) call IncreaseRelationsMin(i26);
+    } else {
+      with (this) call IncreaseRelationsMax(i27);
+    }
+  }
+
+  #31 rule DecreaseRelationsMin(i28) {
+    if (this.Relations > i28) {
+      this.Relations -= 1;
+    } else { }
+    with (this) call CheckDeclareWar();
+  }
+
+  #32 rule DecreaseRelationsMax(i29) {
+    if (this.Relations > i29) {
+      this.Relations = i29;
+    } else {
+      if (this.Relations > 1) {
+        this.Relations -= 1;
+      } else { }
+    }
+    with (this) call CheckDeclareWar();
+  }
+
+  #33 rule DecreaseRelationsMinMax(i30, i31) {
+    if (this.Relations > i31) {
+      with (this) call DecreaseRelationsMax(i31);
+    } else {
+      with (this) call DecreaseRelationsMin(i30);
+    }
+  }
+
+  #34 rule DecreaseRelationsAll[8448](i32) {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (block(pushThis(oT), call WasMet(o1), popThis()) == TRUE) {
+        with (oT) call DecreaseRelationsMin(i32);
+      } else { }
+    }
+  }
+
+  #35 rule IncreaseRelationsAll[8448](i33) {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (block(pushThis(oT), call WasMet(o1), popThis()) == TRUE) {
+        with (oT) call IncreaseRelationsMax(i33);
+      } else { }
+    }
+  }
+
+  #36 rule HasScientificTreaty(o6) {
+    return hasProposalPending(this.raceID, o6.raceID);
+  }
+
+  #37 rule PartnersLevel(o7) {
+    return partnershipLevel(this.raceID, o7.raceID);
+  }
+
+  #38 rule WasMet(o8) {
+    return hasContact(this.raceID, o8.raceID);
+  }
+
+  #39 rule SetMetFlag(o9) {
+    markContact(this.raceID, o9.raceID);
+  }
+
+  #40 rule IsAlly(o10) {
+    return isAllied(this.raceID, o10.raceID);
+  }
+
+  #41 rule InWar(o11) {
+    return isAtWar(o11.raceID, this.raceID);
+  }
+
+  #42 rule RaceInWar[8448]() {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (!(oT == this) && (block(pushThis(this), call InWar(oT), popThis()) == TRUE)) {
+        return TRUE;
+      } else { }
+    }
+    return FALSE;
+  }
+
+  #43 rule SomeOtherRaceInWar[8448](o12) {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (((!(oT == this) && !(oT == o12)) && (block(pushThis(oT), call WasMet(this), popThis()) == TRUE)) && (block(pushThis(oT), call RaceInWar(), popThis()) == TRUE)) {
+        return TRUE;
+      } else { }
+    }
+    return FALSE;
+  }
+
+  #44 rule PrintUCSomeOtherRaceInWar[8448](o13) {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (((!(oT == this) && !(oT == o13)) && (block(pushThis(oT), call WasMet(this), popThis()) == TRUE)) && (block(pushThis(oT), call RaceInWar(), popThis()) == TRUE)) {
+        sayOption(oT.RaceNameFull, oT.raceID);
+      } else { }
+    }
+  }
+
+  #45 rule PrintUCMyEnemy[8448]() {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (!(oT == this) && (block(pushThis(this), call InWar(oT), popThis()) == TRUE)) {
+        sayOption(oT.RaceNameFull, oT.raceID);
+      } else { }
+    }
+  }
+
+  #46 rule CanBeNegotiator[8448](o14) {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (((block(pushThis(o14), call InWar(oT), popThis()) == TRUE) && (block(pushThis(oT), call InWar(this), popThis()) == FALSE)) && (block(pushThis(oT), call WasMet(this), popThis()) == TRUE)) {
+        return TRUE;
+      } else { }
+    }
+    return FALSE;
+  }
+
+  #47 rule AllowAttack(o15) {
+    remove#3(this.WarNotAllowedWithRace, o15);
+  }
+
+  #48 rule CancelTreaties() {
+    this.EconomicalTreaty = FALSE;
+    with (this) call SetPartners(o1, 0);
+    clearProposalPending(this.raceID, o1.raceID);
+  }
+
+  #49 rule StartWar(o16) {
+    with (this) call BreakAlliance(o16);
+    declareWar(this.raceID, o16.raceID);
+    if (o16 == o1) {
+      with (this) call DecreaseRelationsMax(2);
+      with (this) call CancelTreaties();
+      allowHeavyShips(this.raceID);
+    } else {
+      if (this == o1) {
+        with (o16) call DecreaseRelationsMax(2);
+        with (o16) call CancelTreaties();
+        allowHeavyShips(o16.raceID);
+      } else { }
+    }
+    remove#3(this.WarNotAllowedWithRace, o16);
+    remove#3(o16.WarNotAllowedWithRace, this);
+    emit pattern(("start war internal " ++ (this.raceID ++ (" " ++ o16.raceID))));
+    emit pattern(("start war internal " ++ (o16.raceID ++ (" " ++ this.raceID))));
+  }
+
+  #50 rule StartWarWithPhrase(o17) {
+    if (((!(this == o1) && (this.Exists == TRUE)) && (o17 == o1)) && ((block(pushThis(this), call InWar(o1), popThis()) == FALSE) || (this.NeedToAnnounceWar == TRUE))) {
+      with (this) call StartTalking();
+      say("under_the_circumstances");
+      showDialog();
+      this.NeedToAnnounceWar = FALSE;
+    } else { }
+    with (this) call StartWar(o17);
+  }
+
+  #51 rule StopWar(o18) {
+    if (block(pushThis(this), call InWar(o18), popThis()) == TRUE) {
+      makePeace(this.raceID, o18.raceID);
+      emit pattern(("RACE " ++ (this.raceID ++ (" BLOCK WAR " ++ o18.raceID))));
+      insert#1(this.WarNotAllowedWithRace, o18);
+      on#-32 ((pattern "T"() + 360), 0, 8, pattern((('"' ++ ("RACE " ++ (this.raceID ++ (" BLOCK WAR " ++ o18.raceID)))) ++ '"'))) with (this) call AllowAttack(o18);
+    } else { }
+  }
+
+  #52 rule StopWarAllies[8448](o19) {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (!(o19 == oT) && (isAllied(o19.raceID, oT.raceID) == TRUE)) {
+        with (this) call StopWar(oT);
+      } else { }
+    }
+  }
+
+  #53 rule BreakAlliance(o20) {
+    breakAlliance(this.raceID, o20.raceID);
+    if (o20 == o1) {
+      phrase18(o3 = this);
+      with (this) call DecreaseRelationsMax(7);
+    } else {
+      if (this == o1) {
+        phrase18(o3 = o20);
+        with (o20) call DecreaseRelationsMax(7);
+      } else { }
+    }
+  }
+
+  #54 rule BreakAllianceWithPhrase(o21) {
+    if (((!(this == o1) && (this.Exists == TRUE)) && (o21 == o1)) && (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE)) {
+      with (this) call StartTalking();
+      say("under_the_circumstances_we");
+      showDialog();
+    } else { }
+    with (this) call BreakAlliance(o21);
+  }
+
+  #55 rule MakeAlliance(o22) {
+    makeAlliance(this.raceID, o22.raceID);
+    if (o22 == o1) {
+      phrase17(o2 = this);
+    } else {
+      if (this == o1) {
+        phrase17(o2 = o22);
+      } else {
+        setProposalPending(this.raceID, o22.raceID);
+      }
+    }
+  }
+
+  #56 rule SetPartners(o23, i34) {
+    setPartnershipLevel(this.raceID, o23.raceID, i34);
+  }
+
+  #57 rule GetOccupiedColoniesCount[512](o24) {
+    phrase7(i10 = 0);
+    eachPlanetSlotOwnedBy(o24.raceID);
+    phrase8();
+    clear(list3);
+    for#1 (iT = 1; !(iT > length(list1)); { iT += 1; }) {
+      i_2 = get(list1, iT);
+      phrase7(i10 = 1);
+      eachFleetAtStar(starOfPlanet(i_2), this.raceID);
+      phrase8();
+      if (length(list2) > 0) {
+        insert#1(list3, i_2);
+      } else { }
+      clear(list2);
+    }
+    return length(list3);
+  }
+
+  #58 rule TotalColoniesCount[512]() {
+    phrase7(i10 = 2);
+    eachPlanetSlotOwnedBy(this.raceID);
+    phrase8();
+    return length(list3);
+  }
+
+  #59 rule PerformColoniesTransfer[512](o25) {
+    with (this) call GetOccupiedColoniesCount(o25);
+    for#1 (iT = 1; !(iT > length(list3)); { iT += 1; }) {
+      i_2 = get(list3, iT);
+      setPlanetOwner(i_2, this.raceID, 1000, 0);
+    }
+  }
+
+  #60 rule CheckNewFleetForCapitals[1024](i35) {
+    phrase7(i10 = 2);
+    eachGroupOf(i35);
+    phrase8();
+    i_4 = FALSE;
+    for#1 (iT = 1; !(iT > length(list3)); { iT += 1; }) {
+      i_2 = get(list3, iT);
+      i_3 = raceOfShipGroup(i_2);
+      if ((i_3 > 4) && (i_3 < 9)) {
+        i_4 = TRUE;
+      } else { }
+    }
+    clear(list3);
+    if (i_4 == TRUE) {
+      with (this) call NoCapitalAgreementBroken();
+    } else { }
+  }
+
+  #61 rule PerformCapitalShipsTransfer[1280](o26) {
+    phrase7(i10 = 0);
+    eachFleetOfRace(o26.raceID);
+    phrase8();
+    for#1 (iT = 1; !(iT > length(list1)); { iT += 1; }) {
+      i_3 = get(list1, iT);
+      phrase7(i10 = 2);
+      eachGroupOf(i_3);
+      phrase8();
+      for#1 (i_2 = 1; !(i_2 > length(list3)); { i_2 += 1; }) {
+        i_4 = get(list3, i_2);
+        i_5 = raceOfShipGroup(i_4);
+        if ((i_5 > 4) && (i_5 < 9)) {
+          removeShipGroup(i_3, i_4, TRUE);
+        } else { }
+      }
+    }
+    clear(list3);
+  }
+
+  #62 rule SetCapitalShipsWatcher(o27) {
+    on#-39 (pattern((('"' ++ ("RACE " ++ (this.raceID ++ (" FLEET ENCOUNTERED " ++ o27.raceID)))) ++ '"')), 0, 9, ((pattern((('"' ++ ("start war internal " ++ (this.raceID ++ (" " ++ o27.raceID)))) ++ '"')) || pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) || pattern((('"' ++ ("KILLED RACE " ++ o27.raceID)) ++ '"')))) with (this) call CheckNewFleetForCapitals(i0);
+  }
+
+  #63 rule CheckFleetHostile[256](i36, i37) {
+    iT = fleetOwner(i36);
+    if (hasPresenceAt(i37, this.raceID) == TRUE) {
+      with (this) call HostileActionStartWar();
+    } else { }
+  }
+
+  #64 rule SetHostileActionWatcher(o28) {
+    on#-43 (pattern((('"' ++ ("FLEET " ++ (o28.raceID ++ " ENTERED ORBIT"))) ++ '"')), 0, 10, (pattern((('"' ++ ("start war internal " ++ (this.raceID ++ (" " ++ o28.raceID)))) ++ '"')) || (pattern "T"() + 60))) with (this) call CheckFleetHostile(i0, i1);
+  }
+
+  #65 rule CalculateEconomyPower[512]() {
+    i_2 = 0;
+    phrase7(i10 = 0);
+    eachPlanetSlotOwnedBy(this.raceID);
+    phrase8();
+    i_2 = phrase9();
+    clear(list1);
+  }
+
+  #66 rule CalculateFleetForce[512]() {
+    i_2 = 0;
+    phrase7(i10 = 0);
+    eachFleetOfRace(this.raceID);
+    phrase8();
+    i_2 = phrase10();
+    clear(list1);
+  }
+
+  #67 rule EstimateChanceToWin[1280](o29) {
+    i_5 = 0;
+    iT = (block(pushThis(this), call CalculateEconomyPower(), popThis()) + 1);
+    i_2 = (block(pushThis(this), call CalculateFleetForce(), popThis()) + 1);
+    i_3 = (block(pushThis(o29), call CalculateEconomyPower(), popThis()) + 1);
+    i_4 = (block(pushThis(o29), call CalculateFleetForce(), popThis()) + 1);
+    i_5 = (((75 * iT) / (iT + i_3)) + ((25 * i_2) / (i_2 + i_4)));
+    return phrase1(i3 = i_5, i4 = 0, i5 = 100);
+  }
+
+  #68 rule EstimateChanceToWinAlliances[9728](o30) {
+    i_5 = 0;
+    iT = (block(pushThis(this), call CalculateEconomyPower(), popThis()) + 1);
+    i_2 = (block(pushThis(this), call CalculateFleetForce(), popThis()) + 1);
+    i_3 = (block(pushThis(o30), call CalculateEconomyPower(), popThis()) + 1);
+    i_4 = (block(pushThis(o30), call CalculateFleetForce(), popThis()) + 1);
+    for#1 (i_6 = 1; !(i_6 > length(list0)); { i_6 += 1; }) {
+      oT = get(list0, i_6);
+      if (!(oT == this) && (block(pushThis(oT), call IsAlly(this), popThis()) == TRUE)) {
+        iT += (block(pushThis(oT), call CalculateEconomyPower(), popThis()) + 1);
+        i_2 += (block(pushThis(oT), call CalculateFleetForce(), popThis()) + 1);
+      } else { }
+      if (!(oT == o30) && (block(pushThis(oT), call IsAlly(o30), popThis()) == TRUE)) {
+        i_3 += (block(pushThis(oT), call CalculateEconomyPower(), popThis()) + 1);
+        i_4 += (block(pushThis(oT), call CalculateFleetForce(), popThis()) + 1);
+      } else { }
+    }
+    i_5 = (((75 * iT) / (iT + i_3)) + ((25 * i_2) / (i_2 + i_4)));
+    return phrase1(i3 = i_5, i4 = 0, i5 = 100);
+  }
+
+  #69 rule GetResCountForBigShip[256](i38) {
+    if (!(this == o1)) {
+      iT = designOf(this.raceID, 5, 0);
+      return designStat(iT, i38);
+    } else {
+      return 100;
+    }
+  }
+
+  #70 rule GetResCount(i39) {
+    return raceResourceTotal(this.raceID, i39);
+  }
+
+  #71 rule DecResource(i40, i41) {
+    return withdrawResource(this.raceID, i40, i41);
+  }
+
+  #72 rule AddResource(i42, i43) {
+    distributeResource(this.raceID, i42, i43);
+  }
+
+  #73 rule StopChatUC() {
+    sayOption("end_conversation", -11103);
+  }
+
+  #74 rule HostileGreetings() {
+    say(("we_have_nothing " ++ (o1.RaceNameSingle ++ ".")));
+  }
+
+  #75 rule NegativeGreetings() {
+    say(("we_will_hear " ++ (o1.RaceNameSingle ++ "but_be_brief")));
+  }
+
+  #76 rule NeutralGreetings() {
+    say(("we_greet_you_2 " ++ (o1.RaceNameSingle ++ "!")));
+  }
+
+  #77 rule PositiveGreetings() {
+    say("we_are_glad_to");
+  }
+
+  #78 rule FriendlyGreetings() {
+    if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+      say("we_are_glad_to_greet");
+    } else {
+      say("we_are_glad_to");
+    }
+  }
+
+  #79 rule PrintGreetings() {
+    switch (this.Relations) {
+      case 1: {
+        with (this) call HostileGreetings();
+      }
+      case 2, 3: {
+        with (this) call NegativeGreetings();
+      }
+      case 4, 5: {
+        with (this) call NeutralGreetings();
+      }
+      case 6, 7: {
+        with (this) call PositiveGreetings();
+      }
+      case 8, 9: {
+        with (this) call FriendlyGreetings();
+      }
+      default: { }
+    }
+  }
+
+  #80 rule AddStopWarUC() {
+    sayOption(("we_admit_defeat " ++ (this.RaceNameFullDat ++ " to_withdraw_its")), -11102);
+  }
+
+  #81 rule AddStopWarNewAllianceUC(o31) {
+    if (inSet(this.Relations, block(1, 2, 3)) && !(o31 == Class0)) {
+      sayOption(("our_military_alliance " ++ (o31.RaceNameFull ++ "the_military_advantage")), -11101);
+    } else { }
+  }
+
+  #82 rule NoCapitalAgreementBroken() {
+    with (this) call StartTalking();
+    say((o1.RaceNameSingle ++ "you_have_violated"));
+    showDialog();
+    with (this) call StartWar(o1);
+  }
+
+  #83 rule AcceptStopWarPhrase() {
+    say(("we_accept_your " ++ (o1.RaceNameSingle ++ ("our_mighty_fleet " ++ (o1.RaceNameSingle ++ "remember_this_lesson")))));
+  }
+
+  #84 rule AcceptStopWarGiveColoniesPhrase() {
+    say(("we_accept_your " ++ (o1.RaceNameSingle ++ "but_as_a")));
+  }
+
+  #85 rule AcceptStopWarNoCapitalShipsPhrase() {
+    say(("we_accept_your " ++ (o1.RaceNameSingle ++ ("but_for_the " ++ (this.RaceNameFullRod ++ " we_impose_a")))));
+  }
+
+  #86 rule StopWarPhrase() {
+    say(("so_be_it " ++ o1.RaceNameSingle));
+  }
+
+  #87 rule ContinueWarPhrase() {
+    say((o1.RaceNameSingle ++ "you_are_stupid"));
+  }
+
+  #88 rule ModifyUnconditionalStopWarDecision(i44) {
+    return i44;
+  }
+
+  #89 rule DecideOnStopWarDialog[768]() {
+    i_3 = block(pushThis(this), call EstimateChanceToWin(o1), popThis());
+    iT = (100 - i_3);
+    i_2 = block(pushThis(this), call GetOccupiedColoniesCount(o1), popThis());
+    if ((i_2 > 0) && (i_3 > 30)) {
+      i_2 *= 10;
+    } else { }
+    iT = block(pushThis(this), call ModifyUnconditionalStopWarDecision(iT), popThis());
+    switch (weightedChoice#2(block(iT, i_2, i_3), ((pattern "T"() + 12) || pattern((('"' ++ ("start war internal " ++ (this.raceID ++ (" " ++ o1.raceID)))) ++ '"'))))) {
+      case 1: {
+        with (this) call AcceptStopWarPhrase();
+        showDialog();
+        with (this) call StopWar(o1);
+        with (this) call IncreaseRelationsMinMax(2, 4);
+        stop;
+      }
+      case 2: {
+        with (this) call AcceptStopWarGiveColoniesPhrase();
+        i_2 = TRUE;
+      }
+      case 3: {
+        with (this) call AcceptStopWarNoCapitalShipsPhrase();
+        i_2 = FALSE;
+      }
+      default: { }
+    }
+    sayOption("in_humility_we", 1);
+    sayOption("by_agreeing_to", 2);
+    if (askMenu() == 1) {
+      with (this) call StopWarPhrase();
+      with (this) call StopWar(o1);
+      with (this) call IncreaseRelationsMinMax(3, 5);
+      if (i_2 == TRUE) {
+        with (this) call PerformColoniesTransfer(o1);
+      } else {
+        with (this) call SetCapitalShipsWatcher(o1);
+        with (this) call PerformCapitalShipsTransfer(o1);
+      }
+    } else {
+      with (this) call ContinueWarPhrase();
+      with (this) call DecreaseRelationsMax(1);
+    }
+    showDialog();
+  }
+
+  #90 rule DecideOnStopWarNewAllianceDialog[256](o32) {
+    iT = block(pushThis(this), call EstimateChanceToWinAlliances(o1), popThis());
+    switch (weightedChoice#3(block(iT, ((100 - iT) / 3), (((100 - iT) * 2) / 3)), (pattern "T"() + 12))) {
+      case 1: {
+        say("that_will_not");
+        showDialog();
+        with (this) call StartWar(o32);
+      }
+      case 2: {
+        say("we_agree_to");
+        sayOption("end_the_war", TRUE);
+        sayOption("continue_the_war", FALSE);
+        if (askMenu() == TRUE) {
+          with (this) call StopWar(o1);
+          with (this) call StopWarAllies(o1);
+          with (o1) call BreakAlliance(o32);
+        } else { }
+      }
+      case 3: {
+        say((this.RaceNameFull ++ " ceases_hostilities_may"));
+        showDialog();
+        with (this) call StopWar(o1);
+        with (this) call StopWarAllies(o1);
+      }
+      default: { }
+    }
+  }
+
+  #91 rule DecideOnMilitaryDialog[9472]() {
+    with (this) call PrintGreetings();
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (block(pushThis(o1), call InWar(oT), popThis()) == TRUE) {
+        sayOption(("we_are_at " ++ (oT.RaceNameFullTvo ++ ("we_ask_for " ++ (oT.RaceName ++ " pose_a_serious")))), oT.raceID);
+      } else { }
+    }
+    with (this) call StopChatUC();
+    iT = askMenu();
+    if (iT == -11103) {
+      stop;
+    } else { }
+    oT = phrase2(i6 = iT);
+    if ((block(pushThis(this), call WasMet(oT), popThis()) == FALSE) && !(this.Relations > 5)) {
+      say("we_have_never");
+      showDialog();
+    } else {
+      i_2 = block(pushThis(this), call EstimateChanceToWin(oT), popThis());
+      if (this.Relations > 5) {
+        i_3 = ((this.Relations - 5) * 15);
+      } else {
+        i_3 = 0;
+      }
+      if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+        i_5 = 1000;
+      } else {
+        i_5 = 0;
+      }
+      switch (weightedChoice#4(block((100 - i_2), i_2, (i_2 + i_3), i_5), (pattern "T"() + 12))) {
+        case 1: {
+          say(("at_the_moment " ++ (this.RaceNameFull ++ " is_unable_to")));
+          with (this) call DecreaseRelationsMin(3);
+          showDialog();
+        }
+        case 2: {
+          i_4 = (((block(pushThis(this), call GetResCountForBigShip(0), popThis()) * 5) * (150 - i_2)) / 100);
+          say(("very_well_we " ++ (i_4 ++ " tons_of_burmiton")));
+          if (!(block(pushThis(o1), call GetResCount(0), popThis()) < i_4)) {
+            sayOption("agree", 1);
+          } else { }
+          sayOption("refuse", 2);
+          if (askMenu() == 1) {
+            with (this) call IncreaseRelationsMax(8);
+            with (o1) call DecResource(0, i_4);
+            with (this) call AddResource(0, i_4);
+            with (this) call StartWar(oT);
+          } else { }
+        }
+        case 3: {
+          say("we_agree_with");
+          showDialog();
+          with (this) call IncreaseRelationsMax(8);
+          with (this) call StartWar(oT);
+        }
+        case 4: {
+          say("true_to_our");
+          showDialog();
+          with (this) call IncreaseRelationsMax(9);
+          with (this) call StartWar(oT);
+        }
+        default: { }
+      }
+    }
+  }
+
+  #92 rule DecideOnNegotiateHelpDialog[9472]() {
+    with (this) call PrintGreetings();
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (block(pushThis(o1), call InWar(oT), popThis()) == TRUE) {
+        sayOption(("we_are_at " ++ (oT.RaceNameFullTvo ++ " and_are_suffering")), oT.raceID);
+      } else { }
+    }
+    with (this) call StopChatUC();
+    iT = askMenu();
+    if (iT == -11103) {
+      stop;
+    } else { }
+    oT = phrase2(i6 = iT);
+    if (block(pushThis(this), call WasMet(oT), popThis()) == FALSE) {
+      say("we_have_never");
+      showDialog();
+    } else {
+      if ((this.Relations > 5) && (oT.Relations > 0)) {
+        i_3 = ((this.Relations - 5) * 15);
+      } else {
+        i_3 = 0;
+      }
+      if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+        i_2 = 100;
+      } else {
+        i_2 = 0;
+      }
+      switch (weightedChoice#5(block(30, i_3, i_2), (pattern "T"() + 12))) {
+        case 1: {
+          say(("in_the_current " ++ (this.RaceNameFull ++ " is_not_in")));
+          showDialog();
+        }
+        case 2: {
+          i_5 = block(pushThis(this), call EstimateChanceToWin(oT), popThis());
+          i_4 = (((block(pushThis(this), call GetResCountForBigShip(0), popThis()) * 3) * (150 - i_5)) / 100);
+          say(("we_will_certainly " ++ (i_4 ++ " tons_of_burmiton")));
+          if (!(block(pushThis(o1), call GetResCount(0), popThis()) < i_4)) {
+            sayOption("agree", 1);
+          } else { }
+          sayOption("refuse", 2);
+          if (askMenu() == 1) {
+            with (this) call IncreaseRelationsMax(7);
+            with (o1) call DecResource(0, i_4);
+            with (this) call AddResource(0, i_4);
+            if (weightedChoice#6(block(i_5, (100 - i_5)), (pattern "T"() + 12)) == 1) {
+              with (oT) call StopWar(o1);
+            } else { }
+          } else { }
+        }
+        case 3: {
+          say("we_are_deeply");
+          showDialog();
+          with (this) call StartWar(oT);
+        }
+        default: { }
+      }
+    }
+  }
+
+  #93 rule PrintNegotiatorUC(o33) {
+    if (block(pushThis(this), call IsAlly(o1), popThis()) == FALSE) {
+      sayOption(("you_are_waging " ++ (o33.RaceNameFullRod ++ "who_are_our")), o33.raceID);
+    } else {
+      sayOption(("you_are_waging " ++ (o33.RaceNameFullRod ++ "who_are_about")), o33.raceID);
+    }
+    sayOption(("you_are_waging " ++ (o33.RaceNameFullRod ++ "endangering_the_existence")), (o33.raceID + 9));
+  }
+
+  #94 rule DecideOnHelpThirdDialogHandleUC[9728](i45) {
+    iT = i45;
+    if (!(iT < 9)) {
+      i_2 = TRUE;
+      iT -= 9;
+    } else {
+      i_2 = FALSE;
+    }
+    oT = phrase2(i6 = iT);
+    i_3 = block(pushThis(this), call EstimateChanceToWin(oT), popThis());
+    i_4 = block(pushThis(this), call EstimateChanceToWin(o1), popThis());
+    if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+      i_5 = 500;
+    } else {
+      i_5 = 0;
+    }
+    if (i_2 == FALSE) {
+      switch (weightedChoice#7(block(i_4, (100 - i_3), (100 - i_4), i_5), (pattern "T"() + 12))) {
+        case 1: {
+          say((this.RaceNameFullDat ++ " is_not_interested"));
+          showDialog();
+          with (this) call StartWar(o1);
+        }
+        case 2: {
+          i_6 = (((block(pushThis(this), call GetResCountForBigShip(0), popThis()) * 3) * (i_3 + 50)) / 100);
+          say((this.RaceNameFull ++ (" will_cease_hostilities " ++ (oT.RaceNameFullDat ++ (" in_the_amount " ++ (i_6 ++ "tons_of_burmiton"))))));
+          if (!(block(pushThis(o1), call GetResCount(0), popThis()) < i_6)) {
+            sayOption("agree", 1);
+          } else { }
+          sayOption("refuse", 2);
+          if (askMenu() == 1) {
+            with (oT) call IncreaseRelationsMax(9);
+            with (o1) call DecResource(0, i_6);
+            with (this) call AddResource(0, i_6);
+            with (this) call StopWar(oT);
+          } else {
+            if (!(block(pushThis(o1), call GetResCount(0), popThis()) < i_6)) {
+              with (o1) call DecreaseRelationsAll(3);
+            } else { }
+          }
+        }
+        case 3: {
+          say("we_in_no");
+          showDialog();
+          with (oT) call IncreaseRelationsMax(9);
+          with (this) call StopWar(oT);
+        }
+        case 4: {
+          say(("we_did_not " ++ (oT.RaceNameFullRod ++ " into_the_alliance")));
+          showDialog();
+          with (this) call StopWar(oT);
+        }
+        default: { }
+      }
+    } else {
+      if (block(pushThis(this), call IsAlly(o1), popThis()) == FALSE) {
+        if (weightedChoice#8(block(this.Relations, (9 - this.Relations)), (pattern "T"() + 12)) == 1) {
+          say("we_agree_to_accept");
+          showDialog();
+          with (this) call DecreaseRelationsMin(2);
+          with (this) call StopWar(oT);
+        } else {
+          say((this.RaceNameFull ++ " sees_no_point"));
+          showDialog();
+          with (this) call DecreaseRelationsMin(2);
+          with (this) call DecreaseRelationsMin(2);
+        }
+      } else {
+        if (weightedChoice#9(block(90, 10), (pattern "T"() + 12)) == 1) {
+          say("we_fully_agree");
+          showDialog();
+          with (this) call DecreaseRelationsMin(2);
+          with (this) call StopWar(oT);
+        } else {
+          say(("we_consider_your" ++ (this.RaceNameFull ++ " prefers_to_deal")));
+          showDialog();
+          with (this) call DecreaseRelationsMin(2);
+          with (this) call DecreaseRelationsMin(2);
+        }
+      }
+      with (o1) call IncreaseRelationsAll(7);
+    }
+  }
+
+  #95 rule DecideOnHelpThirdDialog[8448]() {
+    with (this) call PrintGreetings();
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if (((block(pushThis(this), call InWar(oT), popThis()) == TRUE) && (block(pushThis(o1), call InWar(oT), popThis()) == FALSE)) && (block(pushThis(o1), call WasMet(oT), popThis()) == TRUE)) {
+        with (this) call PrintNegotiatorUC(oT);
+      } else { }
+    }
+    with (this) call StopChatUC();
+    iT = askMenu();
+    if (!(iT == -11103)) {
+      with (this) call DecideOnHelpThirdDialogHandleUC(iT);
+    } else { }
+  }
+
+  #96 rule PlayerStartNegotiationsForThirdDialog(o34) {
+    with (this) call PrintGreetings();
+    with (this) call PrintNegotiatorUC(o34);
+    with (this) call DecideOnHelpThirdDialogHandleUC(askMenu());
+  }
+
+  #97 rule HostileActionStartWar() {
+    with (this) call StartWarWithPhrase(o1);
+  }
+
+  #98 rule StartWarDialog[768]() {
+    i_2 = block(pushThis(this), call EstimateChanceToWin(o1), popThis());
+    if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+      iT = 0;
+    } else {
+      iT = 30;
+    }
+    if (block(pushThis(o1), call GetOccupiedColoniesCount(this), popThis()) > 0) {
+      i_3 = 0;
+    } else {
+      i_3 = (100 - i_2);
+    }
+    switch (weightedChoice#10(block(i_2, iT, i_3), (pattern "T"() + 12))) {
+      case 1: {
+        say((this.RaceNameFull ++ " mourns_your_decision"));
+        showDialog();
+        with (this) call StartWar(o1);
+      }
+      case 2: {
+        say((this.RaceNameFull ++ " accepts_the_challenge"));
+        showDialog();
+        with (this) call StartWar(o1);
+      }
+      case 3: {
+        say((this.RaceNameFull ++ " does_not_want"));
+        showDialog();
+        with (this) call SetHostileActionWatcher(o1);
+        stop;
+      }
+      default: { }
+    }
+    with (o1) call DecreaseRelationsAll(2);
+  }
+
+  #99 rule Attache[8192]() {
+    with (this) call PrintGreetings();
+    oT = this.NewPlayerAlly;
+    this.NewPlayerAlly = Class0;
+    if (block(pushThis(this), call InWar(o1), popThis()) == TRUE) {
+      with (this) call AddStopWarUC();
+      with (this) call AddStopWarNewAllianceUC(oT);
+    } else {
+      if (block(pushThis(o1), call RaceInWar(), popThis()) == TRUE) {
+        sayOption("ask_for_military", -11105);
+        sayOption("ask_for_mediation", -11104);
+      } else { }
+      if (block(pushThis(o1), call CanBeNegotiator(this), popThis()) == TRUE) {
+        sayOption("mediate_an_end", -11100);
+      } else { }
+      sayOption("given_the_situation", -11099);
+    }
+    with (this) call StopChatUC();
+    switch (askMenu()) {
+      case -11103: {
+        stop;
+      }
+      case -11102: {
+        with (this) call DecideOnStopWarDialog();
+      }
+      case -11101: {
+        with (this) call DecideOnStopWarNewAllianceDialog(oT);
+      }
+      case -11105: {
+        with (this) call DecideOnMilitaryDialog();
+      }
+      case -11104: {
+        with (this) call DecideOnNegotiateHelpDialog();
+      }
+      case -11100: {
+        with (this) call DecideOnHelpThirdDialog();
+      }
+      case -11099: {
+        with (this) call StartWarDialog();
+        return;
+      }
+      default: { }
+    }
+  }
+
+  #100 rule AgreedOnEconomicalTreatyPhrase() {
+    say("we_agree_with_this");
+  }
+
+  #101 rule DeclineEconomicalTreatyPhrase() {
+    say("relations_between_our");
+  }
+
+  #102 rule DecideOnEconomicalTreatyDialog() {
+    switch (weightedChoice#11(block(this.Relations, 3), (pattern "T"() + 12))) {
+      case 1: {
+        with (this) call AgreedOnEconomicalTreatyPhrase();
+        showDialog();
+        with (this) call IncreaseRelationsMax(9);
+        this.EconomicalTreaty = TRUE;
+      }
+      case 2: {
+        with (this) call DeclineEconomicalTreatyPhrase();
+        showDialog();
+      }
+      default: { }
+    }
+  }
+
+  #103 rule DecideOnMilitaryTreatyFormula(i46) {
+    return weightedChoice#12(block((6 + i46), this.Relations));
+  }
+
+  #104 rule DecideOnMilitaryTreatyDialog[512]() {
+    iT = block(pushThis(this), call PartnersLevel(o1), popThis());
+    i_2 = 1;
+    onceUntil ((pattern "T"() + 12)) i_2 = block(pushThis(this), call DecideOnMilitaryTreatyFormula(iT), popThis());
+    if (i_2 == 1) {
+      say("at_the_moment_we");
+      showDialog();
+    } else {
+      iT += 1;
+      with (this) call SetPartners(o1, iT);
+      switch (iT) {
+        case 1: {
+          say("the_extremely_aggressive");
+          with (this) call IncreaseRelationsMax(9);
+        }
+        case 2: {
+          say("we_agree_to_exchange");
+        }
+        case 3: {
+          say("we_agree_to_exchange_information");
+        }
+        default: { }
+      }
+      showDialog();
+    }
+  }
+
+  #105 rule DecideOnAllianceDialog() {
+    if ((this.Relations > 6) && (weightedChoice#13(block(this.Relations, 6), (pattern "T"() + 12)) == 1)) {
+      say("we_agree_to_exchange_information_from");
+      with (this) call IncreaseRelationsMax(9);
+      with (this) call MakeAlliance(o1);
+    } else {
+      say("at_the_moment_we");
+    }
+    showDialog();
+  }
+
+  #106 rule ProposeMilitaryTreatyPhrase() {
+    say("to_act_effectively");
+  }
+
+  #107 rule ProposeMilitaryTreatyDialog() {
+    with (this) call StartTalking();
+    with (this) call ProposeMilitaryTreatyPhrase();
+    sayOption("accept_the_proposal", 1);
+    sayOption("reject_the_proposal", 2);
+    if (askMenu() == 1) {
+      with (this) call SetPartners(o1, 1);
+      with (this) call IncreaseRelationsMax(9);
+    } else {
+      with (this) call DecreaseRelationsMin(1);
+    }
+  }
+
+  #108 rule ProposeAllianceDialog() {
+    sayOption("to_act_effectively_against", 7);
+  }
+
+  #109 rule LazyStopWar[8448]() {
+    for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+      oT = get(list0, iT);
+      if ((!(oT == this) && !(oT == o1)) && (block(pushThis(this), call InWar(oT), popThis()) == TRUE)) {
+        with (this) call StopWar(oT);
+        if (weightedChoice#14(block(50, 50)) == 1) {
+          on#-44 ((pattern "T"() + 6), 0, 11, pattern((('"' ++ ("AVOID DOUBLE LAZY_STOP_WAR " ++ this.raceID)) ++ '"'))) with (this) call LazyStopWar();
+        } else { }
+        stop;
+      } else { }
+    }
+  }
+
+  #110 rule DecideOnStopAggressionDialog[512]() {
+    iT = (5 + (10 * (9 - this.Relations)));
+    i_2 = (this.Relations * 6);
+    switch (weightedChoice#15(block(iT, iT, i_2), (pattern "T"() + 12))) {
+      case 1: {
+        say("the_extremely_tense");
+        with (this) call DecreaseRelationsMin(1);
+      }
+      case 2: {
+        say("our_military_fleet");
+        with (this) call DecreaseRelationsMin(1);
+      }
+      case 3: {
+        say("our_policy_of");
+        emit pattern(("AVOID DOUBLE LAZY_STOP_WAR " ++ this.raceID));
+        on#-48 ((pattern "T"() + 6), 0, 12, pattern((('"' ++ ("AVOID DOUBLE LAZY_STOP_WAR " ++ this.raceID)) ++ '"'))) with (this) call LazyStopWar();
+      }
+      default: { }
+    }
+    showDialog();
+  }
+
+  #111 rule DecideOnScientificTreatyDialog() {
+    if (weightedChoice#16(block(5, this.Relations), (pattern "T"() + 12)) == 1) {
+      say("our_state_has");
+      showDialog();
+    } else {
+      say("our_state_is");
+      showDialog();
+      setProposalPending(this.raceID, o1.raceID);
+    }
+  }
+
+  #112 rule DecideOnOtherAggressiveDialog[8960]() {
+    say("whom_do_you");
+    with (o1) call PrintUCSomeOtherRaceInWar(this);
+    iT = askMenu();
+    oT = phrase2(i6 = iT);
+    if (block(pushThis(oT), call WasMet(this), popThis()) == FALSE) {
+      i_2 = 0;
+      i_3 = 0;
+    } else {
+      onceUntil#1 ((pattern "T"() + 12)) with (oT) call DecreaseRelationsMin(2);
+      if (block(pushThis(this), call IsAlly(oT), popThis()) == TRUE) {
+        i_2 = 0;
+        i_3 = 50;
+      } else {
+        if (block(pushThis(this), call InWar(oT), popThis()) == TRUE) {
+          i_2 = 50;
+          i_3 = 0;
+        } else {
+          i_2 = 1;
+          i_3 = 1;
+        }
+      }
+      i_2 += this.Relations;
+      i_3 += (9 - this.Relations);
+      if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+        i_2 += 50;
+      } else { }
+    }
+    switch (weightedChoice#17(block(i_2, 5, i_3), (pattern "T"() + 12))) {
+      case 1: {
+        say(("we_fully_agree_with" ++ (oT.RaceName ++ " deserve_universal_condemnation")));
+        showDialog();
+        onceUntil#2 ((pattern "T"() + 12)) with (this) call IncreaseRelationsMax(9);
+      }
+      case 2: {
+        say("the_policy_of");
+        showDialog();
+      }
+      case 3: {
+        say(("our_opinion_is " ++ (oT.RaceName ++ " show_excessive_tolerance")));
+        showDialog();
+        onceUntil#3 ((pattern "T"() + 12)) with (this) call DecreaseRelationsMin(2);
+      }
+      default: { }
+    }
+  }
+
+  #113 rule DecideOnOtherHostileDialog[8960]() {
+    say("whom_do_you");
+    with (o1) call PrintUCMyEnemy();
+    iT = askMenu();
+    oT = phrase2(i6 = iT);
+    if (block(pushThis(oT), call WasMet(this), popThis()) == FALSE) {
+      say("the_policy_of");
+      showDialog();
+    } else {
+      onceUntil#4 ((pattern "T"() + 12)) with (oT) call DecreaseRelationsMin(2);
+      if (block(pushThis(this), call IsAlly(oT), popThis()) == TRUE) {
+        i_2 = 0;
+        i_3 = 50;
+      } else {
+        if (block(pushThis(this), call InWar(oT), popThis()) == TRUE) {
+          i_2 = 50;
+          i_3 = 0;
+        } else {
+          i_2 = 1;
+          i_3 = 1;
+        }
+      }
+      if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+        i_2 += 50;
+      } else { }
+      switch (weightedChoice#18(block(i_2, 5, i_3), (pattern "T"() + 12))) {
+        case 1: {
+          say("we_are_indeed");
+          showDialog();
+        }
+        case 2: {
+          say("our_interests_with");
+          showDialog();
+        }
+        case 3: {
+          say(("an_utterly_absurd " ++ (oT.RaceNameFull ++ " does_not_affect")));
+          showDialog();
+          onceUntil#5 ((pattern "T"() + 12)) with (this) call DecreaseRelationsMin(2);
+        }
+        default: { }
+      }
+    }
+  }
+
+  #114 rule DecideOnMergeDialog[256]() {
+    if (!(this.Relations > 6)) {
+      say("there_has_been");
+      showDialog();
+      with (this) call DecreaseRelationsMin(1);
+      with (this) call DecreaseRelationsMin(1);
+    } else {
+      iT = ((this.Relations - 6) * (this.Relations - 6));
+      if (weightedChoice#19(block(20, iT), (pattern "T"() + 12)) == 1) {
+        say("our_peoples_have");
+        showDialog();
+        with (this) call DecreaseRelationsMin(5);
+      } else {
+        say("yes_the_time");
+        showDialog();
+        reassignRace(this.raceID, o1.raceID);
+        emit pattern(("KILLED RACE " ++ this.raceID));
+        return;
+      }
+    }
+  }
+
+  #115 rule Diplomat() {
+    with (this) call PrintGreetings();
+    if (this.EconomicalTreaty == FALSE) {
+      sayOption("we_propose_that", 1);
+    } else { }
+    if (block(pushThis(this), call PartnersLevel(o1), popThis()) == 0) {
+      sayOption("to_act_effectively_against_aggressive", 2);
+    } else {
+      if (block(pushThis(this), call PartnersLevel(o1), popThis()) < 3) {
+        sayOption("we_propose_to", 2);
+        sayOption("break_the_military", 11);
+      } else {
+        if (block(pushThis(this), call IsAlly(o1), popThis()) == FALSE) {
+          sayOption("to_act_effectively_against", 8);
+          sayOption("break_the_military", 11);
+        } else {
+          sayOption("end_the_allied", 10);
+        }
+      }
+    }
+    if (block(pushThis(this), call RaceInWar(), popThis()) == TRUE) {
+      sayOption("we_propose_that_you", 3);
+    } else { }
+    if (block(pushThis(this), call HasScientificTreaty(o1), popThis()) == FALSE) {
+      sayOption("to_speed_up", 4);
+    } else {
+      sayOption("stop_joint_scientific", 9);
+    }
+    if (block(pushThis(o1), call SomeOtherRaceInWar(this), popThis()) == TRUE) {
+      sayOption("we_would_like", 5);
+    } else { }
+    if (block(pushThis(o1), call RaceInWar(), popThis()) == TRUE) {
+      sayOption("it_seems_to", 6);
+    } else { }
+    sayOption("in_the_favorable", 7);
+    with (this) call StopChatUC();
+    switch (askMenu()) {
+      case -11103: {
+        stop;
+      }
+      case 1: {
+        with (this) call DecideOnEconomicalTreatyDialog();
+      }
+      case 2: {
+        with (this) call DecideOnMilitaryTreatyDialog();
+      }
+      case 3: {
+        with (this) call DecideOnStopAggressionDialog();
+      }
+      case 4: {
+        with (this) call DecideOnScientificTreatyDialog();
+      }
+      case 5: {
+        with (this) call DecideOnOtherAggressiveDialog();
+      }
+      case 6: {
+        with (this) call DecideOnOtherHostileDialog();
+      }
+      case 7: {
+        with (this) call DecideOnMergeDialog();
+      }
+      case 8: {
+        with (this) call DecideOnAllianceDialog();
+      }
+      case 9: {
+        clearProposalPending(this.raceID, o1.raceID);
+        with (this) call DecreaseRelationsMin(5);
+      }
+      case 10: {
+        with (this) call BreakAlliance(o1);
+      }
+      case 11: {
+        with (this) call SetPartners(o1, 0);
+        with (this) call DecreaseRelationsMin(5);
+      }
+      default: { }
+    }
+  }
+
+  #116 rule LoanPayback[768]() {
+    if ((this.ResourceOwed > 0) && (this.ResourceOwedTime > 0)) {
+      if (block(pushThis(this), call InWar(o1), popThis()) == FALSE) {
+        iT = (this.ResourceOwed / this.ResourceOwedTime);
+        if (iT < 1) {
+          iT = 1;
+        } else { }
+        this.ResourceOwed -= iT;
+        i_3 = ((iT * this.ResourceOwedInterest) / 100);
+        if (i_3 < 1) {
+          i_3 = 1;
+        } else { }
+        iT = (iT + i_3);
+        i_2 = block(pushThis(o1), call DecResource(this.ResourceOwedType, iT), popThis());
+        with (this) call AddResource(this.ResourceOwedType, (iT - i_2));
+        if (i_2 > 0) {
+          this.ResourceOwed += i_2;
+        } else {
+          this.ResourceOwedTime -= 1;
+        }
+      } else { }
+      on#-52 ((pattern "T"() + 12), 0, 13, pattern((('"' ++ ("AVOID DOUBLE LOAN " ++ this.raceID)) ++ '"'))) with (this) call LoanPayback();
+    } else { }
+  }
+
+  #117 rule DecideOnResourceLoanDialog[512](i47) {
+    iT = 0;
+    i_2 = 1;
+    while (!(i_2 == 0)) {
+      say(("loan_size_tons " ++ iT));
+      sayOption("plus_1000_tons", 1000);
+      sayOption("plus_100_tons", 100);
+      sayOption("plus_10_tons", 10);
+      sayOption("minus_1000_tons", -1000);
+      sayOption("minus_100_tons", -100);
+      sayOption("minus_10_tons", -10);
+      sayOption("OK", 0);
+      with (this) call StopChatUC();
+      i_2 = askMenu();
+      if (i_2 == -11103) {
+        stop;
+      } else {
+        iT += i_2;
+        if (iT < 0) {
+          iT = 0;
+        } else {
+          if (iT > 20000) {
+            iT = 20000;
+          } else { }
+        }
+      }
+    }
+    if (!(block(pushThis(this), call GetResCount(i47), popThis()) < iT)) {
+      say(("our_banks_are " ++ ((10 - this.Relations) ++ "per_year_with")));
+      sayOption("agree", 1);
+      sayOption("refuse", 2);
+      if (askMenu() == 1) {
+        this.ResourceOwedType = i47;
+        this.ResourceOwed = iT;
+        this.ResourceOwedInterest = (10 - this.Relations);
+        this.ResourceOwedTime = 50;
+        with (this) call DecResource(i47, iT);
+        with (o1) call AddResource(i47, iT);
+        say("resources_transferred");
+        showDialog();
+        emit pattern(("AVOID DOUBLE LOAN " ++ this.raceID));
+        on#-56 ((pattern "T"() + 12), 0, 14, pattern((('"' ++ ("AVOID DOUBLE LOAN " ++ this.raceID)) ++ '"'))) with (this) call LoanPayback();
+      } else { }
+    } else {
+      say("at_the_moment_our");
+      showDialog();
+    }
+  }
+
+  #118 rule PaybackLoanDialog() {
+    with (this) call AddResource(this.ResourceOwedType, this.ResourceOwed);
+    with (o1) call DecResource(this.ResourceOwedType, this.ResourceOwed);
+    this.ResourceOwed = 0;
+    this.ResourceOwedTime = 0;
+    say("resources_returned");
+    showDialog();
+  }
+
+  #119 rule OrderShipDialog[1280]() {
+    say("choose_a_ship");
+    iT = phrase23();
+    if (!(iT == -11103)) {
+      say(("choose_a_design " ++ hullClassName(iT)));
+      i_2 = phrase24(i23 = iT);
+      if (!(i_2 == -11103)) {
+        i_3 = shortestBuildTime(i_2, this.raceID);
+        i_3 = ((i_3 * 110) / 100);
+        say(("minimum_order_completion " ++ (i_3 ++ "\\n")));
+        say("required_resources_n");
+        i_5 = TRUE;
+        for#1 (i_4 = 0; !(i_4 > 4); { i_4 += 1; }) {
+          i_3 = designStat(i_2, i_4);
+          if (i_3 > 0) {
+            i_3 *= 2;
+            say((stringTableEntry(i_4) ++ ("tons " ++ i_3)));
+            if (!(block(pushThis(o1), call GetResCount(i_4), popThis()) < i_3)) {
+              say("\\n");
+            } else {
+              say(" minus_not_enough");
+              i_5 = FALSE;
+            }
+          } else { }
+        }
+        if (i_5 == TRUE) {
+          sayOption("place_an_order", 1);
+        } else { }
+        with (this) call StopChatUC();
+        if (askMenu() == 1) {
+          queuePlanValue(this.raceID, i_2);
+          for#1 (i_4 = 0; !(i_4 > 4); { i_4 += 1; }) {
+            i_3 = designStat(i_2, i_4);
+            if (i_3 > 0) {
+              i_3 *= 2;
+              with (this) call AddResource(i_4, i_3);
+              with (o1) call DecResource(i_4, i_3);
+            } else { }
+          }
+        } else { }
+      } else { }
+    } else { }
+  }
+
+  #120 rule DecideOrderProductionDialog[256]() {
+    iT = (this.Relations - 6);
+    iT = ((iT * iT) * 10);
+    if (weightedChoice#20(block(iT, 10), (pattern "T"() + 12)) == 1) {
+      say("our_industrial_system");
+      sayOption("place_an_order", 1);
+      with (this) call StopChatUC();
+      if (askMenu() == 1) {
+        with (this) call OrderShipDialog();
+      } else { }
+    } else {
+      say("i_deeply_regret");
+      showDialog();
+    }
+  }
+
+  #121 rule Economy() {
+    if (!(this.ResourceOwed > 0)) {
+      sayOption("we_ask_you", 1);
+      sayOption("we_ask_you_to", 2);
+    } else {
+      if (!(block(pushThis(o1), call GetResCount(this.ResourceOwedType), popThis()) < this.ResourceOwed)) {
+        sayOption("we_are_ready", 4);
+      } else { }
+    }
+    sayOption("due_to_a", 3);
+    with (this) call StopChatUC();
+    switch (askMenu()) {
+      case -11103: {
+        stop;
+      }
+      case 1: {
+        with (this) call DecideOnResourceLoanDialog(0);
+      }
+      case 2: {
+        with (this) call DecideOnResourceLoanDialog(1);
+      }
+      case 3: {
+        with (this) call DecideOrderProductionDialog();
+      }
+      case 4: {
+        with (this) call PaybackLoanDialog();
+      }
+      default: { }
+    }
+  }
+
+  #122 rule MainConv() {
+    with (this) call StartTalking();
+    while (true) {
+      clearSay();
+      sayOption("military_attach", 1);
+      if (block(pushThis(this), call InWar(o1), popThis()) == FALSE) {
+        if (this.Relations > 1) {
+          sayOption("politics", 2);
+        } else { }
+        if ((this.Relations > 5) && (this.EconomicalTreaty == TRUE)) {
+          sayOption("economy", 3);
+        } else { }
+      } else { }
+      sayOption("end_the_negotiations", -11103);
+      switch (askMenu()) {
+        case 1: {
+          with (this) call Attache();
+        }
+        case 2: {
+          with (this) call Diplomat();
+        }
+        case 3: {
+          with (this) call Economy();
+        }
+        case -11103: {
+          return;
+        }
+        default: { }
+      }
+    }
+  }
+
+  #123 rule StartFirstMetConvPlayerArrived(i48) {
+    say((this.RaceName ++ " DUMMY - First Time Met phrase - redefine in child object"));
+    showDialog();
+  }
+
+  #124 rule StartFirstMetConvArrivedToPlayer(i49) {
+    say((this.RaceName ++ "DUMMY - First Time Met phrase - redefine in child object"));
+    showDialog();
+  }
+
+  #125 rule CowardPhrase() {
+    say((this.RaceName ++ "DUMMY - CowardPhrase - redefine in child object"));
+    showDialog();
+  }
+
+  #126 rule RespectPhrase() {
+    say((this.RaceName ++ "DUMMY - RespectPhrase - redefine in child object"));
+    showDialog();
+  }
+
+  #127 rule CheckForFirstMeet[8960](i50) {
+    for#1 (iT = 0; iT < 9; { iT += 1; }) {
+      if (!(iT == this.raceID) && (hasPresenceAt(i50, iT) == TRUE)) {
+        oT = phrase2(i6 = iT);
+        if (!(oT == Class0) && (block(pushThis(this), call WasMet(oT), popThis()) == FALSE)) {
+          if (this == o1) {
+            with (oT) call StartTalking();
+            with (oT) call StartFirstMetConvPlayerArrived(i50);
+          } else {
+            if (oT == o1) {
+              with (this) call StartTalking();
+              with (this) call StartFirstMetConvArrivedToPlayer(i50);
+            } else { }
+          }
+          with (this) call SetMetFlag(oT);
+        } else { }
+      } else { }
+    }
+    phrase7(i10 = 2);
+    eachFleetAtStar(i50, -1);
+    phrase8();
+    for#1 (iT = 1; !(iT > length(list3)); { iT += 1; }) {
+      i_2 = get(list3, iT);
+      i_3 = fleetOwner(i_2);
+      if (!(i_3 == this.raceID) && (i_3 < 9)) {
+        oT = phrase2(i6 = i_3);
+        if (!(oT == Class0) && (block(pushThis(this), call WasMet(oT), popThis()) == FALSE)) {
+          if (this == o1) {
+            with (oT) call StartTalking();
+            with (oT) call StartFirstMetConvPlayerArrived(i50);
+          } else {
+            if (oT == o1) {
+              with (this) call StartTalking();
+              with (this) call StartFirstMetConvArrivedToPlayer(i50);
+            } else { }
+          }
+          with (this) call SetMetFlag(oT);
+        } else { }
+      } else { }
+    }
+  }
+
+  #128 rule AskForPeacePhrase() {
+    say((this.RaceNameFull ++ (" admits_defeat_and " ++ (o1.RaceNameFullDat ++ " to_end_the"))));
+  }
+
+  #129 rule ThanksForPeacePhrase() {
+    say(("may_all_the " ++ (o1.RaceNameSingle ++ "all_the_gods")));
+  }
+
+  #130 rule AcceptPeaceConditionsPhrase() {
+    say(("you_are_cruel " ++ (o1.RaceNameSingle ++ ("but_the_future " ++ (this.RaceNameFullRod ++ " is_worth_far")))));
+  }
+
+  #131 rule RejectPeaceConditionsPhrase() {
+    say(("sooner_will_planets " ++ (this.RaceNameFullRod ++ "!")));
+  }
+
+  #132 rule SolveOnPeaceConditionsPhrase() {
+    if (weightedChoice#21(block(80, 20)) == 1) {
+      with (this) call AcceptPeaceConditionsPhrase();
+      showDialog();
+      with (this) call DecreaseRelationsMinMax(1, 2);
+      with (this) call StopWar(o1);
+      return TRUE;
+    } else {
+      with (this) call RejectPeaceConditionsPhrase();
+      showDialog();
+      with (this) call WillNotTalkAnymore();
+      return FALSE;
+    }
+  }
+
+  #133 rule NeverPeacePhrase() {
+    say(("cursed_be_the " ++ (o1.RaceNameSingle ++ " may_your_children")));
+  }
+
+  #134 rule AskForPeace[256]() {
+    with (this) call StartTalking();
+    with (this) call AskForPeacePhrase();
+    sayOption(("we_bear_no " ++ this.RaceNameFullRod), 1);
+    iT = block(pushThis(o1), call GetOccupiedColoniesCount(this), popThis());
+    if ((iT > 0) && (iT < block(pushThis(this), call TotalColoniesCount(), popThis()))) {
+      sayOption(("we_will_cease " ++ (o1.RaceNameFullRod ++ " as_compensation_for")), 2);
+    } else { }
+    sayOption(("to_protect_ourselves " ++ (this.RaceNameFullRod ++ (" the_government_of " ++ (o1.RaceNameFullRod ++ ("imposes_a_ban " ++ (this.RaceNameFullRod ++ " ships_of_a")))))), 3);
+    sayOption(("we_do_not " ++ (this.RaceNameFullRod ++ "!")), 4);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call ThanksForPeacePhrase();
+        showDialog();
+        with (this) call IncreaseRelationsAll(9);
+        with (this) call IncreaseRelationsMin(4);
+        with (this) call StopWar(o1);
+      }
+      case 2: {
+        if (block(pushThis(this), call SolveOnPeaceConditionsPhrase(), popThis()) == TRUE) {
+          with (o1) call PerformColoniesTransfer(this);
+        } else { }
+      }
+      case 3: {
+        if (block(pushThis(this), call SolveOnPeaceConditionsPhrase(), popThis()) == TRUE) {
+          with (o1) call PerformCapitalShipsTransfer(this);
+          forbidHeavyShips(this.raceID);
+          on#-60 ((pattern "T"() + 1200), 0) allowHeavyShips(this.raceID);
+        } else { }
+      }
+      case 4: {
+        with (this) call NeverPeacePhrase();
+        showDialog();
+        with (this) call DecreaseRelationsAll(2);
+        with (this) call WillNotTalkAnymore();
+      }
+      default: { }
+    }
+  }
+
+  #135 rule CheckIfAskPeace[512]() {
+    if ((this.Relations > 0) && (this.Exists == TRUE)) {
+      iT = block(pushThis(this), call EstimateChanceToWin(o1), popThis());
+      if (iT < this.AskForPeaceBarrier) {
+        if (iT > (this.AskForPeaceBarrier / 2)) {
+          i_2 = block(pushThis(this), call EstimateChanceToWinAlliances(o1), popThis());
+          iT = (((iT * 60) + (i_2 * 40)) / 100);
+        } else { }
+        if (weightedChoice#22(block(iT, this.AskForPeaceBarrier)) == 2) {
+          with (this) call AskForPeace();
+        } else { }
+      } else { }
+    } else { }
+  }
+
+  #136 rule AskForHelpPhrase(o35) {
+    say((this.RaceNameFull ++ (" is_at_war " ++ (o35.RaceNameFullTvo ++ (" and_is_suffering " ++ (o1.RaceNameFullDat ++ " to_support_us"))))));
+  }
+
+  #137 rule ThanksForHelpPhrase() {
+    say((this.RaceNameFull ++ " will_not_forget"));
+  }
+
+  #138 rule AskForHelp(o36) {
+    with (this) call StartTalking();
+    with (this) call AskForHelpPhrase(o36);
+    sayOption("agree_2", 1);
+    sayOption("refuse_2", 2);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call ThanksForHelpPhrase();
+        showDialog();
+        with (this) call IncreaseRelationsMax(9);
+        with (o1) call StartWar(o36);
+      }
+      case 2: {
+        with (this) call DecreaseRelationsMin(2);
+      }
+      default: { }
+    }
+  }
+
+  #139 rule CheckIfAskPlayerHelp[512](o37) {
+    iT = block(pushThis(this), call EstimateChanceToWin(o37), popThis());
+    if (iT < this.AskForHelpBarrier) {
+      if (iT > (this.AskForHelpBarrier / 2)) {
+        i_2 = block(pushThis(this), call EstimateChanceToWinAlliances(o37), popThis());
+        iT = (((iT * 60) + (i_2 * 40)) / 100);
+      } else { }
+      if (weightedChoice#23(block(iT, this.AskForHelpBarrier)) == 2) {
+        onceUntil#6 ((pattern "T"() + 360)) with (this) call AskForHelp(o37);
+      } else { }
+    } else { }
+  }
+
+  #140 rule BreakAllianceRequestDialog(o38) {
+    with (this) call StartTalking();
+    say(("our_worst_enemies " ++ (o38.RaceName ++ " are_your_allies")));
+    sayOption(("break_the_alliance " ++ o38.RaceNameFullTvo), 0);
+    sayOption("reject_the_proposal_2", 2);
+    switch (askMenu()) {
+      case 0: {
+        with (o1) call BreakAlliance(o38);
+      }
+      case 2: {
+        with (this) call BreakAllianceWithPhrase(o1);
+      }
+      default: { }
+    }
+  }
+
+  #141 rule CheckBreakAllianceRequest[8448]() {
+    if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+      for#1 (iT = 1; !(iT > length(list0)); { iT += 1; }) {
+        oT = get(list0, iT);
+        if ((!(oT == this) && (block(pushThis(o1), call IsAlly(oT), popThis()) == TRUE)) && (block(pushThis(this), call InWar(oT), popThis()) == TRUE)) {
+          if (weightedChoice#24(block(50, 50), (pattern "T"() + 3)) == 1) {
+            with (this) call BreakAllianceRequestDialog(oT);
+          } else { }
+        } else { }
+      }
+    } else { }
+  }
+
+  #142 rule UltimateHostileConv() {
+    with (this) call StartTalking();
+    say("we_have_nothing_to");
+    showDialog();
+    return;
+  }
+
+  #143 rule DummyConv() {
+  }
+
+  #144 rule StartTalking() {
+    selectRaceInDiplomacy(this.raceID);
+  }
+
+  #145 rule WillNotTalkAnymore() {
+    @copyMethod "MainConv" {
+      this;
+      this;
+      @conversationName "UltimateHostileConv";
+    }
+    this.Relations = 0;
+  }
+
+  #146 rule GetDescription() {
+    answerText("description - reimplement in child");
+  }
+
+  #147 rule CheckWarBlocked[8448](i51) {
+    for#1 (iT = 1; !(iT > length(this.WarNotAllowedWithRace)); { iT += 1; }) {
+      oT = get(this.WarNotAllowedWithRace, iT);
+      if (oT.raceID == i51) {
+        answer(1);
+        stop;
+      } else { }
+    }
+  }
+
+  #148 rule CheckPartnership[8192](i52) {
+    oT = phrase2(i6 = i52);
+    if (oT == o1) {
+      onceUntil#7 ((pattern "T"() + 1200)) with (this) call ProposeMilitaryTreatyDialog();
+    } else {
+      setPartnershipLevel(i52, this.raceID, 1);
+    }
+  }
+
+  #149 rule HandleTechnology(s5) {
+    remove#3(this.TechnologyPath, s5);
+    while ((length(this.TechnologyPath) > 0) && (TRUE == hasTechnology(this.raceID, get(this.TechnologyPath, 1)))) {
+      remove(this.TechnologyPath);
+    }
+    if (length(this.TechnologyPath) > 0) {
+      setResearchGoal(this.raceID, get(this.TechnologyPath, 1));
+    } else {
+      setResearchGoal(this.raceID, "NONE");
+    }
+  }
+
+  #150 rule InitTechPath() {
+  }
+
+  #151 rule CheckBriefBattleResult[8192](i53, i54, i55) {
+    if (i53 == 1) {
+      oT = phrase2(i6 = i54);
+      if (!(oT == Class0) && !(oT == o1)) {
+        if ((((block(pushThis(this), call WasMet(o1), popThis()) == TRUE) && (block(pushThis(oT), call WasMet(o1), popThis()) == TRUE)) && !(this.Relations < 5)) && (block(pushThis(o1), call InWar(oT), popThis()) == FALSE)) {
+          with (this) call CheckIfAskPlayerHelp(oT);
+        } else { }
+      } else { }
+    } else { }
+  }
+
+  #152 rule UpdateStartWarDecisionInfo(i56, i57) {
+    if (i56 == 1) {
+      this.NotVisitedPresent = TRUE;
+    } else {
+      this.NotVisitedPresent = FALSE;
+    }
+    this.NotColonizedCount = i57;
+  }
+
+  #153 rule GetMayAttack() {
+    if (this.NotVisitedPresent == FALSE) {
+      answer(1);
+    } else {
+      answer(0);
+    }
+  }
+
+  #154 rule Register(s6) {
+    insert#1(list0, this);
+    this.Exists = TRUE;
+    this.NewPlayerAlly = Class0;
+    on#-67 (pattern((('"' ++ ("FLEET " ++ (this.raceID ++ " ENTERED ORBIT"))) ++ '"')), 0, 16, pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) with (this) call CheckForFirstMeet(i1);
+    on#-68 (pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"')), 0) with (this) call Unregister();
+    on#-75 (pattern((('"' ++ ("GET RELATIONS VALUE " ++ this.raceID)) ++ '"')), 0, 18, pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) answer(this.Relations);
+    on#-77 (pattern((('"' ++ ("BREAK ALLIANCE REQUESTED " ++ this.raceID)) ++ '"')), 0, 19, pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) with (this) call CheckBreakAllianceRequest();
+    on#-81 (pattern((('"' ++ ("GET RACE DESCRIPTION " ++ this.raceID)) ++ '"')), 0) with (this) call GetDescription();
+    on#-87 (pattern((('"' ++ ("IS WAR BLOCKED " ++ this.raceID)) ++ '"')), 0, 21, pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) with (this) call CheckWarBlocked(i0);
+    on#-91 (pattern((('"' ++ ("GET ALLOW INVASION PROB " ++ this.raceID)) ++ '"')), 0, 22, pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) answer(this.AllowInvasionProb);
+    on#-95 (pattern((('"' ++ ("REQUEST PARTNERSHIP " ++ this.raceID)) ++ '"')), 0, 23, pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) with (this) call CheckPartnership(i0);
+    on#-99 (pattern((('"' ++ ("TECHNOLOGY AVAILABLE " ++ this.raceID)) ++ '"')), 0, 24, pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) with (this) call HandleTechnology(s1);
+    on#-103 (pattern((('"' ++ ("BRIEF BATTLE FINISHED " ++ this.raceID)) ++ '"')), 0, 25, pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) with (this) call CheckBriefBattleResult(i0, i1, i2);
+    on#-107 (pattern((('"' ++ ("RACE " ++ (this.raceID ++ " UPDATE AI INFO"))) ++ '"')), 0, 26, pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) with (this) call UpdateStartWarDecisionInfo(i0, i1);
+    on#-111 (pattern((('"' ++ ("GET MAY ATTACK " ++ this.raceID)) ++ '"')), 0, 27, pattern((('"' ++ ("KILLED RACE " ++ this.raceID)) ++ '"'))) with (this) call GetMayAttack();
+    activateRace(this.raceID);
+    setRaceName(this.raceID, s6);
+    with (this) call InitTechPath();
+    with (this) call HandleTechnology("none");
+  }
+
+  #155 rule Unregister() {
+    remove#3(list0, this);
+    this.Exists = FALSE;
+    with (this) call CancelTreaties();
+    @copyMethod "MainConv" {
+      this;
+      this;
+      @conversationName "DummyConv";
+    }
+    deactivateRace(this.raceID);
+    clearRaceFromTables(this.raceID);
+  }
+
+  #156 rule Init(s7) {
+    on#-112 (pattern((('"' ++ ("register race " ++ this.raceID)) ++ '"')), 0) with (this) call Register(s7);
+  }
+
+  #157 rule HostileGreetings() {
+    say("on_your_knees");
+  }
+
+  #158 rule NegativeGreetings() {
+    say(("the_great_ones " ++ (o1.RaceNameSingle ++ "!")));
+  }
+
+  #159 rule NeutralGreetings() {
+    say(("the_great_ones_greet " ++ (o1.RaceNameSingle ++ "!")));
+  }
+
+  #160 rule PositiveGreetings() {
+    say("the_great_ones_greet_our");
+  }
+
+  #161 rule FriendlyGreetings() {
+    if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+      say("the_great_ones_greet_our_good");
+    } else {
+      say("the_great_ones_greet_our");
+    }
+  }
+
+  #162 rule AddStopWarUC() {
+    sayOption("to_the_great", -11102);
+  }
+
+  #163 rule AcceptStopWarPhrase() {
+    say(("the_great_ones_accept " ++ (o1.RaceNameSingle ++ ("the_mighty_fleet " ++ (o1.RaceNameSingle ++ "remember_the_lesson")))));
+  }
+
+  #164 rule AcceptStopWarGiveColoniesPhrase() {
+    say(("the_great_ones_accept " ++ (o1.RaceNameSingle ++ "but_as_a_token")));
+  }
+
+  #165 rule AcceptStopWarNoCapitalShipsPhrase() {
+    say(("the_great_ones_accept " ++ (o1.RaceNameSingle ++ "but_they_impose")));
+  }
+
+  #166 rule ContinueWarPhrase() {
+    say((o1.RaceNameSingle ++ "you_are_stupid_and"));
+  }
+
+  #167 rule StartFirstMetConvPlayerArrived(i58) {
+    say("halt_vermin_you");
+    phrase19();
+    sayOption(("it_is_not " ++ (o1.RaceNameFullRod ++ "!")), 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("how_dare_you");
+        showDialog();
+      }
+      case 2: {
+        say("your_behavior_is");
+        showDialog();
+      }
+      case 3: {
+        if (hasFleetAtStar(i58, this.raceID) == TRUE) {
+          say("how_dare_you_touch");
+          phrase22(o5 = this);
+        } else {
+          say("only_a_coward");
+          showDialog();
+          with (this) call DecreaseRelationsMinMax(1, 2);
+        }
+      }
+      default: { }
+    }
+  }
+
+  #168 rule StartFirstMetConvArrivedToPlayer(i59) {
+    phrase20();
+    say("who_are_you");
+    phrase21(o4 = this);
+    sayOption("i_repeat_it", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say((o1.RaceNameSingle ++ "how_dare_you_ask"));
+        showDialog();
+      }
+      case 2: {
+        say("the_great_ones_are");
+        showDialog();
+      }
+      case 3: {
+        say("ah_a_bald");
+        phrase22(o5 = this);
+      }
+      default: { }
+    }
+  }
+
+  #169 rule CowardPhrase() {
+    say("cowardly_monkey_you");
+    showDialog();
+  }
+
+  #170 rule RespectPhrase() {
+    say("you_are_a");
+    showDialog();
+  }
+
+  #171 rule AskForPeacePhrase() {
+    say(("the_great_ones_request " ++ (o1.RaceNameSingle ++ "to_make_peace")));
+  }
+
+  #172 rule GetDescription() {
+    answerText("sharatars_ncat_people");
+  }
+
+  {
+    @k8 {
+      {
+        with (Class2) call MainConv();
+      }
+    }
+  }
+  { }
+  #173 rule StartFirstMetConvPlayerArrived(i60) {
+    say("attention_the_control");
+    phrase19();
+    sayOption("we_spit_on", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say((o1.RaceNameSingle ++ "we_have_heard"));
+        showDialog();
+      }
+      case 2: {
+        say((o1.RaceNameSingle ++ "the_erian_government"));
+        showDialog();
+      }
+      case 3: {
+        if (hasFleetAtStar(i60, this.raceID) == TRUE) {
+          say("we_do_not_know");
+          phrase22(o5 = this);
+        } else {
+          say(("we_cannot_answer " ++ (o1.RaceName ++ "!")));
+          showDialog();
+          with (this) call DecreaseRelationsMinMax(1, 2);
+        }
+      }
+      default: { }
+    }
+  }
+
+  #174 rule StartFirstMetConvArrivedToPlayer(i61) {
+    phrase20();
+    say((o1.RaceName ++ "our_ship_belongs"));
+    phrase21(o4 = this);
+    sayOption("you_have_ten", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("we_are_glad_to_hear");
+        showDialog();
+      }
+      case 2: {
+        say("the_erian_empire");
+        showDialog();
+      }
+      case 3: {
+        say("ah_vile_space");
+        phrase22(o5 = this);
+      }
+      default: { }
+    }
+  }
+
+  #175 rule CowardPhrase() {
+    say("what_else_is");
+    showDialog();
+  }
+
+  #176 rule RespectPhrase() {
+    say((o1.RaceName ++ "you_are_strong"));
+    showDialog();
+  }
+
+  #177 rule GetDescription() {
+    answerText("erians_ngreen_skinned");
+  }
+
+  #178 rule UpdateStartWarDecisionInfo(i62, i63) {
+    if (i62 == 1) {
+      this.NotVisitedPresent = TRUE;
+    } else {
+      this.NotVisitedPresent = FALSE;
+    }
+    if (!(this.NotColonizedCount > 0) && (i63 > 0)) {
+      emit pattern(("PLANET TO COLONIZE APPEARED " ++ this.raceID));
+    } else { }
+    this.NotColonizedCount = i63;
+  }
+
+  #179 rule GetMayAttack() {
+    if (this.NotColonizedCount > 0) {
+      answer(0);
+    } else {
+      if (weightedChoice#25(block(50, 50), ((pattern "T"() + 600) || pattern((('"' ++ ("PLANET TO COLONIZE APPEARED " ++ this.raceID)) ++ '"')))) == 1) {
+        answer(0);
+        abandonInvasionPlan(this.raceID);
+      } else {
+        answer(1);
+      }
+    }
+  }
+
+  {
+    @k8 {
+      {
+        with (Class3) call MainConv();
+      }
+    }
+  }
+  { }
+  #180 rule HostileGreetings() {
+    say("ump");
+  }
+
+  #181 rule NegativeGreetings() {
+    say("ump_speak");
+  }
+
+  #182 rule NeutralGreetings() {
+    say(("ump_hello " ++ (o1.RaceNameSingle ++ "!")));
+  }
+
+  #183 rule PositiveGreetings() {
+    say(("ump_ump_we " ++ (o1.RaceNameSingle ++ ".")));
+  }
+
+  #184 rule FriendlyGreetings() {
+    if (block(pushThis(this), call IsAlly(o1), popThis()) == TRUE) {
+      say("ump_ally");
+    } else {
+      say(("ump_ump_we " ++ (o1.RaceNameSingle ++ ".")));
+    }
+  }
+
+  #185 rule AddStopWarUC() {
+    sayOption("we_appeal_to", -11102);
+  }
+
+  #186 rule AcceptStopWarPhrase() {
+    say("ump_we_somehow");
+  }
+
+  #187 rule AcceptStopWarGiveColoniesPhrase() {
+    say("ump_the_duke");
+  }
+
+  #188 rule AcceptStopWarNoCapitalShipsPhrase() {
+    say("ump_we_do");
+  }
+
+  #189 rule StopWarPhrase() {
+    say("ump_we_are");
+  }
+
+  #190 rule ContinueWarPhrase() {
+    say("ump_you_signed");
+  }
+
+  #191 rule AskForPeacePhrase() {
+    say("ump_the_duke_of");
+  }
+
+  #192 rule ThanksForPeacePhrase() {
+    say("ump_how_great");
+  }
+
+  #193 rule AcceptPeaceConditionsPhrase() {
+    say("ump_ump_ump");
+  }
+
+  #194 rule RejectPeaceConditionsPhrase() {
+    say("ump_we_cannot");
+  }
+
+  #195 rule NeverPeacePhrase() {
+    say("ump");
+  }
+
+  #196 rule StartFirstMetConvPlayerArrived(i64) {
+    say("ump_who_is");
+    phrase19();
+    sayOption("we_will_fly", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say(("ump_2 " ++ (o1.RaceNameSingle ++ "we_like_gifts")));
+        showDialog();
+      }
+      case 2: {
+        say(("ump_we_have " ++ (o1.RaceName ++ "!")));
+        showDialog();
+      }
+      case 3: {
+        if (hasFleetAtStar(i64, this.raceID) == TRUE) {
+          say("ump_this_someone");
+          phrase22(o5 = this);
+        } else {
+          say("ump_ump_ump_pity");
+          showDialog();
+          with (this) call DecreaseRelationsMinMax(1, 2);
+        }
+      }
+      default: { }
+    }
+  }
+
+  #197 rule StartFirstMetConvArrivedToPlayer(i65) {
+    phrase20();
+    say("ump_someone_is");
+    phrase21(o4 = this);
+    sayOption("you_have_ten", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("ump_perhaps_we");
+        showDialog();
+      }
+      case 2: {
+        say("ump_we_do_not");
+        showDialog();
+      }
+      case 3: {
+        say("ump_it_seems");
+        phrase22(o5 = this);
+      }
+      default: { }
+    }
+  }
+
+  #198 rule CowardPhrase() {
+    say("ump_this_someone_is");
+    showDialog();
+  }
+
+  #199 rule RespectPhrase() {
+    say("ump_you_fight");
+    showDialog();
+  }
+
+  #200 rule AgreedOnEconomicalTreatyPhrase() {
+    say("ump_agreed");
+  }
+
+  #201 rule DeclineEconomicalTreatyPhrase() {
+    say("ump_we_did");
+  }
+
+  #202 rule ProposeMilitaryTreatyPhrase() {
+    say("ump_we_want");
+  }
+
+  #203 rule DecideOnMilitaryTreatyFormula(i66) {
+    return weightedChoice#26(block(5, this.Relations));
+  }
+
+  #204 rule GetDescription() {
+    answerText("drils_na_dim");
+  }
+
+  #205 rule GetMayAttack() {
+    if (this.NotVisitedPresent == FALSE) {
+      answer(1);
+    } else {
+      if (weightedChoice#27(block(60, 30), (pattern "T"() + 360)) == 1) {
+        answer(0);
+        abandonInvasionPlan(this.raceID);
+      } else {
+        answer(1);
+      }
+    }
+  }
+
+  {
+    @k8 {
+      {
+        with (Class4) call MainConv();
+      }
+    }
+  }
+  { }
+  #206 rule AcceptStopWarPhrase() {
+    say("representatives_of_the");
+  }
+
+  #207 rule StopWarPhrase() {
+    say("we_are_happy");
+  }
+
+  #208 rule ContinueWarPhrase() {
+    say("in_view_of");
+  }
+
+  #209 rule ThanksForPeacePhrase() {
+    say("the_gavakens_are");
+  }
+
+  #210 rule RejectPeaceConditionsPhrase() {
+    say("no_one_can");
+  }
+
+  #211 rule NeverPeacePhrase() {
+    say("the_day_we");
+  }
+
+  #212 rule StartFirstMetConvPlayerArrived(i67) {
+    say("the_commander_speaks");
+    phrase19();
+    sayOption("we_are_subjects", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("prepare_to_receive");
+        showDialog();
+      }
+      case 2: {
+        say("prepare_to_receive");
+        showDialog();
+      }
+      case 3: {
+        if (hasFleetAtStar(i67, this.raceID) == TRUE) {
+          say("your_manners_are");
+          phrase22(o5 = this);
+        } else {
+          say("your_manners_are_disgusting");
+          showDialog();
+          with (this) call DecreaseRelationsMinMax(1, 2);
+          with (this) call StartWar(o1);
+        }
+      }
+      default: { }
+    }
+  }
+
+  #213 rule StartFirstMetConvArrivedToPlayer(i68) {
+    phrase20();
+    say("the_commander_of");
+    phrase21(o4 = this);
+    sayOption("you_have_ten", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("be_advised_that");
+        showDialog();
+      }
+      case 2: {
+        say("be_advised_that");
+        showDialog();
+      }
+      case 3: {
+        say("your_threat_shows");
+        phrase22(o5 = this);
+      }
+      default: { }
+    }
+  }
+
+  #214 rule CowardPhrase() {
+    say("any_rudeness_must");
+    showDialog();
+  }
+
+  #215 rule RespectPhrase() {
+    say("you_are_a_proud");
+    showDialog();
+  }
+
+  #216 rule AskForPeacePhrase() {
+    say(("the_supreme_commander " ++ (o1.RaceNameFullDat ++ " to_end_the")));
+  }
+
+  #217 rule DecideOnMilitaryTreatyFormula(i69) {
+    return weightedChoice#28(block((5 + i69), this.Relations));
+  }
+
+  #218 rule GetDescription() {
+    answerText("gavakens_na_bird");
+  }
+
+  {
+    @k8 {
+      {
+        with (Class5) call MainConv();
+      }
+    }
+  }
+  { }
+  #219 rule AcceptStopWarPhrase() {
+    say("looks_like_you");
+  }
+
+  #220 rule AcceptStopWarGiveColoniesPhrase() {
+    say("great_guys_mission");
+  }
+
+  #221 rule AcceptStopWarNoCapitalShipsPhrase() {
+    say("no_problem_just");
+  }
+
+  #222 rule StopWarPhrase() {
+    say("well_then_goodbye");
+  }
+
+  #223 rule ContinueWarPhrase() {
+    say("oh_to_hell");
+  }
+
+  #224 rule AskForPeacePhrase() {
+    say("looks_like_we");
+  }
+
+  #225 rule ThanksForPeacePhrase() {
+    say("all_is_well");
+  }
+
+  #226 rule AcceptPeaceConditionsPhrase() {
+    say("damn_you_re");
+  }
+
+  #227 rule RejectPeaceConditionsPhrase() {
+    say("no_way_guys");
+  }
+
+  #228 rule NeverPeacePhrase() {
+    say("you_re_an");
+  }
+
+  #229 rule StartFirstMetConvPlayerArrived(i70) {
+    say("hey_guys_who");
+    phrase19();
+    sayOption("we_are_subjects", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("well_well_you");
+        showDialog();
+      }
+      case 2: {
+        say("you_hear_that");
+        showDialog();
+      }
+      case 3: {
+        if (hasFleetAtStar(i70, this.raceID) == TRUE) {
+          say("whoa_tough_guys");
+          phrase22(o5 = this);
+        } else {
+          say("what_us_we");
+          showDialog();
+          with (this) call DecreaseRelationsMinMax(1, 2);
+        }
+      }
+      default: { }
+    }
+  }
+
+  #230 rule StartFirstMetConvArrivedToPlayer(i71) {
+    phrase20();
+    say("the_admiral_of");
+    phrase21(o4 = this);
+    sayOption("you_have_ten", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("i_m_about");
+        showDialog();
+      }
+      case 2: {
+        say("down_with_all");
+        showDialog();
+      }
+      case 3: {
+        say("oops_caught");
+        phrase22(o5 = this);
+      }
+      default: { }
+    }
+  }
+
+  #231 rule CowardPhrase() {
+    say("ha_they_haven");
+    showDialog();
+  }
+
+  #232 rule RespectPhrase() {
+    say("all_right_guys");
+    showDialog();
+  }
+
+  #233 rule GetDescription() {
+    answerText("logans_the_scraps");
+  }
+
+  #234 rule InitTechPath() {
+    insert#1(this.TechnologyPath, "SCALAGA");
+  }
+
+  {
+    @k8 {
+      {
+        with (Class6) call MainConv();
+      }
+    }
+  }
+  { }
+  #235 rule StopWarPhrase() {
+    say("we_are_happy");
+  }
+
+  #236 rule ContinueWarPhrase() {
+    say("our_hearts_are");
+  }
+
+  #237 rule ThanksForPeacePhrase() {
+    say("we_are_happy");
+  }
+
+  #238 rule AcceptPeaceConditionsPhrase() {
+    say("we_regret_such");
+  }
+
+  #239 rule RejectPeaceConditionsPhrase() {
+    say("with_great_sorrow");
+  }
+
+  #240 rule NeverPeacePhrase() {
+    say("we_regret_your");
+  }
+
+  #241 rule StartFirstMetConvPlayerArrived(i72) {
+    say("the_control_post");
+    phrase19();
+    sayOption("we_spit_on", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("the_magellan_confederation");
+        showDialog();
+      }
+      case 2: {
+        say("the_magellan_confederation");
+        showDialog();
+      }
+      case 3: {
+        if (hasFleetAtStar(i72, this.raceID) == TRUE) {
+          say("may_the_blessed");
+          phrase22(o5 = this);
+        } else {
+          if (o1 == Class8) {
+            say("an_incurable_disease");
+          } else {
+            say(("an_incurable_disease_has " ++ (o1.RaceName ++ "it_seems_we")));
+          }
+          showDialog();
+          with (this) call DecreaseRelationsMinMax(1, 2);
+          with (this) call StartWar(o1);
+        }
+      }
+      default: { }
+    }
+  }
+
+  #242 rule StartFirstMetConvArrivedToPlayer(i73) {
+    phrase20();
+    say("the_second_galactic");
+    phrase21(o4 = this);
+    sayOption("you_have_ten", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("the_magellan_confederation");
+        showDialog();
+      }
+      case 2: {
+        say("the_magellan_confederation");
+        showDialog();
+      }
+      case 3: {
+        say("we_once_again");
+        showDialog();
+      }
+      default: { }
+    }
+  }
+
+  #243 rule RespectPhrase() {
+    say("the_blessed_ancestors");
+    showDialog();
+  }
+
+  #244 rule GetDescription() {
+    answerText("magellans_nthe_most");
+  }
+
+  #245 rule GetMayAttack() {
+    answer(0);
+  }
+
+  {
+    @k8 {
+      {
+        with (Class7) call MainConv();
+      }
+    }
+  }
+  { }
+  #246 rule AcceptStopWarPhrase() {
+    say("agreed_let_there");
+  }
+
+  #247 rule StopWarPhrase() {
+    say("we_are_happy");
+  }
+
+  #248 rule ContinueWarPhrase() {
+    say("in_view_of_your");
+  }
+
+  #249 rule ThanksForPeacePhrase() {
+    say("humanity_thanks_you");
+  }
+
+  #250 rule AcceptPeaceConditionsPhrase() {
+    say("we_have_no");
+  }
+
+  #251 rule RejectPeaceConditionsPhrase() {
+    say("the_earth_federation");
+  }
+
+  #252 rule NeverPeacePhrase() {
+    say("we_regret_your_formal");
+  }
+
+  #253 rule StartFirstMetConvPlayerArrived(i74) {
+    say("earth_federation_flight");
+    phrase19();
+    sayOption("we_spit_on", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("prepare_to_receive_aboard");
+        showDialog();
+      }
+      case 2: {
+        say("prepare_to_receive_aboard");
+        showDialog();
+      }
+      case 3: {
+        with (this) call DecreaseRelationsMin(2);
+        say("it_makes_no");
+        showDialog();
+      }
+      default: { }
+    }
+  }
+
+  #254 rule StartFirstMetConvArrivedToPlayer(i75) {
+    phrase20();
+    say("the_ship_belongs");
+    phrase21(o4 = this);
+    sayOption("you_have_ten", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("the_earth_federation_is");
+        showDialog();
+      }
+      case 2: {
+        say("the_earth_federation_is");
+        showDialog();
+      }
+      case 3: {
+        say("earth_diplomacy_is");
+        showDialog();
+      }
+      default: { }
+    }
+  }
+
+  #255 rule CowardPhrase() {
+    say("any_rudeness_must");
+    showDialog();
+  }
+
+  #256 rule RespectPhrase() {
+    say("you_are_a_proud");
+    showDialog();
+  }
+
+  #257 rule GetDescription() {
+    answerText("humans_na_young");
+  }
+
+  #258 rule GetMayAttack() {
+    if (this.NotColonizedCount > 0) {
+      answer(0);
+    } else {
+      answer(1);
+    }
+  }
+
+  {
+    @k8 {
+      {
+        with (Class8) call MainConv();
+      }
+    }
+  }
+  { }
+  #259 rule AddStopWarUC() {
+    sayOption("we_appeal_to_the", -11102);
+  }
+
+  #260 rule ContinueWarPhrase() {
+    say("there_is_no");
+  }
+
+  #261 rule RejectPeaceConditionsPhrase() {
+    say("i_fear_evil");
+  }
+
+  #262 rule NeverPeacePhrase() {
+    say("a_curse_upon");
+  }
+
+  #263 rule StartFirstMetConvPlayerArrived(i76) {
+    say("the_control_post_of");
+    phrase19();
+    sayOption("we_spit_on", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say((o1.RaceNameSingle ++ "the_bishop_of"));
+        showDialog();
+      }
+      case 2: {
+        say(("his_holiness_the " ++ (o1.RaceName ++ "we_eagerly_await")));
+        showDialog();
+      }
+      case 3: {
+        say("terrible_words_you");
+        showDialog();
+        with (this) call DecreaseRelationsMinMax(1, 2);
+      }
+      default: { }
+    }
+  }
+
+  #264 rule StartFirstMetConvArrivedToPlayer(i77) {
+    phrase20();
+    say((o1.RaceName ++ "the_envoy_of"));
+    phrase21(o4 = this);
+    sayOption("you_have_ten", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("our_joy_knows");
+        showDialog();
+      }
+      case 2: {
+        say(("the_bishop_of_vagalar " ++ (o1.RaceNameSingle ++ "!")));
+        showDialog();
+      }
+      case 3: {
+        say("come_to_your");
+        showDialog();
+        with (this) call DecreaseRelationsMinMax(2, 3);
+      }
+      default: { }
+    }
+  }
+
+  #265 rule AskForPeacePhrase() {
+    say(("the_bishop_of_vagalar_and " ++ (o1.RaceNameSingle ++ "to_make_peace")));
+  }
+
+  #266 rule ModifyUnconditionalStopWarDecision(i78) {
+    return (i78 / 3);
+  }
+
+  #267 rule DecideOnMilitaryTreatyFormula(i79) {
+    return weightedChoice#29(block((6 + ((i79 + 1) * 3)), this.Relations));
+  }
+
+  #268 rule GetDescription() {
+    answerText("vagalars_nit_is");
+  }
+
+  #269 rule GetMayAttack() {
+    answer(0);
+  }
+
+  {
+    @k8 {
+      {
+        with (Class9) call MainConv();
+      }
+    }
+  }
+  { }
+  #270 rule AcceptStopWarPhrase() {
+    say(("you_are_not " ++ (o1.RaceNameSingle ++ "let_there_be")));
+  }
+
+  #271 rule StopWarPhrase() {
+    say("so_be_it_2");
+  }
+
+  #272 rule ContinueWarPhrase() {
+    say("what_a_loss");
+  }
+
+  #273 rule AskForPeacePhrase() {
+    say("the_great_urgan");
+  }
+
+  #274 rule ThanksForPeacePhrase() {
+    say("truly_your_words");
+  }
+
+  #275 rule AcceptPeaceConditionsPhrase() {
+    say("we_regret_such");
+  }
+
+  #276 rule RejectPeaceConditionsPhrase() {
+    say("the_great_urgan_hegemony");
+  }
+
+  #277 rule NeverPeacePhrase() {
+    say("we_regret_your");
+  }
+
+  #278 rule StartFirstMetConvPlayerArrived(i80) {
+    say("attention_unknown_ship");
+    phrase19();
+    sayOption("we_are_subjects", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("the_freedom_loving");
+        showDialog();
+      }
+      case 2: {
+        say("we_will_gladly");
+        showDialog();
+      }
+      case 3: {
+        if (hasFleetAtStar(i80, this.raceID) == TRUE) {
+          say("within_the_urgan");
+          phrase22(o5 = this);
+        } else {
+          say("truly_even_a");
+          showDialog();
+          with (this) call DecreaseRelationsMinMax(1, 2);
+        }
+      }
+      default: { }
+    }
+  }
+
+  #279 rule StartFirstMetConvArrivedToPlayer(i81) {
+    phrase20();
+    say("you_are_greeted");
+    phrase21(o4 = this);
+    sayOption("you_have_ten", 3);
+    switch (askMenu()) {
+      case 1: {
+        with (this) call DecreaseRelationsMin(2);
+        say("the_free_urgan");
+        showDialog();
+      }
+      case 2: {
+        say("we_are_always");
+        showDialog();
+      }
+      case 3: {
+        say("a_very_rude");
+        phrase22(o5 = this);
+      }
+      default: { }
+    }
+  }
+
+  #280 rule CowardPhrase() {
+    say("we_mourn_deeply");
+    showDialog();
+  }
+
+  #281 rule RespectPhrase() {
+    say("not_bad_for");
+    showDialog();
+  }
+
+}
+
+// ---- top-level tree 1 ----
+#282 rule GetDescription() {
+  answerText("urgans_na_race");
+}
+
+
+// ---- top-level tree 2 ----
+#283 rule UpdateStartWarDecisionInfo(i82, i83) {
+  if (i82 == 0) {
+    this.NotVisitedPresent = FALSE;
+  } else { }
+  this.NotColonizedCount = i83;
+}
+
+
+// ---- top-level tree 3 ----
+{
+  @k8 {
+    {
+      with (Class10) call MainConv();
+    }
+  }
+}
+
+// ---- top-level tree 4 ----
+{ }
+
+// ---- top-level tree 5 ----
+#284 rule(i84) {
+  phrase7(i10 = 0);
+  eachFleetOfRace(i84);
+  emit pattern "finalize enumerate"();
+}
+
+
+// ---- top-level tree 6 ----
+#285 rule(i85) {
+  phrase7(i10 = 0);
+  eachStarKnownTo(i85);
+  emit pattern "finalize enumerate"();
+}
+
+
+// ---- top-level tree 7 ----
+#286 rule() {
+  on#-119 (pattern '"get fleets"'(), 0) phrase284(i84 = i0);
+  on#-123 (pattern '"get stars"'(), 0) phrase285(i85 = i0);
+}
+
+
+// ---- top-level tree 8 ----
+@classBlock {
+  {
+    attr Class0.DISPLAYNAME: string = "NULL";
+    s4 = "";
+    attr Class1.DISPLAYNAME: string = "AbstractRace";
+    attr Class1.raceID: int = 0;
+    attr Class1.Exists: int = FALSE;
+    attr Class1.RaceName: string = "nameless";
+    attr Class1.RaceNameSingle: string = "nameless_sg";
+    attr Class1.RaceNameFull: string = "nameless_empire";
+    attr Class1.RaceNameFullRod: string = "nameless_empire_gen";
+    attr Class1.RaceNameFullTvo: string = "nameless_empire_ins";
+    attr Class1.RaceNameFullDat: string = "nameless_empire_acc";
+    attr Class1.Relations: int = 5;
+    attr Class1.ResourceOwedType: int = 0;
+    attr Class1.ResourceOwed: int = 0;
+    attr Class1.ResourceOwedInterest: int = 0;
+    attr Class1.ResourceOwedTime: int = 0;
+    attr Class1.EconomicalTreaty: int = FALSE;
+    attr Class1.AskForPeaceBarrier: int = 30;
+    attr Class1.AskForHelpBarrier: int = 40;
+    attr Class1.AllowInvasionProb: int = 700;
+    attr Class1.NewPlayerAlly: ref = obj(Class1);
+    attr Class1.NeedToAnnounceWar: int = FALSE;
+    attr Class1.NotVisitedPresent: int = FALSE;
+    attr Class1.NotColonizedCount: int = 0;
+    method CheckDeclareWar in Class1 = CheckDeclareWar;
+    method CheckProposeAlliance in Class1 = CheckProposeAlliance;
+    method CheckBreakAlliance in Class1 = CheckBreakAlliance;
+    method IncreaseRelationsMin in Class1 = IncreaseRelationsMin;
+    method IncreaseRelationsMax in Class1 = IncreaseRelationsMax;
+    method IncreaseRelationsMinMax in Class1 = IncreaseRelationsMinMax;
+    method DecreaseRelationsMin in Class1 = DecreaseRelationsMin;
+    method DecreaseRelationsMax in Class1 = DecreaseRelationsMax;
+    method DecreaseRelationsMinMax in Class1 = DecreaseRelationsMinMax;
+    method DecreaseRelationsAll in Class1 = DecreaseRelationsAll;
+    method IncreaseRelationsAll in Class1 = IncreaseRelationsAll;
+    method HasScientificTreaty in Class1 = HasScientificTreaty;
+    method PartnersLevel in Class1 = PartnersLevel;
+    method WasMet in Class1 = WasMet;
+    method SetMetFlag in Class1 = SetMetFlag;
+    method IsAlly in Class1 = IsAlly;
+    method InWar in Class1 = InWar;
+    method RaceInWar in Class1 = RaceInWar;
+    method SomeOtherRaceInWar in Class1 = SomeOtherRaceInWar;
+    method PrintUCSomeOtherRaceInWar in Class1 = PrintUCSomeOtherRaceInWar;
+    method PrintUCMyEnemy in Class1 = PrintUCMyEnemy;
+    method CanBeNegotiator in Class1 = CanBeNegotiator;
+    method AllowAttack in Class1 = AllowAttack;
+    method CancelTreaties in Class1 = CancelTreaties;
+    method StartWar in Class1 = StartWar;
+    method StartWarWithPhrase in Class1 = StartWarWithPhrase;
+    method StopWar in Class1 = StopWar;
+    method StopWarAllies in Class1 = StopWarAllies;
+    method BreakAlliance in Class1 = BreakAlliance;
+    method BreakAllianceWithPhrase in Class1 = BreakAllianceWithPhrase;
+    method MakeAlliance in Class1 = MakeAlliance;
+    method SetPartners in Class1 = SetPartners;
+    method GetOccupiedColoniesCount in Class1 = GetOccupiedColoniesCount;
+    method TotalColoniesCount in Class1 = TotalColoniesCount;
+    method PerformColoniesTransfer in Class1 = PerformColoniesTransfer;
+    method CheckNewFleetForCapitals in Class1 = CheckNewFleetForCapitals;
+    method PerformCapitalShipsTransfer in Class1 = PerformCapitalShipsTransfer;
+    method SetCapitalShipsWatcher in Class1 = SetCapitalShipsWatcher;
+    method CheckFleetHostile in Class1 = CheckFleetHostile;
+    method SetHostileActionWatcher in Class1 = SetHostileActionWatcher;
+    method CalculateEconomyPower in Class1 = CalculateEconomyPower;
+    method CalculateFleetForce in Class1 = CalculateFleetForce;
+    method EstimateChanceToWin in Class1 = EstimateChanceToWin;
+    method EstimateChanceToWinAlliances in Class1 = EstimateChanceToWinAlliances;
+    method GetResCountForBigShip in Class1 = GetResCountForBigShip;
+    method GetResCount in Class1 = GetResCount;
+    method DecResource in Class1 = DecResource;
+    method AddResource in Class1 = AddResource;
+    method StopChatUC in Class1 = StopChatUC;
+    method HostileGreetings in Class1 = HostileGreetings#74;
+    method NegativeGreetings in Class1 = NegativeGreetings#75;
+    method NeutralGreetings in Class1 = NeutralGreetings#76;
+    method PositiveGreetings in Class1 = PositiveGreetings#77;
+    method FriendlyGreetings in Class1 = FriendlyGreetings#78;
+    method PrintGreetings in Class1 = PrintGreetings;
+    method AddStopWarUC in Class1 = AddStopWarUC#80;
+    method AddStopWarNewAllianceUC in Class1 = AddStopWarNewAllianceUC;
+    method NoCapitalAgreementBroken in Class1 = NoCapitalAgreementBroken;
+    method AcceptStopWarPhrase in Class1 = AcceptStopWarPhrase#83;
+    method AcceptStopWarGiveColoniesPhrase in Class1 = AcceptStopWarGiveColoniesPhrase#84;
+    method AcceptStopWarNoCapitalShipsPhrase in Class1 = AcceptStopWarNoCapitalShipsPhrase#85;
+    method StopWarPhrase in Class1 = StopWarPhrase#86;
+    method ContinueWarPhrase in Class1 = ContinueWarPhrase#87;
+    method ModifyUnconditionalStopWarDecision in Class1 = ModifyUnconditionalStopWarDecision#88;
+    method DecideOnStopWarDialog in Class1 = DecideOnStopWarDialog;
+    method DecideOnStopWarNewAllianceDialog in Class1 = DecideOnStopWarNewAllianceDialog;
+    method DecideOnMilitaryDialog in Class1 = DecideOnMilitaryDialog;
+    method DecideOnNegotiateHelpDialog in Class1 = DecideOnNegotiateHelpDialog;
+    method PrintNegotiatorUC in Class1 = PrintNegotiatorUC;
+    method DecideOnHelpThirdDialogHandleUC in Class1 = DecideOnHelpThirdDialogHandleUC;
+    method DecideOnHelpThirdDialog in Class1 = DecideOnHelpThirdDialog;
+    method PlayerStartNegotiationsForThirdDialog in Class1 = PlayerStartNegotiationsForThirdDialog;
+    method HostileActionStartWar in Class1 = HostileActionStartWar;
+    method StartWarDialog in Class1 = StartWarDialog;
+    method Attache in Class1 = Attache;
+    method AgreedOnEconomicalTreatyPhrase in Class1 = AgreedOnEconomicalTreatyPhrase#100;
+    method DeclineEconomicalTreatyPhrase in Class1 = DeclineEconomicalTreatyPhrase#101;
+    method DecideOnEconomicalTreatyDialog in Class1 = DecideOnEconomicalTreatyDialog;
+    method DecideOnMilitaryTreatyFormula in Class1 = DecideOnMilitaryTreatyFormula#103;
+    method DecideOnMilitaryTreatyDialog in Class1 = DecideOnMilitaryTreatyDialog;
+    method DecideOnAllianceDialog in Class1 = DecideOnAllianceDialog;
+    method ProposeMilitaryTreatyPhrase in Class1 = ProposeMilitaryTreatyPhrase#106;
+    method ProposeMilitaryTreatyDialog in Class1 = ProposeMilitaryTreatyDialog;
+    method ProposeAllianceDialog in Class1 = ProposeAllianceDialog;
+    method LazyStopWar in Class1 = LazyStopWar;
+    method DecideOnStopAggressionDialog in Class1 = DecideOnStopAggressionDialog;
+    method DecideOnScientificTreatyDialog in Class1 = DecideOnScientificTreatyDialog;
+    method DecideOnOtherAggressiveDialog in Class1 = DecideOnOtherAggressiveDialog;
+    method DecideOnOtherHostileDialog in Class1 = DecideOnOtherHostileDialog;
+    method DecideOnMergeDialog in Class1 = DecideOnMergeDialog;
+    method Diplomat in Class1 = Diplomat;
+    method LoanPayback in Class1 = LoanPayback;
+    method DecideOnResourceLoanDialog in Class1 = DecideOnResourceLoanDialog;
+    method PaybackLoanDialog in Class1 = PaybackLoanDialog;
+    method OrderShipDialog in Class1 = OrderShipDialog;
+    method DecideOrderProductionDialog in Class1 = DecideOrderProductionDialog;
+    method Economy in Class1 = Economy;
+    method MainConv in Class1 = MainConv;
+    method StartFirstMetConvPlayerArrived in Class1 = StartFirstMetConvPlayerArrived#123;
+    method StartFirstMetConvArrivedToPlayer in Class1 = StartFirstMetConvArrivedToPlayer#124;
+    method CowardPhrase in Class1 = CowardPhrase#125;
+    method RespectPhrase in Class1 = RespectPhrase#126;
+    method CheckForFirstMeet in Class1 = CheckForFirstMeet;
+    method AskForPeacePhrase in Class1 = AskForPeacePhrase#128;
+    method ThanksForPeacePhrase in Class1 = ThanksForPeacePhrase#129;
+    method AcceptPeaceConditionsPhrase in Class1 = AcceptPeaceConditionsPhrase#130;
+    method RejectPeaceConditionsPhrase in Class1 = RejectPeaceConditionsPhrase#131;
+    method SolveOnPeaceConditionsPhrase in Class1 = SolveOnPeaceConditionsPhrase;
+    method NeverPeacePhrase in Class1 = NeverPeacePhrase#133;
+    method AskForPeace in Class1 = AskForPeace;
+    method CheckIfAskPeace in Class1 = CheckIfAskPeace;
+    method AskForHelpPhrase in Class1 = AskForHelpPhrase;
+    method ThanksForHelpPhrase in Class1 = ThanksForHelpPhrase;
+    method AskForHelp in Class1 = AskForHelp;
+    method CheckIfAskPlayerHelp in Class1 = CheckIfAskPlayerHelp;
+    method BreakAllianceRequestDialog in Class1 = BreakAllianceRequestDialog;
+    method CheckBreakAllianceRequest in Class1 = CheckBreakAllianceRequest;
+    method UltimateHostileConv in Class1 = UltimateHostileConv;
+    method DummyConv in Class1 = DummyConv;
+    method StartTalking in Class1 = StartTalking;
+    method WillNotTalkAnymore in Class1 = WillNotTalkAnymore;
+    method GetDescription in Class1 = GetDescription#146;
+    method CheckWarBlocked in Class1 = CheckWarBlocked;
+    method CheckPartnership in Class1 = CheckPartnership;
+    method HandleTechnology in Class1 = HandleTechnology;
+    method InitTechPath in Class1 = InitTechPath#150;
+    method CheckBriefBattleResult in Class1 = CheckBriefBattleResult;
+    method UpdateStartWarDecisionInfo in Class1 = UpdateStartWarDecisionInfo#152;
+    method GetMayAttack in Class1 = GetMayAttack#153;
+    method Register in Class1 = Register;
+    method Unregister in Class1 = Unregister;
+    method Init in Class1 = Init;
+    attr Class2.DISPLAYNAME: string = "sharatars";
+    attr Class2.raceID: int = 0;
+    attr Class2.RaceName: string = "sharatars";
+    attr Class2.RaceNameSingle: string = "sharatar_sg";
+    attr Class2.RaceNameFull: string = "sharatar_empire";
+    attr Class2.RaceNameFullRod: string = "sharatar_empire_gen";
+    attr Class2.RaceNameFullTvo: string = "sharatar_empire_ins";
+    attr Class2.RaceNameFullDat: string = "sharatar_empire_acc";
+    attr Class2.AllowInvasionProb: int = 600;
+    attr Class2.WarNotAllowedWithRace: ref = obj(list4);
+    attr Class2.TechnologyPath: ref = obj(list5);
+    method HostileGreetings in Class2 = HostileGreetings#157;
+    method NegativeGreetings in Class2 = NegativeGreetings#158;
+    method NeutralGreetings in Class2 = NeutralGreetings#159;
+    method PositiveGreetings in Class2 = PositiveGreetings#160;
+    method FriendlyGreetings in Class2 = FriendlyGreetings#161;
+    method AddStopWarUC in Class2 = AddStopWarUC#162;
+    method AcceptStopWarPhrase in Class2 = AcceptStopWarPhrase#163;
+    method AcceptStopWarGiveColoniesPhrase in Class2 = AcceptStopWarGiveColoniesPhrase#164;
+    method AcceptStopWarNoCapitalShipsPhrase in Class2 = AcceptStopWarNoCapitalShipsPhrase#165;
+    method ContinueWarPhrase in Class2 = ContinueWarPhrase#166;
+    method StartFirstMetConvPlayerArrived in Class2 = StartFirstMetConvPlayerArrived#167;
+    method StartFirstMetConvArrivedToPlayer in Class2 = StartFirstMetConvArrivedToPlayer#168;
+    method CowardPhrase in Class2 = CowardPhrase#169;
+    method RespectPhrase in Class2 = RespectPhrase#170;
+    method AskForPeacePhrase in Class2 = AskForPeacePhrase#171;
+    method GetDescription in Class2 = GetDescription#172;
+    attr Class3.DISPLAYNAME: string = "Eryans";
+    attr Class3.raceID: int = 1;
+    attr Class3.RaceName: string = "erians";
+    attr Class3.RaceNameSingle: string = "erian_sg";
+    attr Class3.RaceNameFull: string = "erian_kingdom";
+    attr Class3.RaceNameFullRod: string = "erian_kingdom_gen";
+    attr Class3.RaceNameFullTvo: string = "erian_kingdom_ins";
+    attr Class3.RaceNameFullDat: string = "erian_kingdom_acc";
+    attr Class3.AllowInvasionProb: int = 850;
+    attr Class3.WarNotAllowedWithRace: ref = obj(list7);
+    attr Class3.TechnologyPath: ref = obj(list8);
+    method StartFirstMetConvPlayerArrived in Class3 = StartFirstMetConvPlayerArrived#173;
+    method StartFirstMetConvArrivedToPlayer in Class3 = StartFirstMetConvArrivedToPlayer#174;
+    method CowardPhrase in Class3 = CowardPhrase#175;
+    method RespectPhrase in Class3 = RespectPhrase#176;
+    method GetDescription in Class3 = GetDescription#177;
+    method UpdateStartWarDecisionInfo in Class3 = UpdateStartWarDecisionInfo#178;
+    method GetMayAttack in Class3 = GetMayAttack#179;
+    attr Class4.DISPLAYNAME: string = "Drills";
+    attr Class4.raceID: int = 2;
+    attr Class4.RaceName: string = "drils";
+    attr Class4.RaceNameSingle: string = "dril_sg";
+    attr Class4.RaceNameFull: string = "dril_duchy";
+    attr Class4.RaceNameFullRod: string = "duke_of_dril_gen";
+    attr Class4.RaceNameFullTvo: string = "duke_of_dril_ins";
+    attr Class4.RaceNameFullDat: string = "duke_of_dril_acc";
+    attr Class4.AllowInvasionProb: int = 500;
+    attr Class4.WarNotAllowedWithRace: ref = obj(list10);
+    attr Class4.TechnologyPath: ref = obj(list11);
+    method HostileGreetings in Class4 = HostileGreetings#180;
+    method NegativeGreetings in Class4 = NegativeGreetings#181;
+    method NeutralGreetings in Class4 = NeutralGreetings#182;
+    method PositiveGreetings in Class4 = PositiveGreetings#183;
+    method FriendlyGreetings in Class4 = FriendlyGreetings#184;
+    method AddStopWarUC in Class4 = AddStopWarUC#185;
+    method AcceptStopWarPhrase in Class4 = AcceptStopWarPhrase#186;
+    method AcceptStopWarGiveColoniesPhrase in Class4 = AcceptStopWarGiveColoniesPhrase#187;
+    method AcceptStopWarNoCapitalShipsPhrase in Class4 = AcceptStopWarNoCapitalShipsPhrase#188;
+    method StopWarPhrase in Class4 = StopWarPhrase#189;
+    method ContinueWarPhrase in Class4 = ContinueWarPhrase#190;
+    method AskForPeacePhrase in Class4 = AskForPeacePhrase#191;
+    method ThanksForPeacePhrase in Class4 = ThanksForPeacePhrase#192;
+    method AcceptPeaceConditionsPhrase in Class4 = AcceptPeaceConditionsPhrase#193;
+    method RejectPeaceConditionsPhrase in Class4 = RejectPeaceConditionsPhrase#194;
+    method NeverPeacePhrase in Class4 = NeverPeacePhrase#195;
+    method StartFirstMetConvPlayerArrived in Class4 = StartFirstMetConvPlayerArrived#196;
+    method StartFirstMetConvArrivedToPlayer in Class4 = StartFirstMetConvArrivedToPlayer#197;
+    method CowardPhrase in Class4 = CowardPhrase#198;
+    method RespectPhrase in Class4 = RespectPhrase#199;
+    method AgreedOnEconomicalTreatyPhrase in Class4 = AgreedOnEconomicalTreatyPhrase#200;
+    method DeclineEconomicalTreatyPhrase in Class4 = DeclineEconomicalTreatyPhrase#201;
+    method ProposeMilitaryTreatyPhrase in Class4 = ProposeMilitaryTreatyPhrase#202;
+    method DecideOnMilitaryTreatyFormula in Class4 = DecideOnMilitaryTreatyFormula#203;
+    method GetDescription in Class4 = GetDescription#204;
+    method GetMayAttack in Class4 = GetMayAttack#205;
+    attr Class5.DISPLAYNAME: string = "gavakens";
+    attr Class5.raceID: int = 3;
+    attr Class5.RaceName: string = "gavakens";
+    attr Class5.RaceNameSingle: string = "gavaken_sg";
+    attr Class5.RaceNameFull: string = "gavakenia";
+    attr Class5.RaceNameFullRod: string = "gavakenia_gen";
+    attr Class5.RaceNameFullTvo: string = "gavakenia_ins";
+    attr Class5.RaceNameFullDat: string = "gavakenia_acc";
+    attr Class5.AllowInvasionProb: int = 600;
+    attr Class5.WarNotAllowedWithRace: ref = obj(list13);
+    attr Class5.TechnologyPath: ref = obj(list14);
+    method AcceptStopWarPhrase in Class5 = AcceptStopWarPhrase#206;
+    method StopWarPhrase in Class5 = StopWarPhrase#207;
+    method ContinueWarPhrase in Class5 = ContinueWarPhrase#208;
+    method ThanksForPeacePhrase in Class5 = ThanksForPeacePhrase#209;
+    method RejectPeaceConditionsPhrase in Class5 = RejectPeaceConditionsPhrase#210;
+    method NeverPeacePhrase in Class5 = NeverPeacePhrase#211;
+    method StartFirstMetConvPlayerArrived in Class5 = StartFirstMetConvPlayerArrived#212;
+    method StartFirstMetConvArrivedToPlayer in Class5 = StartFirstMetConvArrivedToPlayer#213;
+    method CowardPhrase in Class5 = CowardPhrase#214;
+    method RespectPhrase in Class5 = RespectPhrase#215;
+    method AskForPeacePhrase in Class5 = AskForPeacePhrase#216;
+    method DecideOnMilitaryTreatyFormula in Class5 = DecideOnMilitaryTreatyFormula#217;
+    method GetDescription in Class5 = GetDescription#218;
+    attr Class6.DISPLAYNAME: string = "Logans";
+    attr Class6.raceID: int = 4;
+    attr Class6.RaceName: string = "loganes";
+    attr Class6.RaceNameSingle: string = "logan_sg";
+    attr Class6.RaceNameFull: string = "logan_brotherhood";
+    attr Class6.RaceNameFullRod: string = "logan_brotherhood_gen";
+    attr Class6.RaceNameFullTvo: string = "logan_brotherhood_ins";
+    attr Class6.RaceNameFullDat: string = "logan_brotherhood_acc";
+    attr Class6.AllowInvasionProb: int = 800;
+    attr Class6.WarNotAllowedWithRace: ref = obj(list16);
+    attr Class6.TechnologyPath: ref = obj(list17);
+    method AcceptStopWarPhrase in Class6 = AcceptStopWarPhrase#219;
+    method AcceptStopWarGiveColoniesPhrase in Class6 = AcceptStopWarGiveColoniesPhrase#220;
+    method AcceptStopWarNoCapitalShipsPhrase in Class6 = AcceptStopWarNoCapitalShipsPhrase#221;
+    method StopWarPhrase in Class6 = StopWarPhrase#222;
+    method ContinueWarPhrase in Class6 = ContinueWarPhrase#223;
+    method AskForPeacePhrase in Class6 = AskForPeacePhrase#224;
+    method ThanksForPeacePhrase in Class6 = ThanksForPeacePhrase#225;
+    method AcceptPeaceConditionsPhrase in Class6 = AcceptPeaceConditionsPhrase#226;
+    method RejectPeaceConditionsPhrase in Class6 = RejectPeaceConditionsPhrase#227;
+    method NeverPeacePhrase in Class6 = NeverPeacePhrase#228;
+    method StartFirstMetConvPlayerArrived in Class6 = StartFirstMetConvPlayerArrived#229;
+    method StartFirstMetConvArrivedToPlayer in Class6 = StartFirstMetConvArrivedToPlayer#230;
+    method CowardPhrase in Class6 = CowardPhrase#231;
+    method RespectPhrase in Class6 = RespectPhrase#232;
+    method GetDescription in Class6 = GetDescription#233;
+    method InitTechPath in Class6 = InitTechPath#234;
+    attr Class7.DISPLAYNAME: string = "magellans";
+    attr Class7.raceID: int = 5;
+    attr Class7.RaceName: string = "magellans";
+    attr Class7.RaceNameSingle: string = "magellanian_sg";
+    attr Class7.RaceNameFull: string = "magellanian_confederation";
+    attr Class7.RaceNameFullRod: string = "magellanian_confederation_gen";
+    attr Class7.RaceNameFullTvo: string = "magellanian_confederation_ins";
+    attr Class7.RaceNameFullDat: string = "magellanian_confederation_acc";
+    attr Class7.AllowInvasionProb: int = 800;
+    attr Class7.WarNotAllowedWithRace: ref = obj(list19);
+    attr Class7.TechnologyPath: ref = obj(list20);
+    method StopWarPhrase in Class7 = StopWarPhrase#235;
+    method ContinueWarPhrase in Class7 = ContinueWarPhrase#236;
+    method ThanksForPeacePhrase in Class7 = ThanksForPeacePhrase#237;
+    method AcceptPeaceConditionsPhrase in Class7 = AcceptPeaceConditionsPhrase#238;
+    method RejectPeaceConditionsPhrase in Class7 = RejectPeaceConditionsPhrase#239;
+    method NeverPeacePhrase in Class7 = NeverPeacePhrase#240;
+    method StartFirstMetConvPlayerArrived in Class7 = StartFirstMetConvPlayerArrived#241;
+    method StartFirstMetConvArrivedToPlayer in Class7 = StartFirstMetConvArrivedToPlayer#242;
+    method RespectPhrase in Class7 = RespectPhrase#243;
+    method GetDescription in Class7 = GetDescription#244;
+    method GetMayAttack in Class7 = GetMayAttack#245;
+    attr Class8.DISPLAYNAME: string = "humans";
+    attr Class8.raceID: int = 6;
+    attr Class8.RaceName: string = "humans";
+    attr Class8.RaceNameSingle: string = "human_sg";
+    attr Class8.RaceNameFull: string = "earth_federation";
+    attr Class8.RaceNameFullRod: string = "earth_federation_gen";
+    attr Class8.RaceNameFullTvo: string = "earth_federation_ins";
+    attr Class8.RaceNameFullDat: string = "earth_federation_acc";
+    attr Class8.WarNotAllowedWithRace: ref = obj(list22);
+    attr Class8.TechnologyPath: ref = obj(list23);
+    method AcceptStopWarPhrase in Class8 = AcceptStopWarPhrase#246;
+    method StopWarPhrase in Class8 = StopWarPhrase#247;
+    method ContinueWarPhrase in Class8 = ContinueWarPhrase#248;
+    method ThanksForPeacePhrase in Class8 = ThanksForPeacePhrase#249;
+    method AcceptPeaceConditionsPhrase in Class8 = AcceptPeaceConditionsPhrase#250;
+    method RejectPeaceConditionsPhrase in Class8 = RejectPeaceConditionsPhrase#251;
+    method NeverPeacePhrase in Class8 = NeverPeacePhrase#252;
+    method StartFirstMetConvPlayerArrived in Class8 = StartFirstMetConvPlayerArrived#253;
+    method StartFirstMetConvArrivedToPlayer in Class8 = StartFirstMetConvArrivedToPlayer#254;
+    method CowardPhrase in Class8 = CowardPhrase#255;
+    method RespectPhrase in Class8 = RespectPhrase#256;
+    method GetDescription in Class8 = GetDescription#257;
+    method GetMayAttack in Class8 = GetMayAttack#258;
+    attr Class9.DISPLAYNAME: string = "Vagalars";
+    attr Class9.raceID: int = 7;
+    attr Class9.RaceName: string = "vagals";
+    attr Class9.RaceNameSingle: string = "vagalar_sg";
+    attr Class9.RaceNameFull: string = "holy_vagalar_state";
+    attr Class9.RaceNameFullRod: string = "holy_vagalar_state_gen";
+    attr Class9.RaceNameFullTvo: string = "holy_vagalar_state_ins";
+    attr Class9.RaceNameFullDat: string = "holy_vagalar_state_acc";
+    attr Class9.WarNotAllowedWithRace: ref = obj(list25);
+    attr Class9.TechnologyPath: ref = obj(list26);
+    method AddStopWarUC in Class9 = AddStopWarUC#259;
+    method ContinueWarPhrase in Class9 = ContinueWarPhrase#260;
+    method RejectPeaceConditionsPhrase in Class9 = RejectPeaceConditionsPhrase#261;
+    method NeverPeacePhrase in Class9 = NeverPeacePhrase#262;
+    method StartFirstMetConvPlayerArrived in Class9 = StartFirstMetConvPlayerArrived#263;
+    method StartFirstMetConvArrivedToPlayer in Class9 = StartFirstMetConvArrivedToPlayer#264;
+    method AskForPeacePhrase in Class9 = AskForPeacePhrase#265;
+    method ModifyUnconditionalStopWarDecision in Class9 = ModifyUnconditionalStopWarDecision#266;
+    method DecideOnMilitaryTreatyFormula in Class9 = DecideOnMilitaryTreatyFormula#267;
+    method GetDescription in Class9 = GetDescription#268;
+    method GetMayAttack in Class9 = GetMayAttack#269;
+    attr Class10.DISPLAYNAME: string = "urgans";
+    attr Class10.raceID: int = 8;
+    attr Class10.RaceName: string = "urgans";
+    attr Class10.RaceNameSingle: string = "urgan_sg";
+    attr Class10.RaceNameFull: string = "great_urgan_hegemony";
+    attr Class10.RaceNameFullRod: string = "great_urgan_hegemony_gen";
+    attr Class10.RaceNameFullTvo: string = "great_urgan_hegemony_ins ";
+    attr Class10.RaceNameFullDat: string = "great_urgan_hegemony_acc";
+    attr Class10.WarNotAllowedWithRace: ref = obj(list28);
+    attr Class10.TechnologyPath: ref = obj(list29);
+    method AcceptStopWarPhrase in Class10 = AcceptStopWarPhrase#270;
+    method StopWarPhrase in Class10 = StopWarPhrase#271;
+    method ContinueWarPhrase in Class10 = ContinueWarPhrase#272;
+    method AskForPeacePhrase in Class10 = AskForPeacePhrase#273;
+    method ThanksForPeacePhrase in Class10 = ThanksForPeacePhrase#274;
+    method AcceptPeaceConditionsPhrase in Class10 = AcceptPeaceConditionsPhrase#275;
+    method RejectPeaceConditionsPhrase in Class10 = RejectPeaceConditionsPhrase#276;
+    method NeverPeacePhrase in Class10 = NeverPeacePhrase#277;
+    method StartFirstMetConvPlayerArrived in Class10 = StartFirstMetConvPlayerArrived#278;
+    method StartFirstMetConvArrivedToPlayer in Class10 = StartFirstMetConvArrivedToPlayer#279;
+    method CowardPhrase in Class10 = CowardPhrase#280;
+    method RespectPhrase in Class10 = RespectPhrase#281;
+    method GetDescription in Class10 = GetDescription#282;
+    method UpdateStartWarDecisionInfo in Class10 = UpdateStartWarDecisionInfo#283;
+    this = Class2;
+    Class2 inherits Class1;
+    with (Class2) call Init("Room_Sharatars");
+    Class2 = this;
+    this = Class3;
+    Class3 inherits Class1;
+    with (Class3) call Init("Room_Eryans");
+    Class3 = this;
+    this = Class4;
+    Class4 inherits Class1;
+    with (Class4) call Init("Room_Drills");
+    Class4 = this;
+    this = Class5;
+    Class5 inherits Class1;
+    with (Class5) call Init("Room_Gavakens");
+    Class5 = this;
+    this = Class6;
+    Class6 inherits Class1;
+    with (Class6) call Init("Room_Logans");
+    Class6 = this;
+    this = Class7;
+    Class7 inherits Class1;
+    with (Class7) call Init("Room_Magellans");
+    Class7 = this;
+    this = Class8;
+    Class8 inherits Class1;
+    with (Class8) call Init("Room_Humans");
+    Class8 = this;
+    this = Class9;
+    Class9 inherits Class1;
+    with (Class9) call Init("Room_Vagalars");
+    Class9 = this;
+    this = Class10;
+    Class10 inherits Class1;
+    with (Class10) call Init("Room_Urgans");
+    Class10 = this;
+    phrase286();
+    on#-127 (pattern '"SET PLAYER RACE"'(), 0) phrase16(i22 = i0);
+    on#-131 (pattern '"BATTLE FINISHED"'(), 0) phrase12(i14 = i0, i15 = i1, i16 = i2);
+    on#-135 (pattern '"START WAR"'(), 0) phrase13(i17 = i0, i18 = i1);
+    on#-139 (pattern '"START WAR ANNOUNCE"'(), 0) phrase14(i19 = i0);
+    on#-143 (pattern '"CREATE ALLIANCE"'(), 0) phrase15(i20 = i0, i21 = i1);
+    on#-145 (pattern '"GET TALKER ID"'(), 0) phrase3();
+  }
+}
+
+// ---- top-level tree 9 ----
+@k11 {
+  {
+    say("Error - no valid conversations found.");
+    showDialog();
+    return;
+  }
+}
