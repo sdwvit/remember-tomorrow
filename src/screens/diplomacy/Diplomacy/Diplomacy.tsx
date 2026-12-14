@@ -24,7 +24,7 @@ import {
 import type { DiplomacyEntry } from "../../../engine/diplomacy";
 import { assetUrl } from "../../../lib/assetUrl";
 
-const optionHeight = (label: string) => 28 + 14 * (Math.ceil(label.length / 32) - 1); // a script option wraps inside its plate (a quarter of the panel wide, small font): about 32 characters a line
+const optionHeight = (label: string) => 30 + 19 * (Math.ceil(label.length / 22) - 1); // a script option wraps inside its plate (a quarter of the panel wide, small font): about 22 characters a line
 
 // A list row: another empire, or our own (`own`: it has no relations with itself, so every relation field is empty and every action off).
 type Row = DiplomacyEntry & { own?: boolean };
@@ -167,6 +167,7 @@ const Audience = ({
         </div>
         {!e.own && (
           <div className="dip__facts">
+            <div className="dip__col">
             <Text className="dip__label">{t("Attitude")}</Text>
             <ProgressSlider
               className="dip__attitude"
@@ -178,23 +179,26 @@ const Audience = ({
             <Text className="dip__value">{`${e.attitude}/${e.attitudeMax}`}</Text>
             <Text className="dip__label">{t("Status")}</Text>
             <Text className="dip__value is-wide">{t(STATUS_LABEL[e.status])}</Text>
+            </div>
+            <div className="dip__col">
             <Text className="dip__label">{t("Military agreement")}</Text>
             <Text className="dip__value is-wide">{t(e.partner ? "Yes" : "No")}</Text>
             <Text className="dip__label">{t("Joint research")}</Text>
             <Text className="dip__value is-wide">{t(e.sharedScience ? "Yes" : "No")}</Text>
+            </div>
           </div>
         )}
         {talking ? (
-          <>
+          <div className="dip__row">
             <ScrollBox className="dip__reply">{replyBlock}</ScrollBox>
             {script ? (
               <div className="dip__actions">
                 {script.waitForChoice ? (
-                  script.options.map((o) => (
+                  script.options.map((o, _i, all) => (
                     <PlateButton
                       key={o.value}
                       className="dip__action dip__action--script"
-                      h={optionHeight(say(o.labelParts))}
+                      h={Math.max(...all.map((x) => optionHeight(say(x.labelParts))))}
                       onPress={() => game.answerDialog(o.value)}
                     >
                       {say(o.labelParts)}
@@ -252,9 +256,9 @@ const Audience = ({
                 </PlateButton>
               </div>
             )}
-          </>
+          </div>
         ) : (
-          <>
+          <div className="dip__row">
             <ScrollBox className="dip__reply">
               <div className="dip__about">
                 {paragraphs(about).map((p, i) => (
@@ -267,7 +271,7 @@ const Audience = ({
                 {t("Start conversation")}
               </PlateButton>
             </div>
-          </>
+          </div>
         )}
       </div>
       <div className="dip__clip">
