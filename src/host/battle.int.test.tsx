@@ -12,26 +12,19 @@ import { createHost } from "./host";
 import { useGame, game } from "../app/store";
 import * as realEngine from "../engine";
 import { loadNativeSave } from "../game/nativeSave";
-import { parseEquip } from "../game/equip";
+import type { Equip } from "../game/equip";
 import { installScriptData } from "../engine/ai/vmhost";
 import * as realPersist from "../app/persist";
 import { readScriptText } from "../engine/ai/vm/scriptFile";
 
-const bytes = readFileSync(
-  resolve(__dirname, "../../../game/SCENARIO/KING.SCN"),
-);
-const equip = parseEquip(
-  new Uint8Array(readFileSync(resolve(__dirname, "../../../game/equip.all"))),
-);
+const bytes = readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"));
+const equip = JSON.parse(readFileSync(resolve(__dirname, "../../public/json/design/equip.json"), "utf8")) as Equip[];
 const slot = (dir: string) => {
   const base = resolve(__dirname, "../game/fixtures", dir);
   const files: Record<string, ArrayBuffer> = {};
   for (const f of readdirSync(base)) {
     const b = readFileSync(resolve(base, f));
-    files[f] = b.buffer.slice(
-      b.byteOffset,
-      b.byteOffset + b.byteLength,
-    ) as ArrayBuffer;
+    files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
   }
   return files;
 };
@@ -69,7 +62,9 @@ it("a parked battle opens store.battle; Continue dispatches battleResult and the
     for (let tick = 0; tick < 900 && !useGame.getState().battle; tick++) {
       for (let guard = 0; guard < 50; guard++) {
         const dlg = engine.snapshot().dialog;
-        if (!dlg) break;
+        if (!dlg) {
+          break;
+        }
         d({
           type: "answerDialog",
           choice: dlg.waitForChoice ? dlg.options[0].value : 0,

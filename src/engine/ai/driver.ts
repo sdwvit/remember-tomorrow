@@ -26,11 +26,16 @@ export type DriverResult = {
 
 /** Total attack strength of the fleets of every empire (native DAT_005a2d48[e], used by the planners). */
 function sumFleetStrengths(g: Galaxy): void {
-  for (const ai of g.ai) ai.strength = 0;
+  for (const ai of g.ai) {
+    ai.strength = 0;
+  }
   for (const fleet of g.fleets) {
-    if (fleet.owner === NO_EMPIRE) continue;
-    for (const group of fleet.groups)
+    if (fleet.owner === NO_EMPIRE) {
+      continue;
+    }
+    for (const group of fleet.groups) {
       g.ai[fleet.owner].strength += groupStrength(group).attack;
+    }
   }
 }
 
@@ -38,14 +43,15 @@ function sumFleetStrengths(g: Galaxy): void {
 function releaseStarLists(g: Galaxy): void {
   freeStarList(g, g.starList);
   freeStarList(g, g.valueList);
-  for (const cached of g.distCache) freeStarList(g, cached);
+  for (const cached of g.distCache) {
+    freeStarList(g, cached);
+  }
   g.starList = null;
   g.valueList = null;
   g.distCache = [];
 }
 
-const hasPresence = (g: Galaxy, empire: Empire): boolean =>
-  g.stars.some((star) => star.presence.has(empire));
+const hasPresence = (g: Galaxy, empire: Empire): boolean => g.stars.some((star) => star.presence.has(empire));
 
 /** native 0049ffa0 */
 export function runAiDriver(ctx: AiCtx, steps: DriverSteps): DriverResult {
@@ -56,16 +62,23 @@ export function runAiDriver(ctx: AiCtx, steps: DriverSteps): DriverResult {
   for (let empire = 0; empire < EMPIRE_COUNT; empire++) {
     if (hasPresence(g, empire)) {
       alive++;
-      if (empire === g.player) orderPlayerColonyFleets(ctx);
-      else steps.empireTurn(ctx, empire);
+      if (empire === g.player) {
+        orderPlayerColonyFleets(ctx);
+      } else {
+        steps.empireTurn(ctx, empire);
+      }
       releaseStarLists(g);
       continue;
     }
-    for (const fleet of g.fleets)
-      if (fleet.owner === empire) removeFleet(g, fleet);
+    for (const fleet of g.fleets) {
+      if (fleet.owner === empire) {
+        removeFleet(g, fleet);
+      }
+    }
     steps.killRace(empire);
-    if (empire === g.player)
+    if (empire === g.player) {
       return { playerEliminated: true, lastEmpireStanding: false };
+    }
   }
   return { playerEliminated: false, lastEmpireStanding: alive === 1 };
 }

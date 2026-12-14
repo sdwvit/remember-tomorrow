@@ -7,9 +7,7 @@ const KEY = "rt.listwin.";
 const savedPos = (id?: string): { x: number; y: number } | null => {
   try {
     const v = id ? JSON.parse(localStorage.getItem(KEY + id) ?? "null") : null;
-    return v && Number.isFinite(v.x) && Number.isFinite(v.y)
-      ? { x: v.x, y: v.y }
-      : null;
+    return v && Number.isFinite(v.x) && Number.isFinite(v.y) ? { x: v.x, y: v.y } : null;
   } catch {
     return null;
   }
@@ -45,9 +43,7 @@ export const ListWindow = ({
   closeLabel?: string;
 }) => {
   const [sel, setSel] = useState(items[0]?.key ?? "");
-  const [pos, setPos] = useState(
-    () => savedPos(id) ?? initial ?? { x: 0, y: 0 },
-  );
+  const [pos, setPos] = useState(() => savedPos(id) ?? initial ?? { x: 0, y: 0 });
   const drag = useRef<{
     px: number;
     py: number;
@@ -60,11 +56,9 @@ export const ListWindow = ({
   } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const down = (e: PointerEvent<HTMLDivElement>) => {
-    if (
-      (e.target as HTMLElement).closest("button") ||
-      !root.current?.parentElement
-    )
+    if ((e.target as HTMLElement).closest("button") || !root.current?.parentElement) {
       return;
+    }
     const me = root.current.getBoundingClientRect(),
       box = root.current.parentElement.getBoundingClientRect();
     // the window may move until its edges touch the parent's: allowed offset range from the current position
@@ -82,7 +76,9 @@ export const ListWindow = ({
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d) {
+      return;
+    }
     setPos({
       x: Math.min(d.maxX, Math.max(d.minX, d.x + e.clientX - d.px)),
       y: Math.min(d.maxY, Math.max(d.minY, d.y + e.clientY - d.py)),
@@ -115,30 +111,14 @@ export const ListWindow = ({
       }
       onPointerDownCapture={onFocus}
     >
-      <div
-        className="listwin__bar"
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={up}
-      >
-        <button
-          type="button"
-          className="listwin__close"
-          aria-label={closeLabel}
-          onClick={onClose}
-        />
+      <div className="listwin__bar" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <button type="button" className="listwin__close" aria-label={closeLabel} onClick={onClose} />
         <span className="listwin__title">{title}</span>
       </div>
       {head && (
         <div className="listwin__head">
           {head.map((h) => (
-            <button
-              key={h.key}
-              type="button"
-              className="listwin__headcell"
-              onClick={() => onHead?.(h.key)}
-            >
+            <button key={h.key} type="button" className="listwin__headcell" onClick={() => onHead?.(h.key)}>
               {h.label}
             </button>
           ))}
@@ -158,9 +138,7 @@ export const ListWindow = ({
               onPick(it.key);
             }}
           >
-            {it.cells
-              ? it.cells.map((c, i) => <span key={i}>{c}</span>)
-              : it.label}
+            {it.cells ? it.cells.map((c, i) => <span key={i}>{c}</span>) : it.label}
           </button>
         ))}
       </div>

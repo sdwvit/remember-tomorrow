@@ -3,8 +3,9 @@ import { parseUkTable } from "./tech";
 import { withParagraphs } from "./raceBreaks";
 import type { RelationBand, RelationStatus } from "../engine/diplomacy";
 
-import { raceByNativeName } from "../engine/races";
+import { RACE_HEADING } from "../engine/nativeWords";
 import { assetUrl } from "../lib/assetUrl";
+import { raceByNativeName, type RaceCode } from "../engine/races";
 export const empireOf = raceByNativeName; // native slot order: engine/races.ts
 
 // English UI keys (translated through the D table)
@@ -22,17 +23,7 @@ export const STATUS_LABEL: Record<RelationStatus, string> = {
 };
 
 // The native race descriptions: game/lang/{en,uk}.tsv rows "NAME \n text" (the \n is two characters), one per empire.
-const HEADING: Record<string, string> = {
-  Шаратары: "ШАРАТАРЫ",
-  Эрианцы: "ЭРИАНЦЫ",
-  Дрилы: "ДРИЛЫ",
-  Гавакены: "ГАВАКЕНЫ",
-  Логане: "ЛОГАНЕ (ОГРЫЗКИ)",
-  Магеланцы: "МАГЕЛАНЦЫ",
-  Чуловеки: "ЛЮДИ",
-  Вагалары: "ВАГАЛАРЫ",
-  Урганы: "УРГАНЫ",
-};
+
 export type RaceTexts = { en: Map<string, string>; uk: Map<string, string> };
 let texts: Promise<RaceTexts> | undefined;
 /** The en and uk tables from the dev server; a failure is not cached. */
@@ -49,16 +40,13 @@ export const loadRaceTexts = (): Promise<RaceTexts> => {
   return texts;
 };
 /** The description of one empire (scenario name) in a language, without its heading line; "" when the game has none. */
-export const raceDescription = (
-  tx: RaceTexts,
-  ru: string,
-  lang: "en" | "uk",
-): string => {
-  const head = HEADING[ru];
-  if (!head) return "";
-  const key = [...tx.en.keys()].find(
-    (k) => k.startsWith(head) && /^\s*\\n/.test(k.slice(head.length)),
-  );
+export const raceDescription = (tx: RaceTexts, ru: string, lang: "en" | "uk"): string => {
+  const code = raceByNativeName(ru)?.code;
+  const head = code && RACE_HEADING[code];
+  if (!head) {
+    return "";
+  }
+  const key = [...tx.en.keys()].find((k) => k.startsWith(head) && /^\s*\\n/.test(k.slice(head.length)));
   const text = key && (tx[lang].get(key) ?? tx.en.get(key));
   return text
     ? text

@@ -34,15 +34,15 @@ beforeEach(() => {
     6,
   ); // the Sharatars are at war with us;
   vi.spyOn(host, "dispatch").mockImplementation((cmd) => {
-    if (cmd.type === "talkTo")
+    if (cmd.type === "talkTo") {
       return {
         ok: false,
         revision: 1,
         error: { code: "refused", message: "no script is running" },
-      }; // no race script: the screen's own audience opens
+      };
+    } // no race script: the screen's own audience opens
     const c = cmd as {
-      type:
-        "meetRace" | "proposeAlliance" | "breakAgreement" | "stopJointResearch";
+      type: "meetRace" | "proposeAlliance" | "breakAgreement" | "stopJointResearch";
       race: string;
     };
     const e = eng.index(c.race);
@@ -68,8 +68,7 @@ const meet = (ru: string) =>
     host.dispatch({ type: "meetRace", race: ru });
   });
 
-const btn = (name: string) =>
-  screen.getByText(name).closest(".button") as HTMLElement; // PlateButton is a div, not a native button
+const btn = (name: string) => screen.getByText(name).closest(".button") as HTMLElement; // PlateButton is a div, not a native button
 const side = () => document.querySelector(".dip__panel") as HTMLElement;
 const off = (name: string) => btn(name).classList.contains("is-disabled");
 
@@ -77,9 +76,7 @@ describe("Diplomacy screen", () => {
   it("lists the nine empires in the fixed order, ours in its place, the others unmet at first", async () => {
     render(<Diplomacy />);
     expect(document.querySelectorAll(".dip__cell").length).toBe(9);
-    const names = [...document.querySelectorAll(".dip__name")].map(
-      (n) => n.textContent,
-    );
+    const names = [...document.querySelectorAll(".dip__name")].map((n) => n.textContent);
     expect(names).toEqual([
       "Sharatars",
       "Erians",
@@ -94,18 +91,12 @@ describe("Diplomacy screen", () => {
     const first = document.querySelectorAll(".dip__cell")[0];
     expect(first.textContent).toContain("Sharatars");
     expect(first.textContent).toContain("Not met");
-    expect(
-      document.querySelector('.dip__cell img[src="/ui/races/SHARA.jpg"]'),
-    ).not.toBeNull();
+    expect(document.querySelector('.dip__cell img[src="/ui/races/SHARA.jpg"]')).not.toBeNull();
     expect(screen.queryByRole("region", { name: "Audience" })).toBeNull();
-    expect(document.querySelector(".dip__cell.is-selected")).toBe(
-      document.querySelector(".dip__cell.is-own"),
-    ); // entering the screen selects our own empire
+    expect(document.querySelector(".dip__cell.is-selected")).toBe(document.querySelector(".dip__cell.is-own")); // entering the screen selects our own empire
     expect(off("Start conversation")).toBe(true); // our own empire: the summary is shown, talking is off
     meet("Эрианцы");
-    expect(
-      screen.getByRole("button", { name: /Erians/ }).textContent,
-    ).toContain("Neutral");
+    expect(screen.getByRole("button", { name: /Erians/ }).textContent).toContain("Neutral");
   });
 
   it("picking a cell only selects it: a read-only summary and a Start button, no audience; our own empire cannot be talked to", async () => {
@@ -141,9 +132,7 @@ describe("Diplomacy screen", () => {
     expect(side().textContent).toContain("5/9");
     expect(off("Start conversation")).toBe(false);
     await u.click(btn("Start conversation"));
-    expect(
-      screen.getByRole("region", { name: "Audience" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Audience" })).toBeInTheDocument();
     expect(btn("Propose alliance")).toBeTruthy();
     await u.click(btn("End conversation"));
     expect(screen.queryByRole("region", { name: "Audience" })).toBeNull();
@@ -159,16 +148,12 @@ describe("Diplomacy screen", () => {
     const unmet = screen.getByRole("button", { name: /Erians/ });
     expect((unmet as HTMLButtonElement).disabled).toBe(true); // not met: the cell cannot be picked
     await u.click(unmet);
-    expect(
-      screen.queryByRole("button", { name: "Start conversation" }),
-    ).toBeNull(); // nothing got selected
+    expect(screen.queryByRole("button", { name: "Start conversation" })).toBeNull(); // nothing got selected
     meet("Шаратары");
     await u.click(screen.getByRole("button", { name: /Sharatars/ }));
     expect(off("Start conversation")).toBe(false);
     await u.click(btn("Start conversation"));
-    expect(
-      screen.getByRole("region", { name: "Audience" }).textContent,
-    ).toContain("1/9");
+    expect(screen.getByRole("region", { name: "Audience" }).textContent).toContain("1/9");
     expect(off("Propose alliance")).toBe(true);
   });
 
@@ -178,23 +163,17 @@ describe("Diplomacy screen", () => {
     meet("Эрианцы");
     await u.click(screen.getByRole("button", { name: /Erians/ }));
     await u.click(btn("Start conversation"));
-    expect(
-      screen.getByRole("region", { name: "Audience" }).textContent,
-    ).toContain("5/9");
+    expect(screen.getByRole("region", { name: "Audience" }).textContent).toContain("5/9");
     expect(off("Break the military agreement")).toBe(true); // nothing to break yet
     await u.click(btn("Propose alliance"));
     expect(screen.getByRole("status")).toHaveTextContent("Agree");
-    expect(
-      screen.getByRole("region", { name: "Audience" }).textContent,
-    ).toContain("9/9");
+    expect(screen.getByRole("region", { name: "Audience" }).textContent).toContain("9/9");
     expect(off("Propose alliance")).toBe(true); // already allied
     expect(off("Stop joint scientific research")).toBe(false);
     await u.click(btn("Stop joint scientific research"));
     expect(off("Stop joint scientific research")).toBe(true);
     await u.click(btn("Break the military agreement"));
-    expect(
-      screen.getByRole("region", { name: "Audience" }).textContent,
-    ).toContain("5/9");
+    expect(screen.getByRole("region", { name: "Audience" }).textContent).toContain("5/9");
     expect(off("Propose alliance")).toBe(false);
     await u.click(btn("End conversation"));
     expect(screen.queryByRole("region", { name: "Audience" })).toBeNull();
@@ -232,30 +211,18 @@ describe("Diplomacy screen", () => {
     const u = userEvent.setup();
     render(<Diplomacy />);
     await u.click(document.querySelector(".dip__cell.is-own") as HTMLElement); // our own empire has its description too
-    await waitFor(() =>
-      expect(side().querySelector(".dip__about")!.textContent).toMatch(
-        /^A young race/,
-      ),
-    );
-    expect(side().querySelector(".dip__about")!.textContent).not.toContain(
-      "\\n",
-    ); // no raw escapes, no heading line
+    await waitFor(() => expect(side().querySelector(".dip__about")!.textContent).toMatch(/^A young race/));
+    expect(side().querySelector(".dip__about")!.textContent).not.toContain("\\n"); // no raw escapes, no heading line
     meet("Шаратары");
     await u.click(screen.getByRole("button", { name: /Sharatars/ }));
-    expect(side().querySelector(".dip__about")!.textContent).toMatch(
-      /^Cat people/,
-    );
+    expect(side().querySelector(".dip__about")!.textContent).toMatch(/^Cat people/);
     act(() => {
       useGame.setState((g) => ({
         settings: { ...g.settings, language: "uk" },
       }));
     });
-    expect(side().querySelector(".dip__about")!.textContent).toMatch(
-      /[а-яіїє]/i,
-    );
-    expect(side().querySelector(".dip__about")!.textContent).not.toMatch(
-      /^Cat people/,
-    );
+    expect(side().querySelector(".dip__about")!.textContent).toMatch(/[а-яіїє]/i);
+    expect(side().querySelector(".dip__about")!.textContent).not.toMatch(/^Cat people/);
     act(() => {
       useGame.setState((g) => ({
         settings: { ...g.settings, language: "en" },
@@ -272,30 +239,25 @@ describe("Diplomacy screen", () => {
       v.dispatchEvent(new Event("error"));
     }); // a missing file keeps the photo
     expect(side().querySelector(".dip__clip video")).toBeNull();
-    expect(
-      side().querySelector(".dip__clip img.dip__photo.is-large"),
-    ).not.toBeNull();
+    expect(side().querySelector(".dip__clip img.dip__photo.is-large")).not.toBeNull();
     await u.click(btn("End conversation"));
-    expect(
-      side().querySelector(".dip__clip img.dip__photo.is-large"),
-    ).not.toBeNull(); // the photo again outside a conversation
+    expect(side().querySelector(".dip__clip img.dip__photo.is-large")).not.toBeNull(); // the photo again outside a conversation
   });
 
   it("every empire has a native description in both languages", async () => {
     const { loadRaceTexts, raceDescription } = await import("../../../game/diplomacy");
     const { RACES: EMPIRES } = await import("../../../engine/races");
     const tx = await loadRaceTexts();
-    for (const e of EMPIRES)
-      for (const l of ["en", "uk"] as const)
-        expect(
-          raceDescription(tx, e.nativeName, l).length,
-          `${e.nativeName} ${l}`,
-        ).toBeGreaterThan(40);
+    for (const e of EMPIRES) {
+      for (const l of ["en", "uk"] as const) {
+        expect(raceDescription(tx, e.nativeName, l).length, `${e.nativeName} ${l}`).toBeGreaterThan(40);
+      }
+    }
   });
 
   it("fills the viewport", () => {
     expect(readFileSync(resolve(__dirname, "Diplomacy.css"), "utf8")).toMatch(
-      /\.dip \{[^}]*width: 100vw; height: 100dvh/,
+      /\.dip \{[^}]*width: 100vw;\s*height: 100dvh/,
     );
   });
 });
@@ -316,9 +278,6 @@ describe("Diplomacy music", () => {
             createGain: () => ({
               gain: {
                 value: 1,
-                cancelScheduledValues() {},
-                setValueAtTime() {},
-                linearRampToValueAtTime() {},
               },
               connect() {},
               disconnect() {},

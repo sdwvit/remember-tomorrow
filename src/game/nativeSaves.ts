@@ -19,17 +19,14 @@ export const pickSaveFiles = (): Promise<File[]> =>
   });
 
 /** Stores the files as the native save of slot n. Returns false (slot untouched) when they are not a native save. */
-export const importNativeFiles = async (
-  n: number,
-  picked: File[],
-): Promise<boolean> => {
+export const importNativeFiles = async (n: number, picked: File[]): Promise<boolean> => {
   const files: Record<string, ArrayBuffer> = {};
-  for (const f of picked) files[f.name] = await f.arrayBuffer(); // a folder pick gives the files of every subfolder too; the names are the same set, the save has no subfolders
-  if (!files["GALAXY.SCN"]) return false;
-  await saveSlot(
-    n,
-    { native: files },
-    new Date(Math.max(...picked.map((f) => f.lastModified))),
-  );
+  for (const f of picked) {
+    files[f.name] = await f.arrayBuffer();
+  } // a folder pick gives the files of every subfolder too; the names are the same set, the save has no subfolders
+  if (!files["GALAXY.SCN"]) {
+    return false;
+  }
+  await saveSlot(n, { native: files }, new Date(Math.max(...picked.map((f) => f.lastModified))));
   return true;
 };

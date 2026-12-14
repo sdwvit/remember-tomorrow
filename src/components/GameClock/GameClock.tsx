@@ -6,25 +6,24 @@ import { game, useGame } from "../../app/store";
 
 // The game date as a readout; a click pauses and resumes the clock. One component for every in-game screen: the Economy screen puts it in its
 // own time plate, Screen.tsx floats it in the corner of the screens without a clock of their own (the star map has the full TimeWidget).
-export const GameClock = ({
-  spaceToggles = false,
-}: {
-  spaceToggles?: boolean;
-}) => {
+export const GameClock = ({ spaceToggles = false }: { spaceToggles?: boolean }) => {
   const t = useT();
   const date = useGame((g) => g.date);
   const paused = useGame((g) => g.paused);
   // The screens that handle Space themselves (star map, economy) leave this off, so the clock is not toggled twice.
   useEffect(() => {
-    if (!spaceToggles) return;
+    if (!spaceToggles) {
+      return;
+    }
     const on = (e: KeyboardEvent) => {
       if (
         e.key !== " " ||
         e.repeat ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
-      )
+      ) {
         return;
+      }
       e.preventDefault();
       game.setPaused(!useGame.getState().paused);
     };

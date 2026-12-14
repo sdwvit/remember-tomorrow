@@ -10,16 +10,12 @@ import { readScriptText } from "./scriptFile";
 const gen = parseRtqText(readScriptText());
 
 type LogEntry = [tick: number, statement: string, cellBeforeCall: string];
-const log: LogEntry[] = JSON.parse(
-  readFileSync("src/engine/fixtures/king_galaxy.json", "utf8"),
-).snapshots.scriptLog;
+const log: LogEntry[] = JSON.parse(readFileSync("src/engine/fixtures/king_galaxy.json", "utf8")).snapshots.scriptLog;
 
 /** The native log holds the answer cells BEFORE each call, so the answer of entry i sits in entry i + 1: u32 flag (0 = answered), u64 value at +8. */
 const answerOf = (i: number): number | undefined => {
   const cell = Buffer.from(log[i + 1][2], "hex");
-  return cell.readUInt32LE(0) === 0
-    ? Number(cell.readBigInt64LE(8))
-    : undefined;
+  return cell.readUInt32LE(0) === 0 ? Number(cell.readBigInt64LE(8)) : undefined;
 };
 
 describe("script VM against the native statement log (KING, seed 1)", () => {
@@ -29,19 +25,17 @@ describe("script VM against the native statement log (KING, seed 1)", () => {
   it("replays the first tick's statements and agrees on the galaxy-independent races", () => {
     const vm = new Interpreter(gen, createMemoryState(), () => 0);
     vm.initClasses();
-    const answers = new Map<
-      string,
-      { ours: number | undefined; native: number | undefined }
-    >();
+    const answers = new Map<string, { ours: number | undefined; native: number | undefined }>();
     for (let i = 0; i < 30; i++) {
       const statement = log[i][1];
       answers.set(statement, { ours: vm.ask(statement), native: answerOf(i) });
     }
-    for (const race of [5, 7])
+    for (const race of [5, 7]) {
       expect(answers.get(`GET MAY ATTACK ${race}`)).toEqual({
         ours: 0,
         native: 0,
       });
+    }
   });
 });
 
@@ -53,15 +47,12 @@ describe("script VM bound to the KING galaxy against the native log", () => {
     installScriptData({ text: readScriptText() });
     const real = Interpreter.prototype.ask;
     let answers: Record<number, number | undefined> = {};
-    Interpreter.prototype.ask = function (
-      this: Interpreter,
-      statement: string,
-      args?: never,
-    ) {
+    Interpreter.prototype.ask = function (this: Interpreter, statement: string, args?: never) {
       const out = real.call(this, statement, args);
       const race = /^GET MAY ATTACK (\d)$/.exec(statement)?.[1];
-      if (race !== undefined && !(Number(race) in answers))
+      if (race !== undefined && !(Number(race) in answers)) {
         answers[Number(race)] = out;
+      }
       return out;
     } as typeof real;
     const rows: string[] = [];
@@ -73,18 +64,20 @@ describe("script VM bound to the KING galaxy against the native log", () => {
           seed,
           ai: true,
         });
-        for (let m = 0; m < 2; m++) e.dispatch({ type: "advanceTick" });
-        rows.push(
-          [0, 1, 2, 3, 4, 5, 6, 7, 8].map((r) => answers[r] ?? "-").join(""),
-        );
+        for (let m = 0; m < 2; m++) {
+          e.dispatch({ type: "advanceTick" });
+        }
+        rows.push([0, 1, 2, 3, 4, 5, 6, 7, 8].map((r) => answers[r] ?? "-").join(""));
       }
     } finally {
       Interpreter.prototype.ask = real;
       installScriptData(null);
     }
-    for (const row of rows)
-      for (const race of [0, 3, 4, 5, 6, 7, 8])
+    for (const row of rows) {
+      for (const race of [0, 3, 4, 5, 6, 7, 8]) {
         expect(row[race]).toBe(NATIVE_ROW[race]);
+      }
+    }
     expect(rows).toContain(NATIVE_ROW);
   });
 });

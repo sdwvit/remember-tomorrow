@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
-import { Row, Col, Text, Button, ScrollBox, Frame } from "../../../ui";
+import { Row } from "../../../ui/Row";
+import { Col } from "../../../ui/Box";
+import { Text } from "../../../ui/Text";
+import { Button } from "../../../ui/Button";
+import { ScrollBox } from "../../../ui/ScrollBox";
+import { Frame } from "../../../ui/Frame";
 import { ArtButton, SlotButton } from "../../../components/ArtButton/ArtButton";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { CustomDifficulty } from "../CustomDifficulty/CustomDifficulty";
 import { Settings } from "../Settings/Settings";
 import "./MainMenu.css";
-import {
-  useGame,
-  game,
-  canContinue as canContinueSel,
-  canSave,
-  canStart,
-} from "../../../app/store";
+import { useGame, game, canContinue as canContinueSel, canSave, canStart } from "../../../app/store";
 import { assetUrl } from "../../../lib/assetUrl";
 
 // The difficulty row is DIFF_ROW_H tall at full size and scales down with the window; its buttons are shares of it.
@@ -32,9 +31,7 @@ export const menuScale = (w: number, h: number) => {
   return { k: Math.max(0.2, k), races: k >= 0.5, slots: k >= 0.35 };
 };
 const useMenuScale = () => {
-  const [s, set] = useState(() =>
-    menuScale(window.innerWidth, window.innerHeight),
-  );
+  const [s, set] = useState(() => menuScale(window.innerWidth, window.innerHeight));
   useEffect(() => {
     const on = () => set(menuScale(window.innerWidth, window.innerHeight));
     window.addEventListener("resize", on);
@@ -74,7 +71,9 @@ export function MainMenu() {
     level: string;
   } | null>(null); // the custom-difficulty form (Shift+click on a difficulty)
   const openCustom = (lv: string) => {
-    if (scenario === null || !canStart(scenario)) return;
+    if (scenario === null || !canStart(scenario)) {
+      return;
+    }
     setLevel(lv);
     setCustom({ scenario: scenarios[scenario].file, race, level: lv });
   };
@@ -86,18 +85,14 @@ export function MainMenu() {
   const live = inGame && running !== null;
   const slotsMode = useGame((g) => g.slotsMode);
   const modal = slotsMode !== null; // Save / Load open: only the slots stay active (Esc or picking a slot leaves it)
-  const shownScenario = live
-    ? scenarios.findIndex((x) => x.file === running.scenario)
-    : scenario;
+  const shownScenario = live ? scenarios.findIndex((x) => x.file === running.scenario) : scenario;
   const shownRace = live ? running.race : race;
   const shownLevel = live ? running.level : level;
   const playable = (r: string) => !live && allowed.includes(r);
-  const dim = (r: string) =>
-    modal || (live ? r !== running.race : !playable(r)); // art that is not the running / pickable one
+  const dim = (r: string) => modal || (live ? r !== running.race : !playable(r)); // art that is not the running / pickable one
   useEffect(() => game.slotsOff, []); // leaving the menu cancels Save / Load mode
   useEffect(() => {
-    const esc = (e: KeyboardEvent) =>
-      e.key === "Escape" && useGame.getState().slotsMode && game.slotsOff();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && useGame.getState().slotsMode && game.slotsOff();
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, []);
@@ -105,9 +100,7 @@ export function MainMenu() {
   return (
     <Frame grow={1} pad={20}>
       <Settings />
-      {custom && (
-        <CustomDifficulty start={custom} onCancel={() => setCustom(null)} />
-      )}
+      {custom && <CustomDifficulty start={custom} onCancel={() => setCustom(null)} />}
       <Col className="menu__body" shrink>
         <Row className="menu__main" shrink>
           <Col className="menu__races">
@@ -175,14 +168,12 @@ export function MainMenu() {
                       setScenario(next);
                       // keep the race if the new scenario allows it, else take its first one
                       const rs = next === null ? [] : scenarios[next].races;
-                      if (rs.length && !rs.includes(race)) setRace(rs[0]);
+                      if (rs.length && !rs.includes(race)) {
+                        setRace(rs[0]);
+                      }
                     }}
                   >
-                    <Text
-                      className={`menu__scenario${i === shownScenario ? " is-picked" : ""}`}
-                    >
-                      {en}
-                    </Text>
+                    <Text className={`menu__scenario${i === shownScenario ? " is-picked" : ""}`}>{en}</Text>
                   </Button>
                 </Row>
               ))}
@@ -201,11 +192,7 @@ export function MainMenu() {
                       });
                   }}
                 >
-                  {t(
-                    canStart(scenario)
-                      ? "New game"
-                      : "Select scenario for new game",
-                  )}
+                  {t(canStart(scenario) ? "New game" : "Select scenario for new game")}
                 </PlateButton>
               )}
               {engineError && (
@@ -213,27 +200,15 @@ export function MainMenu() {
                   <Text size={12}>{t(engineError)}</Text>
                 </div>
               )}
-              <PlateButton
-                className="menu__button"
-                disabled={modal || !canContinue}
-                onPress={game.continueGame}
-              >
+              <PlateButton className="menu__button" disabled={modal || !canContinue} onPress={game.continueGame}>
                 {t("Continue")}
               </PlateButton>
               {inGame && (
-                <PlateButton
-                  className="menu__button"
-                  disabled={modal || !saveOn}
-                  onPress={game.saveGame}
-                >
+                <PlateButton className="menu__button" disabled={modal || !saveOn} onPress={game.saveGame}>
                   {t("Save game")}
                 </PlateButton>
               )}
-              <PlateButton
-                className="menu__button"
-                disabled={modal}
-                onPress={game.loadGame}
-              >
+              <PlateButton className="menu__button" disabled={modal} onPress={game.loadGame}>
                 {t("Load game")}
               </PlateButton>
               {inGame && (
@@ -250,11 +225,7 @@ export function MainMenu() {
                   {t("Terminate game")}
                 </PlateButton>
               )}
-              <PlateButton
-                className="menu__button"
-                disabled={modal}
-                onPress={game.options}
-              >
+              <PlateButton className="menu__button" disabled={modal} onPress={game.options}>
                 {t("Settings")}
               </PlateButton>
             </Col>

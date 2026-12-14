@@ -11,8 +11,7 @@ const rows: PlanetGenRows = {
   ],
   drawn: [1, 1, 1, 1, 1, 1, 4, 4, 3, 1, 0, 1],
 };
-const rd = (p: string) =>
-  JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
+const rd = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 
 it("MSVC rand reproduces the native rand log (RT_SEED=1)", () => {
   const log = rd("../fixtures/king_queues.json").randLog as { value: number }[];
@@ -35,15 +34,10 @@ it("constructor draws reproduce the multipliers and the int row of all 50 KING p
     const g = genRand(rng, p.type, rows);
     const b = Buffer.from(p.rawHex, "hex");
     expect(
-      diff(
-        [g.fac, g.fb0, g.fb4],
-        [b.readFloatLE(0xac), b.readFloatLE(0xb0), b.readFloatLE(0xb4)],
-      ),
+      diff([g.fac, g.fb0, g.fb4], [b.readFloatLE(0xac), b.readFloatLE(0xb0), b.readFloatLE(0xb4)]),
       `planet ${i} mult`,
     ).toBeNull();
-    expect(g.ints, `planet ${i} ints`).toEqual(
-      Array.from({ length: 12 }, (_, k) => b.readInt32LE(0x7c + 4 * k)),
-    );
+    expect(g.ints, `planet ${i} ints`).toEqual(Array.from({ length: 12 }, (_, k) => b.readInt32LE(0x7c + 4 * k)));
   });
 });
 
@@ -72,14 +66,13 @@ it("genPlanet rebuilds all 50 constructor records and queues (before the first t
   } as EconSnapshot);
   const tableBuf = Buffer.from(pre.tableHex, "hex");
   const itemAmt = new Float64Array(12);
-  for (let i = 0; i < 12; i++)
+  for (let i = 0; i < 12; i++) {
     itemAmt[i] = tableBuf.readFloatLE(0x50aa88 - pre.tableBase + 4 * i);
+  }
   const typeRec: Record<number, number[]> = {};
   for (const p of pre.planets) {
     const b = Buffer.from(p.rawHex, "hex");
-    typeRec[p.type] = Array.from({ length: 9 }, (_, k) =>
-      b.readFloatLE(0x10 + 4 * k),
-    ); // the type table itself is not dumped: read back from a record
+    typeRec[p.type] = Array.from({ length: 9 }, (_, k) => b.readFloatLE(0x10 + 4 * k)); // the type table itself is not dumped: read back from a record
   }
   const tpl = Buffer.from(pre.ctorConsts.DAT_0050abac_9w, "hex");
   const data: PlanetGenData = {
@@ -96,12 +89,11 @@ it("genPlanet rebuilds all 50 constructor records and queues (before the first t
     const g = genPlanet(rng, p.type, p.empire, data);
     const want = Buffer.from(p.rawHex, "hex");
     for (let o = 0; o < 0xb8; o += 4) {
-      if (o === 4 || o === 0x58 || o === 0x78) continue; // pointers: name, queue head, star
+      if (o === 4 || o === 0x58 || o === 0x78) {
+        continue;
+      } // pointers: name, queue head, star
       const w = isIntSlot(o) ? want.readInt32LE(o) : want.readFloatLE(o);
-      expect(
-        near(g.slots[o >> 2], w),
-        `planet ${i} +0x${o.toString(16)}: ${g.slots[o >> 2]} vs ${w}`,
-      ).toBe(true);
+      expect(near(g.slots[o >> 2], w), `planet ${i} +0x${o.toString(16)}: ${g.slots[o >> 2]} vs ${w}`).toBe(true);
     }
     expect(
       g.items.map((x) => x.type),
@@ -111,10 +103,7 @@ it("genPlanet rebuilds all 50 constructor records and queues (before the first t
       expect(
         diff(
           (it.costs ?? []).map((c) => [c.kind, c.amt]),
-          p.queue[k].costs.map((c) => [
-            c.kind,
-            Buffer.from(c.fHex, "hex").readFloatLE(0),
-          ]),
+          p.queue[k].costs.map((c) => [c.kind, Buffer.from(c.fHex, "hex").readFloatLE(0)]),
         ),
         `planet ${i} item ${k}`,
       ).toBeNull(),

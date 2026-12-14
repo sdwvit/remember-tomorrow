@@ -29,8 +29,7 @@ const econView = (p: EconPlanet): PlanetEconView => ({
 });
 
 /** The fleets to show: a read-only view of the galaxy's fleets (ship lists of group-less fleets come from the init). */
-export const liveFleets = (ctx: EngineCtx): Snapshot["fleets"] =>
-  fleetViews(ctx.galaxy, ctx.init.fleets);
+export const liveFleets = (ctx: EngineCtx): Snapshot["fleets"] => fleetViews(ctx.galaxy, ctx.init.fleets);
 
 const eventViews = (ctx: EngineCtx): Snapshot["events"] =>
   ctx.galaxy.messages.events.map((e) => ({
@@ -47,7 +46,9 @@ const eventViews = (ctx: EngineCtx): Snapshot["events"] =>
 /** The whole visible state (before it is frozen). */
 export function buildSnapshot(ctx: EngineCtx): Snapshot {
   ctx.refreshTotal();
-  if (ctx.research) spreadTechScientists(ctx.research);
+  if (ctx.research) {
+    spreadTechScientists(ctx.research);
+  }
   const { research } = ctx;
   return {
     date: ctx.dateOf(ctx.tick),
@@ -82,9 +83,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
     ...(ctx.gameOver ? { gameOver: ctx.gameOver } : {}),
     playerDesigns: playerDesignViews(ctx),
     events: eventViews(ctx),
-    notifications: Object.fromEntries(
-      MESSAGE_KINDS.map((k) => [k, notificationOn(ctx.galaxy, k)]),
-    ),
+    notifications: Object.fromEntries(MESSAGE_KINDS.map((k) => [k, notificationOn(ctx.galaxy, k)])),
     pausedByEvent: ctx.galaxy.messages.pausedBy,
     dialog: dialogView(ctx.aiScript?.pendingDialog?.()),
   };

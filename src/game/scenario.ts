@@ -27,9 +27,7 @@ export type ScenarioHeader = {
 const HEAD_BYTES = 4096; // the header is a few hundred bytes; the stars section after it is not needed
 
 export function parseScenario(bytes: Uint8Array): ScenarioHeader {
-  const text = new TextDecoder("windows-1251").decode(
-    bytes.subarray(0, HEAD_BYTES),
-  );
+  const text = new TextDecoder("windows-1251").decode(bytes.subarray(0, HEAD_BYTES));
   const out: ScenarioHeader = {
     ru: "",
     en: "",
@@ -39,7 +37,9 @@ export function parseScenario(bytes: Uint8Array): ScenarioHeader {
   let sawScenario = false;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
-    if (!line) continue; // C tokenizer skips blank lines
+    if (!line) {
+      continue;
+    } // C tokenizer skips blank lines
     const kw = /^(\S+)\s*(.*)$/.exec(line)!;
     const key = kw[1].toLowerCase();
     const rest = kw[2];
@@ -47,7 +47,9 @@ export function parseScenario(bytes: Uint8Array): ScenarioHeader {
       sawScenario = true;
       continue;
     }
-    if (!sawScenario) return out; // C: "Expected [Scenario]"
+    if (!sawScenario) {
+      return out;
+    } // C: "Expected [Scenario]"
     if (key === "description") {
       const q = /^"([^"]*)"\s*"([^"]*)"/.exec(rest);
       if (q) {
@@ -56,18 +58,19 @@ export function parseScenario(bytes: Uint8Array): ScenarioHeader {
       }
     } else if (key === "time") {
       const n = rest.split(/\s+/).slice(0, 5).map(Number);
-      if (n.length === 5 && n.every(Number.isFinite))
+      if (n.length === 5 && n.every(Number.isFinite)) {
         out.time = n as ScenarioHeader["time"];
+      }
     } else if (key === "allow") {
-      const id = RACES.find(
-        (r) =>
-          r.playable &&
-          r.nativeName.toLowerCase() === rest.trim().toLowerCase(),
-      )?.code;
-      if (id && !out.races.includes(id)) out.races.push(id);
+      const id = RACES.find((r) => r.playable && r.nativeName.toLowerCase() === rest.trim().toLowerCase())?.code;
+      if (id && !out.races.includes(id)) {
+        out.races.push(id);
+      }
     } else if (key === "technologyscale") {
       const v = Number(rest.split(/\s+/)[0]);
-      if (Number.isFinite(v)) out.technologyScale = v;
+      if (Number.isFinite(v)) {
+        out.technologyScale = v;
+      }
       break; // last header field
     } else {
       break; // first line past the header (Rename [Stars], star ...)

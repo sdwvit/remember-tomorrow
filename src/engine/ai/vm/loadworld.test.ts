@@ -8,9 +8,7 @@ import { parseRtqText } from "./rtqtext";
 import { readScriptText } from "./scriptFile";
 
 const gen = parseRtqText(readScriptText());
-const saved = parseDipsav(
-  new Uint8Array(readFileSync("src/game/fixtures/native_save8/dipsav.11")),
-);
+const saved = parseDipsav(new Uint8Array(readFileSync("src/game/fixtures/native_save8/dipsav.11")));
 
 describe("loading the script world of a native save", () => {
   it("finds the races that still have event rules", () => {
@@ -19,7 +17,9 @@ describe("loading the script world of a native save", () => {
   it("applies attribute values, list attributes and cells", () => {
     const vm = new Interpreter(gen, createMemoryState());
     vm.initClasses();
-    for (const race of racesWithRules(saved)) vm.ask(`REGISTER RACE ${race}`);
+    for (const race of racesWithRules(saved)) {
+      vm.ask(`REGISTER RACE ${race}`);
+    }
     expect(vm.scopes.get(3)!.attrs.get("RELATIONS")!.value).toBe(5);
     expect(vm.lists.get("6.TECHNOLOGYPATH")!.length).toBe(1);
     loadSavedWorld(vm, saved);
@@ -27,16 +27,16 @@ describe("loading the script world of a native save", () => {
     expect(vm.scopes.get(2)!.attrs.get("NOTCOLONIZEDCOUNT")!.value).toBe(1);
     expect(vm.ask("GET RELATIONS VALUE 1")).toBe(4);
     expect(vm.stringVars.get(0)).toBe("ROOM_URGANS");
-    expect(vm.lists.get("6.TECHNOLOGYPATH")).toEqual([
-      { kind: "string", value: "SCALAGA" },
-    ]); // the save's own list (read from the object it indexes)
+    expect(vm.lists.get("6.TECHNOLOGYPATH")).toEqual([{ kind: "string", value: "SCALAGA" }]); // the save's own list (read from the object it indexes)
   });
 });
 
 it("restores the remembered weighted choices and run-once keys", () => {
   const vm = new Interpreter(gen, createMemoryState());
   vm.initClasses();
-  for (const race of racesWithRules(saved)) vm.ask(`REGISTER RACE ${race}`);
+  for (const race of racesWithRules(saved)) {
+    vm.ask(`REGISTER RACE ${race}`);
+  }
   loadSavedWorld(vm, saved);
   const memory = vm as unknown as {
     decisions: Map<string, number>;
@@ -49,7 +49,9 @@ it("restores the remembered weighted choices and run-once keys", () => {
 it("forgets a restored choice when its timer runs out", () => {
   const vm = new Interpreter(gen, createMemoryState());
   vm.initClasses();
-  for (const race of racesWithRules(saved)) vm.ask(`REGISTER RACE ${race}`);
+  for (const race of racesWithRules(saved)) {
+    vm.ask(`REGISTER RACE ${race}`);
+  }
   loadSavedWorld(vm, saved);
   const memory = vm as unknown as {
     decisions: Map<string, number>;

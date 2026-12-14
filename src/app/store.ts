@@ -14,10 +14,10 @@ import type {
   PlanetListSort,
   PlayerDesignView,
   ResearchView,
-} from "../engine/types";
+} from "../engine";
 import type { BattleResult, BattleSession } from "../engine/battle/types";
-import type { AiTuning } from "../engine/ai/tuning";
-import { FLEET_TABLE_COLUMNS } from "../engine/ai/fleettable";
+import type { AiTuning } from "../engine";
+import { FLEET_TABLE_COLUMNS } from "../engine";
 import { nextPlanetSort } from "../engine/economy/planetList";
 import { applyFullscreen, watchFullscreen } from "../lib/fullscreen";
 import { importNativeFiles, pickSaveFiles } from "../game/nativeSaves";
@@ -218,7 +218,9 @@ const sendLive = (key: string, cmd: Command) => {
     if (p) {
       void host.dispatch(p);
       requestAnimationFrame(frame);
-    } else live.delete(key);
+    } else {
+      live.delete(key);
+    }
   };
   requestAnimationFrame(frame);
 };
@@ -246,8 +248,7 @@ const rememberWeight = (id: string, w: number) => {
 let battleDone: ((result: BattleResult) => void) | null = null; // set by openBattle, run once by endBattle
 export const game = {
   // The custom-difficulty form's defaults for a scenario (the menu's Shift+click on a difficulty).
-  previewAiSetup: (a: { scenario: string; race: string; level: string }) =>
-    host.previewAiSetup(a),
+  previewAiSetup: (a: { scenario: string; race: string; level: string }) => host.previewAiSetup(a),
   // New game goes to the star map at once; the host loads the scenario bytes into the engine and the map fills when it is ready.
   newGame: (a: {
     scenario: string;
@@ -277,13 +278,13 @@ export const game = {
   continueGame: () => {
     console.log("continue");
     useGame.setState({ screen: "starmap", inGame: true });
-    if (!host.hasEngine()) void host.restore();
+    if (!host.hasEngine()) {
+      void host.restore();
+    }
   },
   runCommand: (cmd: Command) => host.dispatch(cmd),
-  talkTo: (race: number) =>
-    host.dispatch({ type: "talkTo", race })?.ok ?? false, // the race script opens its talk menu as a conversation
-  answerDialog: (choice: number) =>
-    host.dispatch({ type: "answerDialog", choice }),
+  talkTo: (race: number) => host.dispatch({ type: "talkTo", race })?.ok ?? false, // the race script opens its talk menu as a conversation
+  answerDialog: (choice: number) => host.dispatch({ type: "answerDialog", choice }),
   fleetMenu: (fleetId: number) => host.fleetMenu(fleetId),
   spaceportFleets: (planetId: number) => host.spaceportFleets(planetId),
   planetStats: (planetId: number) => host.planetStats(planetId),
@@ -291,37 +292,21 @@ export const game = {
   nextPlanetSort,
   fleetTableColumns: FLEET_TABLE_COLUMNS,
   projectMenu: (planetId: number) => host.projectMenu(planetId),
-  projectInfo: (planetId: number, item: string) =>
-    host.projectInfo(planetId, item),
+  projectInfo: (planetId: number, item: string) => host.projectInfo(planetId, item),
   planetBuildings: (planetId: number) => host.planetBuildings(planetId),
   planetQueue: (planetId: number) => host.planetQueue(planetId),
-  cancelProject: (planetId: number, index: number) =>
-    host.dispatch({ type: "cancelProject", planetId, index }),
-  saveDesign: (draft: DesignDraft) =>
-    host.dispatch({ type: "saveDesign", draft }),
+  cancelProject: (planetId: number, index: number) => host.dispatch({ type: "cancelProject", planetId, index }),
+  saveDesign: (draft: DesignDraft) => host.dispatch({ type: "saveDesign", draft }),
   deleteDesign: (name: string) => host.dispatch({ type: "deleteDesign", name }),
-  buildingMenu: (planetId: number, kind: number) =>
-    host.buildingMenu(planetId, kind),
+  buildingMenu: (planetId: number, kind: number) => host.buildingMenu(planetId, kind),
   buildingInfo: (kind: number) => host.buildingInfo(kind),
-  buildingAction: (
-    planetId: number,
-    kind: number,
-    action: "info" | "destroy" | "destroyOne" | "destroyAll",
-  ) => host.dispatch({ type: "buildingAction", planetId, kind, action }),
-  projectChoices: (planetId: number, item: string) =>
-    host.projectChoices(planetId, item),
-  chooseProject: (
-    planetId: number,
-    item: string,
-    choice?: string,
-    count?: number,
-  ) => host.dispatch({ type: "projectChoose", planetId, item, choice, count }),
-  spaceportMenu: (planetId: number, resource?: number) =>
-    host.spaceportMenu(planetId, resource),
-  fleetSlots: (
-    fleetId: number,
-    order: "colonize" | "landColonists" | "landTroops",
-  ) => host.fleetSlots(fleetId, order),
+  buildingAction: (planetId: number, kind: number, action: "info" | "destroy" | "destroyOne" | "destroyAll") =>
+    host.dispatch({ type: "buildingAction", planetId, kind, action }),
+  projectChoices: (planetId: number, item: string) => host.projectChoices(planetId, item),
+  chooseProject: (planetId: number, item: string, choice?: string, count?: number) =>
+    host.dispatch({ type: "projectChoose", planetId, item, choice, count }),
+  spaceportMenu: (planetId: number, resource?: number) => host.spaceportMenu(planetId, resource),
+  fleetSlots: (fleetId: number, order: "colonize" | "landColonists" | "landTroops") => host.fleetSlots(fleetId, order),
   setNotification: (kind: number, pause: boolean) => {
     host.dispatch({ type: "setNotification", kind, pause });
   },
@@ -332,9 +317,12 @@ export const game = {
   },
   // A click on a journal entry (native Monitor): star -> the star map selects it, fleet -> the map centres on it with it selected; other kinds do nothing.
   openEvent: (e: EventView) => {
-    if (e.starId === undefined && e.fleetId === undefined) return;
-    if (e.fleetId !== undefined) mapState.focusFleet = e.fleetId;
-    else if (e.starId !== undefined) {
+    if (e.starId === undefined && e.fleetId === undefined) {
+      return;
+    }
+    if (e.fleetId !== undefined) {
+      mapState.focusFleet = e.fleetId;
+    } else if (e.starId !== undefined) {
       mapState.sel = [e.starId];
       mapState.star = e.starId;
     }
@@ -346,53 +334,55 @@ export const game = {
   },
   toMenu: () => useGame.setState({ screen: "menu" }),
   // StarPanel: click on a planet -> the economy screen of that planet (the star map keeps its selection in mapState)
-  openPlanet: (planetId: number) =>
-    useGame.setState({ screen: "economy", economyPlanetId: planetId }),
-  openScreen: (screen: Exclude<ScreenName, "menu" | "starmap">) =>
-    useGame.setState({ screen }),
+  openPlanet: (planetId: number) => useGame.setState({ screen: "economy", economyPlanetId: planetId }),
+  openScreen: (screen: Exclude<ScreenName, "menu" | "starmap">) => useGame.setState({ screen }),
   // the lock / share go to the engine (research state, saved with the game); with no research state (no economy) they stay UI-only
   setTechLock: (i: number, v: boolean) => {
     useGame.setState((g) => ({
       techLocks: g.techLocks.map((x, j) => (j === i ? v : x)),
     }));
-    if (useGame.getState().research)
+    if (useGame.getState().research) {
       void host.dispatch({ type: "setTechLock", index: i, locked: v });
+    }
   },
   // an applied tech's quota (weight 0..20, the engine rejects anything else); every move of its slider goes out (throttled per frame, like the other sliders).
   // A non-zero weight is remembered so the lamp can restore it. The remembered weights live in localStorage (per browser, they survive a reload); the lamp itself is derived from the engine weight.
   setTechWeight: (techId: string, weight: number) => {
     const w = Math.min(20, Math.max(0, Math.round(weight)));
-    if (w > 0) rememberWeight(techId, w);
-    if (useGame.getState().research)
+    if (w > 0) {
+      rememberWeight(techId, w);
+    }
+    if (useGame.getState().research) {
       sendLive("w" + techId, { type: "setTechWeight", techId, weight: w });
+    }
   },
   // an applied tech's quota bar (0..1): the engine keeps the open techs' bars summing to 100% and the bars show its answer; throttled like the other sliders
   setTechShare: (techId: string, share: number) => {
     const v = Math.round(Math.min(1, Math.max(0, share)) * 1000) / 1000;
-    if (v > 0) rememberWeight(techId, v);
-    if (useGame.getState().research)
+    if (v > 0) {
+      rememberWeight(techId, v);
+    }
+    if (useGame.getState().research) {
       sendLive("w" + techId, { type: "setTechShare", techId, share: v });
+    }
   },
   // the lamp: on (weight > 0) sets the quota to 0 and remembers it; off restores the last non-zero quota (1 if the tech never had one)
   toggleTechQuota: (techId: string) => {
     const r = useGame.getState().research;
     const cur = r?.techs[techId]?.weight ?? 0;
     const open = Object.entries(r?.techs ?? {}).filter(
-      ([id, t]) =>
-        t.open === true &&
-        !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
+      ([id, t]) => t.open && !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
     );
     const sum = open.reduce((a, [, t]) => a + t.weight, 0);
     if (cur > 0) {
       rememberWeight(techId, Math.round((cur / sum) * 1000) / 1000);
       game.setTechShare(techId, 0);
-    } else
+    } else {
       game.setTechShare(
         techId,
-        lastWeights()[techId] > 0 && lastWeights()[techId] <= 1
-          ? lastWeights()[techId]
-          : 1 / Math.max(1, open.length),
+        lastWeights()[techId] > 0 && lastWeights()[techId] <= 1 ? lastWeights()[techId] : 1 / Math.max(1, open.length),
       );
+    }
   },
   setPaused: (paused: boolean) => {
     useGame.setState({ paused });
@@ -405,46 +395,43 @@ export const game = {
   },
   setTechAllocation: (v: number) => {
     const share = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
-    if (share === useGame.getState().techAllocation) return;
+    if (share === useGame.getState().techAllocation) {
+      return;
+    }
     useGame.setState({ techAllocation: share });
-    if (useGame.getState().research)
+    if (useGame.getState().research) {
       sendLive("share", { type: "setScientistShare", share });
+    }
   },
   setDisciplineShare: (index: number, share: number) => {
-    if (useGame.getState().research)
+    if (useGame.getState().research) {
       sendLive(`disc${index}`, {
         type: "setDisciplineShare",
         index,
         share: Math.round(Math.min(1, Math.max(0, share)) * 1000) / 1000,
       });
+    }
   },
   // Diplomacy: the engine owns the relations (snapshot.diplomacy); a refusal comes back as an error whose message is the reason.
   diplomacyClear: () => useGame.setState({ diplomacyReply: null }), // a new audience starts with the empire's opening line again
-  diplomacyCommand: (
-    c: Extract<
-      Command,
-      { type: "proposeAlliance" | "breakAgreement" | "stopJointResearch" }
-    >,
-  ) => {
+  diplomacyCommand: (c: Extract<Command, { type: "proposeAlliance" | "breakAgreement" | "stopJointResearch" }>) => {
     const r = host.dispatch(c);
-    if (!r) return;
-    useGame.setState({
-      diplomacyReply:
-        c.type !== "proposeAlliance"
-          ? r.ok
-            ? null
-            : `Refuse: ${r.error.message}`
-          : r.ok
-            ? "Agree"
-            : `Refuse: ${r.error.message}`,
-    });
+    if (!r) {
+      return;
+    }
+    let diplomacyReply: string | null;
+    if (!r.ok) {
+      diplomacyReply = `Refuse: ${r.error.message}`;
+    } else if (c.type !== "proposeAlliance") {
+      diplomacyReply = null;
+    } else {
+      diplomacyReply = "Agree";
+    }
+    useGame.setState({ diplomacyReply });
   },
   toStarMap: () => useGame.setState({ screen: "starmap" }),
   // The host opens a battle with the engine session and an onDone callback; the screen's Continue hands the result to it (the host applies the losses and resumes the clock), then the star map returns.
-  openBattle: (
-    battle: BattleSession,
-    onDone?: (result: BattleResult) => void,
-  ) => {
+  openBattle: (battle: BattleSession, onDone?: (result: BattleResult) => void) => {
     battleDone = onDone ?? null;
     useGame.setState({ battle });
   },
@@ -463,15 +450,14 @@ export const game = {
       diplomacyReply: null,
     });
     void host.loadFromSlot(n).then((ok) => {
-      if (ok) useGame.setState({ screen: "starmap", inGame: true });
+      if (ok) {
+        useGame.setState({ screen: "starmap", inGame: true });
+      }
     }); // the map opens only on a game that was really loaded
   },
   exit: () => console.log("exit"),
   // Save game (in a game) makes all 8 slots active with their labels; pressing a slot saves into it. Load game activates the filled slots.
-  saveGame: () =>
-    useGame.setState((g) =>
-      g.inGame ? { slotsMode: g.slotsMode === "save" ? null : "save" } : {},
-    ),
+  saveGame: () => useGame.setState((g) => (g.inGame ? { slotsMode: g.slotsMode === "save" ? null : "save" } : {})),
   loadGame: () =>
     useGame.setState((g) => ({
       slotsMode: g.slotsMode === "load" ? null : "load",
@@ -480,8 +466,9 @@ export const game = {
   // a slot was pressed: in save mode the game goes into it (empty or filled, no question), in load mode the game is loaded from it
   pressSlot: (n: number) => {
     const m = useGame.getState().slotsMode;
-    if (m === "load") game.loadSlot(n);
-    else if (m === "save") {
+    if (m === "load") {
+      game.loadSlot(n);
+    } else if (m === "save") {
       useGame.setState({ slotsMode: null });
       void host.saveToSlot(n).then(() => refreshSlots());
     }
@@ -490,9 +477,12 @@ export const game = {
   uploadSlot: (n: number) => {
     void pickSaveFiles()
       .then(async (files) => {
-        if (!files.length) return;
-        if (!(await importNativeFiles(n, files)))
+        if (!files.length) {
+          return;
+        }
+        if (!(await importNativeFiles(n, files))) {
           console.warn("not a save of the game: GALAXY.SCN is missing");
+        }
         await refreshSlots();
       })
       .catch((e) => console.warn("upload slot", e));
@@ -502,19 +492,16 @@ export const game = {
   setSetting: <K extends keyof Settings>(k: K, v: Settings[K]) => {
     useGame.setState((g) => ({ settings: { ...g.settings, [k]: v } }));
     console.log("setSetting", k, v);
-    if (k === "fullscreen") applyFullscreen(v as boolean);
+    if (k === "fullscreen") {
+      applyFullscreen(v as boolean);
+    }
   },
 };
 
 // Which buttons are on or off is decided here from raw facts the game pushes (slots, inGame, the picked scenario); the game no longer decides.
-export const canContinue = (g: { slots: Slot[] }) =>
-  g.slots.some((s) => s.date !== null); // a save exists
-export const canPickSlot = (
-  g: { slotsMode: "save" | "load" | null; slots: Slot[] },
-  n: number,
-) =>
-  g.slotsMode === "save" ||
-  (g.slotsMode === "load" && g.slots[n - 1].date !== null); // save: every slot; load: only filled ones
+export const canContinue = (g: { slots: Slot[] }) => g.slots.some((s) => s.date !== null); // a save exists
+export const canPickSlot = (g: { slotsMode: "save" | "load" | null; slots: Slot[] }, n: number) =>
+  g.slotsMode === "save" || (g.slotsMode === "load" && g.slots[n - 1].date !== null); // save: every slot; load: only filled ones
 export const canSave = (g: { inGame: boolean }) => g.inGame; // nothing to save at the title menu
 export const canStart = (scenario: number | null) => scenario !== null; // New game needs a scenario
 
@@ -530,28 +517,24 @@ loadSettings<Settings>().then((saved) => {
   // Russian was dropped: an old saved "ru" becomes Ukrainian
   const language = (saved.language as string) === "ru" ? "uk" : saved.language;
   // keys that are no longer settings (scaling, widescreen, windowSize) are dropped
-  const known = Object.fromEntries(
-    Object.entries(saved).filter(([k]) => k in useGame.getState().settings),
-  );
+  const known = Object.fromEntries(Object.entries(saved).filter(([k]) => k in useGame.getState().settings));
   // old saves stored the native 0..128 volumes (musicVolume, soundVolume): they become percent
   const legacy = saved as { musicVolume?: number; soundVolume?: number };
-  if (
-    known.musicPercent === undefined &&
-    typeof legacy.musicVolume === "number"
-  )
+  if (known.musicPercent === undefined && typeof legacy.musicVolume === "number") {
     known.musicPercent = Math.round((legacy.musicVolume / 128) * 100);
-  if (
-    known.soundPercent === undefined &&
-    typeof legacy.soundVolume === "number"
-  )
+  }
+  if (known.soundPercent === undefined && typeof legacy.soundVolume === "number") {
     known.soundPercent = Math.round((legacy.soundVolume / 128) * 100);
+  }
   useGame.setState((g) => ({
     settings: { ...g.settings, ...known, ...(language ? { language } : {}) },
   }));
   hydrated = true;
 });
 useGame.subscribe((g, p) => {
-  if (hydrated && g.settings !== p.settings) saveSettings(g.settings);
+  if (hydrated && g.settings !== p.settings) {
+    saveSettings(g.settings);
+  }
 });
 export const refreshSlots = () =>
   listSlots()
@@ -560,14 +543,8 @@ export const refreshSlots = () =>
 refreshSlots();
 
 watchFullscreen((on) =>
-  useGame.setState((g) =>
-    g.settings.fullscreen === on
-      ? g
-      : { settings: { ...g.settings, fullscreen: on } },
-  ),
+  useGame.setState((g) => (g.settings.fullscreen === on ? g : { settings: { ...g.settings, fullscreen: on } })),
 );
 
 // A reload brings the last game back (autosave); the menu then offers Continue straight into it.
-export const restored: Promise<boolean> = host
-  .restore()
-  .catch((e) => (console.warn("restore", e), false));
+export const restored: Promise<boolean> = host.restore().catch((e) => (console.warn("restore", e), false));

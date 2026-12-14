@@ -3,32 +3,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
-  for (const k of ["clientWidth", "clientHeight"] as const)
+  for (const k of ["clientWidth", "clientHeight"] as const) {
     Object.defineProperty(HTMLElement.prototype, k, {
       configurable: true,
       get: () => (k === "clientWidth" ? 900 : 600),
     });
+  }
   HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {} })) as never;
   globalThis.ResizeObserver = class {
     constructor(private cb: () => void) {}
     observe() {
       this.cb();
     }
-    unobserve() {}
+
     disconnect() {}
   } as never;
 });
 import { act, render } from "@testing-library/react";
 import { Screen } from "../../components/Screen/Screen";
 import { useGame, game } from "../../app/store";
-import {
-  bgDim,
-  depthIndex,
-  dimFactor,
-  laneWidth,
-  liftColor,
-  shadeColor,
-} from "../starmap/mapStyle";
+import { bgDim, depthIndex, dimFactor, laneWidth, liftColor, shadeColor } from "../starmap/mapStyle";
 
 const S = (id: number, z: number, owner = "Чуловеки") => ({
   id,
@@ -46,8 +40,7 @@ const set = <K extends keyof ReturnType<typeof useGame.getState>["settings"]>(
   k: K,
   v: ReturnType<typeof useGame.getState>["settings"][K],
 ) => act(() => game.setSetting(k, v));
-const sys = (i: number) =>
-  document.querySelectorAll<HTMLElement>(".starmap__system")[i];
+const sys = (i: number) => document.querySelectorAll<HTMLElement>(".starmap__system")[i];
 
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -88,27 +81,22 @@ describe("mapStyle (native formulas)", () => {
 describe("depth shade setting", () => {
   it("far stars dim by the setting, near ones never; 0 turns it off", () => {
     render(<Screen />);
-    const dim = (i: number) =>
-      parseFloat(sys(i).style.getPropertyValue("--dim"));
+    const dim = (i: number) => parseFloat(sys(i).style.getPropertyValue("--dim"));
     const farFirst = [0, 1].sort((a, b) => dim(a) - dim(b));
     expect(dim(farFirst[0])).toBeLessThan(dim(farFirst[1]));
     set("depthShade", 100);
     expect(dim(farFirst[0])).toBeLessThan(dimFactor(0, 100) * 0.9);
     set("depthShade", 0);
     expect([dim(0), dim(1), dim(2)]).toEqual([1, 1, 1]);
-    expect(
-      document
-        .querySelector<HTMLElement>(".starmap__tunnels line")!
-        .style.getPropertyValue("--lane"),
-    ).toBe("#b060ff"); // lanes follow: undimmed at shade 0
+    expect(document.querySelector<HTMLElement>(".starmap__tunnels line")!.style.getPropertyValue("--lane")).toBe(
+      "#b060ff",
+    ); // lanes follow: undimmed at shade 0
   });
 });
 
 describe("map contrast setting", () => {
-  const lane = () =>
-    document.querySelector<HTMLElement>(".starmap__tunnels line")!.style;
-  const hex = (h: string) =>
-    [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const lane = () => document.querySelector<HTMLElement>(".starmap__tunnels line")!.style;
+  const hex = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
   const lum = (h: string) =>
     hex(h)
       .map((v) => v / 255)
@@ -119,9 +107,7 @@ describe("map contrast setting", () => {
     render(<Screen />);
     set("depthShade", 100);
     const far = [0, 1, 2].sort(
-      (a, b) =>
-        parseFloat(sys(a).style.getPropertyValue("--dim")) -
-        parseFloat(sys(b).style.getPropertyValue("--dim")),
+      (a, b) => parseFloat(sys(a).style.getPropertyValue("--dim")) - parseFloat(sys(b).style.getPropertyValue("--dim")),
     )[0];
     const dim = parseFloat(sys(far).style.getPropertyValue("--dim"));
     const col = (lvl: number) => {
@@ -146,39 +132,26 @@ describe("map contrast setting", () => {
     render(<Screen />);
     const dim1 = parseFloat(sys(1).style.getPropertyValue("--dim"));
     set("mapContrast", 0);
-    expect(sys(1).style.getPropertyValue("--c")).toBe(
-      shadeColor("#c8c8c8", dim1, 0),
-    ); // unexplored: neutral grey, not the owner colour
+    expect(sys(1).style.getPropertyValue("--c")).toBe(shadeColor("#c8c8c8", dim1, 0)); // unexplored: neutral grey, not the owner colour
     const labelColour = () => sys(1).style.getPropertyValue("--c");
     const offL = labelColour(),
       offLane = lane().getPropertyValue("--lane");
     expect(lane().getPropertyValue("--lw")).toBe("1px");
-    expect(
-      document
-        .querySelector<HTMLElement>(".starmap__bg")!
-        .style.getPropertyValue("--shade"),
-    ).toBe(String(bgDim(0)));
+    expect(document.querySelector<HTMLElement>(".starmap__bg")!.style.getPropertyValue("--shade")).toBe(
+      String(bgDim(0)),
+    );
     set("mapContrast", 1);
     expect(labelColour()).not.toBe(offL);
-    expect(
-      document
-        .querySelector<HTMLElement>(".starmap__bg")!
-        .style.getPropertyValue("--shade"),
-    ).toBe("0.7");
+    expect(document.querySelector<HTMLElement>(".starmap__bg")!.style.getPropertyValue("--shade")).toBe("0.7");
     set("mapContrast", 2);
     expect(lane().getPropertyValue("--lw")).toBe("1.5px");
-    expect(
-      document
-        .querySelector<HTMLElement>(".starmap__bg")!
-        .style.getPropertyValue("--shade"),
-    ).toBe("0.8");
+    expect(document.querySelector<HTMLElement>(".starmap__bg")!.style.getPropertyValue("--shade")).toBe("0.8");
     expect(lane().getPropertyValue("--lane")).not.toBe(offLane);
   });
 });
 
 describe("background setting", () => {
-  const img = () =>
-    document.querySelector<HTMLImageElement>(".starmap__bg img");
+  const img = () => document.querySelector<HTMLImageElement>(".starmap__bg img");
   it("off = none, a number = that picture, auto = the scenario hash", () => {
     render(<Screen />);
     const auto = img()!.getAttribute("src");

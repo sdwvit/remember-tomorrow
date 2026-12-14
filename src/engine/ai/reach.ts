@@ -4,32 +4,29 @@ import type { MsvcRng } from "../rng";
 import { partnersCover } from "./starlists";
 
 /** 00487aa0 (mask): add to DAT_005a9bdc the owners in `blockers` that have partner flag 0 (lists of 32 or more flags are ignored). */
-export const noteBlockingOwners = (
-  g: Galaxy,
-  e: Empire,
-  blockers: ReadonlySet<Empire>,
-): void => {
+export const noteBlockingOwners = (g: Galaxy, e: Empire, blockers: ReadonlySet<Empire>): void => {
   const p = g.races[e].partners;
-  if (p.length >= 0x20) return;
-  for (let i = 0; i < p.length; i++)
-    if (p[i] < 1 && blockers.has(i)) g.reach.blocked.add(i);
+  if (p.length >= 0x20) {
+    return;
+  }
+  for (let i = 0; i < p.length; i++) {
+    if (p[i] < 1 && blockers.has(i)) {
+      g.reach.blocked.add(i);
+    }
+  }
 };
 
 /** 004aeb80 (from, to, e, maxLen): reset the route search: visited = e, destination, every star's route length = maxLen, origin = 0 with no predecessor.
  *  The partner list copy DAT_005b46a0 equals races[e].partners and is only read, so the race row is used directly. */
-export const initRoute = (
-  g: Galaxy,
-  from: Star,
-  to: Star,
-  e: Empire,
-  maxLen: number,
-): void => {
+export const initRoute = (g: Galaxy, from: Star, to: Star, e: Empire, maxLen: number): void => {
   const r = g.reach;
   r.empire = e;
   r.dest = to;
   r.blocked = new Set();
   r.limit = maxLen >>> 0;
-  for (const s of g.stars) s.routeLen = maxLen >>> 0;
+  for (const s of g.stars) {
+    s.routeLen = maxLen >>> 0;
+  }
   from.routeLen = 0;
   from.routePrev = null;
 };
@@ -42,21 +39,23 @@ export const relaxRoutes = (g: Galaxy, e: Empire, from: Star): void => {
     const a1 = (l.dist + from.routeLen) >>> 0;
     const to = l.star;
     if (a1 < r.limit) {
-      if (!from.knownBy.has(r.empire) && !to.knownBy.has(r.empire)) continue;
-      if (
-        to === r.dest ||
-        to.fleetOwners.size === 0 ||
-        partnersCover(g.races[e], to.fleetOwners)
-      ) {
+      if (!from.knownBy.has(r.empire) && !to.knownBy.has(r.empire)) {
+        continue;
+      }
+      if (to === r.dest || to.fleetOwners.size === 0 || partnersCover(g.races[e], to.fleetOwners)) {
         if (a1 < to.routeLen) {
           to.routeLen = a1;
           to.routePrev = from;
-          if (to === r.dest)
-            r.limit = a1; // NATIVE PORT BUG FIXED: 004aed80 tightened the limit at intermediate stars too; natively only the destination does (the limit is re-read after the recursion)
-          else relaxRoutes(g, e, to);
+          if (to === r.dest) {
+            r.limit = a1;
+          } // NATIVE PORT BUG FIXED: 004aed80 tightened the limit at intermediate stars too; natively only the destination does (the limit is re-read after the recursion)
+          else {
+            relaxRoutes(g, e, to);
+          }
         }
-      } else if (!partnersCover(g.races[e], to.fleetOwners))
+      } else if (!partnersCover(g.races[e], to.fleetOwners)) {
         noteBlockingOwners(g, e, to.fleetOwners);
+      }
     }
   }
 };
@@ -66,14 +65,18 @@ export const relaxRoutes = (g: Galaxy, e: Empire, from: Star): void => {
 export const routeResult = (g: Galaxy): Star[] | null => {
   const r = g.reach;
   let path: Star[] | null = null;
-  if (r.dest!.routePrev === null) r.limit = 0;
-  else {
+  if (r.dest!.routePrev === null) {
+    r.limit = 0;
+  } else {
     if (r.limit < 0x80000000) {
       path = [];
-      for (let s: Star | null = r.dest; s !== null; s = s.routePrev)
+      for (let s: Star | null = r.dest; s !== null; s = s.routePrev) {
         path.unshift(s);
+      }
     }
-    if (r.limit === 0xffffffff) r.limit = 0;
+    if (r.limit === 0xffffffff) {
+      r.limit = 0;
+    }
   }
   return path;
 };
@@ -97,19 +100,26 @@ export const starIsReachable = (
     }
     r.stamp = tick;
   }
-  if (a === null || b === null || a === b) return true;
+  if (a === null || b === null || a === b) {
+    return true;
+  }
   let last = -1;
   for (let i = 0; i < 10; i++) {
     const x = c[i];
-    if (((a === x.a && b === x.b) || (a === x.b && b === x.a)) && e === x.e)
+    if (((a === x.a && b === x.b) || (a === x.b && b === x.a)) && e === x.e) {
       return x.ok;
-    if (x.a !== null) last = i;
+    }
+    if (x.a !== null) {
+      last = i;
+    }
   }
   initRoute(g, a, b, e, e !== g.player ? 0x80000000 : 0xffffffff);
   relaxRoutes(g, e, a);
   const path = routeResult(g);
   let slot = last + 1;
-  if (slot > 9) slot = Math.min(9, Math.trunc((rng.rand() * 10) / 32767));
+  if (slot > 9) {
+    slot = Math.min(9, Math.trunc((rng.rand() * 10) / 32767));
+  }
   const x = c[slot];
   if (path === null) {
     x.b = b;

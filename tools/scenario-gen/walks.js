@@ -41,12 +41,6 @@ export function walkInRadius(
   }
 }
 
-function walkInRadiusTest() {
-  let map = arrayOfSize(10).map((_) => arrayOfSize(10).map((_) => 0));
-  walkInRadius(5, 5, 5, (y, x) => (map[y][x] = 1), 10, 10);
-  console.log(map);
-  map = arrayOfSize(10).map((_) => []);
-}
 //walkInRadiusTest();
 /**
  * @param {Bitmap} bitmap

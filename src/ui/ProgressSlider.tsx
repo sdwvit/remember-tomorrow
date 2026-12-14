@@ -2,8 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "./ProgressSlider.css";
 import { Text } from "./Text";
 
-export const clamp01 = (v: number) =>
-  Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
+export const clamp01 = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
 /** Track hue: blue (215) at 0 shifting to green (120) at 1. The fill is always green. */
 export const sliderHue = (v: number) => Math.round(215 - 95 * clamp01(v));
 
@@ -61,11 +60,10 @@ export const ProgressSlider = ({
         aria-disabled={disabled || undefined}
         aria-label={label}
         onChange={(e) => {
-          if (disabled) return;
-          const x = Math.min(
-            clamp01(Number(e.currentTarget.value) / max),
-            clamp01(cap),
-          );
+          if (disabled) {
+            return;
+          }
+          const x = Math.min(clamp01(Number(e.currentTarget.value) / max), clamp01(cap));
           setDraft(x);
           onChange?.(x);
         }}

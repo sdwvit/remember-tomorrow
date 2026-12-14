@@ -6,18 +6,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
   // happy-dom has no layout: give every element a size and a ResizeObserver that reports once
-  for (const k of ["clientWidth", "clientHeight"] as const)
+  for (const k of ["clientWidth", "clientHeight"] as const) {
     Object.defineProperty(HTMLElement.prototype, k, {
       configurable: true,
       get: () => (k === "clientWidth" ? 900 : 600),
     });
+  }
   HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {} })) as never; // no canvas in happy-dom
   globalThis.ResizeObserver = class {
     constructor(private cb: () => void) {}
     observe() {
       this.cb();
     }
-    unobserve() {}
+
     disconnect() {}
   } as never;
 });
@@ -109,8 +110,7 @@ const SYSTEMS = [
     note: "Research colony.",
   },
 ];
-const viewport = () =>
-  document.querySelector(".starmap__viewport") as HTMLElement;
+const viewport = () => document.querySelector(".starmap__viewport") as HTMLElement;
 // the menu title repeats the name, so look at the map labels only
 const sysEl = (name: string) =>
   screen
@@ -119,16 +119,14 @@ const sysEl = (name: string) =>
     .closest(".starmap__system") as HTMLElement;
 const press = (el: Element, button: number, x = 0, y = 0) =>
   fireEvent.pointerDown(el, { button, clientX: x, clientY: y, pointerId: 1 });
-const move = (el: Element, x: number, y: number) =>
-  fireEvent.pointerMove(el, { clientX: x, clientY: y, pointerId: 1 });
+const move = (el: Element, x: number, y: number) => fireEvent.pointerMove(el, { clientX: x, clientY: y, pointerId: 1 });
 const release = (el: Element, button: number, x = 0, y = 0) =>
   fireEvent.pointerUp(el, { button, clientX: x, clientY: y, pointerId: 1 });
 const rightClick = (el: Element, x = 400, y = 300) => {
   press(el, 2, x, y);
   release(el, 2, x, y);
 };
-const setLang = (language: "en" | "uk") =>
-  useGame.setState((g) => ({ settings: { ...g.settings, language } }));
+const setLang = (language: "en" | "uk") => useGame.setState((g) => ({ settings: { ...g.settings, language } }));
 
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -245,27 +243,22 @@ describe("panel buttons", () => {
   it("labels follow the language", () => {
     setLang("uk");
     render(<Screen />);
-    for (const l of [
-      "Конструктор",
-      "Дипломатія",
-      "Економіка",
-      "Технології",
-      "Меню",
-    ])
+    for (const l of ["Конструктор", "Дипломатія", "Економіка", "Технології", "Меню"]) {
       expect(screen.getByText(l)).toBeInTheDocument();
+    }
     expect(screen.queryByText("Design")).toBeNull();
     expect(screen.queryByText("Research")).toBeNull();
   });
 });
 
 describe("star bitmaps", () => {
-  const src = (n: string) =>
-    sysEl(n).querySelector("img")!.getAttribute("src")!;
+  const src = (n: string) => sysEl(n).querySelector("img")!.getAttribute("src")!;
   const num = (n: string) => Number(/STGL(\d{3})\.png/.exec(src(n))![1]);
   it("each system uses a native STGL picture: colour row (kind), size block, depth step; pixelated", () => {
     render(<Screen />);
-    for (const n of ["Sol", "Alpha Centauri", "Vega"])
+    for (const n of ["Sol", "Alpha Centauri", "Vega"]) {
       expect(src(n)).toMatch(/^\/ui\/starmap\/stars\/STGL\d{3}\.png$/);
+    }
     const sol = SYSTEMS.find((s) => s.name === "Sol")!;
     const k = sol.id % 8; // fixtures have no scenario type
     expect(Math.floor(num("Sol") / 30)).toBe(k);
@@ -276,7 +269,9 @@ describe("star bitmaps", () => {
     const u = userEvent.setup();
     render(<Screen />);
     const before = num("Sol");
-    for (let i = 0; i < 5; i++) await u.keyboard("+");
+    for (let i = 0; i < 5; i++) {
+      await u.keyboard("+");
+    }
     expect(Math.floor(num("Sol") / 10)).toBe(Math.floor(before / 10));
     expect(src("Sol")).not.toMatch(/BSTAR|MSTAR/);
   });
@@ -299,10 +294,7 @@ describe("star labels never move the node", () => {
     expect(nodes()).toEqual(on);
   });
   it("long and short names give the same position", () => {
-    const sys = (name: string) => [
-      { ...SYSTEMS[0], name },
-      ...SYSTEMS.slice(1),
-    ];
+    const sys = (name: string) => [{ ...SYSTEMS[0], name }, ...SYSTEMS.slice(1)];
     useGame.setState({ systems: sys("X") });
     const { unmount } = render(<Screen />);
     const a = nodes()[0];
@@ -339,16 +331,12 @@ describe("fleets", () => {
     });
     const u = userEvent.setup();
     render(<Screen />);
-    const marks = [
-      ...document.querySelectorAll<HTMLElement>(".starmap__fleet"),
-    ];
+    const marks = [...document.querySelectorAll<HTMLElement>(".starmap__fleet")];
     expect(marks).toHaveLength(3);
     expect(marks[0].title).toContain("3 ships");
     expect(marks[2]).toHaveClass("starmap__fleet--moving");
     // two fleets at one star do not sit on the same pixel
-    expect(marks[0].getAttribute("style")).not.toBe(
-      marks[1].getAttribute("style"),
-    );
+    expect(marks[0].getAttribute("style")).not.toBe(marks[1].getAttribute("style"));
     await u.click(marks[1]);
     expect(marks[1]).toHaveClass("starmap__fleet--selected");
     expect(screen.getByText("Fleet 2")).toBeInTheDocument(); // own fleet panel: name and ship count
@@ -361,9 +349,7 @@ describe("fleets", () => {
     });
     mapState.focusFleet = 3;
     render(<Screen />);
-    const marks = [
-      ...document.querySelectorAll<HTMLElement>(".starmap__fleet"),
-    ];
+    const marks = [...document.querySelectorAll<HTMLElement>(".starmap__fleet")];
     expect(marks[2]).toHaveClass("starmap__fleet--selected");
     expect(marks[0]).not.toHaveClass("starmap__fleet--selected");
     expect(screen.getByText("Fleet 3")).toBeInTheDocument();
@@ -372,28 +358,20 @@ describe("fleets", () => {
   it("a drag box takes the fleets inside it and no stars; the player's fleets win over others; right click then opens the menu anywhere", () => {
     useGame.setState({
       playerRace: "Чуловеки",
-      fleets: [
-        F(1, 0, 3, 0.4),
-        { ...F(2, 0, 5, 0.4), owner: "Эрианцы" },
-        F(3, null, 7, 0.6),
-      ],
+      fleets: [F(1, 0, 3, 0.4), { ...F(2, 0, 5, 0.4), owner: "Эрианцы" }, F(3, null, 7, 0.6)],
     });
     render(<Screen />);
     const vp = document.querySelector(".starmap__viewport")!;
     press(vp, 0, 1, 1);
     move(vp, 899, 599);
     release(vp, 0, 899, 599);
-    const picked = [
-      ...document.querySelectorAll(".starmap__fleet--selected"),
-    ].map((e) => e.getAttribute("data-fleet"));
+    const picked = [...document.querySelectorAll(".starmap__fleet--selected")].map((e) => e.getAttribute("data-fleet"));
     expect(picked.sort()).toEqual(["1", "3"]); // the other race's fleet 2 stays out
     expect(document.querySelector(".starmap__system--selected")).toBeNull();
     press(vp, 2, 5, 5);
     release(vp, 2, 5, 5); // open space
     expect(screen.getByRole("menu")).toBeInTheDocument();
-    expect(document.querySelectorAll(".starmap__fleet--selected")).toHaveLength(
-      2,
-    );
+    expect(document.querySelectorAll(".starmap__fleet--selected")).toHaveLength(2);
   });
   it("a drag box with no fleet in it selects stars", () => {
     useGame.setState({ playerRace: "Чуловеки", fleets: [] });
@@ -442,15 +420,10 @@ describe("what the player may know", () => {
     });
     const u = userEvent.setup();
     render(<Screen />);
-    const c = (n: string) =>
-      document
-        .querySelector<HTMLElement>(`[data-sys="${n}"]`)!
-        .style.getPropertyValue("--c");
+    const c = (n: string) => document.querySelector<HTMLElement>(`[data-sys="${n}"]`)!.style.getPropertyValue("--c");
     expect(c("0")).not.toBe(c("1"));
     expect(c("1")).toMatch(/^#([0-9a-f]{2})\1\1$/i); // grey: equal r, g, b
-    expect(document.querySelector('[data-sys="1"]')).not.toHaveClass(
-      "starmap__system--home",
-    );
+    expect(document.querySelector('[data-sys="1"]')).not.toHaveClass("starmap__system--home");
     await u.click(document.querySelector('[data-sys="1"]')!);
     expect(screen.queryByText(/Vagalars/)).toBeNull();
     expect(screen.queryByText(/★/)).toBeNull();
@@ -462,19 +435,10 @@ describe("what the player may know", () => {
     useGame.setState({
       playerRace: "Чуловеки",
       systems: [E(0, true), E(1, false)],
-      fleets: [
-        f(1, "Вагалары", 0),
-        f(2, "Вагалары", 1),
-        f(3, "Вагалары", null),
-        f(4, "Чуловеки", null),
-      ],
+      fleets: [f(1, "Вагалары", 0), f(2, "Вагалары", 1), f(3, "Вагалары", null), f(4, "Чуловеки", null)],
     });
     render(<Screen />);
-    expect(
-      [...document.querySelectorAll("[data-fleet]")].map((e) =>
-        e.getAttribute("data-fleet"),
-      ),
-    ).toEqual(["1", "4"]);
+    expect([...document.querySelectorAll("[data-fleet]")].map((e) => e.getAttribute("data-fleet"))).toEqual(["1", "4"]);
   });
 });
 
@@ -508,13 +472,12 @@ describe("backdrop", () => {
   it("one of the nine pictures is picked by the scenario file name, the same for the same file", () => {
     useGame.setState({ scenarioFile: "KING.SCN" });
     render(<Screen />);
-    const src = document
-      .querySelector(".starmap__bg img")!
-      .getAttribute("src")!;
+    const src = document.querySelector(".starmap__bg img")!.getAttribute("src")!;
     expect(src).toMatch(/^\/ui\/starmap\/bg\/[1-9]\.jpg$/);
     expect(src).toBe(`/ui/starmap/bg/${bgIndex("king.scn") + 1}.jpg`);
-    for (const f of ["KING.SCN", "SPHERE.SCN", "X.SCN"])
+    for (const f of ["KING.SCN", "SPHERE.SCN", "X.SCN"]) {
       expect(bgIndex(f)).toBeLessThan(9);
+    }
   });
 
   it("moves 0.03 x the pan, in the same direction as the stars", () => {
@@ -529,10 +492,7 @@ describe("backdrop", () => {
     press(viewport(), 1, 300, 300);
     move(viewport(), 340, 300);
     release(viewport(), 1, 340, 300);
-    expect(parseFloat(img.style.getPropertyValue("--bx"))).toBeCloseTo(
-      40 * 0.03,
-      1,
-    );
+    expect(parseFloat(img.style.getPropertyValue("--bx"))).toBeCloseTo(40 * 0.03, 1);
   });
 });
 
@@ -582,9 +542,7 @@ describe("star names toggle", () => {
   it("its tooltip follows the language", () => {
     setLang("uk");
     render(<Screen />);
-    expect(
-      screen.getByRole("switch", { name: "Назви зірок" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Назви зірок" })).toBeInTheDocument();
   });
 });
 
@@ -683,7 +641,7 @@ describe("vanilla starfield layer", () => {
     act(() => game.setSetting("background", -1));
     expect(vp().className).not.toContain("starmap__viewport--bg");
     expect(readFileSync(`${process.cwd()}/src/screens/starmap/StarMap/StarMap.css`, "utf8")).toMatch(
-      /\.starmap__viewport--bg \.starmap__sky \{ opacity: 0\.25; \}/,
+      /\.starmap__viewport--bg \.starmap__sky \{\s*opacity: 0\.25;\s*\}/,
     );
     act(() => game.setSetting("background", 0));
   });
@@ -713,16 +671,10 @@ describe("starting star", () => {
   const home = { ...SYSTEMS[0], x: 0.8, y: 0.2, home: true };
   const px = (id: number) => {
     const st = document.querySelector<HTMLElement>(`[data-sys="${id}"]`)!.style;
-    return [
-      parseFloat(st.getPropertyValue("--px")),
-      parseFloat(st.getPropertyValue("--py")),
-    ];
+    return [parseFloat(st.getPropertyValue("--px")), parseFloat(st.getPropertyValue("--py"))];
   };
   const cx = () => [
-    parseFloat(
-      document.querySelector<HTMLElement>(".starmap__viewport")!
-        .clientWidth as unknown as string,
-    ) / 2,
+    parseFloat(document.querySelector<HTMLElement>(".starmap__viewport")!.clientWidth as unknown as string) / 2,
     300,
   ];
   it("a new game centres the camera on the home star; Reset view after a pan and rotate returns to it", () => {
@@ -738,32 +690,25 @@ describe("starting star", () => {
     move(viewport(), 380, 330);
     release(viewport(), 2, 380, 330);
     expect(px(home.id)[0]).not.toBeCloseTo(x0, 0);
-    fireEvent.click(
-      document.querySelector<HTMLElement>('[title="Reset view"]')!,
-    );
+    fireEvent.click(document.querySelector<HTMLElement>('[title="Reset view"]')!);
     expect(px(home.id)[0]).toBeCloseTo(x0, 0);
     expect(px(home.id)[1]).toBeCloseTo(y0, 0);
   });
   it("no start star: Reset view falls back to the map centre", () => {
     useGame.setState({ systems: SYSTEMS, startStarId: null });
     render(<Screen />);
-    fireEvent.click(
-      document.querySelector<HTMLElement>('[title="Reset view"]')!,
-    );
+    fireEvent.click(document.querySelector<HTMLElement>('[title="Reset view"]')!);
     expect(document.querySelector(".starmap__system")).not.toBeNull();
   });
 });
 
 describe("control bar", () => {
   const css = readFileSync(`${process.cwd()}/src/screens/starmap/StarMap/StarMap.css`, "utf8");
-  const rule = (sel: string) =>
-    new RegExp(`${sel.replace(/\./g, "\\.")} \\{([^}]*)\\}`).exec(css)![1];
+  const rule = (sel: string) => new RegExp(`${sel.replace(/\./g, "\\.")} \\{([^}]*)\\}`).exec(css)![1];
   it("spans the map: a framed strip with a fixed, centred controls block", () => {
     render(<Screen />);
     const wrap = document.querySelector(".starmap__barwrap")!;
-    expect([...wrap.children].map((c) => c.className)).toEqual([
-      "starmap__bar",
-    ]);
+    expect([...wrap.children].map((c) => c.className)).toEqual(["starmap__bar"]);
     expect(rule(".starmap__barwrap")).toMatch(/width: 100%/);
     expect(rule(".starmap__barwrap")).toMatch(/1fr 260px 1fr/); // the block stays centred
     expect(rule(".starmap__barwrap")).toMatch(/map\.svg\) 22 24 6 32 fill/);
@@ -773,14 +718,8 @@ describe("control bar", () => {
   it("hot spots sit inside the controls block, offsets from its left edge", () => {
     render(<Screen />);
     const x = (title: string) =>
-      document
-        .querySelector<HTMLElement>(`.starmap__bar [title="${title}"]`)!
-        .style.getPropertyValue("--x");
-    expect([x("Zoom in"), x("Zoom out"), x("Reset view")]).toEqual([
-      "39px",
-      "61px",
-      "216px",
-    ]);
+      document.querySelector<HTMLElement>(`.starmap__bar [title="${title}"]`)!.style.getPropertyValue("--x");
+    expect([x("Zoom in"), x("Zoom out"), x("Reset view")]).toEqual(["39px", "61px", "216px"]);
   });
 });
 
@@ -795,11 +734,8 @@ describe("right column scale", () => {
 
   it("the column carries the scale and CSS zooms the whole column by it; a resize follows", () => {
     render(<Screen />);
-    const col = () =>
-      document.querySelector<HTMLElement>(".starmap__col--side")!;
-    expect(col().style.getPropertyValue("--side-k")).toBe(
-      String(sideScale(window.innerWidth)),
-    );
+    const col = () => document.querySelector<HTMLElement>(".starmap__col--side")!;
+    expect(col().style.getPropertyValue("--side-k")).toBe(String(sideScale(window.innerWidth)));
     act(() => {
       Object.defineProperty(window, "innerWidth", {
         configurable: true,
@@ -809,15 +745,13 @@ describe("right column scale", () => {
     });
     expect(col().style.getPropertyValue("--side-k")).toBe("1.5");
     expect(readFileSync(`${process.cwd()}/src/screens/starmap/StarMap/StarMap.css`, "utf8")).toMatch(
-      /\.starmap__col--side \{[^}]*zoom: var\(--side-k, 1\)/,
+      /\.starmap__col--side \{[^}]*zoom: var\(\s*--side-k,\s*1\s*\)/,
     );
   });
 
   it("the sky is the shared Starfield canvas inside the sliding layer", () => {
     render(<Screen />);
-    expect(
-      document.querySelector(".starmap__sky > canvas.starfield"),
-    ).not.toBeNull();
+    expect(document.querySelector(".starmap__sky > canvas.starfield")).not.toBeNull();
   });
 
   it("the Journal button shows the unread count and opens the message journal", () => {
@@ -836,9 +770,7 @@ describe("right column scale", () => {
       }),
     );
     render(<Screen />);
-    const button = screen
-      .getByText("Journal (2)")
-      .closest(".button") as HTMLElement;
+    const button = screen.getByText("Journal (2)").closest(".button") as HTMLElement;
     fireEvent.click(button);
     expect(useGame.getState().journalOpen).toBe(true);
     expect(screen.getByText("event 3")).toBeTruthy();
@@ -849,9 +781,7 @@ describe("right column scale", () => {
     const u = userEvent.setup();
     act(() =>
       useGame.setState({
-        systems: SYSTEMS.map((x) =>
-          x.id === 3 ? { ...x, owner: "Шаратары" } : x,
-        ),
+        systems: SYSTEMS.map((x) => (x.id === 3 ? { ...x, owner: "Шаратары" } : x)),
       }),
     );
     render(<Screen />);

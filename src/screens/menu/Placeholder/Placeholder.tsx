@@ -1,15 +1,12 @@
 import { useEffect } from "react";
 import "./Placeholder.css";
-import { Text } from "../../../ui";
+import { Text } from "../../../ui/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { game, type ScreenName } from "../../../app/store";
 
 // Stand-in for the constructor, diplomacy, economy and tech screens until they are built: same map frame, a title, Back.
-export const PLACEHOLDER_TITLES: Record<
-  Exclude<ScreenName, "menu" | "starmap">,
-  string
-> = {
+export const PLACEHOLDER_TITLES: Record<Exclude<ScreenName, "menu" | "starmap">, string> = {
   design: "Constructor",
   diplomacy: "Diplomacy",
   economy: "Economy",

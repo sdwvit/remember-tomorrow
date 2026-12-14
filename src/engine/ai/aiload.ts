@@ -8,8 +8,9 @@ import { addPlan } from "./plans";
 export const applyAiState = (g: Galaxy, saved: NativeAiState): void => {
   const star = (name: string): Star => {
     const found = g.stars.find((s) => s.name === name);
-    if (found === undefined)
+    if (found === undefined) {
       throw new Error(`aistate.dat: star "${name}" is not in the scenario`);
+    }
     return found;
   };
   g.races.forEach((row, race) => {
@@ -31,8 +32,11 @@ export const applyAiState = (g: Galaxy, saved: NativeAiState): void => {
         plannedEnemies: fromMask(p.plannedEnemiesMask),
         executing: p.executing,
       };
-      if (p.primary) ai.invasions.unshift(record);
-      else ai.invasions.push(record);
+      if (p.primary) {
+        ai.invasions.unshift(record);
+      } else {
+        ai.invasions.push(record);
+      }
     }
     for (const ship of rec.ships) {
       const node = addPlan(
@@ -45,9 +49,12 @@ export const applyAiState = (g: Galaxy, saved: NativeAiState): void => {
       );
       node.serial = ship.id;
       node.dpn = ship.dpn;
-      if (ship.buildStar !== null) node.buildStar = star(ship.buildStar);
-      if (ship.build !== null)
+      if (ship.buildStar !== null) {
+        node.buildStar = star(ship.buildStar);
+      }
+      if (ship.build !== null) {
         node.build = g.designs.find((d) => d?.name === ship.build) ?? null;
+      }
     }
   }
   g.serial = saved.idCounter; // the nodes above drew serials; the saved counter is the truth

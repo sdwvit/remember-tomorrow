@@ -2,15 +2,7 @@
 // Debug logs (00485670) are dropped. `first` is DAT_005e19a9, the race whose fleet entered the star.
 import type { EmpireSet } from "./empireSet";
 import { killFleet, type OrderHost } from "./arrival";
-import {
-  hangarDivisor,
-  type Empire,
-  type Fleet,
-  type Galaxy,
-  type ShipGroup,
-  type Star,
-  type StarLink,
-} from "./model";
+import { hangarDivisor, type Empire, type Fleet, type Galaxy, type ShipGroup, type Star, type StarLink } from "./model";
 import { groupStrength, shipStrength, winProbability } from "./strength";
 import type { MsvcRng } from "../rng";
 
@@ -72,16 +64,15 @@ const INDEFINITE = -0x80000000; // x87 fistp of a value outside the int range
 /** (uint)(longlong)((p * def) / avg): the x87 expression, truncated; NaN / infinity give the indefinite value. */
 const threshold = (p: number, def: number, avg: number): number => {
   const v = (p * def) / avg;
-  return Number.isFinite(v) && Math.abs(v) < 2147483648
-    ? Math.trunc(v) | 0
-    : INDEFINITE;
+  return Number.isFinite(v) && Math.abs(v) < 2147483648 ? Math.trunc(v) | 0 : INDEFINITE;
 };
 
 /** The survival rolls of one ship node against threshold th (rand % 1000 already drawn as r): the node loses count in proportion when it sits in the 200 wide band below th. */
 const scaleCount = (node: ShipGroup, th: number, r: number): void => {
   const lo = Math.max(th - 200, 0);
-  if (lo < r)
+  if (lo < r) {
     node.count = Math.max(1, Math.trunc(((th - r) * node.count) / (th - lo)));
+  }
 };
 
 /** 004ac800(star, first): the battle between the side of `first` (its fleets and allies that stand with it) and the enemies of `first` standing at the star; the loser's fleets die,
@@ -111,37 +102,27 @@ const addFleetToSide = (side: Side, fl: Fleet): void => {
 };
 
 /** An empire fights on the side of `first` when it is `first` or an ally that shares an enemy with it at an enemy-held star. */
-export const fightsWithFirst = (
-  g: Galaxy,
-  star: Star,
-  first: Empire,
-  o: Empire,
-): boolean =>
+export const fightsWithFirst = (g: Galaxy, star: Star, first: Empire, o: Empire): boolean =>
   o === first ||
   (g.races[first].allies.has(o) &&
-    [...star.fleetOwners].some(
-      (x) => g.races[o].enemies.has(x) && g.races[first].enemies.has(x),
-    ));
+    [...star.fleetOwners].some((x) => g.races[o].enemies.has(x) && g.races[first].enemies.has(x)));
 
 /** Rolls the fate of one winning-side group and its hangar children: each dies or is scaled down by its own threshold (one rng draw per unit, group first). */
-const fightGroup = (
-  fl: Fleet,
-  grp: ShipGroup,
-  survive: number,
-  avg: number,
-  rng: MsvcRng,
-): void => {
+const fightGroup = (fl: Fleet, grp: ShipGroup, survive: number, avg: number, rng: MsvcRng): void => {
   const own = shipStrength(grp.design);
   const r = rng.rand() % 1000;
   const th = threshold(survive, own.defence, avg);
   const dies = th <= r;
-  if (!dies) scaleCount(grp, th, r);
+  if (!dies) {
+    scaleCount(grp, th, r);
+  }
   for (const c of [...grp.children]) {
     const cs = shipStrength(c.design);
     const r2 = rng.rand() % 1000;
     const th2 = threshold(survive, cs.defence, avg);
-    if (r2 < th2) scaleCount(c, th2, r2);
-    else {
+    if (r2 < th2) {
+      scaleCount(c, th2, r2);
+    } else {
       grp.children.splice(grp.children.indexOf(c), 1);
       grp.loaded += hangarDivisor(c.design);
       c.design.refs = c.design.refs! - 1;
@@ -172,11 +153,15 @@ const resolveFleets = (
     const onFirstSide = fightsWithFirst(g, star, first, o);
     const isEnemy = g.races[first].enemies.has(o);
     if (firstLost ? isEnemy : onFirstSide) {
-      for (const grp of [...fl.groups]) fightGroup(fl, grp, survive, avg, rng);
+      for (const grp of [...fl.groups]) {
+        fightGroup(fl, grp, survive, avg, rng);
+      }
       if (fl.groups.length === 0) {
         killFleet(g, host, fl);
         host.fleetsChanged();
-      } else survivors.add(o);
+      } else {
+        survivors.add(o);
+      }
     } else if (firstLost ? onFirstSide : isEnemy) {
       killFleet(g, host, fl);
       host.fleetsChanged();
@@ -195,68 +180,62 @@ const announceResult = (
   survivors: EmpireSet,
 ): void => {
   const lowest = (races: ReadonlySet<Empire>): number => {
-    for (let r = 0; r < 9; r++) if (races.has(r)) return r;
-    throw new Error(
-      "004ac800: a side without any race; the native code would use a stale pointer",
-    );
+    for (let r = 0; r < 9; r++) {
+      if (races.has(r)) {
+        return r;
+      }
+    }
+    throw new Error("004ac800: a side without any race; the native code would use a stale pointer");
   };
   const firstRace = lowest(first.races);
   const enemyRace = lowest(enemy.races);
   for (let r = 0; r < 9; r++) {
     const lost = survivors.has(r) ? 0 : 1;
-    const opponent = first.races.has(r)
-      ? enemyRace
-      : enemy.races.has(r)
-        ? firstRace
-        : null;
-    if (opponent !== null)
+    let opponent;
+    if (first.races.has(r)) {
+      opponent = enemyRace;
+    } else if (enemy.races.has(r)) {
+      opponent = firstRace;
+    } else {
+      opponent = null;
+    }
+    if (opponent !== null) {
       host.scriptEvent(g, `BRIEF BATTLE FINISHED ${r}`, [
         { kind: 2, value: star },
         { kind: 1, value: opponent },
         { kind: 0, value: lost },
       ]);
+    }
   }
 };
 
-export function runBriefBattle(
-  g: Galaxy,
-  rng: MsvcRng,
-  host: BattleHost,
-  star: Star,
-  first: Empire,
-): void {
+export function runBriefBattle(g: Galaxy, rng: MsvcRng, host: BattleHost, star: Star, first: Empire): void {
   const row = g.races[first];
   const firstSide = emptySide();
   const enemySide = emptySide();
-  for (const fl of star.fleets)
-    if (fightsWithFirst(g, star, first, fl.owner))
+  for (const fl of star.fleets) {
+    if (fightsWithFirst(g, star, first, fl.owner)) {
       addFleetToSide(firstSide, fl);
-  for (const fl of star.fleets)
-    if (row.enemies.has(fl.owner)) addFleetToSide(enemySide, fl);
-  const win = winProbability(
-    firstSide.attack,
-    firstSide.defence,
-    enemySide.attack,
-    enemySide.defence,
-  );
+    }
+  }
+  for (const fl of star.fleets) {
+    if (row.enemies.has(fl.owner)) {
+      addFleetToSide(enemySide, fl);
+    }
+  }
+  const win = winProbability(firstSide.attack, firstSide.defence, enemySide.attack, enemySide.defence);
   let survive = Math.trunc((win * win) / 1000);
   let avg = 1.0;
   const firstLost = win < rng.rand() % 1000;
   if (firstLost) {
-    if (enemySide.units > 0) avg = f32(enemySide.defence / enemySide.units);
+    if (enemySide.units > 0) {
+      avg = f32(enemySide.defence / enemySide.units);
+    }
     survive = 1000 - survive;
-  } else if (firstSide.units > 0)
+  } else if (firstSide.units > 0) {
     avg = f32(firstSide.defence / firstSide.units);
-  const survivors = resolveFleets(
-    g,
-    rng,
-    host,
-    star,
-    first,
-    firstLost,
-    survive,
-    avg,
-  );
+  }
+  const survivors = resolveFleets(g, rng, host, star, first, firstLost, survive, avg);
   announceResult(g, host, star, firstSide, enemySide, survivors);
   host.redrawStar(star);
 }

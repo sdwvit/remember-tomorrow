@@ -28,40 +28,45 @@ export type PlanetStats = {
  * least 2000; other empires use ftol(planet +0x98 * scale + 500). The same amount is added to the workers (+0x50) and to the population (+0x5c).
  * Starvation (food deficit +0x64, tickFoodBalance) takes people away on top of this; it is not part of the growth rate.
  */
-export function monthlyGrowth(
-  t: TickOutTables,
-  p: EconPlanet,
-  localEmpire: number,
-): number {
+export function monthlyGrowth(t: TickOutTables, p: EconPlanet, localEmpire: number): number {
   const population = p.population;
   const empire = p.empire;
-  if (empire >= 9) return 0;
+  if (empire >= 9) {
+    return 0;
+  }
   let housing = 0;
   let left = ftol(population);
   for (const item of p.items) {
     const nodes = item.costs;
-    if (nodes === null || nodes.length === 0) continue;
+    if (nodes === null || nodes.length === 0) {
+      continue;
+    }
     const price =
       item.type < 0x6f
         ? t.loVal[t.loIdx[item.type + empire * 12] * 0x6c + item.type]
         : t.hiVal[t.hiIdx[item.type + empire * 12] * 0x6c + item.type];
     left = ftol(left - price);
-    if (left < 0) continue;
-    for (const { kind, amt } of nodes)
-      if (kind === 5) housing = ftol(housing + amt);
+    if (left < 0) {
+      continue;
+    }
+    for (const { kind, amt } of nodes) {
+      if (kind === 5) {
+        housing = ftol(housing + amt);
+      }
+    }
   }
-  if (empire !== localEmpire) housing = ftol(p.housing * t.scale + 500);
+  if (empire !== localEmpire) {
+    housing = ftol(p.housing * t.scale + 500);
+  }
   housing = Math.max(housing, POPULATION_CAP_MIN);
-  if (!(housing > population && POPULATION_HARD_CAP > population)) return 0;
+  if (!(housing > population && POPULATION_HARD_CAP > population)) {
+    return 0;
+  }
   const growth = (population / 600) * p.popMod;
   return growth <= 0 ? 1 : growth;
 }
 
-export function planetStats(
-  t: TickOutTables,
-  p: EconPlanet,
-  localEmpire: number,
-): PlanetStats {
+export function planetStats(t: TickOutTables, p: EconPlanet, localEmpire: number): PlanetStats {
   const yearly = monthlyGrowth(t, p, localEmpire) * MONTHS_PER_YEAR;
   return {
     workers: Math.trunc(p.freeStock),

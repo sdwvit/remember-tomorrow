@@ -1,4 +1,5 @@
-import { Button, Text } from "../../ui";
+import { Button } from "../../ui/Button";
+import { Text } from "../../ui/Text";
 import "../../app/plate.css";
 
 // New art: the three plates of buttons-3states (normal grey, hover gold, pressed dark), nine-sliced (plate.css).
@@ -33,21 +34,17 @@ export const PlateButton = ({
     h={h}
   >
     {(s) => {
-      const state = s.down
-        ? "is-pressed"
-        : s.hover || selected
-          ? "is-hover"
-          : "is-normal";
+      let state = "is-normal";
+      if (s.down) {
+        state = "is-pressed";
+      } else if (s.hover || selected) {
+        state = "is-hover";
+      }
       // The corner width scales with the button's height (cqh = 1% of it), so a shrunk button keeps its proportions: --bw is set in plate.css.
       return (
         // The outer div is the size container the cqh units refer to; the button is as wide as its column (at least `w`).
-        <div
-          className="plate"
-          data-toggle={selected !== undefined ? "" : undefined}
-        >
-          <div
-            className={`plate__face ${state}${selected || s.hover ? " is-lit" : ""}`}
-          >
+        <div className="plate" data-toggle={selected !== undefined ? "" : undefined}>
+          <div className={`plate__face ${state}${selected || s.hover ? " is-lit" : ""}`}>
             <Text className="plate__label">{children}</Text>
           </div>
         </div>

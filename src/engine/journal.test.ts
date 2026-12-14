@@ -8,9 +8,7 @@ import { logMessage, MESSAGE_KIND, MESSAGE_KINDS } from "./ai/messages";
 
 const newEngine = () =>
   createEngine({
-    scenario: new Uint8Array(
-      readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")),
-    ),
+    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"))),
     seed: 5,
     newGameTick: true,
     ai: true,
@@ -21,19 +19,9 @@ describe("message journal", () => {
   it("every message becomes an event with its refs; read marks and clearing work; pause is off by default", () => {
     const e = newEngine();
     const g = e.debugGalaxy!()!;
-    expect(Object.keys(e.snapshot().notifications).map(Number)).toEqual([
-      ...MESSAGE_KINDS,
-    ]);
-    expect(
-      Object.values(e.snapshot().notifications).every((on) => on === false),
-    ).toBe(true);
-    logMessage(
-      g,
-      MESSAGE_KIND.planetCaptured,
-      g.stars[3],
-      `Планета захвачена: ${g.stars[3].name}`,
-      [g.stars[3].name],
-    );
+    expect(Object.keys(e.snapshot().notifications).map(Number)).toEqual([...MESSAGE_KINDS]);
+    expect(Object.values(e.snapshot().notifications).every((on) => !on)).toBe(true);
+    logMessage(g, MESSAGE_KIND.planetCaptured, g.stars[3], `Планета захвачена: ${g.stars[3].name}`, [g.stars[3].name]);
     const [ev] = e.snapshot().events;
     expect(ev).toMatchObject({
       kind: MESSAGE_KIND.planetCaptured,
@@ -50,9 +38,7 @@ describe("message journal", () => {
 
   it("setNotification validates the kind and flips one kind", () => {
     const e = newEngine();
-    expect(
-      e.dispatch({ type: "setNotification", kind: 1, pause: true }).ok,
-    ).toBe(false); // kinds 1 and 2 are never posted
+    expect(e.dispatch({ type: "setNotification", kind: 1, pause: true }).ok).toBe(false); // kinds 1 and 2 are never posted
     expect(
       e.dispatch({
         type: "setNotification",
@@ -74,9 +60,7 @@ describe("message journal", () => {
       planetId: id,
       item: "cancelAutomaton",
     });
-    const body = BODY_TABLE.find(
-      (b) => b && b.race === g.player && b.class >= 2 && b.typeNo <= 8,
-    )!;
+    const body = BODY_TABLE.find((b) => b && b.race === g.player && b.class >= 2 && b.typeNo <= 8)!;
     e.dispatch({
       type: "saveDesign",
       draft: {
@@ -89,8 +73,7 @@ describe("message journal", () => {
       type: "projectChoose",
       planetId: id,
       item: "ship",
-      choice: e.projectChoices!(id, "ship").find((r) => r.label === "Flyer")!
-        .id,
+      choice: e.projectChoices!(id, "ship").find((r) => r.label === "Flyer")!.id,
     });
     // without the setting the ship is built and only a log row appears
     const quiet = newEngine();
@@ -113,22 +96,12 @@ describe("message journal", () => {
       type: "projectChoose",
       planetId: idq,
       item: "ship",
-      choice: quiet.projectChoices!(idq, "ship").find(
-        (r) => r.label === "Flyer",
-      )!.id,
+      choice: quiet.projectChoices!(idq, "ship").find((r) => r.label === "Flyer")!.id,
     });
-    for (
-      let i = 0;
-      i < 240 &&
-      !quiet
-        .snapshot()
-        .events.some((ev) => ev.kind === MESSAGE_KIND.fleetBuilt);
-      i++
-    )
+    for (let i = 0; i < 240 && !quiet.snapshot().events.some((ev) => ev.kind === MESSAGE_KIND.fleetBuilt); i++) {
       quiet.dispatch({ type: "advanceStep" });
-    expect(
-      quiet.snapshot().events.some((ev) => ev.kind === MESSAGE_KIND.fleetBuilt),
-    ).toBe(true);
+    }
+    expect(quiet.snapshot().events.some((ev) => ev.kind === MESSAGE_KIND.fleetBuilt)).toBe(true);
     expect(quiet.snapshot().pausedByEvent).toBeNull();
     // with the setting the clock stops at that step
     e.dispatch({
@@ -138,13 +111,14 @@ describe("message journal", () => {
     });
     e.dispatch({ type: "setPaused", paused: false });
     let steps = 0;
-    while (e.snapshot().pausedByEvent === null && steps++ < 2400)
+    while (e.snapshot().pausedByEvent === null && steps++ < 2400) {
       e.dispatch({ type: "advanceStep" });
+    }
     const s = e.snapshot();
     expect(s.clock.paused).toBe(true);
     const ev = s.events.find((x) => x.id === s.pausedByEvent)!;
     expect(ev.kind).toBe(MESSAGE_KIND.fleetBuilt);
-    expect(ev.text).toMatch(/^Флот построен: /);
+    expect(ev.text).toMatch(/^Fleet built: /);
     e.dispatch({ type: "setPaused", paused: false });
     e.dispatch({ type: "advanceStep" });
     expect(e.snapshot().pausedByEvent).toBeNull(); // the next run clears the mark

@@ -16,7 +16,6 @@ const BOX = {
   bottom: 600,
   x: 0,
   y: 0,
-  toJSON: () => ({}),
 };
 const pr = () =>
   projection(homeCam({ width: 1000, height: 600 }), 1000, 600, {
@@ -35,8 +34,7 @@ const clickWorld = (x: number, y: number, shift = false) => {
     shiftKey: shift,
   });
 };
-const btn = (name: string) =>
-  screen.getByText(name).closest(".button") as HTMLElement; // PlateButton is a div, not a native button
+const btn = (name: string) => screen.getByText(name).closest(".button") as HTMLElement; // PlateButton is a div, not a native button
 
 beforeEach(() => {
   vi.stubGlobal("fetch", async () => ({ text: async () => "" }));
@@ -81,9 +79,7 @@ describe("battle screen", () => {
       cmds.push(c);
       orig(c);
     };
-    const { unmount } = render(
-      <BattleScreen session={s} onFinish={() => {}} />,
-    );
+    const { unmount } = render(<BattleScreen session={s} onFinish={() => {}} />);
     expect(s.view().paused).toBe(true);
     expect(cmds).toContainEqual({ type: "speed", factor: 2 });
     expect(btn("x2").querySelector(".is-lit, .is-hover")).not.toBeNull(); // x2 is the selected speed
@@ -119,9 +115,7 @@ describe("battle screen", () => {
 
   it("retreat ends the fight with Retreated; the button is disabled without a retreat link", () => {
     const s = stubBattle({ canRetreat: false });
-    const { unmount } = render(
-      <BattleScreen session={s} onFinish={() => {}} />,
-    );
+    const { unmount } = render(<BattleScreen session={s} onFinish={() => {}} />);
     expect(btn("Retreat").classList.contains("is-disabled")).toBe(true);
     unmount();
     const s2 = stubBattle();
@@ -132,8 +126,7 @@ describe("battle screen", () => {
   it("strength bars: own, enemy and selected on one common scale", () => {
     const s = stubBattle();
     render(<BattleScreen session={s} onFinish={() => {}} />);
-    const w = (k: string) =>
-      screen.getByTestId(`bar-${k}`).getAttribute("style") ?? "";
+    const w = (k: string) => screen.getByTestId(`bar-${k}`).getAttribute("style") ?? "";
     expect(w("own")).toContain("--w: 100%");
     expect(w("enemy")).toContain("--w: 100%");
     expect(w("selected")).toContain("--w: 0%");

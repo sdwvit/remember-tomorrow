@@ -1,5 +1,9 @@
 import type { CSSProperties } from "react";
-import { Button, Stack, Layer, Image, Text } from "../../ui";
+import { Button } from "../../ui/Button";
+import { Stack } from "../../ui/Stack";
+import { Layer } from "../../ui/Layer";
+import { Image } from "../../ui/Image";
+import { Text } from "../../ui/Text";
 import { useGame, game, canPickSlot } from "../../app/store";
 import { useT } from "../../lib/i18n";
 import "../../app/art.css";
@@ -7,8 +11,36 @@ import { assetUrl } from "../../lib/assetUrl";
 
 const M = assetUrl("/ui/menu/images/");
 type BS = { hover: boolean; down: boolean };
-const pick = (base: string, s: BS, active = false) =>
-  `${M}${base}${active ? "03" : s.down ? "02" : s.hover ? "01" : "00"}.png`;
+const pick = (base: string, s: BS, active = false) => {
+  let n = "00";
+  if (active) {
+    n = "03";
+  } else if (s.down) {
+    n = "02";
+  } else if (s.hover) {
+    n = "01";
+  }
+  return `${M}${base}${n}.png`;
+};
+
+const photoState = (inert: boolean, active: boolean) => {
+  if (inert) {
+    return " is-inert";
+  }
+  return active ? " is-active" : "";
+};
+const slotCut = (n: number) => {
+  if (n === 4) {
+    return " slot--cut-br-100";
+  }
+  return n === 8 ? " slot--cut-bl-100" : "";
+};
+const slotState = (on: boolean, active: boolean) => {
+  if (!on) {
+    return " is-inert";
+  }
+  return active ? " is-active" : "";
+};
 
 // Races are named by their art; the pictures are M<NAME>00..03 (*A.png are hit masks, never drawn).
 // One component for race, save slot and difficulty: a picture with four states, an optional label on hover.
@@ -62,7 +94,7 @@ export const ArtButton = ({
             <img
               src={photo}
               draggable={false}
-              className={`art__photo${inert ? " is-inert" : selected || s.down || s.hover ? " is-active" : ""}${flip ? " is-flip" : ""}`}
+              className={`art__photo${photoState(!!inert, selected || s.down || s.hover)}${flip ? " is-flip" : ""}`}
               style={{ "--w": `${w}px`, "--h": `${h}px` } as CSSProperties}
             />
           ) : (
@@ -77,9 +109,7 @@ export const ArtButton = ({
         </Layer>
         {(s.hover || (selected && !inert)) && label && (
           <Layer justify={labelTop ? "flex-start" : "flex-end"}>
-            <div
-              className={`art__caption${selected && !inert ? " is-selected" : ""}`}
-            >
+            <div className={`art__caption${selected && !inert ? " is-selected" : ""}`}>
               <Text className="art__caption-text">{label}</Text>
             </div>
           </Layer>
@@ -90,27 +120,13 @@ export const ArtButton = ({
 );
 
 // A save slot: concept art cropped to the slot box. Inert (dim, no hover, no date) until Load game is pressed.
-export const SlotButton = ({
-  n,
-  w,
-  h,
-}: {
-  n: number;
-  w: number;
-  h: number;
-}) => {
+export const SlotButton = ({ n, w, h }: { n: number; w: number; h: number }) => {
   const date = useGame((g) => g.slots[n - 1].date);
   const on = useGame((g) => canPickSlot(g, n));
   const t = useT();
   const saving = useGame((g) => g.slotsMode === "save");
   return (
-    <Button
-      disabled={!on}
-      onPress={() => game.pressSlot(n)}
-      onShiftPress={() => game.uploadSlot(n)}
-      w={w}
-      h={h}
-    >
+    <Button disabled={!on} onPress={() => game.pressSlot(n)} onShiftPress={() => game.uploadSlot(n)} w={w} h={h}>
       {(s) => (
         <div
           className={`slot${s.hover ? " is-hover" : ""}`}
@@ -119,7 +135,7 @@ export const SlotButton = ({
           <img
             src={assetUrl(`/ui/menu/slots/${n}.jpg`)}
             draggable={false}
-            className={`slot__img art__clip${n === 4 ? " slot--cut-br-100" : n === 8 ? " slot--cut-bl-100" : ""}${!on ? " is-inert" : s.down || s.hover ? " is-active" : ""}`}
+            className={`slot__img art__clip${slotCut(n)}${slotState(on, s.down || s.hover)}`}
           />
           {on && (saving || (s.hover && date)) && (
             <div className="art__caption slot__date">

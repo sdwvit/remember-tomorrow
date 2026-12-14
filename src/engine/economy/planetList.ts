@@ -11,8 +11,7 @@ export const TRANSFER_LOSS = 1.2;
 /** The planet list window shows this many rows at most (planet_table.c ECON_ORDER_MAX). */
 const LIST_ROWS_MAX = 1000;
 
-export type PlanetListColumn =
-  "name" | "type" | "population" | "research" | "production" | "task";
+export type PlanetListColumn = "name" | "type" | "population" | "research" | "production" | "task";
 /** null = planet array order (native econ_sort_col = -1). */
 export type PlanetListSort = {
   column: PlanetListColumn;
@@ -29,21 +28,21 @@ export type PlanetListRow = {
 };
 
 /** A header click (planet_table.c econ_sort_click): a new column sorts ascending, the same column again reverses. */
-export function nextPlanetSort(
-  sort: PlanetListSort,
-  column: PlanetListColumn,
-): PlanetListSort {
-  return sort?.column === column
-    ? { column, descending: !sort.descending }
-    : { column, descending: false };
+export function nextPlanetSort(sort: PlanetListSort, column: PlanetListColumn): PlanetListSort {
+  return sort?.column === column ? { column, descending: !sort.descending } : { column, descending: false };
 }
 
-const compareText = (a: string, b: string): number =>
-  a < b ? -1 : a > b ? 1 : 0; // strcmp on cp1251 bytes ~ code points of the decoded text
-const COMPARE: Record<
-  PlanetListColumn,
-  (a: PlanetListRow, b: PlanetListRow) => number
-> = {
+const compareText = (a: string, b: string): number => {
+  // strcmp on cp1251 bytes ~ code points of the decoded text
+  if (a < b) {
+    return -1;
+  }
+  if (a > b) {
+    return 1;
+  }
+  return 0;
+};
+const COMPARE: Record<PlanetListColumn, (a: PlanetListRow, b: PlanetListRow) => number> = {
   name: (a, b) => compareText(a.name, b.name),
   type: (a, b) => compareText(a.type, b.type),
   population: (a, b) => a.population - b.population,
@@ -53,12 +52,11 @@ const COMPARE: Record<
 };
 
 /** The owned planets in display order (planet_table.c econ_build_order: array order, then a stable sort by the clicked column). */
-export function sortPlanetList(
-  rows: readonly PlanetListRow[],
-  sort: PlanetListSort,
-): PlanetListRow[] {
+export function sortPlanetList(rows: readonly PlanetListRow[], sort: PlanetListSort): PlanetListRow[] {
   const list = rows.slice(0, LIST_ROWS_MAX);
-  if (!sort) return list;
+  if (!sort) {
+    return list;
+  }
   const cmp = COMPARE[sort.column];
   return list.sort((a, b) => (sort.descending ? cmp(b, a) : cmp(a, b))); // Array.sort is stable
 }
@@ -71,12 +69,7 @@ export function taskName(planet: EconPlanet): string {
 }
 
 /** The row of one planet: population +0x5c, research +0x60, production +0x54, each truncated to int as the native table prints them. */
-export const planetListRow = (
-  planetId: number,
-  name: string,
-  type: string,
-  planet: EconPlanet,
-): PlanetListRow => ({
+export const planetListRow = (planetId: number, name: string, type: string, planet: EconPlanet): PlanetListRow => ({
   planetId,
   name,
   type,
@@ -86,36 +79,27 @@ export const planetListRow = (
   task: taskName(planet),
 });
 
-const hasSpaceport = (p: EconPlanet): boolean =>
-  p.items.some((it) => it.type === SPACEPORT_TYPE);
-export const stockOf = (p: EconPlanet, resource: number): number =>
-  p.stock(resource);
+const hasSpaceport = (p: EconPlanet): boolean => p.items.some((it) => it.type === SPACEPORT_TYPE);
+export const stockOf = (p: EconPlanet, resource: number): number => p.stock(resource);
 
 /** Step 1 (0042bf00): the resources of the planet with stock > 0; empty when the player owns no other planet (the button does nothing then). */
-export function spaceportResources(
-  from: EconPlanet,
-  ownedOthers: number,
-): number[] {
-  if (ownedOthers === 0) return [];
-  return Array.from({ length: RESOURCE_COUNT }, (_, k) => k).filter(
-    (k) => stockOf(from, k) > 0,
-  );
+export function spaceportResources(from: EconPlanet, ownedOthers: number): number[] {
+  if (ownedOthers === 0) {
+    return [];
+  }
+  return Array.from({ length: RESOURCE_COUNT }, (_, k) => k).filter((k) => stockOf(from, k) > 0);
 }
 
 /** Step 2 (0042ba20): the other owned planets that have a spaceport. */
-export const spaceportDestinations = <T extends { planet: EconPlanet }>(
-  others: readonly T[],
-): T[] => others.filter((o) => hasSpaceport(o.planet));
+export const spaceportDestinations = <T extends { planet: EconPlanet }>(others: readonly T[]): T[] =>
+  others.filter((o) => hasSpaceport(o.planet));
 
 /** 0042b740: the amount leaves the source; the destination gets amount / 1.2. An amount of the whole stock or more empties the source. Returns false when nothing moves. */
-export function transferStock(
-  from: EconPlanet,
-  to: EconPlanet,
-  resource: number,
-  amount: number,
-): boolean {
+export function transferStock(from: EconPlanet, to: EconPlanet, resource: number, amount: number): boolean {
   const stock = stockOf(from, resource);
-  if (!(amount > 0) || !(stock > 0)) return false;
+  if (!(amount > 0) || !(stock > 0)) {
+    return false;
+  }
   const sent = Math.min(amount, stock);
   from.setStock(resource, amount < stock ? stock - amount : 0);
   to.setStock(resource, stockOf(to, resource) + sent / TRANSFER_LOSS);

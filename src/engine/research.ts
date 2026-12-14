@@ -5,45 +5,44 @@ import type { Discipline, ResearchView } from "./types";
 import type { Galaxy } from "./ai/model";
 import { logMessage, MESSAGE_KIND } from "./ai/messages";
 
-export const DISCIPLINES: Discipline[] = [
-  "BIOLOGY",
-  "CHEMISTRY",
-  "MATHEMATICS",
-  "PHYSICS",
-];
+export const DISCIPLINES: Discipline[] = ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"];
 const SUM = 10000;
 
 /** Bar values (ints, sum 10000) from the scientists on the four disciplines; 2500 each when there are none. */
 export const barsFromScientists = (s: number[]): number[] => {
   const core = s.reduce((a, b) => a + b, 0);
-  if (core <= 0) return [2500, 2500, 2500, 2500];
+  if (core <= 0) {
+    return [2500, 2500, 2500, 2500];
+  }
   const v = s.map((x) => Math.round((x * SUM) / core));
   let big = 0;
-  for (let i = 1; i < 4; i++) if (v[i] > v[big]) big = i;
+  for (let i = 1; i < 4; i++) {
+    if (v[i] > v[big]) {
+      big = i;
+    }
+  }
   v[big] += SUM - v.reduce((a, b) => a + b, 0);
   return v;
 };
 
-export const coreScientists = (share: number, total: number): number =>
-  Math.floor(share * total + 0.5);
+export const coreScientists = (share: number, total: number): number => Math.floor(share * total + 0.5);
 
 /** Scientists per discipline for the bars v, the core count and the locks (FUN_0048f9f0 tail + FUN_0048e090). */
-export const scientistsFor = (
-  v: number[],
-  core: number,
-  locks: boolean[],
-): number[] => {
+export const scientistsFor = (v: number[], core: number, locks: boolean[]): number[] => {
   const s = v.map((x) => Math.floor((x * core) / SUM));
   let left = core - s.reduce((x, y) => x + y, 0);
   // native: +1 at a time to unlocked, non-zero bars; when there are none (all locked) the leftovers go to the non-zero bars anyway,
   // so the four always add up to the core exactly
   const pass = (eligible: (i: number) => boolean) => {
-    if (![0, 1, 2, 3].some(eligible)) return;
-    for (let k = 0; left > 0; k++)
+    if (![0, 1, 2, 3].some(eligible)) {
+      return;
+    }
+    for (let k = 0; left > 0; k++) {
       if (eligible(k % 4)) {
         s[k % 4]++;
         left--;
       }
+    }
   };
   pass((i) => v[i] !== 0 && !locks[i]);
   pass((i) => v[i] !== 0);
@@ -53,40 +52,41 @@ export const scientistsFor = (
 /** Native bar drag: bar `i` is moved to `want`; locked bars keep their value, the other unlocked bars take the rest in proportion (min 1 each).
  *  The four always sum to exactly 10000: the dragged bar is capped so every other unlocked bar can keep at least 1, the first of them takes
  *  the exact remainder, and when that would drop below 1 the difference comes off the largest other unlocked bars. */
-export const dragBar = (
-  v: number[],
-  i: number,
-  want: number,
-  locks: boolean[],
-): number[] => {
+export const dragBar = (v: number[], i: number, want: number, locks: boolean[]): number[] => {
   let avail = SUM;
-  for (let j = 0; j < 4; j++) if (j !== i && locks[j]) avail -= v[j];
+  for (let j = 0; j < 4; j++) {
+    if (j !== i && locks[j]) {
+      avail -= v[j];
+    }
+  }
   const others = [0, 1, 2, 3].filter((j) => j !== i && !locks[j]);
   // every other bar locked: nothing can absorb a change, so the bar holds the rest
-  const n = others.length
-    ? Math.max(0, Math.min(Math.round(want), avail - others.length))
-    : avail;
+  const n = others.length ? Math.max(0, Math.min(Math.round(want), avail - others.length)) : avail;
   const out = v.slice();
   out[i] = n;
-  if (!others.length) return out;
+  if (!others.length) {
+    return out;
+  }
   const rest = avail - n;
   const den = avail - v[i];
   const first = others[0];
   let left = rest;
   for (const j of others.slice(1)) {
-    out[j] =
-      den > 0
-        ? Math.max(1, Math.floor((v[j] * rest) / den))
-        : Math.max(1, Math.floor(rest / others.length));
+    out[j] = den > 0 ? Math.max(1, Math.floor((v[j] * rest) / den)) : Math.max(1, Math.floor(rest / others.length));
     left -= out[j];
   }
   out[first] = left;
   while (out[first] < 1) {
     // the minimums used more than the rest: take from the largest other unlocked bar
     let big = -1;
-    for (const j of others)
-      if (j !== first && out[j] > 1 && (big < 0 || out[j] > out[big])) big = j;
-    if (big < 0) break;
+    for (const j of others) {
+      if (j !== first && out[j] > 1 && (big < 0 || out[j] > out[big])) {
+        big = j;
+      }
+    }
+    if (big < 0) {
+      break;
+    }
     out[big]--;
     out[first]++;
   }
@@ -98,27 +98,19 @@ export const dragBar = (
  *  proportions and share the rest (equal shares when they were all 0). Weights come out as integers summing to exactly WEIGHT_SUM over the open techs.
  *  The native production (spreadTechScientists: floor(w * pool / sum w)) only uses the ratios, so it is unchanged. */
 export const WEIGHT_SUM = 1000;
-export const dragWeights = (
-  w: number[],
-  open: boolean[],
-  i: number,
-  share: number,
-): number[] => {
+export const dragWeights = (w: number[], open: boolean[], i: number, share: number): number[] => {
   const others = w.map((_, k) => k).filter((k) => k !== i && open[k]);
   const out = w.slice();
-  const n = others.length
-    ? Math.max(0, Math.min(WEIGHT_SUM, Math.round(share * WEIGHT_SUM)))
-    : WEIGHT_SUM;
+  const n = others.length ? Math.max(0, Math.min(WEIGHT_SUM, Math.round(share * WEIGHT_SUM))) : WEIGHT_SUM;
   out[i] = n;
-  if (!others.length) return out;
+  if (!others.length) {
+    return out;
+  }
   const rest = WEIGHT_SUM - n,
     den = others.reduce((a, k) => a + w[k], 0);
   let left = rest;
   for (const k of others) {
-    out[k] =
-      den > 0
-        ? Math.floor((w[k] * rest) / den)
-        : Math.floor(rest / others.length);
+    out[k] = den > 0 ? Math.floor((w[k] * rest) / den) : Math.floor(rest / others.length);
     left -= out[k];
   }
   const big = others.reduce((b, k) => (out[k] > out[b] ? k : b), others[0]); // the rounding remainder goes to the largest other
@@ -127,16 +119,14 @@ export const dragWeights = (
 };
 
 /** Writes the bars' derived scientists into the research view. */
-export const applyBars = (
-  r: ResearchView,
-  v: number[],
-  total: number,
-): void => {
+export const applyBars = (r: ResearchView, v: number[], total: number): void => {
   r.disciplineShares = v.map((x) => x / SUM);
   const s = scientistsFor(v, coreScientists(r.share, total), r.locks);
   DISCIPLINES.forEach((d, i) => {
     r.disciplines[d].scientists = s[i];
-    if (r.techs[d]) r.techs[d].scientists = s[i];
+    if (r.techs[d]) {
+      r.techs[d].scientists = s[i];
+    }
   }); // the root tech rows carry the same count (+0x90[slot])
 };
 
@@ -149,20 +139,21 @@ export const spreadTechScientists = (r: ResearchView): number => {
   const core = DISCIPLINES.reduce((n, d) => n + r.disciplines[d].scientists, 0);
   const pool = Math.max(0, (r.scientistsTotal ?? 0) - core);
   const funded = Object.entries(r.techs).filter(
-    ([id, t]) =>
-      t.open &&
-      t.weight > 0 &&
-      !(DISCIPLINES as readonly string[]).includes(id),
+    ([id, t]) => t.open && t.weight > 0 && !(DISCIPLINES as readonly string[]).includes(id),
   );
   const wsum = funded.reduce((n, [, t]) => n + t.weight, 0);
   let left = pool;
-  for (const [id, t] of Object.entries(r.techs))
-    if (!(DISCIPLINES as readonly string[]).includes(id)) t.scientists = 0;
-  if (wsum > 0)
+  for (const [id, t] of Object.entries(r.techs)) {
+    if (!(DISCIPLINES as readonly string[]).includes(id)) {
+      t.scientists = 0;
+    }
+  }
+  if (wsum > 0) {
     for (const [, t] of funded) {
       t.scientists = Math.floor((t.weight * pool) / wsum);
       left -= t.scientists;
     }
+  }
   return left;
 };
 
@@ -170,13 +161,8 @@ export const spreadTechScientists = (r: ResearchView): number => {
  * The totals of the native Tech windows. Core window (0048eb50): scientists = window +200 = core scientists (0048f9f0), knowledge = sum of the
  * four disciplines' +0xb4 points. Applied window (render 0x0a6c): `others` = max(0, total - core), the scientists outside the core sciences.
  */
-export const researchTotals = (
-  r: ResearchView,
-): { scientists: number; points: number; others: number } => {
-  const scientists = DISCIPLINES.reduce(
-    (n, d) => n + r.disciplines[d].scientists,
-    0,
-  );
+export const researchTotals = (r: ResearchView): { scientists: number; points: number; others: number } => {
+  const scientists = DISCIPLINES.reduce((n, d) => n + r.disciplines[d].scientists, 0);
   return {
     scientists,
     points: DISCIPLINES.reduce((n, d) => n + r.disciplines[d].points, 0),
@@ -190,42 +176,19 @@ export const RESEARCH_MAX = 0x10ffffff;
 /** The tech tree of TECH.ALL (fixtures/gen_tech_tree.py): [id, [[parent, requiredPoints], ...]] in file order. */
 export type TechTree = { techs: [string, [string, number][]][] };
 
-/** Native g_0048a560 (largest_requirement_on): the most research points of `id` any tech asks for. */
-export const largestRequirementOn = (tree: TechTree, id: string): number =>
-  tree.techs.reduce(
-    (m, [, ps]) =>
-      ps.reduce((n, [p, req]) => (p === id ? Math.max(n, req) : n), m),
-    0,
-  );
-
-/** Native g_0048a610 (tech_still_needed): true while the tech is not available yet or some tech still asks for more of its points. */
-export const techStillNeeded = (
-  r: ResearchView,
-  tree: TechTree,
-  id: string,
-): boolean => {
-  const t = r.techs[id];
-  if (!t || !t.open) return true;
-  return tree.techs.some(([, ps]) =>
-    ps.some(([p, req]) => p === id && t.points < req),
-  );
-};
-
 /**
  * What a tech still needs (the hover popup of the native Tech screen: "progress is needed in these areas"): the parents whose
  * current points are below the requirement, with the REMAINING points = required - current, in file order. Met parents are not listed.
  * (Decision of rt-boss: the popup number is remaining points; change it here if a native check shows otherwise.)
  */
-export const missingNeeds = (
-  r: ResearchView,
-  tree: TechTree,
-  id: string,
-): { parent: string; remaining: number }[] => {
+export const missingNeeds = (r: ResearchView, tree: TechTree, id: string): { parent: string; remaining: number }[] => {
   const ps = tree.techs.find(([t]) => t === id)?.[1] ?? [];
   const out: { parent: string; remaining: number }[] = [];
   for (const [parent, req] of ps) {
     const have = r.techs[parent]?.points ?? 0;
-    if (have < req) out.push({ parent, remaining: req - have });
+    if (have < req) {
+      out.push({ parent, remaining: req - have });
+    }
   }
   return out;
 };
@@ -240,7 +203,9 @@ export function unlockTechs(r: ResearchView, tree: TechTree): string[] {
   const opened: string[] = [];
   for (const [id, parents] of tree.techs) {
     const t = r.techs[id];
-    if (!t || t.open) continue;
+    if (!t || t.open) {
+      continue;
+    }
     if (parents.every(([p, req]) => (r.techs[p]?.points ?? 0) >= req)) {
       t.open = true;
       opened.push(id);
@@ -269,11 +234,9 @@ export function monthlyResearch(r: ResearchView, tree?: TechTree): string[] {
   const core = DISCIPLINES.reduce((n, d) => n + r.disciplines[d].scientists, 0);
   let rest = Math.max(0, total - core);
   const grow = (v: number, add: number) => Math.min(RESEARCH_MAX, v + add);
-  for (const d of DISCIPLINES)
-    r.disciplines[d].points = grow(
-      r.disciplines[d].points,
-      r.disciplines[d].scientists,
-    );
+  for (const d of DISCIPLINES) {
+    r.disciplines[d].points = grow(r.disciplines[d].points, r.disciplines[d].scientists);
+  }
   const funded = Object.values(r.techs).filter((t) => t.open && t.weight > 0);
   const wsum = funded.reduce((n, t) => n + t.weight, 0);
   if (wsum > 0 && rest > 0) {
@@ -284,15 +247,18 @@ export function monthlyResearch(r: ResearchView, tree?: TechTree): string[] {
       rest -= add;
     }
   }
-  if (rest > 0)
-    r.disciplines[DISCIPLINES[0]].points = grow(
-      r.disciplines[DISCIPLINES[0]].points,
-      rest,
-    );
-  for (const d of DISCIPLINES)
-    if (r.techs[d]) r.techs[d].points = r.disciplines[d].points; // the root tech rows mirror the discipline
+  if (rest > 0) {
+    r.disciplines[DISCIPLINES[0]].points = grow(r.disciplines[DISCIPLINES[0]].points, rest);
+  }
+  for (const d of DISCIPLINES) {
+    if (r.techs[d]) {
+      r.techs[d].points = r.disciplines[d].points;
+    }
+  } // the root tech rows mirror the discipline
   const opened = tree ? unlockTechs(r, tree) : []; // 0048a150 right after research_grow; returns the techs that became available
-  if (opened.length) r.pause = RESEARCH_PAUSE_RUNS - 1; // 0048a150 sets 7 for the player, the same run's 0048bea0 already counts one down
+  if (opened.length) {
+    r.pause = RESEARCH_PAUSE_RUNS - 1;
+  } // 0048a150 sets 7 for the player, the same run's 0048bea0 already counts one down
   return opened;
 }
 
@@ -303,11 +269,5 @@ export const RESEARCH_RUN_TICKS = 0x30;
 
 /** Journal line for a tech that became available (native 0048a150, kind 0, the player only). The native text names the tech with its game-data name; the engine only has the id, so it is the argument and the UI translates it. */
 export function announceResearch(g: Galaxy, techId: string): void {
-  logMessage(
-    g,
-    MESSAGE_KIND.research,
-    null,
-    `Открыта новая область исследований: ${techId}`,
-    [techId],
-  );
+  logMessage(g, MESSAGE_KIND.research, null, `New research area opened: ${techId}`, [techId]);
 }

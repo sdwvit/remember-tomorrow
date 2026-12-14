@@ -3,7 +3,9 @@
 // trunc(58 - 60 / 1.2) is 7 natively and 8 with doubles. These helpers do the operation exactly with BigInt rationals
 // (the x87 result equals the exact one unless the exact value is within 2^-64 relative of an integer or tie).
 const toRat = (x: number): [bigint, bigint] => {
-  if (Number.isInteger(x)) return [BigInt(x), 1n];
+  if (Number.isInteger(x)) {
+    return [BigInt(x), 1n];
+  }
   let den = 1n,
     v = x;
   while (!Number.isInteger(v)) {

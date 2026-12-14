@@ -77,9 +77,7 @@ export const USERFUNC_NAMES: Record<number, string> = {
   77: "answerText",
   80: "abandonInvasionPlan",
 };
-const USERFUNC_ID = new Map(
-  Object.entries(USERFUNC_NAMES).map(([id, name]) => [name, Number(id)]),
-);
+const USERFUNC_ID = new Map(Object.entries(USERFUNC_NAMES).map(([id, name]) => [name, Number(id)]));
 
 /** Plain-name function forms of node kinds (`say(x)`); every other kind is written `@kindName`. */
 const FUNC_NAMES: Record<number, string> = {
@@ -103,20 +101,18 @@ const FUNC_NAMES: Record<number, string> = {
   71: "pattern",
   25: "weightedChoice",
 };
-const FUNC_TYPE = new Map(
-  Object.entries(FUNC_NAMES).map(([t, name]) => [name, Number(t)]),
-);
+const FUNC_TYPE = new Map(Object.entries(FUNC_NAMES).map(([t, name]) => [name, Number(t)]));
 
 const KIND_NAME = new Map<number, string>([[-1, "pair"]]);
 const KIND_TYPE = new Map<string, number>([["pair", -1]]);
 for (const [name, type] of Object.entries(Kind)) {
-  if (!KIND_NAME.has(type)) KIND_NAME.set(type, name);
+  if (!KIND_NAME.has(type)) {
+    KIND_NAME.set(type, name);
+  }
   KIND_TYPE.set(name, type);
 }
 const kindName = (type: number) => KIND_NAME.get(type) ?? `k${type}`;
-const kindType = (name: string) =>
-  KIND_TYPE.get(name) ??
-  (/^k-?\d+$/.test(name) ? Number(name.slice(1)) : undefined);
+const kindType = (name: string) => KIND_TYPE.get(name) ?? (/^k-?\d+$/.test(name) ? Number(name.slice(1)) : undefined);
 
 const BINARY: Record<number, string> = {
   31: "*",
@@ -130,9 +126,7 @@ const BINARY: Record<number, string> = {
   43: ">",
   44: "<",
 };
-const BINARY_TYPE = new Map(
-  Object.entries(BINARY).map(([t, op]) => [op, Number(t)]),
-);
+const BINARY_TYPE = new Map(Object.entries(BINARY).map(([t, op]) => [op, Number(t)]));
 const COMPOUND = ["+", "-", "*", "/"];
 const ATTR_KIND = ["int", "string", "ref"];
 const IDENT = /^[A-Za-z_]\w*$/;
@@ -151,14 +145,18 @@ function lex(src: string): Tok[] {
       continue;
     }
     if (src.startsWith("//", i)) {
-      while (i < src.length && src[i] !== "\n") i++;
+      while (i < src.length && src[i] !== "\n") {
+        i++;
+      }
       continue;
     }
     if (ch === '"') {
       // JSON string
       let j = i + 1;
       while (src[j] !== '"') {
-        if (j >= src.length) throw new Error("unterminated string");
+        if (j >= src.length) {
+          throw new Error("unterminated string");
+        }
         j += src[j] === "\\" ? 2 : 1;
       }
       toks.push({ k: "str", v: JSON.parse(src.slice(i, j + 1)) });
@@ -167,7 +165,9 @@ function lex(src: string): Tok[] {
     }
     if (ch === "'") {
       const j = src.indexOf("'", i + 1);
-      if (j < 0) throw new Error("unterminated string");
+      if (j < 0) {
+        throw new Error("unterminated string");
+      }
       toks.push({ k: "str", v: src.slice(i + 1, j) });
       i = j + 1;
       continue;
@@ -231,30 +231,29 @@ class Parser {
     return false;
   }
   private expect(v: string) {
-    if (!this.eat(v))
-      throw new Error(
-        `expected '${v}' but found '${this.peek().v}' (token ${this.i})`,
-      );
+    if (!this.eat(v)) {
+      throw new Error(`expected '${v}' but found '${this.peek().v}' (token ${this.i})`);
+    }
   }
   private ident(): string {
     const t = this.next();
-    if (t.k !== "id" && t.k !== "str")
+    if (t.k !== "id" && t.k !== "str") {
       throw new Error(`expected a name, found '${t.v}'`);
+    }
     return t.v;
   }
   private int(): number {
     const t = this.next();
-    if (t.k !== "num") throw new Error(`expected a number, found '${t.v}'`);
+    if (t.k !== "num") {
+      throw new Error(`expected a number, found '${t.v}'`);
+    }
     return Number(t.v);
   }
-  private node(
-    type: number,
-    value = 0,
-    children: ScriptNode[] = [],
-    text?: string,
-  ): ScriptNode {
+  private node(type: number, value = 0, children: ScriptNode[] = [], text?: string): ScriptNode {
     const n: ScriptNode = { type, value, children };
-    if (text !== undefined) n.text = text;
+    if (text !== undefined) {
+      n.text = text;
+    }
     return n;
   }
 
@@ -265,9 +264,13 @@ class Parser {
       if (this.is("header")) {
         this.next();
         header = [];
-        while (this.peek().k === "num") header.push(this.int());
+        while (this.peek().k === "num") {
+          header.push(this.int());
+        }
         this.expect(";");
-      } else tops.push(this.stmt());
+      } else {
+        tops.push(this.stmt());
+      }
     }
     return { header, tops };
   }
@@ -282,23 +285,33 @@ class Parser {
       this.phrases.set(id, n);
       return n;
     }
-    if (this.is("{")) return this.node(Kind.block, 0, this.braced());
+    if (this.is("{")) {
+      return this.node(Kind.block, 0, this.braced());
+    }
     if (t.k === "id") {
       switch (t.v) {
         case "if":
-          if (this.is("(", 1)) return this.ifStmt();
+          if (this.is("(", 1)) {
+            return this.ifStmt();
+          }
           break;
         case "while":
-          if (this.is("(", 1)) return this.whileStmt();
+          if (this.is("(", 1)) {
+            return this.whileStmt();
+          }
           break;
         case "for":
           return this.forStmt();
         case "switch":
-          if (this.is("(", 1)) return this.switchStmt();
+          if (this.is("(", 1)) {
+            return this.switchStmt();
+          }
           break;
         case "return":
           this.next();
-          if (this.eat(";")) return this.node(Kind.returnStatement);
+          if (this.eat(";")) {
+            return this.node(Kind.returnStatement);
+          }
           {
             const e = this.expr();
             this.expect(";");
@@ -312,12 +325,7 @@ class Parser {
           }
           break;
         case "emit":
-          if (
-            this.peek(1).k !== "p" ||
-            this.is("(", 1) ||
-            this.is("@", 1) ||
-            this.is("!", 1)
-          ) {
+          if (this.peek(1).k !== "p" || this.is("(", 1) || this.is("@", 1) || this.is("!", 1)) {
             this.next();
             const e = this.expr();
             this.expect(";");
@@ -325,7 +333,9 @@ class Parser {
           }
           break;
         case "on":
-          if (this.is("#", 1) || this.is("(", 1)) return this.onStmt();
+          if (this.is("#", 1) || this.is("(", 1)) {
+            return this.onStmt();
+          }
           break;
         case "onceUntil":
           return this.onceStmt();
@@ -336,11 +346,7 @@ class Parser {
             const o = this.expr();
             this.expect(")");
             const s = this.stmt();
-            return this.node(Kind.block, 0, [
-              this.node(Kind.enterObject, 0, [o]),
-              s,
-              this.node(Kind.leaveObject),
-            ]);
+            return this.node(Kind.block, 0, [this.node(Kind.enterObject, 0, [o]), s, this.node(Kind.leaveObject)]);
           }
           break;
         case "method":
@@ -348,13 +354,17 @@ class Parser {
         case "attr":
           return this.attrStmt();
         case "rule":
-          if (this.looksLikeRule()) return this.ruleStmt();
+          if (this.looksLikeRule()) {
+            return this.ruleStmt();
+          }
           break;
       }
     }
     if (t.k === "p" && t.v === "@") {
       const { node, braced } = this.canonical();
-      if (!braced) this.expect(";");
+      if (!braced) {
+        this.expect(";");
+      }
       return node;
     }
     const lhs = this.expr();
@@ -371,12 +381,7 @@ class Parser {
       const rhs = this.expr();
       this.expect(";");
       return lhs.type === Kind.attrGet
-        ? this.node(
-            Kind.compoundAttrAssign,
-            op,
-            [lhs.children[0], rhs],
-            lhs.text,
-          )
+        ? this.node(Kind.compoundAttrAssign, op, [lhs.children[0], rhs], lhs.text)
         : this.node(Kind.compoundAssign, op, [lhs, rhs]);
     }
     if (this.is("inherits")) {
@@ -393,7 +398,9 @@ class Parser {
     this.expect("{");
     const out: ScriptNode[] = [];
     while (!this.is("}")) {
-      if (this.atEof) throw new Error("missing '}'");
+      if (this.atEof) {
+        throw new Error("missing '}'");
+      }
       out.push(this.stmt());
     }
     this.expect("}");
@@ -406,7 +413,9 @@ class Parser {
     const cond = this.cond();
     this.expect(")");
     const kids = [cond, this.stmt()];
-    if (this.eat("else")) kids.push(this.stmt());
+    if (this.eat("else")) {
+      kids.push(this.stmt());
+    }
     return this.node(Kind.ifThenElse, 0, kids);
   }
 
@@ -432,13 +441,7 @@ class Parser {
     this.expect(";");
     const step = this.stmt();
     this.expect(")");
-    return this.node(Kind.whileLoop, value, [
-      v,
-      start,
-      cond,
-      step,
-      this.stmt(),
-    ]);
+    return this.node(Kind.whileLoop, value, [v, start, cond, step, this.stmt()]);
   }
 
   private switchStmt(): ScriptNode {
@@ -457,21 +460,14 @@ class Parser {
       }
       this.expect("case");
       const labels: ScriptNode[] = [this.expr()];
-      while (this.eat(",")) labels.push(this.expr());
+      while (this.eat(",")) {
+        labels.push(this.expr());
+      }
       this.expect(":");
-      groups.push(
-        this.node(Kind.caseGroup, 0, [
-          this.node(Kind.block, 0, labels),
-          this.stmt(),
-        ]),
-      );
+      groups.push(this.node(Kind.caseGroup, 0, [this.node(Kind.block, 0, labels), this.stmt()]));
     }
     this.expect("}");
-    return this.node(Kind.switchOn, 0, [
-      value,
-      this.node(Kind.block, 0, groups),
-      ...(dflt ? [dflt] : []),
-    ]);
+    return this.node(Kind.switchOn, 0, [value, this.node(Kind.block, 0, groups), ...(dflt ? [dflt] : [])]);
   }
 
   private onStmt(): ScriptNode {
@@ -479,7 +475,9 @@ class Parser {
     const value = this.eat("#") ? this.int() : 0;
     this.expect("(");
     const args: ScriptNode[] = [this.expr()];
-    while (this.eat(",")) args.push(this.expr());
+    while (this.eat(",")) {
+      args.push(this.expr());
+    }
     this.expect(")");
     const body = this.stmt();
     return this.node(Kind.onTrigger, value, [args[0], body, ...args.slice(1)]);
@@ -491,10 +489,7 @@ class Parser {
     this.expect("(");
     const event = this.is(")") ? undefined : this.expr();
     this.expect(")");
-    return this.node(Kind.onceUntilEvent, value, [
-      this.stmt(),
-      ...(event ? [event] : []),
-    ]);
+    return this.node(Kind.onceUntilEvent, value, [this.stmt(), ...(event ? [event] : [])]);
   }
 
   private methodStmt(): ScriptNode {
@@ -513,30 +508,32 @@ class Parser {
     const target = this.expr(); // ClassN.NAME
     this.expect(":");
     const kind = ATTR_KIND.indexOf(this.ident());
-    if (kind < 0 || target.type !== Kind.attrGet)
+    if (kind < 0 || target.type !== Kind.attrGet) {
       throw new Error("bad attribute declaration");
+    }
     this.expect("=");
     const def = this.expr();
     this.expect(";");
-    return this.node(
-      Kind.attrDecl,
-      kind,
-      [target.children[0], def],
-      target.text,
-    );
+    return this.node(Kind.attrDecl, kind, [target.children[0], def], target.text);
   }
 
   private looksLikeRule(): boolean {
     // `rule [Name][[flags]](` ... `) {`
     let o = 1;
-    if (this.peek(o).k === "id") o++;
-    if (this.is("[", o)) o += 3;
+    if (this.peek(o).k === "id") {
+      o++;
+    }
+    if (this.is("[", o)) {
+      o += 3;
+    }
     return this.is("(", o);
   }
 
   private ruleStmt(): ScriptNode {
     this.next();
-    if (this.peek().k === "id") this.next();
+    if (this.peek().k === "id") {
+      this.next();
+    }
     let value = 0;
     if (this.eat("[")) {
       value = this.int();
@@ -546,38 +543,44 @@ class Parser {
     const params: ScriptNode[] = [];
     while (!this.is(")")) {
       params.push(this.expr());
-      if (!this.eat(",")) break;
+      if (!this.eat(",")) {
+        break;
+      }
     }
     this.expect(")");
     const body = this.braced();
-    return this.node(Kind.rule, value, [
-      this.node(Kind.block, 0, body),
-      this.node(Kind.block, 0, params),
-    ]);
+    return this.node(Kind.rule, value, [this.node(Kind.block, 0, body), this.node(Kind.block, 0, params)]);
   }
 
   private phraseRef(): number {
     // Name, Name#12 or phrase12
     const name = this.ident();
-    if (this.eat("#")) return this.int();
+    if (this.eat("#")) {
+      return this.int();
+    }
     const m = /^phrase(\d+)$/.exec(name);
-    if (m) return Number(m[1]);
+    if (m) {
+      return Number(m[1]);
+    }
     const id = this.names.get(name);
-    if (id === undefined) throw new Error(`unknown phrase name ${name}`);
+    if (id === undefined) {
+      throw new Error(`unknown phrase name ${name}`);
+    }
     return id;
   }
 
   // ---- expressions ----
   expr(): ScriptNode {
-    const first = this.primary();
-    return first;
+    return this.primary();
   }
 
   /** A condition: a binary node may stand without its parentheses (`if (a < b)`). */
   private cond(): ScriptNode {
     const a = this.expr();
     const op = this.binaryOp();
-    if (!op) return a;
+    if (!op) {
+      return a;
+    }
     this.next();
     return this.node(BINARY_TYPE.get(op)!, 0, [a, this.expr()]);
   }
@@ -587,7 +590,9 @@ class Parser {
     const out: ScriptNode[] = [];
     while (!this.is(")")) {
       out.push(this.expr());
-      if (!this.eat(",")) break;
+      if (!this.eat(",")) {
+        break;
+      }
     }
     this.expect(")");
     return out;
@@ -597,7 +602,9 @@ class Parser {
     this.expect("@");
     const name = this.ident();
     const type = kindType(name);
-    if (type === undefined) throw new Error(`unknown node kind @${name}`);
+    if (type === undefined) {
+      throw new Error(`unknown node kind @${name}`);
+    }
     return this.generic(type);
   }
 
@@ -605,11 +612,12 @@ class Parser {
   private generic(type: number): { node: ScriptNode; braced: boolean } {
     const value = this.eat("#") ? this.int() : 0;
     const text = this.peek().k === "str" ? this.next().v : undefined;
-    if (this.is("{"))
+    if (this.is("{")) {
       return {
         node: this.node(type, value, this.braced(), text),
         braced: true,
       };
+    }
     const children = this.is("(") ? this.args() : [];
     return { node: this.node(type, value, children, text), braced: false };
   }
@@ -670,7 +678,9 @@ class Parser {
       this.next();
       return this.node(Kind.string, 0, [], t.v);
     }
-    if (t.k === "eof") throw new Error("unexpected end of text");
+    if (t.k === "eof") {
+      throw new Error("unexpected end of text");
+    }
     this.next();
     return this.identExpr(t.v);
   }
@@ -693,7 +703,7 @@ class Parser {
           return this.node(Kind.objectRef, -1);
       }
       const m = /^(i|s|o|list|Class)(_?)(\d+)$/.exec(name);
-      if (m)
+      if (m) {
         return this.node(
           {
             i: Kind.intVar,
@@ -704,48 +714,44 @@ class Parser {
           }[m[1]]!,
           (m[2] ? -1 : 1) * Number(m[3]),
         );
+      }
     }
     if (name === "call" && this.peek().k === "id" && this.is("(", 1)) {
       const method = this.ident();
-      return this.node(
-        Kind.call,
-        0,
-        [this.node(Kind.block, 0, this.args())],
-        method,
-      );
+      return this.node(Kind.call, 0, [this.node(Kind.block, 0, this.args())], method);
     }
     const func = FUNC_TYPE.get(name);
-    if (func !== undefined && call) return this.generic(func).node;
-    const host =
-      USERFUNC_ID.get(name) ??
-      (/^userFunc(\d+)$/.test(name) ? Number(name.slice(8)) : undefined);
-    if (host !== undefined && this.is("("))
-      return this.node(Kind.userFunc, host, [
-        this.node(Kind.block, 0, this.args()),
-      ]);
+    if (func !== undefined && call) {
+      return this.generic(func).node;
+    }
+    const host = USERFUNC_ID.get(name) ?? (/^userFunc(\d+)$/.test(name) ? Number(name.slice(8)) : undefined);
+    if (host !== undefined && this.is("(")) {
+      return this.node(Kind.userFunc, host, [this.node(Kind.block, 0, this.args())]);
+    }
     if (call) {
       // inline phrase call: Name(i3 = x), Name#12(...), phrase12(...)
       let id: number | undefined;
       if (this.is("#")) {
         this.next();
         id = this.int();
-      } else
-        id = /^phrase(\d+)$/.test(name)
-          ? Number(name.slice(6))
-          : this.names.get(name);
-      if (id === undefined) throw new Error(`unknown name ${name}`);
+      } else {
+        id = /^phrase(\d+)$/.test(name) ? Number(name.slice(6)) : this.names.get(name);
+      }
+      if (id === undefined) {
+        throw new Error(`unknown name ${name}`);
+      }
       this.expect("(");
       const assigns: ScriptNode[] = [];
       while (!this.is(")")) {
         const target = this.primary();
         this.expect("=");
         assigns.push(this.node(Kind.assign, 0, [target, this.expr()]));
-        if (!this.eat(",")) break;
+        if (!this.eat(",")) {
+          break;
+        }
       }
       this.expect(")");
-      return this.node(Kind.inlineCall, id, [
-        this.node(Kind.block, 0, assigns),
-      ]);
+      return this.node(Kind.inlineCall, id, [this.node(Kind.block, 0, assigns)]);
     }
     throw new Error(`unknown name ${name} (token ${this.i})`);
   }
@@ -755,8 +761,9 @@ class Parser {
 /** Unique method names -> phrase id, from the `#12 rule Name` headers of a text (a name used by two phrases is only written `Name#id`). */
 const namesOf = (text: string): Map<string, number> => {
   const seen = new Map<string, number | null>();
-  for (const m of text.matchAll(/#(\d+)\s+rule\s+([A-Za-z_]\w*)\s*[\[(]/g))
+  for (const m of text.matchAll(/#(\d+)\s+rule\s+([A-Za-z_]\w*)\s*[\[(]/g)) {
     seen.set(m[2], seen.has(m[2]) ? null : Number(m[1]));
+  }
   return new Map([...seen].filter((e): e is [string, number] => e[1] !== null));
 };
 
@@ -768,7 +775,9 @@ export const parseRtqText = (text: string): RtqGen => {
   const phrases: ScriptNode[] = [];
   for (let id = 0; id < count; id++) {
     const rule = parser.phrases.get(id);
-    if (!rule) throw new Error(`script text has no phrase ${id}`);
+    if (!rule) {
+      throw new Error(`script text has no phrase ${id}`);
+    }
     phrases.push(rule);
   }
   const gen: RtqGen = {
@@ -776,7 +785,9 @@ export const parseRtqText = (text: string): RtqGen => {
     tops: tops.map((node) => ({ offset: 0, node })),
     phrases,
   };
-  for (const top of gen.tops) fixLoanReserveCheck(top.node);
+  for (const top of gen.tops) {
+    fixLoanReserveCheck(top.node);
+  }
   return gen;
 };
 
@@ -789,17 +800,16 @@ export const sameNode = (a: ScriptNode, b: ScriptNode): boolean =>
   a.children.every((c, i) => sameNode(c, b.children[i]));
 
 const str = (s: string): string =>
-  s.includes('"') && !s.includes("'") && !/[\n\r\\]/.test(s)
-    ? `'${s}'`
-    : JSON.stringify(s);
+  s.includes('"') && !s.includes("'") && !/[\n\r\\]/.test(s) ? `'${s}'` : JSON.stringify(s);
 const pad = (d: number) => "  ".repeat(d);
 const plain = (n: ScriptNode) => n.value === 0 && n.text === undefined;
 
 export const printRtqText = (gen: RtqGen): string => {
   const methodName = new Map<number, string>();
   const scan = (n: ScriptNode): void => {
-    if (n.type === Kind.methodDecl && n.text && IDENT.test(n.text))
+    if (n.type === Kind.methodDecl && n.text && IDENT.test(n.text)) {
       methodName.set(n.value, n.text);
+    }
     n.children.forEach(scan);
   };
   gen.tops.forEach((t) => scan(t.node));
@@ -813,19 +823,24 @@ export const printRtqText = (gen: RtqGen): string => {
   const nameCount = new Map<string, number>();
   idsOf.forEach((_, n) => {
     const nm = headerName(n);
-    if (nm) nameCount.set(nm, (nameCount.get(nm) ?? 0) + 1);
+    if (nm) {
+      nameCount.set(nm, (nameCount.get(nm) ?? 0) + 1);
+    }
   });
   const names = new Map<string, number>(); // what the parser will resolve a bare name to
   idsOf.forEach((ids, n) => {
     const nm = headerName(n);
-    if (nm && nameCount.get(nm) === 1) names.set(nm, ids[ids.length - 1]);
+    if (nm && nameCount.get(nm) === 1) {
+      names.set(nm, ids[ids.length - 1]);
+    }
   });
   const RESERVED =
     /^(i|s|o|list|Class|phrase|userFunc)\d+$|^(this|true|TRUE|FALSE|iT|oT|call|header|if|else|while|for|switch|case|default|return|stop|emit|on|onceUntil|with|method|attr|rule|step|in|inherits)$/;
   const callName = (id: number): string => {
     const nm = methodName.get(id);
-    if (!nm || FUNC_TYPE.has(nm) || USERFUNC_ID.has(nm) || RESERVED.test(nm))
+    if (!nm || FUNC_TYPE.has(nm) || USERFUNC_ID.has(nm) || RESERVED.test(nm)) {
       return `phrase${id}`;
+    }
     return names.get(nm) === id ? nm : `${nm}#${id}`;
   };
 
@@ -844,18 +859,22 @@ export const printRtqText = (gen: RtqGen): string => {
 
   const id = (v: number) => (v < 0 ? `_${-v}` : String(v)); // negative ids: i_2
   const ref = (n: ScriptNode): string | null => {
-    if (n.children.length || n.text !== undefined) return null;
+    if (n.children.length || n.text !== undefined) {
+      return null;
+    }
     switch (n.type) {
       case Kind.intVar:
         return n.value === -1 ? "iT" : `i${id(n.value)}`;
       case Kind.stringVar:
         return `s${id(n.value)}`;
       case Kind.objectRef:
-        return n.value === 0
-          ? "this"
-          : n.value === -1
-            ? "oT"
-            : `o${id(n.value)}`;
+        if (n.value === 0) {
+          return "this";
+        }
+        if (n.value === -1) {
+          return "oT";
+        }
+        return `o${id(n.value)}`;
       case Kind.scope:
         return `Class${id(n.value)}`;
       case Kind.varDecl:
@@ -866,22 +885,26 @@ export const printRtqText = (gen: RtqGen): string => {
   };
 
   const expr = (n: ScriptNode): string =>
-    sugarExpr(n) ??
-    `${canon(n)}${n.children.length ? `(${n.children.map(expr).join(", ")})` : ""}`;
+    sugarExpr(n) ?? `${canon(n)}${n.children.length ? `(${n.children.map(expr).join(", ")})` : ""}`;
 
   const sugarExpr = (n: ScriptNode): string | null => {
     const c = n.children;
     const r = ref(n);
-    if (r) return r;
+    if (r) {
+      return r;
+    }
     switch (n.type) {
       case Kind.integer:
-        return c.length || n.text !== undefined
-          ? null
-          : n.value === -11111
-            ? "TRUE"
-            : n.value === -11110
-              ? "FALSE"
-              : String(n.value);
+        if (c.length || n.text !== undefined) {
+          return null;
+        }
+        if (n.value === -11111) {
+          return "TRUE";
+        }
+        if (n.value === -11110) {
+          return "FALSE";
+        }
+        return String(n.value);
       case Kind.string:
         return c.length || n.value ? null : str(n.text ?? "");
       case Kind.alwaysTrue:
@@ -889,9 +912,7 @@ export const printRtqText = (gen: RtqGen): string => {
       case Kind.not:
         return plain(n) && c.length === 1 ? `!${expr(c[0])}` : null;
       case Kind.attrGet:
-        return n.value === 0 && c.length === 1 && n.text && IDENT.test(n.text)
-          ? `${expr(c[0])}.${n.text}`
-          : null;
+        return n.value === 0 && c.length === 1 && n.text && IDENT.test(n.text) ? `${expr(c[0])}.${n.text}` : null;
       case Kind.userFunc:
         return USERFUNC_NAMES[n.value] &&
           n.text === undefined &&
@@ -916,21 +937,21 @@ export const printRtqText = (gen: RtqGen): string => {
           c.length !== 1 ||
           blk.type !== Kind.block ||
           !plain(blk) ||
-          !blk.children.every(
-            (a) =>
-              a.type === Kind.assign && plain(a) && a.children.length === 2,
-          )
-        )
+          !blk.children.every((a) => a.type === Kind.assign && plain(a) && a.children.length === 2)
+        ) {
           return null;
+        }
         return `${callName(n.value)}(${blk.children.map((a) => `${expr(a.children[0])} = ${expr(a.children[1])}`).join(", ")})`;
       }
       default:
     }
-    if (BINARY[n.type] && plain(n) && c.length === 2)
+    if (BINARY[n.type] && plain(n) && c.length === 2) {
       return `(${expr(c[0])} ${BINARY[n.type]} ${expr(c[1])})`;
+    }
     const fn = FUNC_NAMES[n.type];
-    if (fn)
+    if (fn) {
       return `${fn}${n.value ? `#${n.value}` : ""}${n.text !== undefined ? ` ${str(n.text)}` : ""}(${c.map(expr).join(", ")})`;
+    }
     return null;
   };
 
@@ -948,12 +969,13 @@ export const printRtqText = (gen: RtqGen): string => {
       } catch {
         continue;
       }
-      if (out && verify(out.join("\n"), n)) return out;
+      if (out && verify(out.join("\n"), n)) {
+        return out;
+      }
     }
     throw new Error(`cannot print node kind ${n.type}`);
   };
-  const body = (n: ScriptNode | undefined, d: number): string[] =>
-    n ? lines(n, d) : [];
+
   const inline = (n: ScriptNode): string =>
     lines(n, 0)
       .map((l) => l.trim())
@@ -966,11 +988,7 @@ export const printRtqText = (gen: RtqGen): string => {
   const canonStmt = (n: ScriptNode, d: number): string[] => {
     const prefix = `${pad(d)}${n.type === Kind.rule ? (idsOf.get(n) ?? []).map((id) => `#${id} `).join("") : ""}`;
     return n.children.length
-      ? [
-          `${prefix}${canon(n)} {`,
-          ...n.children.flatMap((c) => lines(c, d + 1)),
-          `${pad(d)}}`,
-        ]
+      ? [`${prefix}${canon(n)} {`, ...n.children.flatMap((c) => lines(c, d + 1)), `${pad(d)}}`]
       : [`${prefix}${canon(n)};`];
   };
 
@@ -980,7 +998,9 @@ export const printRtqText = (gen: RtqGen): string => {
     const textless = n.text === undefined;
     switch (n.type) {
       case Kind.block:
-        if (!plain(n)) return null;
+        if (!plain(n)) {
+          return null;
+        }
         if (
           c.length === 3 &&
           c[0].type === Kind.enterObject &&
@@ -992,16 +1012,13 @@ export const printRtqText = (gen: RtqGen): string => {
         ) {
           return head(d, `with (${expr(c[0].children[0])})`, c[1]);
         }
-        return c.length
-          ? [`${p}{`, ...c.flatMap((k) => lines(k, d + 1)), `${p}}`]
-          : [`${p}{ }`];
+        return c.length ? [`${p}{`, ...c.flatMap((k) => lines(k, d + 1)), `${p}}`] : [`${p}{ }`];
       case Kind.ifThenElse: {
-        if (!plain(n) || c.length < 2 || c.length > 3) return null;
+        if (!plain(n) || c.length < 2 || c.length > 3) {
+          return null;
+        }
         const then = lines(c[1], d);
-        const out = [
-          `${p}if (${cond(c[0])}) ${then[0].trimStart()}`,
-          ...then.slice(1),
-        ];
+        const out = [`${p}if (${cond(c[0])}) ${then[0].trimStart()}`, ...then.slice(1)];
         if (c[2]) {
           const rest = lines(c[2], d);
           out[out.length - 1] += ` else ${rest[0].trimStart()}`;
@@ -1010,18 +1027,16 @@ export const printRtqText = (gen: RtqGen): string => {
         return out;
       }
       case Kind.whileLoop:
-        if (!textless) return null;
+        if (!textless) {
+          return null;
+        }
         if (n.value === 0) {
-          if (c.length !== 3) return null;
-          const step =
-            c[1].type === Kind.block && plain(c[1]) && !c[1].children.length
-              ? null
-              : c[1];
+          if (c.length !== 3) {
+            return null;
+          }
+          const step = c[1].type === Kind.block && plain(c[1]) && !c[1].children.length ? null : c[1];
           const b = lines(c[2], d);
-          const out = [
-            `${p}while (${cond(c[0])}) ${b[0].trimStart()}`,
-            ...b.slice(1),
-          ];
+          const out = [`${p}while (${cond(c[0])}) ${b[0].trimStart()}`, ...b.slice(1)];
           if (step) {
             const s = lines(step, d);
             out[out.length - 1] += ` step ${s[0].trimStart()}`;
@@ -1029,21 +1044,14 @@ export const printRtqText = (gen: RtqGen): string => {
           }
           return out;
         }
-        if (c.length !== 5) return null;
-        return head(
-          d,
-          `for#${n.value} (${expr(c[0])} = ${expr(c[1])}; ${cond(c[2])}; ${inline(c[3])})`,
-          c[4],
-        );
-      case Kind.switchOn: {
-        if (
-          !plain(n) ||
-          c.length < 2 ||
-          c.length > 3 ||
-          c[1].type !== Kind.block ||
-          !plain(c[1])
-        )
+        if (c.length !== 5) {
           return null;
+        }
+        return head(d, `for#${n.value} (${expr(c[0])} = ${expr(c[1])}; ${cond(c[2])}; ${inline(c[3])})`, c[4]);
+      case Kind.switchOn: {
+        if (!plain(n) || c.length < 2 || c.length > 3 || c[1].type !== Kind.block || !plain(c[1])) {
+          return null;
+        }
         const out = [`${p}switch (${expr(c[0])}) {`];
         for (const g of c[1].children) {
           if (
@@ -1052,17 +1060,14 @@ export const printRtqText = (gen: RtqGen): string => {
             g.children.length !== 2 ||
             g.children[0].type !== Kind.block ||
             !plain(g.children[0])
-          )
+          ) {
             return null;
-          out.push(
-            ...head(
-              d + 1,
-              `case ${g.children[0].children.map(expr).join(", ")}:`,
-              g.children[1],
-            ),
-          );
+          }
+          out.push(...head(d + 1, `case ${g.children[0].children.map(expr).join(", ")}:`, g.children[1]));
         }
-        if (c[2]) out.push(...head(d + 1, "default:", c[2]));
+        if (c[2]) {
+          out.push(...head(d + 1, "default:", c[2]));
+        }
         return [...out, `${p}}`];
       }
       case Kind.returnStatement:
@@ -1070,15 +1075,11 @@ export const printRtqText = (gen: RtqGen): string => {
       case Kind.stopRule:
         return plain(n) && !c.length ? [`${p}stop;`] : null;
       case Kind.returnValue:
-        return plain(n) && c.length === 1
-          ? [`${p}return ${expr(c[0])};`]
-          : null;
+        return plain(n) && c.length === 1 ? [`${p}return ${expr(c[0])};`] : null;
       case Kind.emitEvent:
         return plain(n) && c.length === 1 ? [`${p}emit ${expr(c[0])};`] : null;
       case Kind.assign:
-        return plain(n) && c.length === 2 && ref(c[0])
-          ? [`${p}${expr(c[0])} = ${expr(c[1])};`]
-          : null;
+        return plain(n) && c.length === 2 && ref(c[0]) ? [`${p}${expr(c[0])} = ${expr(c[1])};`] : null;
       case Kind.compoundAssign:
         return textless && c.length === 2 && ref(c[0]) && COMPOUND[n.value]
           ? [`${p}${expr(c[0])} ${COMPOUND[n.value]}= ${expr(c[1])};`]
@@ -1088,25 +1089,15 @@ export const printRtqText = (gen: RtqGen): string => {
           ? [`${p}${expr(c[0])}.${n.text} = ${expr(c[1])};`]
           : null;
       case Kind.compoundAttrAssign:
-        return c.length === 2 &&
-          n.text &&
-          IDENT.test(n.text) &&
-          COMPOUND[n.value]
+        return c.length === 2 && n.text && IDENT.test(n.text) && COMPOUND[n.value]
           ? [`${p}${expr(c[0])}.${n.text} ${COMPOUND[n.value]}= ${expr(c[1])};`]
           : null;
       case Kind.attrDecl:
-        return c.length === 2 &&
-          n.text &&
-          IDENT.test(n.text) &&
-          ATTR_KIND[n.value]
-          ? [
-              `${p}attr ${expr(c[0])}.${n.text}: ${ATTR_KIND[n.value]} = ${expr(c[1])};`,
-            ]
+        return c.length === 2 && n.text && IDENT.test(n.text) && ATTR_KIND[n.value]
+          ? [`${p}attr ${expr(c[0])}.${n.text}: ${ATTR_KIND[n.value]} = ${expr(c[1])};`]
           : null;
       case Kind.inheritScope:
-        return plain(n) && c.length === 2
-          ? [`${p}${expr(c[0])} inherits ${expr(c[1])};`]
-          : null;
+        return plain(n) && c.length === 2 ? [`${p}${expr(c[0])} inherits ${expr(c[1])};`] : null;
       case Kind.methodDecl:
         return c.length === 2 &&
           c[1].type === Kind.rule &&
@@ -1117,20 +1108,14 @@ export const printRtqText = (gen: RtqGen): string => {
           ? [`${p}method ${n.text} in ${expr(c[0])} = ${callName(n.value)};`]
           : null;
       case Kind.onTrigger: {
-        if (!textless || c.length < 3) return null;
-        return head(
-          d,
-          `on${n.value ? `#${n.value}` : ""} (${[c[0], ...c.slice(2)].map(expr).join(", ")})`,
-          c[1],
-        );
+        if (!textless || c.length < 3) {
+          return null;
+        }
+        return head(d, `on${n.value ? `#${n.value}` : ""} (${[c[0], ...c.slice(2)].map(expr).join(", ")})`, c[1]);
       }
       case Kind.onceUntilEvent:
         return textless && c.length >= 1 && c.length <= 2
-          ? head(
-              d,
-              `onceUntil${n.value ? `#${n.value}` : ""} (${c[1] ? expr(c[1]) : ""})`,
-              c[0],
-            )
+          ? head(d, `onceUntil${n.value ? `#${n.value}` : ""} (${c[1] ? expr(c[1]) : ""})`, c[0])
           : null;
       case Kind.rule: {
         if (
@@ -1140,13 +1125,16 @@ export const printRtqText = (gen: RtqGen): string => {
           c[1].type !== Kind.block ||
           !plain(c[0]) ||
           !plain(c[1])
-        )
+        ) {
           return null;
+        }
         const nm = headerName(n);
         const out = [
           `${p}${(idsOf.get(n) ?? []).map((id) => `#${id} `).join("")}rule${nm && !RESERVED.test(nm) ? ` ${nm}` : ""}${n.value ? `[${n.value}]` : ""}(${c[1].children.map(expr).join(", ")}) {`,
         ];
-        for (const s of c[0].children) out.push(...lines(s, d + 1));
+        for (const s of c[0].children) {
+          out.push(...lines(s, d + 1));
+        }
         return [...out, `${p}}`, ""];
       }
       default: {

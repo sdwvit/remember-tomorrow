@@ -2,27 +2,12 @@
 // and the star-search helpers they use (00498630, 00498ba0, 00498d10, 00498d70, 00498f30, 00498de0, 00498980, 0049be80, 00499030, 0049ade0, 00498ca0, 00498f70, 0049aa00, 0049bad0, 0049ae80, 0049ab20, 004aa780).
 // Debug logs (00485670) are dropped. Group byte +8 is `dpn`; resetting it to 0 is part of every "reset orders" below (native: state +2, target +4, byte +8 cleared).
 import type { AiCtx } from "./aictx";
-import {
-  canPayColony,
-  canPayDescent,
-  descentLoaded,
-  killFleet,
-  stocks,
-} from "./arrival";
+import { canPayColony, canPayDescent, descentLoaded, killFleet, stocks } from "./arrival";
 import { availableFightersToLoad } from "./fighters";
 import { moveToTransit, setFleetRoute } from "./fleetops";
 import { nearestFreeStar } from "./forces";
-import {
-  hangarIsFull,
-  invasionModulesTotal,
-  lazyDesign,
-  prepareInvasion,
-} from "./invasion";
-import {
-  addInvasion,
-  isInvasionStart,
-  targetStartingFrom,
-} from "./invasionlist";
+import { hangarIsFull, invasionModulesTotal, lazyDesign, prepareInvasion } from "./invasion";
+import { addInvasion, isInvasionStart, targetStartingFrom } from "./invasionlist";
 import {
   GroupKind,
   GroupState as S,
@@ -54,22 +39,17 @@ export const resetOrders = (fleet: Fleet): void => {
   }
 };
 
-export const setOrders = (
-  fleet: Fleet,
-  state: number,
-  target: Star | null,
-): void => {
-  for (const group of fleet.groups) group.state = state;
-  for (const group of fleet.groups) group.target = target;
+export const setOrders = (fleet: Fleet, state: number, target: Star | null): void => {
+  for (const group of fleet.groups) {
+    group.state = state;
+  }
+  for (const group of fleet.groups) {
+    group.target = target;
+  }
 };
 
 /** 004aef10 (to, e, from) = 004aeb80 + 004aed80 + 004aecc0: the route from -> to for empire e (origin first), or null. The maximum length is 0x80000000 for the AI races and 0xffffffff for the player. */
-export const routeTo = (
-  ctx: AiCtx,
-  from: Star,
-  to: Star,
-  e: Empire,
-): Star[] | null => {
+export const routeTo = (ctx: AiCtx, from: Star, to: Star, e: Empire): Star[] | null => {
   initRoute(ctx.g, from, to, e, e !== ctx.g.player ? 0x80000000 : 0xffffffff);
   relaxRoutes(ctx.g, e, from);
   return routeResult(ctx.g);
@@ -87,32 +67,34 @@ export const requestPartnership = (ctx: AiCtx, e: Empire): void => {
   const { g } = ctx;
   const row = g.races[e];
   for (let other = 0; other < 9; other++) {
-    if (!g.reach.blocked.has(other)) continue;
-    if (row.enemies.has(other)) continue;
-    if (!(row.partners.length <= other || row.partners[other] === 0)) continue;
-    if (!row.knownBy.has(other)) continue;
+    if (!g.reach.blocked.has(other)) {
+      continue;
+    }
+    if (row.enemies.has(other)) {
+      continue;
+    }
+    if (!(row.partners.length <= other || row.partners[other] === 0)) {
+      continue;
+    }
+    if (!row.knownBy.has(other)) {
+      continue;
+    }
     const statement = `REQUEST PARTNERSHIP ${e}`;
-    if (other === g.player)
+    if (other === g.player) {
       ctx.host.scriptEvent(g, statement, [{ kind: 0, value: other }]);
-    else ctx.script.ask(statement, [{ kind: 0, value: other }]);
+    } else {
+      ctx.script.ask(statement, [{ kind: 0, value: other }]);
+    }
   }
 };
 
 /** 0049ab20 (e, mask): e declares war on every present empire of `targets` that is not e itself and not an enemy yet. */
-export const declareWarOn = (
-  ctx: AiCtx,
-  e: Empire,
-  targets: ReadonlySet<Empire>,
-): void => {
+export const declareWarOn = (ctx: AiCtx, e: Empire, targets: ReadonlySet<Empire>): void => {
   const { g } = ctx;
   for (let other = 0; other < 9; other++) {
-    if (
-      other === e ||
-      !g.races[other].present ||
-      !targets.has(other) ||
-      g.races[e].enemies.has(other)
-    )
+    if (other === e || !g.races[other].present || !targets.has(other) || g.races[e].enemies.has(other)) {
       continue;
+    }
     ctx.host.startWar(g, e, other);
   }
 };
@@ -129,90 +111,68 @@ export const invaderHeadingTo = (ctx: AiCtx, star: Star, e: Empire): boolean =>
 
 /** 0049aa00 (star, e): a moving fleet of an enemy of e has the star on its route. */
 export const enemyHeadingTo = (ctx: AiCtx, star: Star, e: Empire): boolean =>
-  ctx.g.fleets.some(
-    (f) =>
-      f.route.length > 0 &&
-      ctx.g.races[e].enemies.has(f.owner) &&
-      f.route.includes(star),
-  );
+  ctx.g.fleets.some((f) => f.route.length > 0 && ctx.g.races[e].enemies.has(f.owner) && f.route.includes(star));
 
 /** 0049bad0 (star, e): no empire owning a slot of the star (other than e) has a fleet there, and no enemy of e has one either. */
-export const noForeignFleetAt = (
-  ctx: AiCtx,
-  star: Star,
-  e: Empire,
-): boolean => {
-  for (const slot of star.slots)
-    if (slot.owner !== e && star.fleetOwners.has(slot.owner)) return false;
+export const noForeignFleetAt = (ctx: AiCtx, star: Star, e: Empire): boolean => {
+  for (const slot of star.slots) {
+    if (slot.owner !== e && star.fleetOwners.has(slot.owner)) {
+      return false;
+    }
+  }
   return !intersects(ctx.g.races[e].enemies, star.fleetOwners);
 };
 
 /** 00498ba0 (from, e): the star an invader should go to: first (by distance from `from`) a star with enemy presence, no enemy fleet, an own fleet, and no invader heading for it; else the first such star without the own-fleet condition. */
-export const findInvasionStar = (
-  ctx: AiCtx,
-  from: Star,
-  e: Empire,
-): Star | null => {
+export const findInvasionStar = (ctx: AiCtx, from: Star, e: Empire): Star | null => {
   const { g } = ctx;
   const enemies = g.races[e].enemies;
   const list = buildDistList(g, from, e);
-  for (
-    let node = list;
-    node !== null && node.dist <= LAST_REACHABLE;
-    node = node.next
-  ) {
+  for (let node = list; node !== null && node.dist <= LAST_REACHABLE; node = node.next) {
     const star = node.star;
     if (
       intersects(star.presence, enemies) &&
       !intersects(star.fleetOwners, enemies) &&
       star.fleetOwners.has(e) &&
       !invaderHeadingTo(ctx, star, e)
-    )
+    ) {
       return star;
+    }
   }
-  for (
-    let node = list;
-    node !== null && node.dist <= LAST_REACHABLE;
-    node = node.next
-  ) {
+  for (let node = list; node !== null && node.dist <= LAST_REACHABLE; node = node.next) {
     const star = node.star;
     if (
       intersects(star.presence, enemies) &&
       !intersects(star.fleetOwners, enemies) &&
       !invaderHeadingTo(ctx, star, e)
-    )
+    ) {
       return star;
+    }
   }
   return null;
 };
 
 /** 00498630 (from, flag, e, maxDist): the first star (by distance, under maxDist) where e is present without enemy fleets and can pay a module (flag 0: colony module 0042fc00, else descent module 0042fe50);
  *  failing that the star where e holds the planet with the largest float stock +0x5c (truncated), or null. */
-export const findPayingStar = (
-  ctx: AiCtx,
-  from: Star,
-  flag: number,
-  e: Empire,
-  maxDist: number,
-): Star | null => {
+export const findPayingStar = (ctx: AiCtx, from: Star, flag: number, e: Empire, maxDist: number): Star | null => {
   const { g } = ctx;
   let bestStar: Star | null = null;
   let bestStock = -0x80000000;
   const enemies = g.races[e].enemies;
-  for (
-    let node = buildDistList(g, from, e);
-    node !== null && node.dist < maxDist;
-    node = node.next
-  ) {
+  for (let node = buildDistList(g, from, e); node !== null && node.dist < maxDist; node = node.next) {
     const star = node.star;
-    if (!star.presence.has(e) || intersects(star.fleetOwners, enemies))
+    if (!star.presence.has(e) || intersects(star.fleetOwners, enemies)) {
       continue;
-    if (flag === 0 ? canPayColony(g, star, e) : canPayDescent(g, star, e))
+    }
+    if (flag === 0 ? canPayColony(g, star, e) : canPayDescent(g, star, e)) {
       return star;
+    }
     const first = g.planets.findIndex((p) => p.star === star);
     const firstIndex = first >= 0 ? first : 0;
     star.slots.forEach((slot, k) => {
-      if (slot.owner !== e) return;
+      if (slot.owner !== e) {
+        return;
+      }
       const stock = Math.trunc(stocks(g.planets[firstIndex + k]).s5c);
       if (bestStock < stock) {
         bestStar = star;
@@ -224,71 +184,48 @@ export const findPayingStar = (
 };
 
 /** 00498d10 (listOwner, from, forEmpire): the first star (by distance from `from`, list built for listOwner) where `forEmpire` is present and none of its enemies is. */
-export const findPresenceStar = (
-  ctx: AiCtx,
-  listOwner: Empire,
-  from: Star,
-  forEmpire: Empire,
-): Star | null => {
+export const findPresenceStar = (ctx: AiCtx, listOwner: Empire, from: Star, forEmpire: Empire): Star | null => {
   const { g } = ctx;
-  for (
-    let node = buildDistList(g, from, listOwner);
-    node !== null && node.dist <= LAST_REACHABLE;
-    node = node.next
-  ) {
+  for (let node = buildDistList(g, from, listOwner); node !== null && node.dist <= LAST_REACHABLE; node = node.next) {
     const presence = node.star.presence;
-    if (
-      presence.has(forEmpire) &&
-      !intersects(g.races[forEmpire].enemies, presence)
-    )
+    if (presence.has(forEmpire) && !intersects(g.races[forEmpire].enemies, presence)) {
       return node.star;
-  }
-  return null;
-};
-
-/** 00498d70 (e, from): the first fleet of e (kind 6, state 0 in any group) standing at a star within reach of `from`. */
-export const findIdleInvader = (
-  ctx: AiCtx,
-  e: Empire,
-  from: Star,
-): Fleet | null => {
-  for (
-    let node = buildDistList(ctx.g, from, e);
-    node !== null && node.dist <= LAST_REACHABLE;
-    node = node.next
-  ) {
-    for (const fleet of node.star.fleets) {
-      if (
-        fleet.owner === e &&
-        fleet.groups.some(
-          (grp) => grp.kind === GroupKind.Invader && grp.state === S.Free,
-        )
-      )
-        return fleet;
     }
   }
   return null;
 };
 
-const countKind = (
-  queue: readonly PlanBucket[],
-  kind: number,
-  star?: Star,
-): number => {
+/** 00498d70 (e, from): the first fleet of e (kind 6, state 0 in any group) standing at a star within reach of `from`. */
+export const findIdleInvader = (ctx: AiCtx, e: Empire, from: Star): Fleet | null => {
+  for (let node = buildDistList(ctx.g, from, e); node !== null && node.dist <= LAST_REACHABLE; node = node.next) {
+    for (const fleet of node.star.fleets) {
+      if (fleet.owner === e && fleet.groups.some((grp) => grp.kind === GroupKind.Invader && grp.state === S.Free)) {
+        return fleet;
+      }
+    }
+  }
+  return null;
+};
+
+const countKind = (queue: readonly PlanBucket[], kind: number, star?: Star): number => {
   let n = 0;
-  for (const bucket of queue)
-    if (star === undefined || bucket.key === star)
-      for (const node of bucket.nodes) if (node.kind === kind) n++;
+  for (const bucket of queue) {
+    if (star === undefined || bucket.key === star) {
+      for (const node of bucket.nodes) {
+        if (node.kind === kind) {
+          n++;
+        }
+      }
+    }
+  }
   return n;
 };
 
 /** 00498f30 (e, star): the invader plans (kind 6) queued in e's queue 3 for the star. */
-export const queuedInvadersAt = (ctx: AiCtx, e: Empire, star: Star): number =>
-  countKind(ctx.g.ai[e].plans.q3, 6, star);
+export const queuedInvadersAt = (ctx: AiCtx, e: Empire, star: Star): number => countKind(ctx.g.ai[e].plans.q3, 6, star);
 
 /** 00499030 (e): the fighter plans (kind 0) in e's queue 1. */
-export const queuedFighters = (ctx: AiCtx, e: Empire): number =>
-  countKind(ctx.g.ai[e].plans.q1, 0);
+export const queuedFighters = (ctx: AiCtx, e: Empire): number => countKind(ctx.g.ai[e].plans.q1, 0);
 
 /** 00498de0 (e): a parked invader fleet of e (no route, head kind 6, state 0) that has no star to invade (00498ba0 finds none). */
 export const findStrandedInvader = (ctx: AiCtx, e: Empire): Fleet | null =>
@@ -304,46 +241,37 @@ export const findStrandedInvader = (ctx: AiCtx, e: Empire): Fleet | null =>
 /** 004aa780 (fleet): the slowest group's speed (design +0x30), at least 3 (0xffffffff for an empty fleet). */
 export const fleetSpeed = (fleet: Fleet): number => {
   let slowest = 0xffffffff;
-  if (fleet.groups.length === 0) return slowest;
+  if (fleet.groups.length === 0) {
+    return slowest;
+  }
   for (const group of fleet.groups) {
     const speed = group.design.speed;
-    if (speed === undefined)
-      throw new Error(
-        "design without speed (+0x30): the design source must fill it",
-      );
-    if (speed < slowest) slowest = speed;
+    if (speed === undefined) {
+      throw new Error("design without speed (+0x30): the design source must fill it");
+    }
+    if (speed < slowest) {
+      slowest = speed;
+    }
   }
   return slowest < 3 ? 3 : slowest;
 };
 
 /** 00498ca0 (from, e): the first star of the distance list from `from` (any distance) with enemy presence and no own fleet. */
-export const findEnemyStar = (
-  ctx: AiCtx,
-  from: Star,
-  e: Empire,
-): Star | null => {
-  for (
-    let node = buildDistList(ctx.g, from, e);
-    node !== null;
-    node = node.next
-  ) {
-    if (
-      intersects(node.star.presence, ctx.g.races[e].enemies) &&
-      !node.star.fleetOwners.has(e)
-    )
+export const findEnemyStar = (ctx: AiCtx, from: Star, e: Empire): Star | null => {
+  for (let node = buildDistList(ctx.g, from, e); node !== null; node = node.next) {
+    if (intersects(node.star.presence, ctx.g.races[e].enemies) && !node.star.fleetOwners.has(e)) {
       return node.star;
+    }
   }
   return null;
 };
 
 /** 0049ade0 (e, star): plan a secondary attack from `star`: a non-primary invasion record on the nearest enemy star, prepared (00499750) and appended to e's list. */
-export const planSecondaryAttack = (
-  ctx: AiCtx,
-  e: Empire,
-  star: Star,
-): void => {
+export const planSecondaryAttack = (ctx: AiCtx, e: Empire, star: Star): void => {
   const target = findEnemyStar(ctx, star, e);
-  if (target === null) return;
+  if (target === null) {
+    return;
+  }
   const start = { star: star as Star | null };
   const record: InvasionRecord = {
     target,
@@ -360,56 +288,44 @@ export const planSecondaryAttack = (
 
 /** 00498980 (fleet): where the fleet's hangars can be refilled. Returns the best star (the fleet's own when nothing needs loading), `needed` = the hangar units to fill (native *param_3) and `loadable` =
  *  the free fighters at the chosen star (native *param_2). The 6 nearest stars where the empire has both presence and a fleet are tried; the score is the travel time plus the build time of the missing fighters. */
-export const findFighterLoadStar = (
-  ctx: AiCtx,
-  fleet: Fleet,
-): { star: Star; needed: number; loadable: number } => {
+export const findFighterLoadStar = (ctx: AiCtx, fleet: Fleet): { star: Star; needed: number; loadable: number } => {
   const { g } = ctx;
   const e = fleet.owner;
   const here = fleet.star!;
   const list = buildDistList(g, here, e);
   const carrier = lazyDesign(g, e, 0, 0);
-  if (carrier === null)
-    throw new Error(
-      `race ${e} has no design 0/0 (native: null dereference in 00498980)`,
-    );
+  if (carrier === null) {
+    throw new Error(`race ${e} has no design 0/0 (native: null dereference in 00498980)`);
+  }
   let needed = 0;
-  for (const group of fleet.groups)
+  for (const group of fleet.groups) {
     needed += Math.trunc(group.loaded / hangarDivisor(carrier));
-  if (needed < 1) return { star: here, needed, loadable: 0 };
+  }
+  if (needed < 1) {
+    return { star: here, needed, loadable: 0 };
+  }
   let best = here;
   let bestTime = UNREACHED;
   let loadable = 0;
   let remaining = 6;
-  for (
-    let node = list;
-    node !== null && node.dist < UNREACHED && remaining > 0;
-    node = node.next
-  ) {
+  for (let node = list; node !== null && node.dist < UNREACHED && remaining > 0; node = node.next) {
     const star = node.star;
-    if (!star.presence.has(e) || !star.fleetOwners.has(e)) continue;
+    if (!star.presence.has(e) || !star.fleetOwners.has(e)) {
+      continue;
+    }
     remaining--;
     let time = Math.trunc(node.dist / fleetSpeed(fleet));
     const fighters = availableFightersToLoad(g, e, star, fleet, carrier);
     const free = fighters.free;
     if (free > 0) {
-      if (needed < free) time = Math.trunc(time / 10);
-      else
-        time =
-          (time +
-            Math.trunc(
-              Math.trunc(Math.imul(Math.imul(free, time), -9) / needed) / 10,
-            )) |
-          0;
+      if (needed < free) {
+        time = Math.trunc(time / 10);
+      } else {
+        time = (time + Math.trunc(Math.trunc(Math.imul(Math.imul(free, time), -9) / needed) / 10)) | 0;
+      }
     }
     const available = star === here ? free : fighters.available;
-    const buildTime = ctx.host.fighterBuildTime(
-      g,
-      e,
-      star,
-      carrier,
-      needed - available,
-    );
+    const buildTime = ctx.host.fighterBuildTime(g, e, star, carrier, needed - available);
     if (buildTime >= 0) {
       const total = (time + buildTime) | 0;
       if (total < bestTime) {
@@ -430,20 +346,15 @@ const randBelow = (ctx: AiCtx, n: number): number => {
 
 /** 0049be80 (needed, e, star, loaded): add fighter plans (kind 0) at `star` until the queued plus loaded count reaches `needed`. The sub type of each: 2 with probability 1/2, else 0 or 1 (or 3 on the rare top roll).
  *  Returns the last sub (native return value: the running count when no plan was added). */
-export const addFighterPlans = (
-  ctx: AiCtx,
-  needed: number,
-  e: Empire,
-  star: Star,
-  loaded: number,
-): number => {
+export const addFighterPlans = (ctx: AiCtx, needed: number, e: Empire, star: Star, loaded: number): number => {
   let count = queuedFighters(ctx, e) + loaded;
   let sub = count;
   while (count < needed) {
     const first = ctx.rng.rand();
     const half = Math.trunc((first + first) / 32767);
-    if (half < 2 && half === 0) sub = 2;
-    else {
+    if (half < 2 && half === 0) {
+      sub = 2;
+    } else {
       const second = Math.trunc((ctx.rng.rand() * 3) / 32767);
       sub = second < 3 && second !== 2 ? randBelow(ctx, 2) : 3;
     }
@@ -461,30 +372,38 @@ export const colonyShipOrders = (ctx: AiCtx, fleet: Fleet): void => {
   const star = fleet.star!;
   if (head.state === S.Free) {
     let modules = 0;
-    for (const group of fleet.groups)
+    for (const group of fleet.groups) {
       modules = (modules + group.modules) & 0xff;
+    }
     if (fleet.groups.length > 0 && modules !== 0) {
       const pick = pickTargetStar(g, ctx.rng, ctx.tick, e, star, UNREACHED);
-      if (pick.star === null) return;
+      if (pick.star === null) {
+        return;
+      }
       setOrders(fleet, S.Colonize, pick.star);
       fleet.groups[0].dpn = pick.cls & 0xff;
       return;
     }
     const found = findPayingStar(ctx, star, 0, e, UNREACHED);
-    if (found !== null) setOrders(fleet, S.Supply, found);
+    if (found !== null) {
+      setOrders(fleet, S.Supply, found);
+    }
     return;
   }
   if (head.state === S.Colonize || head.state === S.Supply) {
     const target = head.target;
     if (target !== null) {
-      if (target === star) arriveHere(ctx, fleet, star);
-      else {
+      if (target === star) {
+        arriveHere(ctx, fleet, star);
+      } else {
         const route = routeTo(ctx, star, target, e);
         if (route !== null) {
           setFleetRoute(g, fleet, route);
           return;
         }
-        if (g.reach.blocked.size > 0) requestPartnership(ctx, e);
+        if (g.reach.blocked.size > 0) {
+          requestPartnership(ctx, e);
+        }
       }
     }
   }
@@ -507,7 +426,9 @@ export const kindOneOrders = (ctx: AiCtx, fleet: Fleet): void => {
       target = nearestFreeStar(ctx, e, star).star;
       state = S.FreeStarTrip;
     }
-    if (target !== null) setOrders(fleet, state, target);
+    if (target !== null) {
+      setOrders(fleet, state, target);
+    }
     return;
   }
   if (head.state === S.FreeStarTrip || head.state === S.GoToStar) {
@@ -517,7 +438,9 @@ export const kindOneOrders = (ctx: AiCtx, fleet: Fleet): void => {
         setFleetRoute(g, fleet, route);
         return;
       }
-      if (g.reach.blocked.size > 0) requestPartnership(ctx, e);
+      if (g.reach.blocked.size > 0) {
+        requestPartnership(ctx, e);
+      }
     }
   }
   resetOrders(fleet);
@@ -526,7 +449,9 @@ export const kindOneOrders = (ctx: AiCtx, fleet: Fleet): void => {
 /** 0049c580: a fleet in state 7 travels to its target; the other states stay untouched. */
 export const stateSevenOrders = (ctx: AiCtx, fleet: Fleet): void => {
   const head = fleet.groups[0];
-  if (head.state !== S.StateSevenTrip) return;
+  if (head.state !== S.StateSevenTrip) {
+    return;
+  }
   const e = fleet.owner;
   const star = fleet.star!;
   if (head.target !== null) {
@@ -535,7 +460,9 @@ export const stateSevenOrders = (ctx: AiCtx, fleet: Fleet): void => {
       setFleetRoute(ctx.g, fleet, route);
       return;
     }
-    if (ctx.g.reach.blocked.size > 0) requestPartnership(ctx, e);
+    if (ctx.g.reach.blocked.size > 0) {
+      requestPartnership(ctx, e);
+    }
   }
   resetOrders(fleet);
 };
@@ -548,19 +475,16 @@ export const giftToPlayerOrders = (ctx: AiCtx, fleet: Fleet): void => {
   const star = fleet.star!;
   const target = head.target;
   if (head.state === S.Free) {
-    setOrders(
-      fleet,
-      S.GoToStar,
-      findPresenceStar(ctx, fleet.owner, star, g.player),
-    );
+    setOrders(fleet, S.GoToStar, findPresenceStar(ctx, fleet.owner, star, g.player));
     return;
   }
-  if (head.state !== S.GoToStar) return;
+  if (head.state !== S.GoToStar) {
+    return;
+  }
   if (star === target) {
     if (
       target !== null &&
-      (!target.presence.has(g.player) ||
-        intersects(target.fleetOwners, g.races[g.player].enemies))
+      (!target.presence.has(g.player) || intersects(target.fleetOwners, g.races[g.player].enemies))
     ) {
       resetOrders(fleet);
       return;
@@ -574,7 +498,9 @@ export const giftToPlayerOrders = (ctx: AiCtx, fleet: Fleet): void => {
     retarget(fleet, null);
     return;
   }
-  for (const group of fleet.groups) group.owner = g.player;
+  for (const group of fleet.groups) {
+    group.owner = g.player;
+  }
   fleet.owner = g.player;
   fleet.owners = new Set([g.player]);
   resetOrders(fleet);
@@ -592,19 +518,19 @@ export const invaderOrders = (ctx: AiCtx, fleet: Fleet): void => {
     case S.Free: {
       if (descentLoaded(fleet) === 0) {
         const found = findPayingStar(ctx, star, 1, e, UNREACHED);
-        if (found !== null) setOrders(fleet, S.Supply, found);
+        if (found !== null) {
+          setOrders(fleet, S.Supply, found);
+        }
         return;
       }
       const invasionStar = findInvasionStar(ctx, star, e);
-      if (
-        invasionStar !== null &&
-        (invasionStar.fleetOwners.has(e) ||
-          !enemyHeadingTo(ctx, invasionStar, e))
-      ) {
+      if (invasionStar !== null && (invasionStar.fleetOwners.has(e) || !enemyHeadingTo(ctx, invasionStar, e))) {
         setOrders(fleet, S.Attack, invasionStar);
         return;
       }
-      if (star.presence.has(e)) return;
+      if (star.presence.has(e)) {
+        return;
+      }
       setOrders(fleet, S.GoToStar, nearestOwnStar(g, star, e)?.star ?? null);
       return;
     }
@@ -621,7 +547,9 @@ export const invaderOrders = (ctx: AiCtx, fleet: Fleet): void => {
           setFleetRoute(g, fleet, route);
           return;
         }
-        if (g.reach.blocked.size > 0) requestPartnership(ctx, e);
+        if (g.reach.blocked.size > 0) {
+          requestPartnership(ctx, e);
+        }
       }
       resetOrders(fleet);
       return;
@@ -630,7 +558,9 @@ export const invaderOrders = (ctx: AiCtx, fleet: Fleet): void => {
         if (target !== star) {
           const route = routeTo(ctx, star, target, e);
           if (route === null) {
-            if (g.reach.blocked.size > 0) requestPartnership(ctx, e);
+            if (g.reach.blocked.size > 0) {
+              requestPartnership(ctx, e);
+            }
             resetOrders(fleet);
             return;
           }
@@ -652,8 +582,9 @@ export const invaderOrders = (ctx: AiCtx, fleet: Fleet): void => {
         !invaderHeadingTo(ctx, target, e) &&
         targetStartingFrom(g, e, star) === target
       ) {
-        if (noForeignFleetAt(ctx, target, e))
+        if (noForeignFleetAt(ctx, target, e)) {
           setOrders(fleet, S.Attack, target);
+        }
         return;
       }
       resetOrders(fleet);
@@ -665,14 +596,19 @@ export const invaderOrders = (ctx: AiCtx, fleet: Fleet): void => {
 
 /** True when the star is a node of the (linked) scratch star list. */
 const inStarList = (head: StarNode | null, star: Star): boolean => {
-  for (let node = head; node !== null; node = node.next)
-    if (node.star === star) return true;
+  for (let node = head; node !== null; node = node.next) {
+    if (node.star === star) {
+      return true;
+    }
+  }
   return false;
 };
 
 /** Points every group of the fleet at the star (or at nothing). */
 const retarget = (fleet: Fleet, star: Star | null): void => {
-  for (const group of fleet.groups) group.target = star;
+  for (const group of fleet.groups) {
+    group.target = star;
+  }
 };
 
 /** 0049bfc0: the group holds fewer than three quarters of the ships its design allows (health * 3 / 4, truncated like the native signed divide). */
@@ -686,7 +622,9 @@ const travelOrFree = (ctx: AiCtx, fleet: Fleet, target: Star): boolean => {
     setFleetRoute(ctx.g, fleet, route);
     return true;
   }
-  if (ctx.g.reach.blocked.size > 0) requestPartnership(ctx, fleet.owner);
+  if (ctx.g.reach.blocked.size > 0) {
+    requestPartnership(ctx, fleet.owner);
+  }
   resetOrders(fleet);
   return false;
 };
@@ -711,8 +649,9 @@ export const attackerOrders = (ctx: AiCtx, fleet: Fleet): void => {
           secondaryAttackOf(g, e) &&
           g.ai[e].invasions.length > 0 &&
           !isInvasionStart(g, ctx.rng, ctx.tick, e, star)
-        )
+        ) {
           planSecondaryAttack(ctx, e, star);
+        }
       }
       return;
     case S.Attack:
@@ -734,8 +673,11 @@ export const attackerOrders = (ctx: AiCtx, fleet: Fleet): void => {
       }
       if (target === star) {
         const start = targetStartingFrom(g, e, star);
-        if (start !== null) setOrders(fleet, S.AwaitInvasion, start);
-        else resetOrders(fleet);
+        if (start !== null) {
+          setOrders(fleet, S.AwaitInvasion, start);
+        } else {
+          resetOrders(fleet);
+        }
         return;
       }
       travelOrFree(ctx, fleet, target);
@@ -748,17 +690,23 @@ export const attackerOrders = (ctx: AiCtx, fleet: Fleet): void => {
         resetOrders(fleet);
         return;
       }
-      if (target === null) return;
+      if (target === null) {
+        return;
+      }
       if (target === star) {
         if (!hangarIsFull(g, ctx.rng, ctx.world, first)) {
           const own = nearestOwnStar(g, star, e);
-          if (own === null) return;
+          if (own === null) {
+            return;
+          }
           retarget(fleet, own.star);
           return;
         }
         const load = findFighterLoadStar(ctx, fleet);
         retarget(fleet, load.star);
-        if (load.needed < 1) return;
+        if (load.needed < 1) {
+          return;
+        }
         addFighterPlans(ctx, load.needed, e, load.star, load.loadable);
         return;
       }
@@ -769,8 +717,9 @@ export const attackerOrders = (ctx: AiCtx, fleet: Fleet): void => {
       holdStarOrders(ctx, fleet);
       return;
     case S.AwaitInvasion:
-      if (target === null || targetStartingFrom(g, e, star) !== target)
+      if (target === null || targetStartingFrom(g, e, star) !== target) {
         resetOrders(fleet);
+      }
       return;
     default:
       resetOrders(fleet);
@@ -789,19 +738,16 @@ const holdStarOrders = (ctx: AiCtx, fleet: Fleet): void => {
     return;
   }
   const presence = target.presence;
-  if (
-    target !== star ||
-    (!intersects(g.races[e].enemies, presence) && !presence.has(e))
-  ) {
+  if (target !== star || (!intersects(g.races[e].enemies, presence) && !presence.has(e))) {
     resetOrders(fleet);
     return;
   }
-  if (invaderHeadingTo(ctx, target, e)) return;
-  if (
-    findIdleInvader(ctx, e, target) !== null ||
-    queuedInvadersAt(ctx, e, target) >= 1
-  )
+  if (invaderHeadingTo(ctx, target, e)) {
     return;
+  }
+  if (findIdleInvader(ctx, e, target) !== null || queuedInvadersAt(ctx, e, target) >= 1) {
+    return;
+  }
   const listed = inStarList(g.starList, target);
   if (listed) {
     // NATIVE BUG FIXED: 0049bfc0 case 8 plan target local_1c (uninitialised) -> held star
@@ -810,14 +756,18 @@ const holdStarOrders = (ctx: AiCtx, fleet: Fleet): void => {
       return;
     }
     const stranded = findStrandedInvader(ctx, e);
-    if (stranded === null) return;
+    if (stranded === null) {
+      return;
+    }
     killFleet(g, ctx.host, stranded);
     ctx.host.fleetsChanged();
     addPlan(g, e, GroupKind.Invader, 0, 0, target);
     return;
   }
   const stranded = findStrandedInvader(ctx, e);
-  if (stranded === null) return;
+  if (stranded === null) {
+    return;
+  }
   moveToTransit(stranded);
   setOrders(stranded, S.Attack, target);
   enterOrbit(g, ctx.rng, ctx.tick, ctx.world, ctx.host, stranded, target);

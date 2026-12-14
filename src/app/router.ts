@@ -13,15 +13,12 @@ export type RouterDeps = {
 const defaults = (): RouterDeps => ({
   restored,
   hasEngine: () => host.hasEngine(),
-  startScenario: (file) =>
-    game.newGame({ scenario: file, race: "HUMAN", level: "easy" }),
+  startScenario: (file) => game.newGame({ scenario: file, race: "HUMAN", level: "easy" }),
 });
 
 // Dev links: ?scenario=KING.SCN (and the old #starmap=KING.SCN) start that scenario as Humans on the star map.
 const devScenario = (): string | undefined =>
-  new URLSearchParams(location.search)
-    .get("scenario")
-    ?.match(/^[\w.-]+\.scn$/i)?.[0] ??
+  new URLSearchParams(location.search).get("scenario")?.match(/^[\w.-]+\.scn$/i)?.[0] ??
   /^#starmap=([\w.-]+\.scn)$/i.exec(location.hash)?.[1];
 
 /** Starts syncing the URL with the store. Returns a stop function. Resolves `ready` once the first route is settled. */
@@ -35,8 +32,7 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
     applying = true;
     useGame.setState((g) => ({
       screen: r.screen,
-      economyPlanetId:
-        r.screen === "economy" ? (r.planetId ?? null) : g.economyPlanetId,
+      economyPlanetId: r.screen === "economy" ? (r.planetId ?? null) : g.economyPlanetId,
       settingsOpen: r.settings,
       inGame: g.inGame || (needsGame(r.screen) && d.hasEngine()),
     }));
@@ -55,20 +51,23 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
     if (
       !settled ||
       applying ||
-      (g.screen === prev.screen &&
-        g.settingsOpen === prev.settingsOpen &&
-        g.economyPlanetId === prev.economyPlanetId)
-    )
+      (g.screen === prev.screen && g.settingsOpen === prev.settingsOpen && g.economyPlanetId === prev.economyPlanetId)
+    ) {
       return;
+    }
     const path = pathFor({
       screen: g.screen,
       settings: g.settingsOpen,
       planetId: g.economyPlanetId ?? undefined,
     });
-    if (path !== location.pathname) history.pushState(null, "", path);
+    if (path !== location.pathname) {
+      history.pushState(null, "", path);
+    }
   });
   const onPop = () => {
-    if (!settled) return;
+    if (!settled) {
+      return;
+    }
     apply(location.pathname);
     guard();
   };
@@ -87,9 +86,9 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
         apply(location.pathname); // also marks inGame when a restored game is showing
         guard();
         // a legacy "#starmap" hash with a saved game is the same as /starmap
-        if (location.hash.startsWith("#starmap") && d.hasEngine())
-          (history.replaceState(null, "", withBase("/starmap")),
-            apply("/starmap"));
+        if (location.hash.startsWith("#starmap") && d.hasEngine()) {
+          (history.replaceState(null, "", withBase("/starmap")), apply("/starmap"));
+        }
         settled = true;
       }
     });

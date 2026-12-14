@@ -5,21 +5,10 @@ import { adjustDefenders } from "./adjustdefenders";
 import type { AiCtx } from "./aictx";
 import { cleanEmpireInvasions } from "./invasionlist";
 import { mergeDepartingFleets, normalizeStarFleets } from "./fleetsort";
-import {
-  countOpenStars,
-  nearestFreeStar,
-  refreshForces,
-  standardForce,
-} from "./forces";
+import { countOpenStars, nearestFreeStar, refreshForces, standardForce } from "./forces";
 import { moveToTransit } from "./fleetops";
 import { planPrimaryInvasion, processInvasionPlans } from "./invasionplans";
-import {
-  GroupKind,
-  type Empire,
-  type Fleet,
-  type Galaxy,
-  type PlanBucket,
-} from "./model";
+import { GroupKind, type Empire, type Fleet, type Galaxy, type PlanBucket } from "./model";
 import { enterOrbit } from "./orbit";
 import {
   attackerOrders,
@@ -37,8 +26,7 @@ import { skillOf } from "./tuning";
 import { intersects } from "./empireSet";
 
 /** What a fleet is for, by its head group's kind byte. Only these kinds have orders; every other kind sits idle. */
-type FleetRole =
-  "kindOne" | "colony" | "attacker" | "invader" | "stateSeven" | "giftToPlayer";
+type FleetRole = "kindOne" | "colony" | "attacker" | "invader" | "stateSeven" | "giftToPlayer";
 const ROLE_OF_KIND = new Map<number, FleetRole>([
   [1, "colony"],
   [2, "kindOne"],
@@ -63,7 +51,9 @@ const MIN_SLEEP = 0x20,
   SLEEP_SPREAD = 64;
 
 const normalizeAllStars = (ctx: AiCtx, e: Empire): void => {
-  for (const star of ctx.g.stars) normalizeStarFleets(ctx, star, e);
+  for (const star of ctx.g.stars) {
+    normalizeStarFleets(ctx, star, e);
+  }
 };
 
 const countPlans = (queue: PlanBucket[], kind: number): number =>
@@ -83,35 +73,41 @@ const defenceStats = (g: Galaxy, e: Empire): DefenceStats => {
     count = 0;
   for (let node = g.valueList; node !== null; node = node.next) {
     const star = node.star;
-    if (
-      !star.presence.has(e) ||
-      intersects(star.fleetOwners, g.races[e].enemies)
-    )
+    if (!star.presence.has(e) || intersects(star.fleetOwners, g.races[e].enemies)) {
       continue;
+    }
     // NATIVE QUIRK (kept, reported): `last` is overwritten every time, so the "average" is the last defence / count, not a mean.
     last = star.defence;
     count++;
-    if (node.dist < 1) maxNear = Math.max(maxNear, last);
-    else maxFar = Math.max(maxFar, last);
+    if (node.dist < 1) {
+      maxNear = Math.max(maxNear, last);
+    } else {
+      maxFar = Math.max(maxFar, last);
+    }
   }
-  if (maxFar < 1) maxFar = 1;
-  if (maxNear < 1) maxNear = maxFar;
+  if (maxFar < 1) {
+    maxFar = 1;
+  }
+  if (maxNear < 1) {
+    maxNear = maxFar;
+  }
   return { maxFar, maxNear, average: count > 0 ? last / count : 1, count };
 };
 
 /** Give every idle fleet of e its orders (or let it arrive where it stands when enemies are there); returns how many fleets of the quota kinds exist. native 0049f590 */
-const orderIdleFleets = (
-  ctx: AiCtx,
-  e: Empire,
-): { kindTwo: number; colony: number; stateSeven: number } => {
+const orderIdleFleets = (ctx: AiCtx, e: Empire): { kindTwo: number; colony: number; stateSeven: number } => {
   const { g } = ctx;
   const counts = { kindTwo: 0, colony: 0, stateSeven: 0 };
   for (const fleet of [...g.fleets]) {
-    if (fleet.owner !== e || fleet.groups.length === 0) continue;
+    if (fleet.owner !== e || fleet.groups.length === 0) {
+      continue;
+    }
     if (fleet.route.length === 0) {
       if (!intersects(fleet.star!.fleetOwners, g.races[e].enemies)) {
         const role = ROLE_OF_KIND.get(fleet.groups[0].kind);
-        if (role !== undefined) ORDERS[role](ctx, fleet);
+        if (role !== undefined) {
+          ORDERS[role](ctx, fleet);
+        }
       } else {
         const star = fleet.star!;
         moveToTransit(fleet);
@@ -119,14 +115,17 @@ const orderIdleFleets = (
       }
     }
     // The fleet may have been merged or destroyed by its orders.
-    if (fleet.groups.length === 0) continue;
+    if (fleet.groups.length === 0) {
+      continue;
+    }
     const kind = fleet.groups[0].kind;
-    if (kind === GroupKind.ColonyShip) counts.kindTwo++;
-    else if (kind === GroupKind.Colonizer) counts.colony++;
-    else if (kind === GroupKind.StateSeven)
-      counts.stateSeven += fleet.groups.filter(
-        (gr) => gr.kind === GroupKind.StateSeven,
-      ).length;
+    if (kind === GroupKind.ColonyShip) {
+      counts.kindTwo++;
+    } else if (kind === GroupKind.Colonizer) {
+      counts.colony++;
+    } else if (kind === GroupKind.StateSeven) {
+      counts.stateSeven += fleet.groups.filter((gr) => gr.kind === GroupKind.StateSeven).length;
+    }
   }
   return counts;
 };
@@ -143,17 +142,16 @@ const stockPlans = (
   const queued = g.ai[e].plans;
   const kindTwo = have.kindTwo + countPlans(queued.q3, GroupKind.ColonyShip);
   const colony = have.colony + countPlans(queued.q3, GroupKind.Colonizer);
-  const stateSeven =
-    have.stateSeven + countPlans(queued.q2, GroupKind.StateSeven);
-  if (kindTwo === 0) addPlan(g, e, GroupKind.ColonyShip, 0, 0, null);
-  if (colony * 10 <= openStars && colony < 2)
+  const stateSeven = have.stateSeven + countPlans(queued.q2, GroupKind.StateSeven);
+  if (kindTwo === 0) {
+    addPlan(g, e, GroupKind.ColonyShip, 0, 0, null);
+  }
+  if (colony * 10 <= openStars && colony < 2) {
     addPlan(g, e, GroupKind.Colonizer, 0, 0, null);
-  if (
-    skillOf(g, e) !== 0 &&
-    stateSeven < statsCount &&
-    stateSeven < MAX_STATE_SEVEN_FLEETS
-  )
+  }
+  if (skillOf(g, e) !== 0 && stateSeven < statsCount && stateSeven < MAX_STATE_SEVEN_FLEETS) {
     addPlan(g, e, GroupKind.StateSeven, 2, 0, null);
+  }
 };
 
 /** Two empires with a common enemy ally themselves; the player's allies who fight the player's allies are asked to break the alliance. native 0049f590 (tail) */
@@ -162,28 +160,21 @@ const arrangeAlliances = (ctx: AiCtx): void => {
   const present = (skip: number[], includePlayer = false) =>
     g.races
       .map((_, i) => i)
-      .filter(
-        (i) =>
-          !skip.includes(i) &&
-          (includePlayer || i !== g.player) &&
-          g.races[i].present,
-      );
+      .filter((i) => !skip.includes(i) && (includePlayer || i !== g.player) && g.races[i].present);
   for (const i of present([])) {
     for (const j of present([i])) {
       for (const k of present([i, j], true)) {
-        if (
-          g.races[i].enemies.has(k) &&
-          g.races[j].enemies.has(k) &&
-          !g.races[i].enemies.has(j)
-        )
+        if (g.races[i].enemies.has(k) && g.races[j].enemies.has(k) && !g.races[i].enemies.has(j)) {
           ctx.host.createAlliance(g, j, i);
+        }
       }
     }
   }
   for (const i of present([])) {
     const player = g.races[g.player];
-    if (player.allies.has(i) && intersects(g.races[i].enemies, player.allies))
+    if (player.allies.has(i) && intersects(g.races[i].enemies, player.allies)) {
       ctx.host.scriptEvent(g, `BREAK ALLIANCE REQUESTED ${i}`, []);
+    }
   }
 };
 
@@ -191,12 +182,16 @@ const arrangeAlliances = (ctx: AiCtx): void => {
 export const aiTurn = (ctx: AiCtx, e: Empire): void => {
   const { g, rng } = ctx;
   const ai = g.ai[e];
-  if (ai.cooldown < 1) ai.due = true;
-  else ai.cooldown--;
-  if (!ai.due) return;
+  if (ai.cooldown < 1) {
+    ai.due = true;
+  } else {
+    ai.cooldown--;
+  }
+  if (!ai.due) {
+    return;
+  }
   ai.cooldown =
-    (rng.rand() % (g.tuning?.[e]?.turnDelaySpread ?? SLEEP_SPREAD)) +
-    (g.tuning?.[e]?.turnDelayMin ?? MIN_SLEEP); // custom difficulty may change both
+    (rng.rand() % (g.tuning?.[e]?.turnDelaySpread ?? SLEEP_SPREAD)) + (g.tuning?.[e]?.turnDelayMin ?? MIN_SLEEP); // custom difficulty may change both
 
   g.starList = null;
   g.valueList = null;
@@ -218,16 +213,9 @@ export const aiTurn = (ctx: AiCtx, e: Empire): void => {
     Math.trunc(force.attack),
     Math.trunc(force.defence),
   );
-  if (skillOf(g, e) !== 0)
-    processPeaceMakers(
-      g,
-      e,
-      stats.maxFar,
-      stats.maxNear,
-      stats.average,
-      force.attack,
-      force.defence,
-    );
+  if (skillOf(g, e) !== 0) {
+    processPeaceMakers(g, e, stats.maxFar, stats.maxNear, stats.average, force.attack, force.defence);
+  }
   normalizeAllStars(ctx, e);
 
   const found = nearestFreeStar(ctx, e, null);
@@ -243,8 +231,9 @@ export const aiTurn = (ctx: AiCtx, e: Empire): void => {
   stockPlans(ctx, e, have, openStars, stats.count);
 
   cleanEmpireInvasions(g, rng, ctx.tick, e);
-  if (mayAttack || g.races[e].enemies.size > 0)
+  if (mayAttack || g.races[e].enemies.size > 0) {
     planPrimaryInvasion(ctx, e, !mayAttack);
+  }
   normalizeAllStars(ctx, e);
   mergeDepartingFleets(ctx, e);
   processInvasionPlans(ctx, e, !mayAttack);

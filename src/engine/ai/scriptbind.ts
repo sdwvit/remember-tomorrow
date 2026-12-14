@@ -23,6 +23,7 @@ import { unportedEngineState, type ScriptEngineState } from "./script";
 import { EMPIRE_COUNT } from "../races";
 import { GroupState as S } from "./model";
 import { intersects } from "./empireSet";
+import { HULL_CLASS_NAMES, RESOURCE_NAMES } from "../nativeWords";
 
 /** Both directions of a pair mask, as the native cases write them. */
 const setBoth = (
@@ -37,16 +38,15 @@ const setBoth = (
     [b, a],
   ] as const) {
     const row = g.races[from];
-    if (on) row[field].add(to);
-    else row[field].delete(to);
+    if (on) {
+      row[field].add(to);
+    } else {
+      row[field].delete(to);
+    }
   }
 };
-const has = (
-  g: Galaxy,
-  a: Empire,
-  b: Empire,
-  field: "enemies" | "allies" | "knownBy" | "scientific",
-): boolean => g.races[a][field].has(b);
+const has = (g: Galaxy, a: Empire, b: Empire, field: "enemies" | "allies" | "knownBy" | "scientific"): boolean =>
+  g.races[a][field].has(b);
 
 /** id 24 (0044c3b0 + the bit clearing loop): forget the race everywhere; its own row is emptied. */
 const clearRace = (g: Galaxy, race: Empire): void => {
@@ -58,9 +58,12 @@ const clearRace = (g: Galaxy, race: Empire): void => {
   own.partners = own.partners.map(() => 0);
   for (let other = 0; other < EMPIRE_COUNT; other++) {
     const row = g.races[other];
-    for (const field of ["enemies", "allies", "knownBy", "scientific"] as const)
+    for (const field of ["enemies", "allies", "knownBy", "scientific"] as const) {
       row[field].delete(race);
-    if (race < row.partners.length) row.partners[race] = 0;
+    }
+    if (race < row.partners.length) {
+      row.partners[race] = 0;
+    }
   }
 };
 
@@ -73,25 +76,22 @@ const techByName = (g: Galaxy, name: string) => {
 /** id 80 (0049f2e0): drop the head invasion plan of the race when it is primary, not yet executing and no enemy of the race is at (or has a fleet at) the target. */
 const abandonInvasionPlan = (g: Galaxy, race: Empire): void => {
   const head = g.ai[race].invasions[0];
-  if (!head || !head.primary || head.executing) return;
+  if (!head || !head.primary || head.executing) {
+    return;
+  }
   if (
     intersects(g.races[race].enemies, head.target.fleetOwners) ||
     intersects(g.races[race].enemies, head.target.presence)
-  )
+  ) {
     return;
+  }
   deleteInvasion(g, race, head);
 };
 
 /** What the script state needs from the economy side. */
 export type ScriptStateEnv = {
   /** native 0042f850: a planet slot changes hands (colonize.ts). */
-  colonize: (
-    g: Galaxy,
-    slot: number,
-    star: Star,
-    owner: Empire,
-    invaded: boolean,
-  ) => void;
+  colonize: (g: Galaxy, slot: number, star: Star, owner: Empire, invaded: boolean) => void;
   /** Browser random source in [0, 1) for the auto-resolved test battle of id 65. */
   random: () => number;
 };
@@ -101,7 +101,9 @@ export class Handles {
   private readonly objects: object[] = [];
   private readonly ids = new WeakMap<object, number>();
   of(o: object | null | undefined): number {
-    if (!o) return 0;
+    if (!o) {
+      return 0;
+    }
     let id = this.ids.get(o);
     if (id === undefined) {
       this.objects.push(o);
@@ -119,29 +121,6 @@ export class Handles {
 const TEST_BATTLE_SHIPS = 20;
 const SMALL_HULL_LIMIT = 4; // 0044c640 only considers hulls with a size index below 4
 const NO_STRONG_DESIGN_ANSWER = 1; // native result when no design qualifies
-/** Native text table 004e1d98 (id 71): the hull class names by size index. */
-const HULL_CLASS_NAMES = [
-  "Истребитель",
-  "Перехватчик",
-  "Тяжелый истребитель",
-  "Штурмовой Шаттл",
-  "Корвет",
-  "Легкий крейсер",
-  "Тяжелый крейсер",
-  "Линейный крейсер",
-  "Дредноут",
-  "Боевой спутник",
-  "Орбитальная платформа",
-];
-/** Native text table 004e20f0 (id 72): the resource names (the stock order of planet +0x34, plus time). */
-const RESOURCE_NAMES = [
-  "Бурмитон",
-  "Риидиум",
-  "Сталь",
-  "Органика",
-  "Плутоний",
-  "Время",
-];
 const SCRIPT_RACE_ANY = null;
 const RESOURCE_BASE = 0x34; // planet +0x34 + 4 * resource: the stock floats
 const AUX_BASE = 0x10;
@@ -161,15 +140,9 @@ type ScriptContext = {
   resourceTotal: (race: Empire, resource: number) => number;
 };
 
-const makeContext = (
-  g: Galaxy,
-  env: ScriptStateEnv | undefined,
-  handles: Handles,
-): ScriptContext => {
-  const active = (race: Empire): boolean =>
-    race < NO_EMPIRE && g.races[race].present;
-  const ownedPlanets = (race: Empire): EconPlanet[] =>
-    g.planets.filter((p) => p.owner === race);
+const makeContext = (g: Galaxy, env: ScriptStateEnv | undefined, handles: Handles): ScriptContext => {
+  const active = (race: Empire): boolean => race < NO_EMPIRE && g.races[race].present;
+  const ownedPlanets = (race: Empire): EconPlanet[] => g.planets.filter((p) => p.owner === race);
   return {
     g,
     env,
@@ -177,89 +150,84 @@ const makeContext = (
     ownedPlanets,
     planetAt: (h) => g.planets[h],
     starIdx: (star) => g.planets.findIndex((p) => p.star === star),
-    wanted: (race, filter) =>
-      active(race) && (filter === SCRIPT_RACE_ANY || filter === race),
+    wanted: (race, filter) => active(race) && (filter === SCRIPT_RACE_ANY || filter === race),
     designOwner: (d) => {
       const i = g.designs.indexOf(d);
       return i < 0 ? NO_EMPIRE : Math.floor(i / 0x2a);
     },
     resourceTotal: (race, resource) =>
-      ownedPlanets(race).reduce(
-        (sum, p) => sum + p.getF(RESOURCE_BASE + 4 * resource),
-        0,
-      ),
+      ownedPlanets(race).reduce((sum, p) => sum + p.getF(RESOURCE_BASE + 4 * resource), 0),
   };
 };
 
 /** Stars, fleets and ship groups: who is where, and the fleet-changing calls. */
-const starFleetBindings = ({
-  g,
-  env,
-  handles,
-  starIdx,
-  wanted,
-}: ScriptContext): Partial<ScriptEngineState> => ({
+const starFleetBindings = ({ g, env, handles, starIdx, wanted }: ScriptContext): Partial<ScriptEngineState> => ({
   starsKnownTo: (race) =>
-    g.stars
-      .filter((s) => race === SCRIPT_RACE_ANY || s.presence.has(race))
-      .map((s) => handles.of(s)),
+    g.stars.filter((s) => race === SCRIPT_RACE_ANY || s.presence.has(race)).map((s) => handles.of(s)),
   planetSlotsOwnedBy: (race) => {
     const out: number[] = [];
     for (const star of g.stars) {
       const first = Math.max(0, starIdx(star));
       star.slots.forEach((slot, k) => {
-        if (race === SCRIPT_RACE_ANY || slot.owner === race)
+        if (race === SCRIPT_RACE_ANY || slot.owner === race) {
           out.push(first + k);
+        }
       });
     }
     return out;
   },
-  fleetsOfRace: (race) =>
-    g.fleets.filter((f) => wanted(f.owner, race)).map((f) => handles.of(f)),
+  fleetsOfRace: (race) => g.fleets.filter((f) => wanted(f.owner, race)).map((f) => handles.of(f)),
   fleetsAtStar: (star, race) =>
-    (handles.get<Star>(star)?.fleets ?? [])
-      .filter((f) => wanted(f.owner, race))
-      .map((f) => handles.of(f)),
+    (handles.get<Star>(star)?.fleets ?? []).filter((f) => wanted(f.owner, race)).map((f) => handles.of(f)),
   groupsOf: (object) =>
     (handles.get<Fleet>(object)?.groups ?? []).map((group) => ({
       group: handles.of(group),
       members: group.children.map((c) => handles.of(c)),
     })),
-  hasFleetAtStar: (star, race) =>
-    (handles.get<Star>(star)?.fleets ?? []).some((f) => wanted(f.owner, race)),
+  hasFleetAtStar: (star, race) => (handles.get<Star>(star)?.fleets ?? []).some((f) => wanted(f.owner, race)),
   fleetAttackPercent: (fleet) => {
     const f = handles.get<Fleet>(fleet);
     return f ? Math.trunc(fleetStrength(f).attack * 100) : 0;
   },
-  hasPresenceAt: (star, race) =>
-    handles.get<Star>(star)?.presence.has(race) ?? false,
+  hasPresenceAt: (star, race) => handles.get<Star>(star)?.presence.has(race) ?? false,
   nameOf: (object) => handles.get<{ name: string }>(object)?.name ?? "",
-  starByName: (name) =>
-    handles.of(
-      g.stars.find((s) => s.name.toLowerCase() === name.toLowerCase()),
-    ),
+  starByName: (name) => handles.of(g.stars.find((s) => s.name.toLowerCase() === name.toLowerCase())),
   fleetOwner: (fleet) => handles.get<Fleet>(fleet)?.owner ?? NO_EMPIRE,
   removeShipGroup: (fleetHandle, groupHandle, release) => {
     // 004aa840 (+ 00422ae0 when release)
     const fleet = handles.get<Fleet>(fleetHandle);
     const group = handles.get<ShipGroup>(groupHandle);
-    if (!fleet || !group) return;
+    if (!fleet || !group) {
+      return;
+    }
     fleet.groups = fleet.groups.filter((x) => x !== group);
     fleet.owners = new Set(fleet.groups.map((x) => x.owner ?? fleet.owner));
-    if (fleet.groups.length === 0) removeFleet(g, fleet);
-    if (release) releaseGroupRefs(group);
+    if (fleet.groups.length === 0) {
+      removeFleet(g, fleet);
+    }
+    if (release) {
+      releaseGroupRefs(group);
+    }
   },
   reassignRace: (from, to) => {
     for (const star of g.stars) {
       star.slots.forEach((slot, k) => {
-        if (slot.owner !== from) return;
+        if (slot.owner !== from) {
+          return;
+        }
         slot.owner = to;
-        if (env) env.colonize(g, k, star, to, false);
+        if (env) {
+          env.colonize(g, k, star, to, false);
+        }
       });
-      if (star.knownBy.has(from)) star.knownBy.add(to);
+      if (star.knownBy.has(from)) {
+        star.knownBy.add(to);
+      }
     }
     for (const fleet of g.fleets) {
-      if (fleet.owner !== from) continue;
+      if (fleet.owner !== from) {
+        continue;
+      }
       fleet.owner = to;
       for (const group of fleet.groups) {
         group.kind = 0x6f;
@@ -280,25 +248,20 @@ const planetBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
   const { g, env, handles, planetAt, ownedPlanets, resourceTotal } = c;
   return {
     starOfPlanet: (planet) => handles.of(planetAt(planet).star),
-    planetAuxStat: (planet, index) =>
-      Math.trunc(planetAt(planet).getF(AUX_BASE + 4 * index)),
-    planetResource: (planet, resource) =>
-      Math.trunc(planetAt(planet).getF(RESOURCE_BASE + 4 * resource)),
-    planetResourceTotal: (planet) =>
-      Math.trunc(planetAt(planet).getF(PLANET_TOTAL)),
-    raceResourceTotal: (race, resource) =>
-      Math.trunc(resourceTotal(race, resource)), // 004312e0
+    planetAuxStat: (planet, index) => Math.trunc(planetAt(planet).getF(AUX_BASE + 4 * index)),
+    planetResource: (planet, resource) => Math.trunc(planetAt(planet).getF(RESOURCE_BASE + 4 * resource)),
+    planetResourceTotal: (planet) => Math.trunc(planetAt(planet).getF(PLANET_TOTAL)),
+    raceResourceTotal: (race, resource) => Math.trunc(resourceTotal(race, resource)), // 004312e0
     distributeResource: (race, resource, amount) => {
       // 004313c0: even share, the remainder goes to the first planet
       const owned = ownedPlanets(race);
-      if (owned.length === 0) return 0;
+      if (owned.length === 0) {
+        return 0;
+      }
       const share = Math.trunc(amount / owned.length);
       let rest = amount % owned.length;
       for (const p of owned) {
-        p.setF(
-          RESOURCE_BASE + 4 * resource,
-          p.getF(RESOURCE_BASE + 4 * resource) + rest + share,
-        );
+        p.setF(RESOURCE_BASE + 4 * resource, p.getF(RESOURCE_BASE + 4 * resource) + rest + share);
         rest = 0;
       }
       return share;
@@ -315,10 +278,16 @@ const planetBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
       if (total > 0 && owned.length > 0) {
         for (const p of owned) {
           const have = p.getF(RESOURCE_BASE + 4 * resource);
-          if (!(have > 0)) continue;
+          if (!(have > 0)) {
+            continue;
+          }
           let take = Math.trunc((amount * have) / total + 1);
-          if (take > have) take -= 1; // native: retries one less when the first share overshoots
-          if (take <= have) p.setF(RESOURCE_BASE + 4 * resource, have - take);
+          if (take > have) {
+            take -= 1;
+          } // native: retries one less when the first share overshoots
+          if (take <= have) {
+            p.setF(RESOURCE_BASE + 4 * resource, have - take);
+          }
         }
       }
       return uncovered;
@@ -328,7 +297,9 @@ const planetBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
       const p = planetAt(planet);
       const star = p.star;
       const slot = g.planets.filter((q) => q.star === star).indexOf(p);
-      if (star.slots[slot]) star.slots[slot].owner = owner;
+      if (star.slots[slot]) {
+        star.slots[slot].owner = owner;
+      }
       if (p.owner === owner) {
         // same owner: the amount is added to the stocks
         p.stock48 += amount * 10;
@@ -336,12 +307,13 @@ const planetBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
         p.stock5c += amount;
         return 0;
       }
-      if (!env) throw new Error("script id 54: colonize host not wired");
+      if (!env) {
+        throw new Error("script id 54: colonize host not wired");
+      }
       env.colonize(g, slot, star, owner, loseBuildings);
       return 0;
     },
-    queuedItemCount: (planet, itemType) =>
-      planetAt(planet).items.filter((it) => it.type === itemType).length,
+    queuedItemCount: (planet, itemType) => planetAt(planet).items.filter((it) => it.type === itemType).length,
   };
 };
 
@@ -359,35 +331,30 @@ const designBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
       g.designs
         .filter(
           (d): d is ShipDesign =>
-            !!d &&
-            designOwner(d) === g.player &&
-            (hullClass === null || d.sizeIndex === hullClass),
+            !!d && designOwner(d) === g.player && (hullClass === null || d.sizeIndex === hullClass),
         )
         .map((d) => handles.of(d)),
     raceOfDesign: (design) => {
       const d = handles.get<ShipDesign>(design);
       return d ? designOwner(d) : NO_EMPIRE;
     },
-    designOf: (race, bodyType, sub) =>
-      handles.of(
-        designFor(g, race, sub, bodyType === OLD_COLONY_BODY ? 5 : bodyType),
-      ),
+    designOf: (race, bodyType, sub) => handles.of(designFor(g, race, sub, bodyType === OLD_COLONY_BODY ? 5 : bodyType)),
     // id 65 (0044c640): the strongest small-hull design plays 20 ships against 20 ships of the race's own first design. Native opens the battle screen (StartE1XE) and returns its result byte;
     // DEVIATION: there is no battle screen here, the fight is resolved by the strength formula of the brief battle (00499520). Answer 0 = the strongest design wins, 1 = it loses (or none exists).
     startStrongestDesignBattle: (race) => {
       let strongest: ShipDesign | null = null;
-      for (const d of g.designs)
-        if (
-          d &&
-          d.sizeIndex < SMALL_HULL_LIMIT &&
-          (strongest === null || strongest.attack < d.attack)
-        )
+      for (const d of g.designs) {
+        if (d && d.sizeIndex < SMALL_HULL_LIMIT && (strongest === null || strongest.attack < d.attack)) {
           strongest = d;
-      if (strongest === null) return NO_STRONG_DESIGN_ANSWER;
-      const own =
-        g.designs[designIndex(race, 0, 1)] ??
-        (race !== g.player ? designFor(g, race, 1, 0) : null);
-      if (own === null) return 0; // native: no test design could be made -> 0
+        }
+      }
+      if (strongest === null) {
+        return NO_STRONG_DESIGN_ANSWER;
+      }
+      const own = g.designs[designIndex(race, 0, 1)] ?? (race !== g.player ? designFor(g, race, 1, 0) : null);
+      if (own === null) {
+        return 0;
+      } // native: no test design could be made -> 0
       const a = shipStrength(strongest),
         b = shipStrength(own);
       const win = winProbability(
@@ -398,24 +365,24 @@ const designBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
       );
       return (env?.random() ?? 0.5) * 1000 < win ? 0 : 1;
     },
-    hullClassName: (sizeIndex) =>
-      HULL_CLASS_NAMES[
-        Math.min(Math.max(sizeIndex, 0), HULL_CLASS_NAMES.length - 1)
-      ],
+    hullClassName: (sizeIndex) => HULL_CLASS_NAMES[Math.min(Math.max(sizeIndex, 0), HULL_CLASS_NAMES.length - 1)],
     stringTableEntry: (index) => {
       const name = RESOURCE_NAMES[index];
-      if (name === undefined)
-        throw new Error(
-          `script id 72: text table index ${index} is past the table (native reads beyond it)`,
-        );
+      if (name === undefined) {
+        throw new Error(`script id 72: text table index ${index} is past the table (native reads beyond it)`);
+      }
       return name;
     },
     designByName: (name) => handles.of(g.designs.find((d) => d?.name === name)),
     designName: (design) => handles.get<ShipDesign>(design)?.name ?? "",
     designStat: (design, index) => {
       const d = handles.get<ShipDesign>(design);
-      if (!d) return 0;
-      if (index === 8) return d.capacity;
+      if (!d) {
+        return 0;
+      }
+      if (index === 8) {
+        return d.capacity;
+      }
       return index >= 0 && index < 5 ? Math.trunc(d.costs[index]) : 0;
     },
     shortestBuildTime: (design, race) => {
@@ -439,8 +406,11 @@ const pairBindings = (g: Galaxy): Partial<ScriptEngineState> => {
     for (const [from, to] of [
       [a, b],
       [b, a],
-    ] as const)
-      if (to < g.races[from].partners.length) g.races[from].partners[to] = v;
+    ] as const) {
+      if (to < g.races[from].partners.length) {
+        g.races[from].partners[to] = v;
+      }
+    }
   };
   return {
     setRaceName: () => {}, // names come from the races table

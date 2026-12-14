@@ -5,13 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
 });
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Settings } from "./Settings";
 import { stubBattle } from "../../../test/stubBattle";
@@ -33,9 +27,7 @@ describe("Settings dialog", () => {
     render(<Settings />);
     expect(screen.queryByText("Settings")).toBeNull();
     game.options();
-    return waitFor(() =>
-      expect(screen.getByText("Settings")).toBeInTheDocument(),
-    );
+    return waitFor(() => expect(screen.getByText("Settings")).toBeInTheDocument());
   });
 
   it("the Sound tab changes the music and sound volume (0..100 %, defaults 97 / 100)", async () => {
@@ -46,9 +38,7 @@ describe("Settings dialog", () => {
       soundPercent: 100,
     });
     await u.click(await screen.findByText("Sound"));
-    const row = screen
-      .getByText("Music volume")
-      .closest(".settings__row") as HTMLElement;
+    const row = screen.getByText("Music volume").closest(".settings__row") as HTMLElement;
     const slider = row.querySelector("input[type=range]") as HTMLInputElement;
     expect(slider.max).toBe("100");
     fireEvent.change(slider, { target: { value: "40" } });
@@ -72,8 +62,9 @@ describe("Settings dialog", () => {
     await u.click(screen.getByText("Display"));
     expect(screen.queryByText("Attitude recovery")).toBeNull();
     expect(document.querySelectorAll(".settings__row")).toHaveLength(1); // Full screen only
-    for (const gone of ["Scaling", "Window size", "Widescreen (next launch)"])
+    for (const gone of ["Scaling", "Window size", "Widescreen (next launch)"]) {
       expect(screen.queryByText(gone)).toBeNull();
+    }
   });
 
   it("toggle updates the store and flips On/Off", async () => {
@@ -81,9 +72,7 @@ describe("Settings dialog", () => {
     open();
     // Display tab: Full screen starts Off
     expect(useGame.getState().settings.fullscreen).toBe(false);
-    const row = (await screen.findByText("Full screen")).closest(
-      ".settings__row",
-    ) as HTMLElement;
+    const row = (await screen.findByText("Full screen")).closest(".settings__row") as HTMLElement;
     expect(row).toHaveTextContent("Off");
     await u.click(within(row).getByText("Off"));
     expect(useGame.getState().settings.fullscreen).toBe(true);
@@ -118,24 +107,19 @@ describe("Settings dialog", () => {
     const u = userEvent.setup();
     open();
     const st = () => useGame.getState().settings;
-    expect([
-      st().battleSpeed,
-      st().battleStartPaused,
-      st().battleShowProjectiles,
-      st().battleShowOrders,
-    ]).toEqual([1, false, true, true]);
+    expect([st().battleSpeed, st().battleStartPaused, st().battleShowProjectiles, st().battleShowOrders]).toEqual([
+      1,
+      false,
+      true,
+      true,
+    ]);
     await u.click(await screen.findByText("Battle"));
-    for (const r of [
-      "Battle speed",
-      "Start battles paused",
-      "Show projectiles",
-      "Show move orders",
-    ])
+    for (const r of ["Battle speed", "Start battles paused", "Show projectiles", "Show move orders"]) {
       expect(screen.getByText(r)).toBeInTheDocument();
+    }
     await u.click(screen.getByText("x4"));
     expect(st().battleSpeed).toBe(4);
-    const row = (name: string) =>
-      screen.getByText(name).closest(".settings__row") as HTMLElement;
+    const row = (name: string) => screen.getByText(name).closest(".settings__row") as HTMLElement;
     await u.click(within(row("Start battles paused")).getByText("Off"));
     expect(st().battleStartPaused).toBe(true);
     await u.click(within(row("Show projectiles")).getByText("On"));
@@ -232,9 +216,7 @@ describe("persistence", () => {
       }),
     );
     // untouched keys keep their defaults
-    expect(fresh.useGame.getState().settings.mapContrast).toBe(
-      base.mapContrast,
-    );
+    expect(fresh.useGame.getState().settings.mapContrast).toBe(base.mapContrast);
   });
 
   it("old persisted keys that are no longer settings are ignored on hydrate", async () => {
@@ -249,24 +231,21 @@ describe("persistence", () => {
     });
     vi.resetModules();
     const fresh = await import("../../../app/store");
-    await waitFor(() =>
-      expect(fresh.useGame.getState().settings.depthShade).toBe(40),
-    );
+    await waitFor(() => expect(fresh.useGame.getState().settings.depthShade).toBe(40));
     const s = fresh.useGame.getState().settings;
     expect(s).not.toHaveProperty("scaling");
     expect(s).not.toHaveProperty("widescreen");
     expect(s).not.toHaveProperty("windowSize");
-    for (const k of ["uiZoom", "frameArt", "oldGraphics"])
+    for (const k of ["uiZoom", "frameArt", "oldGraphics"]) {
       expect(s).not.toHaveProperty(k);
+    }
   });
 
   it("an old persisted Russian language becomes Ukrainian on hydrate", async () => {
     await saveSettings({ language: "ru", depthShade: 20 });
     vi.resetModules();
     const fresh = await import("../../../app/store");
-    await waitFor(() =>
-      expect(fresh.useGame.getState().settings.depthShade).toBe(20),
-    );
+    await waitFor(() => expect(fresh.useGame.getState().settings.depthShade).toBe(20));
     expect(fresh.useGame.getState().settings.language).toBe("uk");
   });
 
@@ -274,9 +253,7 @@ describe("persistence", () => {
     await saveSettings({ musicVolume: 64, soundVolume: 128, depthShade: 25 });
     vi.resetModules();
     const fresh = await import("../../../app/store");
-    await waitFor(() =>
-      expect(fresh.useGame.getState().settings.depthShade).toBe(25),
-    );
+    await waitFor(() => expect(fresh.useGame.getState().settings.depthShade).toBe(25));
     const st = fresh.useGame.getState().settings;
     expect(st.musicPercent).toBe(50);
     expect(st.soundPercent).toBe(100);
@@ -289,15 +266,9 @@ describe("persistence", () => {
     useGame.setState({ inGame: false, notifications: {} });
     open();
     await u.click(await screen.findByText("Notifications"));
-    const row = () =>
-      screen
-        .getByText("Building built")
-        .closest(".settings__row") as HTMLElement;
-    const btn = () =>
-      within(row()).getByText("Off").closest(".button") as HTMLElement;
-    expect(
-      screen.getByText("Available while a game is running"),
-    ).toBeInTheDocument();
+    const row = () => screen.getByText("Building built").closest(".settings__row") as HTMLElement;
+    const btn = () => within(row()).getByText("Off").closest(".button") as HTMLElement;
+    expect(screen.getByText("Available while a game is running")).toBeInTheDocument();
     await u.click(btn());
     expect(dispatch).not.toHaveBeenCalled(); // no game: disabled
     useGame.setState({ inGame: true });

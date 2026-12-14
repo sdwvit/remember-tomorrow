@@ -1,12 +1,6 @@
 import type { Command, CommandResult } from "../types";
 import type { EngineCtx } from "../context";
-import {
-  advance,
-  answerDialog,
-  checkContacts,
-  setClock,
-  talkTo,
-} from "./clock";
+import { advance, answerDialog, checkContacts, setClock, talkTo } from "./clock";
 import { diplomacyCommand } from "./diplomacy";
 import { researchCommand } from "./research";
 import { fleetOrder } from "./fleet";
@@ -24,29 +18,24 @@ import { journalCommand } from "./journal";
 
 /** Routes a command to its handler. A rejected command changes nothing and keeps the revision. */
 export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
-  if (cmd.type === "answerDialog") return answerDialog(ctx, cmd);
-  if (cmd.type === "talkTo") return talkTo(ctx, cmd);
+  if (cmd.type === "answerDialog") {
+    return answerDialog(ctx, cmd);
+  }
+  if (cmd.type === "talkTo") {
+    return talkTo(ctx, cmd);
+  }
   if (
     ctx.aiScript?.pendingDialog?.() &&
-    (cmd.type === "advanceTick" ||
-      cmd.type === "advanceStep" ||
-      cmd.type === "fleetOrder")
-  )
-    return fail(ctx, "refused", "a conversation is open: answer it first"); // native blocks in the menu
-  if (
-    ctx.gameOver &&
-    (cmd.type === "advanceTick" ||
-      cmd.type === "advanceStep" ||
-      cmd.type === "fleetOrder")
-  )
-    return fail(ctx, "refused", `the game is over: ${ctx.gameOver}`); // native leaves the main loop and terminates the game
-  if (
-    ctx.battle.pending &&
-    (cmd.type === "advanceTick" ||
-      cmd.type === "advanceStep" ||
-      cmd.type === "fleetOrder")
-  )
-    return fail(ctx, "refused", "a battle is waiting: play it first"); // native blocks in the battle screen
+    (cmd.type === "advanceTick" || cmd.type === "advanceStep" || cmd.type === "fleetOrder")
+  ) {
+    return fail(ctx, "refused", "a conversation is open: answer it first");
+  } // native blocks in the menu
+  if (ctx.gameOver && (cmd.type === "advanceTick" || cmd.type === "advanceStep" || cmd.type === "fleetOrder")) {
+    return fail(ctx, "refused", `the game is over: ${ctx.gameOver}`);
+  } // native leaves the main loop and terminates the game
+  if (ctx.battle.pending && (cmd.type === "advanceTick" || cmd.type === "advanceStep" || cmd.type === "fleetOrder")) {
+    return fail(ctx, "refused", "a battle is waiting: play it first");
+  } // native blocks in the battle screen
   switch (cmd.type) {
     case "advanceTick":
     case "advanceStep":

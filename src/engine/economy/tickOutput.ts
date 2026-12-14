@@ -5,8 +5,7 @@
 // Field names carry the native struct offset (planet +0x48 = f48, ...) until Stage 1 names them.
 import type { Star } from "../ai/model";
 
-export const ftol = (v: number): number =>
-  v > -2147483649 && v < 2147483648 ? Math.trunc(v) | 0 : -2147483648;
+export const ftol = (v: number): number => (v > -2147483649 && v < 2147483648 ? Math.trunc(v) | 0 : -2147483648);
 
 // cost-list node: kind / float amount, singly linked in the original; an array here (first element is the list head)
 import type { ShipGroup } from "../ai/model";
@@ -65,11 +64,15 @@ export class EconPlanet {
       items?: Item[];
     } = {},
   ) {
-    if (init.empire !== undefined) this.empire = init.empire;
-    for (const [o, v] of Object.entries(init.floats ?? {}))
-      this.setF(Number(o), v); // keyed by native offset: the test fixtures are
-    for (const [o, v] of Object.entries(init.ints ?? {}))
+    if (init.empire !== undefined) {
+      this.empire = init.empire;
+    }
+    for (const [o, v] of Object.entries(init.floats ?? {})) {
+      this.setF(Number(o), v);
+    } // keyed by native offset: the test fixtures are
+    for (const [o, v] of Object.entries(init.ints ?? {})) {
       this.setI(Number(o), v);
+    }
     this.items = init.items ?? [];
   }
   // Named fields of the native record (the offset is in the comment; getF / getI stay for the code that still addresses slots by offset).
@@ -225,10 +228,9 @@ export class EconPlanet {
   static decode(rec: Uint8Array, items: Item[] = []): EconPlanet {
     const e = new EconPlanet({ items });
     const dv = new DataView(rec.buffer, rec.byteOffset, rec.byteLength);
-    for (let off = 0; off + 4 <= Math.min(rec.length, 0x100); off += 4)
-      e.slots[off >> 2] = isIntSlot(off)
-        ? dv.getInt32(off, true)
-        : dv.getFloat32(off, true);
+    for (let off = 0; off + 4 <= Math.min(rec.length, 0x100); off += 4) {
+      e.slots[off >> 2] = isIntSlot(off) ? dv.getInt32(off, true) : dv.getFloat32(off, true);
+    }
     return e;
   }
   /** The native record bytes (0xb8 of them) in the snapshot format: ints as int32, the rest rounded to float32 at this boundary only. */
@@ -236,8 +238,11 @@ export class EconPlanet {
     const out = new Uint8Array(0xb8);
     const dv = new DataView(out.buffer);
     for (let off = 0; off < 0xb8; off += 4) {
-      if (isIntSlot(off)) dv.setInt32(off, this.slots[off >> 2], true);
-      else dv.setFloat32(off, this.slots[off >> 2], true);
+      if (isIntSlot(off)) {
+        dv.setInt32(off, this.slots[off >> 2], true);
+      } else {
+        dv.setFloat32(off, this.slots[off >> 2], true);
+      }
     }
     return out;
   }
@@ -273,10 +278,14 @@ const collectItemOutput = (t: TickOutTables, p: EconPlanet): number => {
           : t.hiVal[t.hiIdx[type + emp0 * 12] * 0x6c + type];
       q = ftol(q - f);
     }
-    if (q < 0 || !has) continue;
+    if (q < 0 || !has) {
+      continue;
+    }
     for (const { kind, amt } of nodes!) {
       const st = 0x34 + kind * 4; // stock slot of this kind (overlaps the named fields)
-      if (kind === 5) sum5 = ftol(sum5 + amt);
+      if (kind === 5) {
+        sum5 = ftol(sum5 + amt);
+      }
       if (kind === -1) {
         S(0x60, amt + F(0x60));
       } else if (kind === 6) {
@@ -302,19 +311,20 @@ const collectItemOutput = (t: TickOutTables, p: EconPlanet): number => {
 };
 
 /** The planet grows (stock f50 and capacity f5c by r) while the food total `sum5` is below its capacity; an AI planet's total comes from its +0x98 count, at least 2000. */
-const growPlanet = (
-  p: EconPlanet,
-  t: TickOutTables,
-  localEmpire: number,
-  sum5In: number,
-): void => {
+const growPlanet = (p: EconPlanet, t: TickOutTables, localEmpire: number, sum5In: number): void => {
   const F = p.getF,
     S = p.setF;
   let r = (F(0x5c) / 600.0) * F(0xb4);
-  if (r <= 0) r = 1; // kept when above 0 or unordered (NaN)
+  if (r <= 0) {
+    r = 1;
+  } // kept when above 0 or unordered (NaN)
   let sum5 = sum5In;
-  if (p.empire !== localEmpire) sum5 = ftol(p.housing * t.scale + 500.0);
-  if (sum5 < 2000) sum5 = 2000;
+  if (p.empire !== localEmpire) {
+    sum5 = ftol(p.housing * t.scale + 500.0);
+  }
+  if (sum5 < 2000) {
+    sum5 = 2000;
+  }
   if (sum5 > F(0x5c) && 20000 > F(0x5c)) {
     S(0x50, r + F(0x50));
     S(0x5c, r + F(0x5c));
@@ -334,15 +344,13 @@ const settleFood = (p: EconPlanet, need: number): void => {
   }
 };
 
-export function tickPlanetOutput(
-  t: TickOutTables,
-  planets: EconPlanet[],
-  localEmpire: number,
-): void {
+export function tickPlanetOutput(t: TickOutTables, planets: EconPlanet[], localEmpire: number): void {
   for (const p of planets) {
     const sum5 = collectItemOutput(t, p);
     const emp = p.empire;
-    if (emp >= 9) continue;
+    if (emp >= 9) {
+      continue;
+    }
     const research = ftol(p.sciMod * p.research);
     p.research = research;
     t.prov[emp].total = ftol(research + t.prov[emp].total);

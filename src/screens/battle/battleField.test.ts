@@ -20,8 +20,7 @@ import { stubBattle } from "../../test/stubBattle";
 import type { BattleView } from "../../engine/battle/types";
 
 const view = (): BattleView => stubBattle().view();
-const pr = (v: BattleView, w = 1000, h = 600) =>
-  projection(homeCam(v.arena), w, h, v.arena);
+const pr = (v: BattleView, w = 1000, h = 600) => projection(homeCam(v.arena), w, h, v.arena);
 
 describe("battle field camera and picking (the star map camera)", () => {
   it("world -> screen -> world round-trips, and zoom keeps the point under the cursor", () => {
@@ -38,14 +37,7 @@ describe("battle field camera and picking (the star map camera)", () => {
     expect(after.x).toBeCloseTo(before.x, 6);
     expect(after.y).toBeCloseTo(before.y, 6);
     expect(p2.scale).toBeGreaterThan(p.scale);
-    expect(
-      zoomCam(
-        projection({ ...homeCam(v.arena), zoom: 6 }, 1000, 600, v.arena),
-        2,
-        500,
-        300,
-      ).zoom,
-    ).toBe(6); // the star map's limit
+    expect(zoomCam(projection({ ...homeCam(v.arena), zoom: 6 }, 1000, 600, v.arena), 2, 500, 300).zoom).toBe(6); // the star map's limit
   });
 
   it("clicks: an own ship selects (shift adds), an enemy is attacked, empty space moves, nothing without a selection", () => {
@@ -59,41 +51,30 @@ describe("battle field camera and picking (the star map camera)", () => {
       type: "select",
       ships: [1],
     });
-    expect(
-      orderForClick({ ...v, selected: [2] }, p, ...at(100, 200), true),
-    ).toEqual({ type: "select", ships: [2, 1] });
-    expect(
-      orderForClick({ ...v, selected: [1] }, p, ...at(900, 400), false),
-    ).toEqual({ type: "attack", ships: [1], target: 4 });
-    const mv = orderForClick(
-      { ...v, selected: [1] },
-      p,
-      ...at(500, 100),
-      false,
-    );
+    expect(orderForClick({ ...v, selected: [2] }, p, ...at(100, 200), true)).toEqual({ type: "select", ships: [2, 1] });
+    expect(orderForClick({ ...v, selected: [1] }, p, ...at(900, 400), false)).toEqual({
+      type: "attack",
+      ships: [1],
+      target: 4,
+    });
+    const mv = orderForClick({ ...v, selected: [1] }, p, ...at(500, 100), false);
     expect(mv).toMatchObject({ type: "move", ships: [1] });
     expect((mv as { to: { x: number } }).to.x).toBeCloseTo(500, 6);
     expect(orderForClick(v, p, ...at(500, 100), false)).toBeNull();
-    expect(
-      orderForClick({ ...v, selected: [1] }, p, ...at(900, 200), false),
-    ).toMatchObject({ type: "attack", target: 3 });
+    expect(orderForClick({ ...v, selected: [1] }, p, ...at(900, 200), false)).toMatchObject({
+      type: "attack",
+      target: 3,
+    });
   });
 
   it("picking follows the zoom and tiny far ships are still hit; destroyed ships are not", () => {
     const v = view();
-    const far = projection(
-      { ...homeCam(v.arena), zoom: 0.5 },
-      1000,
-      600,
-      v.arena,
-    );
+    const far = projection({ ...homeCam(v.arena), zoom: 0.5 }, 1000, 600, v.arena);
     const q = toScreen(far, 100, 200);
     expect(shipAt(v, far, q.sx + 4, q.sy)?.id).toBe(1); // 4 px away at a hull radius of ~10 px: hit
     const dead: BattleView = {
       ...v,
-      ships: v.ships.map((s) =>
-        s.id === 1 ? { ...s, action: "destroyed" as const } : s,
-      ),
+      ships: v.ships.map((s) => (s.id === 1 ? { ...s, action: "destroyed" as const } : s)),
     };
     expect(shipAt(dead, far, q.sx, q.sy)).toBeNull();
   });
@@ -102,12 +83,7 @@ describe("battle field camera and picking (the star map camera)", () => {
     const v = view();
     const a = { ...v.ships[0], id: 10, pos: { x: 500, y: 300, z: -5 } };
     const b = { ...v.ships[0], id: 11, pos: { x: 500, y: 300, z: 5 } };
-    const p = projection(
-      { ...homeCam(v.arena), pitch: 0.4 },
-      1000,
-      600,
-      v.arena,
-    ); // a tilted camera: the two ships separate on screen
+    const p = projection({ ...homeCam(v.arena), pitch: 0.4 }, 1000, 600, v.arena); // a tilted camera: the two ships separate on screen
     const q = toScreen(p, 500, 300, 5);
     expect(shipAt({ ...v, ships: [a, b] }, p, q.sx, q.sy)?.id).toBe(11);
   });
@@ -137,10 +113,7 @@ describe("battle field camera and picking (the star map camera)", () => {
     const ctx = new Proxy(
       {},
       {
-        get: (_t, k) =>
-          k === "rect" || k === "moveTo" || k === "lineTo"
-            ? () => {}
-            : () => {},
+        get: (_t, k) => (k === "rect" || k === "moveTo" || k === "lineTo" ? () => {} : () => {}),
         set: () => true,
       },
     ) as unknown as CanvasRenderingContext2D;
@@ -149,12 +122,7 @@ describe("battle field camera and picking (the star map camera)", () => {
     const zoomed = drawField(
       ctx,
       many,
-      projection(
-        { ...homeCam(many.arena), zoom: 6, cx: 100, cy: 100 },
-        1000,
-        600,
-        many.arena,
-      ),
+      projection({ ...homeCam(many.arena), zoom: 6, cx: 100, cy: 100 }, 1000, 600, many.arena),
       1,
     );
     expect(zoomed).toBeLessThan(200);
@@ -218,14 +186,9 @@ describe("battle field camera and picking (the star map camera)", () => {
     drawField(ctx, v, pr(v), 1, null, { sprite: () => sprite });
     expect(images).toBe(4);
     images = 0;
-    drawField(
-      ctx,
-      v,
-      projection({ ...homeCam(v.arena), zoom: 0.2 }, 1000, 600, v.arena),
-      1,
-      null,
-      { sprite: () => sprite },
-    ); // even the smallest hulls get a picture
+    drawField(ctx, v, projection({ ...homeCam(v.arena), zoom: 0.2 }, 1000, 600, v.arena), 1, null, {
+      sprite: () => sprite,
+    }); // even the smallest hulls get a picture
     expect(images).toBe(4);
   });
 
@@ -254,17 +217,15 @@ describe("battle field camera and picking (the star map camera)", () => {
     expect(setFor(m, 6, 1)).toBeNull();
   });
   it("ship radius follows the native class order: fighter < interceptor < heavy fighter < shuttle << corvette < light < heavy cruiser < battlecruiser < dreadnought", () => {
-    const r = (type: number) =>
-      radiusOf({ race: 1, hullClass: "fighter", bodyId: 16 + type });
+    const r = (type: number) => radiusOf({ race: 1, hullClass: "fighter", bodyId: 16 + type });
     const radii = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(r);
-    for (let i = 1; i < radii.length; i++)
+    for (let i = 1; i < radii.length; i++) {
       expect(radii[i]).toBeGreaterThan(radii[i - 1]);
+    }
     expect(r(4) / r(3)).toBeGreaterThan(4); // a corvette dwarfs any small craft
     expect(r(9)).toBe(r(4));
     expect(r(10)).toBe(r(8)); // satellite = corvette, platform = dreadnought
-    expect(radiusOf({ race: 0, hullClass: "base", bodyId: 3, radius: 7 })).toBe(
-      7,
-    ); // the engine's own radius wins
+    expect(radiusOf({ race: 0, hullClass: "base", bodyId: 3, radius: 7 })).toBe(7); // the engine's own radius wins
   });
   it("strength bars share one scale: the larger side's starting total", () => {
     const v = view();

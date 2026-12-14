@@ -1,8 +1,11 @@
 import { RACES } from "../../../engine/races";
 import "./StarPanel.css";
-import { ScrollBox, Text } from "../../../ui";
+import { ScrollBox } from "../../../ui/ScrollBox";
+import { Text } from "../../../ui/Text";
 import { game, useGame, type StarSystem } from "../../../app/store";
+import { useT } from "../../../lib/i18n";
 import { assetUrl } from "../../../lib/assetUrl";
+import { NEUTRAL_OWNER, PLANET_TYPE } from "../../../engine/nativeWords";
 
 // Star details of the star map's right panel (native FUN_004a1130, one block per planet). Own planets: blue-violet text with Pop/Free numbers;
 // other races' planets of an explored star: tan text without those numbers; a star the player has not explored: an empty (black) panel.
@@ -12,31 +15,35 @@ const MOVIE_NORMAL = [4, 1, 0, 2]; // PLANTYPE.INI: the four "Нормальна
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]; // native shows I..III then "IV" (cap 4 planets per star); the web goes on
 export const numeral = (i: number) => ROMAN[i] ?? String(i + 1);
 
-// scenario type name (Russian) -> English label / Ukrainian label (game/lang)
-const TYPE: Record<string, [string, string]> = {
-  Богатая: ["Rich", "Багата"],
-  Бедная: ["Poor", "Бідна"],
-  Нормальная: ["Normal", "Нормальна"],
+// scenario type word (Russian) -> English label, translated through t()
+const TYPE: Record<string, string> = {
+  [PLANET_TYPE.rich]: "Rich",
+  [PLANET_TYPE.poor]: "Poor",
+  [PLANET_TYPE.normal]: "Normal",
 };
-const ROW: Record<string, [string, string]> = {
-  "Pop: {n}": ["Population: {n}", "Населення: {n}"],
-  "Free: {n}": ["Free: {n}", "Вільно: {n}"],
-  "Prod: {n}": ["Production: {n}%", "Виробництво: {n}%"],
-  "Science: {n}": ["Science: {n}%", "Наука: {n}%"],
-  "Growth: {n}": ["Growth: {n}%", "Приріст: {n}%"],
-};
+const ROW = {
+  pop: "Population: {n}",
+  free: "Free: {n}",
+  prod: "Production: {n}%",
+  science: "Science: {n}%",
+  growth: "Growth: {n}%",
+} as const;
 const sign = (n: number) => (n > 0 ? "+" : "") + n; // negative numbers carry their own minus
 
 // native empire id -> main-menu race picture (public/races). Order = the owner-adjective table at exe 0x4dda20 (Sharatar, Erian, Dril, Gavak, Logan,
 // Magellan, Human, Vagal, Urgan); Dril, Logan and Urgan are not playable: their pictures are user-supplied (assets/art/races), so every empire 0..8 has one.
-const RACE_PHOTO: Record<number, string> = Object.fromEntries(
-  RACES.map((r) => [r.slot, r.photo]),
-);
-export const leaderSrc = (empire: number): string =>
-  RACE_PHOTO[empire] ?? assetUrl(`/ui/planets/leader${empire}.png`);
+const RACE_PHOTO: Record<number, string> = Object.fromEntries(RACES.map((r) => [r.slot, r.photo]));
+export const leaderSrc = (empire: number): string => RACE_PHOTO[empire] ?? assetUrl(`/ui/planets/leader${empire}.png`);
 
-export const movieOf = (type: string, planetId: number): number =>
-  type === "Богатая" ? 3 : type === "Бедная" ? 5 : MOVIE_NORMAL[planetId % 4];
+export const movieOf = (type: string, planetId: number): number => {
+  if (type === PLANET_TYPE.rich) {
+    return 3;
+  }
+  if (type === PLANET_TYPE.poor) {
+    return 5;
+  }
+  return MOVIE_NORMAL[planetId % 4];
+};
 
 // frames of each movie strip (web_planets.py): the 8 PLANTYPE movies have 31, the rich planet's Earth has 32 (cut from the gif)
 export const FRAMES: Record<number, number> = { 3: 32 };
@@ -53,23 +60,14 @@ const Sphere = ({ movie }: { movie: number }) => (
   />
 );
 
-export const StarPanel = ({
-  system,
-  playerRace,
-}: {
-  system: StarSystem;
-  playerRace?: string;
-}) => {
-  const lang = useGame((g) => g.settings.language);
+export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRace?: string }) => {
   const mine = playerRace ?? useGame.getState().playerRace;
-  const li = lang === "uk" ? 1 : 0;
-  const row = (k: string, n: number) =>
-    ROW[k][li].replace(
-      "{n}",
-      k === "Pop: {n}" || k === "Free: {n}" ? String(n) : sign(n),
-    );
-  if (system.explored === false)
+  const t = useT();
+  const row = (k: keyof typeof ROW, n: number) =>
+    t(ROW[k]).replace("{n}", k === "pop" || k === "free" ? String(n) : sign(n));
+  if (system.explored === false) {
     return <ScrollBox className="starpanel starpanel--empty" />;
+  }
   const planets = system.planetList ?? [];
   return (
     <ScrollBox className="starpanel">
@@ -77,25 +75,24 @@ export const StarPanel = ({
         {planets.map((p, i) => {
           const e = system.planetEcon?.find((q) => q.id === p.id)?.econ;
           const own = p.owner === mine && mine !== "";
-          const neutral = !own && (p.owner === "Ничья" || !e || e.empire >= 9); // nobody lives there: neutral colour, no leader
-          const mod = (m: number | undefined) =>
-            m === undefined ? 0 : Math.trunc(m * 100 - 100);
-          const tl = TYPE[p.type]?.[li] ?? p.type;
+          const neutral = !own && (p.owner === NEUTRAL_OWNER || !e || e.empire >= 9); // nobody lives there: neutral colour, no leader
+          const mod = (m: number | undefined) => (m === undefined ? 0 : Math.trunc(m * 100 - 100));
+          const tl = TYPE[p.type] ? t(TYPE[p.type]) : p.type;
+          let planetKind = "is-other";
+          if (own) {
+            planetKind = "is-own is-link";
+          } else if (neutral) {
+            planetKind = "is-neutral";
+          }
           return (
             <div
               key={p.id ?? i}
-              className={`starpanel__planet ${own ? "is-own is-link" : neutral ? "is-neutral" : "is-other"}`}
-              onClick={
-                own && p.id != null ? () => game.openPlanet(p.id!) : undefined
-              }
+              className={`starpanel__planet ${planetKind}`}
+              onClick={own && p.id != null ? () => game.openPlanet(p.id!) : undefined}
             >
               <div className="starpanel__head">
                 {!neutral && e && e.empire >= 0 && e.empire < 9 && (
-                  <img
-                    className="starpanel__leader"
-                    src={leaderSrc(e.empire)}
-                    alt=""
-                  />
+                  <img className="starpanel__leader" src={leaderSrc(e.empire)} alt="" />
                 )}
                 <Text className="starpanel__name">{`${system.name}-${numeral(i)}`}</Text>
               </div>
@@ -103,35 +100,18 @@ export const StarPanel = ({
                 <div className="starpanel__pic">
                   <div className="starpanel__res">
                     {e?.resources.map(
-                      (on, k) =>
-                        on && (
-                          <img
-                            key={k}
-                            src={assetUrl(`/ui/planets/resource${k}.png`)}
-                            alt=""
-                          />
-                        ),
+                      (on, k) => on && <img key={k} src={assetUrl(`/ui/planets/resource${k}.png`)} alt="" />,
                     )}
                   </div>
                   <Sphere movie={movieOf(p.type, p.id ?? i)} />
                 </div>
                 <div className="starpanel__rows">
                   <Text>({tl})</Text>
-                  {own && e && (
-                    <Text>{row("Pop: {n}", Math.trunc(e.stockTotal))}</Text>
-                  )}
-                  {own && e && (
-                    <Text>{row("Free: {n}", Math.trunc(e.freeStock))}</Text>
-                  )}
-                  {e && mod(e.prodMod) !== 0 && (
-                    <Text>{row("Prod: {n}", mod(e.prodMod))}</Text>
-                  )}
-                  {e && mod(e.sciMod) !== 0 && (
-                    <Text>{row("Science: {n}", mod(e.sciMod))}</Text>
-                  )}
-                  {e && mod(e.popMod) !== 0 && (
-                    <Text>{row("Growth: {n}", mod(e.popMod))}</Text>
-                  )}
+                  {own && e && <Text>{row("pop", Math.trunc(e.stockTotal))}</Text>}
+                  {own && e && <Text>{row("free", Math.trunc(e.freeStock))}</Text>}
+                  {e && mod(e.prodMod) !== 0 && <Text>{row("prod", mod(e.prodMod))}</Text>}
+                  {e && mod(e.sciMod) !== 0 && <Text>{row("science", mod(e.sciMod))}</Text>}
+                  {e && mod(e.popMod) !== 0 && <Text>{row("growth", mod(e.popMod))}</Text>}
                 </div>
               </div>
             </div>

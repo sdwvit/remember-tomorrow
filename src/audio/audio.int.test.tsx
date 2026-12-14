@@ -2,14 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createPlayer, type AudioCtxLike } from "./player";
-import {
-  AudioHost,
-  resetPlayer,
-  setBattleMusic,
-  setGameOverMusic,
-  useBattleMusic,
-  useMusic,
-} from "./index";
+import { AudioHost, resetPlayer, setBattleMusic, setGameOverMusic, useBattleMusic, useMusic } from "./index";
 import {
   BATTLE_TRACKS,
   createNoRepeatPick,
@@ -23,19 +16,6 @@ import { useGame } from "../app/store";
 import { useState } from "react";
 import { PlateButton } from "../components/PlateButton/PlateButton";
 import { Checkbox } from "../ui/Checkbox";
-
-/** A tab-like toggle: pressing it re-keys the node, so the pointer-up lands on a new element. */
-const Tab = () => {
-  const [k, setK] = useState(0);
-  return (
-    <div
-      key={k}
-      data-tab=""
-      role="button"
-      onPointerDown={() => setK((x) => x + 1)}
-    />
-  );
-};
 
 // A fake AudioContext that records what is started and stopped.
 const makeFake = () => {
@@ -102,10 +82,6 @@ const makeFake = () => {
     decodeAudioData: async (b) => `decoded:${new TextDecoder().decode(b)}`,
   };
   const deps = {
-    createContext: () => {
-      state.ctxCreated++;
-      return ctx;
-    },
     fetchBytes: async (url: string) => {
       state.decoded.push(url);
       return new TextEncoder().encode(url).buffer as ArrayBuffer;
@@ -121,38 +97,22 @@ const last = (f: ReturnType<typeof makeFake>) => f.state.sources.at(-1)!;
 
 describe("track table", () => {
   it("every race has a theme, the urls follow the folder layout, and the lists are the native ones", () => {
-    expect(
-      Object.values(RACE_TRACK).every((k) =>
-        (TRACK_KEYS as readonly string[]).includes(k),
-      ),
-    ).toBe(true);
+    expect(Object.values(RACE_TRACK).every((k) => (TRACK_KEYS as readonly string[]).includes(k))).toBe(true);
     expect(trackUrl("intro2")).toBe("/audio/music/intro2.ogg");
-    expect(ORDINARY_TRACKS).toEqual([
-      "rif11",
-      "rif12",
-      "rif16",
-      "rif18",
-      "rif20",
-    ]);
-    expect(BATTLE_TRACKS).toEqual([
-      "rif06",
-      "earth",
-      "intro2",
-      "rif07",
-      "rif09",
-      "rif21",
-    ]);
+    expect(ORDINARY_TRACKS).toEqual(["rif11", "rif12", "rif16", "rif18", "rif20"]);
+    expect(BATTLE_TRACKS).toEqual(["rif06", "earth", "intro2", "rif07", "rif09", "rif21"]);
   });
 });
 
 describe("a battle's pick", () => {
   it("is a battle track, never the previous battle's, and follows the rng", () => {
-    for (const prev of [null, ...BATTLE_TRACKS])
+    for (const prev of [null, ...BATTLE_TRACKS]) {
       for (const r of [0, 0.5, 0.999]) {
         const k = pickBattleTrack(prev, () => r);
         expect(BATTLE_TRACKS).toContain(k);
         expect(k).not.toBe(prev);
       }
+    }
     expect(pickBattleTrack(null, () => 0)).toBe("rif06");
     expect(pickBattleTrack("rif06", () => 0)).toBe("earth");
   });
@@ -169,7 +129,9 @@ describe("the ordinary list's pick (0x004aa0c0)", () => {
         expect(p.upcoming()).toBe((p.advance(), p.current()));
         seq.push(p.current());
       }
-      for (let i = 1; i < seq.length; i++) expect(seq[i]).not.toBe(seq[i - 1]);
+      for (let i = 1; i < seq.length; i++) {
+        expect(seq[i]).not.toBe(seq[i - 1]);
+      }
     }
     // a constant rng cannot make it repeat
     const c = createNoRepeatPick(keys, () => 0);
@@ -221,7 +183,9 @@ describe("player", () => {
     const p = createPlayer({
       ...f.deps,
       fetchBytes: async (u) => {
-        if (u === "/bad.ogg") throw new Error("404");
+        if (u === "/bad.ogg") {
+          throw new Error("404");
+        }
         await new Promise((r) => setTimeout(r, 5));
         return f.deps.fetchBytes(u);
       },
@@ -244,9 +208,7 @@ describe("player", () => {
     p.setMusicVolume(0.5);
     p.setSoundVolume(0.25);
     p.unlock();
-    expect(f.state.busGains.slice(0, 2).map((g) => g.gain.value)).toEqual([
-      0.5, 0.25,
-    ]);
+    expect(f.state.busGains.slice(0, 2).map((g) => g.gain.value)).toEqual([0.5, 0.25]);
     await p.sfx("/s.ogg");
     expect(f.state.sources.at(-1)).toMatchObject({
       loop: false,
@@ -376,14 +338,7 @@ describe("AudioHost", () => {
     last(f).end();
     await flush();
     expect(p.nowPlaying()).toBe(trackUrl("rif12"));
-    for (const screen of [
-      "starmap",
-      "tech",
-      "economy",
-      "design",
-      "diplomacy",
-      "menu",
-    ] as const) {
+    for (const screen of ["starmap", "tech", "economy", "design", "diplomacy", "menu"] as const) {
       act(() => useGame.setState({ screen }));
       await flush();
       expect(p.nowPlaying()).toBe(trackUrl("rif12"));
@@ -419,9 +374,7 @@ describe("AudioHost", () => {
     expect(p.nowPlaying()).toBe(trackUrl("earth")); // not the previous battle's rif06
     act(() => setBattleMusic(true));
     await flush();
-    expect(f.state.sources.filter((x) => x.started && !x.stopped).length).toBe(
-      1,
-    ); // already on: nothing restarts
+    expect(f.state.sources.filter((x) => x.started && !x.stopped).length).toBe(1); // already on: nothing restarts
     act(() => setBattleMusic(false));
     await flush();
     expect(p.nowPlaying()).toBe(trackUrl("rif11"));
@@ -430,11 +383,7 @@ describe("AudioHost", () => {
   it("a settings object without the volume keys (an old tab) does not mute the music", async () => {
     const f = makeFake();
     resetPlayer(f.deps, () => 0);
-    const {
-      musicPercent: _m,
-      soundPercent: _s,
-      ...rest
-    } = useGame.getState().settings;
+    const { musicPercent: _m, soundPercent: _s, ...rest } = useGame.getState().settings;
     useGame.setState({ settings: rest as never });
     render(<AudioHost />);
     fireEvent.pointerDown(window);
@@ -492,11 +441,7 @@ describe("AudioHost", () => {
     fireEvent.pointerUp(container.querySelector(".b")!);
     fireEvent.click(container.querySelector(".b")!);
     await flush();
-    expect(f.state.decoded).toEqual([
-      trackUrl("rif11"),
-      trackUrl("rif12"),
-      "/audio/sfx/press.ogg",
-    ]);
+    expect(f.state.decoded).toEqual([trackUrl("rif11"), trackUrl("rif12"), "/audio/sfx/press.ogg"]);
   });
 
   it("a button plays PRESS on pointer-down and nothing on release; a toggle (tab, checkbox) plays RELEASE at the click; disabled ones are silent", async () => {
@@ -517,8 +462,7 @@ describe("AudioHost", () => {
     );
     fireEvent.pointerDown(window);
     await flush();
-    const sfx = () =>
-      f.state.decoded.filter((u) => u.startsWith("/audio/sfx/")).join(",");
+    const sfx = () => f.state.decoded.filter((u) => u.startsWith("/audio/sfx/")).join(",");
     const count = () => f.state.sources.length;
     const [go, tab, off] = Array.from(container.querySelectorAll(".button"));
     const n = count();

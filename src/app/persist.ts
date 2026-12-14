@@ -21,10 +21,15 @@ const db = () =>
     const r = indexedDB.open(DB_NAME, 2);
     r.onupgradeneeded = () => {
       const names = r.result.objectStoreNames; // upgrade from v1 keeps kv and slots
-      if (!names.contains(KV)) r.result.createObjectStore(KV);
-      if (!names.contains(SLOTS))
+      if (!names.contains(KV)) {
+        r.result.createObjectStore(KV);
+      }
+      if (!names.contains(SLOTS)) {
         r.result.createObjectStore(SLOTS, { keyPath: "n" });
-      if (!names.contains(AUTO)) r.result.createObjectStore(AUTO);
+      }
+      if (!names.contains(AUTO)) {
+        r.result.createObjectStore(AUTO);
+      }
     };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
@@ -37,11 +42,7 @@ export const closeDb = async () => {
   dbp = null;
 };
 
-const run = async <T>(
-  store: string,
-  mode: IDBTransactionMode,
-  f: (s: IDBObjectStore) => IDBRequest<T>,
-): Promise<T> => {
+const run = async <T>(store: string, mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
   const d = await db();
   return new Promise((res, rej) => {
     const tx = d.transaction(store, mode);
@@ -53,9 +54,7 @@ const run = async <T>(
 
 export const loadSettings = async <T extends object>(): Promise<Partial<T>> => {
   try {
-    return ((await run<T | undefined>(KV, "readonly", (s) =>
-      s.get("settings"),
-    )) ?? {}) as Partial<T>;
+    return ((await run<T | undefined>(KV, "readonly", (s) => s.get("settings"))) ?? {}) as Partial<T>;
   } catch (e) {
     console.warn("loadSettings", e);
     return {};
@@ -63,9 +62,7 @@ export const loadSettings = async <T extends object>(): Promise<Partial<T>> => {
 };
 
 export const saveSettings = (v: object) =>
-  run(KV, "readwrite", (s) => s.put(v, "settings")).catch((e) =>
-    console.warn("saveSettings", e),
-  );
+  run(KV, "readwrite", (s) => s.put(v, "settings")).catch((e) => console.warn("saveSettings", e));
 
 const inRange = (n: number) => Number.isInteger(n) && n >= 1 && n <= SLOT_COUNT;
 
@@ -77,11 +74,7 @@ const stamp = (when?: Date) => {
 
 // One put in one transaction: the record (snapshot, version and slot metadata together) is written whole or not at all. A put that throws
 // (a payload that cannot be cloned) or a transaction that aborts leaves the previous record exactly as it was, and the promise rejects.
-const putAtomic = async (
-  store: string,
-  record: unknown,
-  key?: IDBValidKey,
-): Promise<void> => {
+const putAtomic = async (store: string, record: unknown, key?: IDBValidKey): Promise<void> => {
   const d = await db();
   return new Promise((res, rej) => {
     const tx = d.transaction(store, "readwrite");
@@ -100,40 +93,32 @@ const putAtomic = async (
   });
 };
 
-export const saveSlot = async (
-  n: number,
-  payload: unknown,
-  when?: Date,
-  meta: SaveMeta = {},
-): Promise<SlotInfo> => {
-  if (!inRange(n)) throw new RangeError(`slot ${n}`);
+export const saveSlot = async (n: number, payload: unknown, when?: Date, meta: SaveMeta = {}): Promise<SlotInfo> => {
+  if (!inRange(n)) {
+    throw new RangeError(`slot ${n}`);
+  }
   const date = stamp(when);
   await putAtomic(SLOTS, { n, date, version: SAVE_VERSION, meta, payload });
   return { n, date };
 };
 
 export const loadSlotRecord = async (n: number): Promise<SaveRecord | null> => {
-  if (!inRange(n)) return null;
-  return (
-    (await run<SaveRecord | undefined>(SLOTS, "readonly", (s) => s.get(n))) ??
-    null
-  );
+  if (!inRange(n)) {
+    return null;
+  }
+  return (await run<SaveRecord | undefined>(SLOTS, "readonly", (s) => s.get(n))) ?? null;
 };
 
 export const loadSlot = async (n: number): Promise<unknown | null> => {
-  if (!inRange(n)) return null;
-  const r = await run<{ payload: unknown } | undefined>(
-    SLOTS,
-    "readonly",
-    (s) => s.get(n),
-  );
+  if (!inRange(n)) {
+    return null;
+  }
+  const r = await run<{ payload: unknown } | undefined>(SLOTS, "readonly", (s) => s.get(n));
   return r ? r.payload : null;
 };
 
 export const listSlots = async (): Promise<SlotInfo[]> => {
-  const all = await run<{ n: number; date: string }[]>(SLOTS, "readonly", (s) =>
-    s.getAll(),
-  );
+  const all = await run<{ n: number; date: string }[]>(SLOTS, "readonly", (s) => s.getAll());
   return Array.from({ length: SLOT_COUNT }, (_, i) => ({
     n: i + 1,
     date: all.find((r) => r.n === i + 1)?.date ?? null,
@@ -142,14 +127,7 @@ export const listSlots = async (): Promise<SlotInfo[]> => {
 
 // The autosave: written after every committed command so a reload gets the game back.
 export const saveAuto = (payload: unknown, meta: SaveMeta = {}, when?: Date) =>
-  putAtomic(
-    AUTO,
-    { date: stamp(when), version: SAVE_VERSION, meta, payload },
-    "current",
-  );
-export const clearAuto = async (): Promise<void> =>
-  void (await run(AUTO, "readwrite", (s) => s.delete("current")));
+  putAtomic(AUTO, { date: stamp(when), version: SAVE_VERSION, meta, payload }, "current");
+export const clearAuto = async (): Promise<void> => void (await run(AUTO, "readwrite", (s) => s.delete("current")));
 export const loadAuto = async (): Promise<SaveRecord | null> =>
-  (await run<SaveRecord | undefined>(AUTO, "readonly", (s) =>
-    s.get("current"),
-  )) ?? null;
+  (await run<SaveRecord | undefined>(AUTO, "readonly", (s) => s.get("current"))) ?? null;

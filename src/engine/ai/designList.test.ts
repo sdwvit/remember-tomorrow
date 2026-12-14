@@ -29,18 +29,21 @@ const env: DesignEnv = {
 };
 const names = (l: DesignList): string[] => {
   const out: string[] = [];
-  for (let n = l.head; n; n = n.next) out.push(n.item.name);
+  for (let n = l.head; n; n = n.next) {
+    out.push(n.item.name);
+  }
   return out;
 };
 
 describe("design list primitives (00405550..00405710)", () => {
   it("makeNode: kind 2 for engines, 0 for armour, fit only for kind 1, cost = -power", () => {
-    expect(
-      makeNode(env, item("e", { class: EQUIP_ENGINE, cellsType: 1 }), body),
-    ).toMatchObject({ kind: 2, fit: 1, cost: -10, size: 4 });
-    expect(
-      makeNode(env, item("a", { class: EQUIP_ARMOUR }), body),
-    ).toMatchObject({ kind: 0, fit: 1 });
+    expect(makeNode(env, item("e", { class: EQUIP_ENGINE, cellsType: 1 }), body)).toMatchObject({
+      kind: 2,
+      fit: 1,
+      cost: -10,
+      size: 4,
+    });
+    expect(makeNode(env, item("a", { class: EQUIP_ARMOUR }), body)).toMatchObject({ kind: 0, fit: 1 });
     expect(makeNode(env, item("s", {}), body)).toMatchObject({
       kind: 1,
       fit: 0.5,
@@ -65,8 +68,9 @@ describe("design list primitives (00405550..00405710)", () => {
   });
   it("removeUnflagged keeps flagged nodes only", () => {
     const l: DesignList = { head: null };
-    for (const n of ["a", "b", "c"])
+    for (const n of ["a", "b", "c"]) {
       insertItem(env, l, item(n, { cellsWH: [1, 1] }), body);
+    }
     l.head!.next!.flag = 1;
     removeUnflagged(l);
     expect(names(l)).toEqual(["b"]);

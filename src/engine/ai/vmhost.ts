@@ -3,17 +3,8 @@
 import { EMPIRE_COUNT } from "../races";
 import { type Galaxy } from "./model";
 import { FIRST_RACE_SCOPE, raceOfScript } from "../views/dialogView";
-import {
-  Handles,
-  makeGalaxyScriptState,
-  type ScriptStateEnv,
-} from "./scriptbind";
-import {
-  unansweredScript,
-  type ScriptArg,
-  type ScriptDialog,
-  type ScriptHost,
-} from "./script";
+import { Handles, makeGalaxyScriptState, type ScriptStateEnv } from "./scriptbind";
+import { unansweredScript, type ScriptArg, type ScriptDialog, type ScriptHost } from "./script";
 import type { Dipsav } from "../../game/native/dipsav";
 import { Interpreter } from "./vm/interp";
 import { loadSavedWorld, racesWithRules } from "./vm/loadworld";
@@ -41,7 +32,9 @@ export function makeVmScriptHost(
   dialog?: ScriptDialog,
   saved?: Dipsav,
 ): ScriptHost {
-  if (!installed) return unansweredScript;
+  if (!installed) {
+    return unansweredScript;
+  }
   const handles = new Handles();
   const vm = new Interpreter(
     parseRtqText(installed.text),
@@ -60,7 +53,9 @@ export function makeVmScriptHost(
   const markSpeakerMet = (): void => {
     const dialog = vm.pendingDialog;
     const speaker = dialog ? raceOfScript(dialog.speaker) : null;
-    if (speaker === null || speaker === g.player) return;
+    if (speaker === null || speaker === g.player) {
+      return;
+    }
     g.races[speaker].knownBy.add(g.player);
     g.races[g.player].knownBy.add(speaker);
   };
@@ -69,26 +64,31 @@ export function makeVmScriptHost(
     return result;
   };
   const host: ScriptHost = {
-    ask: (statement, args = []) =>
-      afterRun(vm.ask(statement, args.map(cellOf))),
+    ask: (statement, args = []) => afterRun(vm.ask(statement, args.map(cellOf))),
     tick: (units) => afterRun(vm.advanceTime(units)),
     pendingDialog: () => vm.pendingDialog,
     answerDialog: (choice) => afterRun(vm.answerDialog(choice)),
     debugVm: vm,
-    talkTo: (race) =>
-      afterRun(vm.callByName(race + FIRST_RACE_SCOPE, "MainConv")),
+    talkTo: (race) => afterRun(vm.callByName(race + FIRST_RACE_SCOPE, "MainConv")),
   };
   if (saved) {
-    for (const race of racesWithRules(saved)) host.ask(`REGISTER RACE ${race}`);
+    for (const race of racesWithRules(saved)) {
+      host.ask(`REGISTER RACE ${race}`);
+    }
     loadSavedWorld(vm, saved);
-  } else startNewGame(host, g.player);
+  } else {
+    startNewGame(host, g.player);
+  }
   return host;
 }
 
 /** The statements the native new game sends before the first tick (0044f210's siblings, see king_galaxy.json scriptLog). */
 function startNewGame(host: ScriptHost, playerRace: number): void {
-  for (const race of REGISTRATION_ORDER)
-    if (race < EMPIRE_COUNT) host.ask(`REGISTER RACE ${race}`);
+  for (const race of REGISTRATION_ORDER) {
+    if (race < EMPIRE_COUNT) {
+      host.ask(`REGISTER RACE ${race}`);
+    }
+  }
   host.ask("SET PLAYER RACE", [{ kind: 0, value: playerRace }]);
   host.ask("START NEW LOGANS");
 }

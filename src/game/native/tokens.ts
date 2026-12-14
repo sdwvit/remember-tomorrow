@@ -23,28 +23,33 @@ export class Tokens {
   }
   /** Next raw token (quotes kept). */
   raw(): string {
-    if (this.i >= this.t.length)
+    if (this.i >= this.t.length) {
       throw new Error(`${this.file}: unexpected end`);
+    }
     return this.t[this.i++];
   }
   /** Next token, which must equal `word` (case-insensitive, as the native compare through the DAT_004de160 case table). */
   expect(word: string): void {
     const t = this.raw();
-    if (t.toLowerCase() !== word.toLowerCase())
+    if (t.toLowerCase() !== word.toLowerCase()) {
       throw new Error(`${this.file}: Expected ${word}, found ${t}`);
+    }
   }
   /** True and consumed when the next token is `word` (case-insensitive). */
   accept(word: string): boolean {
     const t = this.t[this.i];
-    if (t === undefined || t.toLowerCase() !== word.toLowerCase()) return false;
+    if (t === undefined || t.toLowerCase() !== word.toLowerCase()) {
+      return false;
+    }
     this.i++;
     return true;
   }
   int(): number {
     const t = this.raw();
     const n = parseInt(t, 10);
-    if (!Number.isFinite(n))
+    if (!Number.isFinite(n)) {
       throw new Error(`${this.file}: expected a number, found ${t}`);
+    }
     return n | 0; // MSVC atoi accumulates modulo 2^32 (SAVE1's monitor.st holds 4294967295, read as -1)
   }
   ints(n: number): number[] {
@@ -53,8 +58,9 @@ export class Tokens {
   /** A "quoted string" without the quotes. */
   str(): string {
     const t = this.raw();
-    if (t.length < 2 || t[0] !== '"' || t[t.length - 1] !== '"')
+    if (t.length < 2 || t[0] !== '"' || t[t.length - 1] !== '"') {
       throw new Error(`${this.file}: expected a quoted string, found ${t}`);
+    }
     return t.slice(1, -1);
   }
 }

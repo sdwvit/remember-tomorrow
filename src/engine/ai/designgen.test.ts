@@ -8,11 +8,7 @@ import { buildGalaxy } from "./galaxy";
 import { setDesign } from "./designs";
 import type { ShipDesign } from "./model";
 
-const mk = (
-  shipClass: number,
-  attack: number,
-  defence: number,
-): ShipDesign => ({
+const mk = (shipClass: number, attack: number, defence: number): ShipDesign => ({
   id: 1,
   invasionModules: 0,
   health: 10,
@@ -30,21 +26,19 @@ const mk = (
 describe("0049dd60 generateShipDesigns", () => {
   it("queues kind-0 flag-3 plans and adds the class-scaled strength to the star until the win chance passes", () => {
     const g = buildGalaxy(
-      parseScenarioFull(
-        readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-      ),
+      parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))),
       [],
       6,
     );
-    for (let s = 0; s < 3; s++) setDesign(g, 0, 0, s, mk(2, 100, 50));
+    for (let s = 0; s < 3; s++) {
+      setDesign(g, 0, 0, s, mk(2, 100, 50));
+    }
     const star = g.stars[0];
     star.force.fill(0);
     const p = generateShipDesigns(g, new MsvcRng(1), star, 0, 1, 1, 1, 1, 1);
     const plans = g.ai[0].plans.q0.flatMap((b) => b.nodes);
     expect(plans.length).toBeGreaterThan(0);
-    expect(
-      plans.every((n) => n.kind === 0 && n.flag === 3 && n.target === star),
-    ).toBe(true);
+    expect(plans.every((n) => n.kind === 0 && n.flag === 3 && n.target === star)).toBe(true);
     expect(star.force[8]).toBe(100 * plans.length);
     expect(star.force[9]).toBe(50 * plans.length);
     expect(p).toBeGreaterThan(299);

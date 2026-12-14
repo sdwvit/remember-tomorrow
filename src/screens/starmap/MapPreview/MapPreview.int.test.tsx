@@ -15,9 +15,7 @@ import { useGame, game } from "../../../app/store";
 import { mapState } from "../mapState";
 import { HOME } from "../../battle/camera";
 
-const KING = new Uint8Array(
-  readFileSync(resolve(__dirname, "../../../../../game/SCENARIO/KING.SCN")),
-);
+const KING = new Uint8Array(readFileSync(resolve(__dirname, "../../../../../game/SCENARIO/KING.SCN")));
 const base = { ...useGame.getState().settings };
 const fetched: string[] = [];
 const S = (id: number) => ({
@@ -32,8 +30,7 @@ const S = (id: number) => ({
   note: "",
   explored: true,
 });
-const stars = () =>
-  document.querySelectorAll(".settings__preview .starmap__system");
+const stars = () => document.querySelectorAll(".settings__preview .starmap__system");
 
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -43,9 +40,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (u: string) => {
       fetched.push(String(u));
-      return String(u).includes("KING.SCN")
-        ? new Response(KING)
-        : new Response("", { status: 404 });
+      return String(u).includes("KING.SCN") ? new Response(KING) : new Response("", { status: 404 });
     }),
   );
   useGame.setState({
@@ -96,46 +91,32 @@ describe("Settings: map preview behind the dialog", () => {
     expect(g.inGame).toBe(false);
     expect(g.systems).toEqual([]);
     expect(g.settings.mapContrast).toBe(2);
-    for (const s of spies) expect(s).not.toHaveBeenCalled();
+    for (const s of spies) {
+      expect(s).not.toHaveBeenCalled();
+    }
   });
 
   it("clicking a preview star does nothing (non-interactive)", async () => {
     const u = await open();
     await u.click(screen.getByText("Map"));
     await waitFor(() => expect(stars().length).toBeGreaterThan(10));
-    expect(
-      getComputedStyle(document.querySelector(".settings__preview")!)
-        .pointerEvents,
-    ).toBeDefined();
-    expect(
-      document.querySelector(".settings__preview [data-sys]"),
-    ).not.toBeNull();
-    expect(
-      document.querySelectorAll(
-        ".settings__preview .starmap__system--selected",
-      ),
-    ).toHaveLength(0);
+    expect(getComputedStyle(document.querySelector(".settings__preview")!).pointerEvents).toBeDefined();
+    expect(document.querySelector(".settings__preview [data-sys]")).not.toBeNull();
+    expect(document.querySelectorAll(".settings__preview .starmap__system--selected")).toHaveLength(0);
   });
 
   it("KING.SCN missing: falls back to the first scenario of the list", async () => {
     useGame.setState({
       scenarios: [{ file: "OTHER.SCN", ru: "", en: "", races: [] }],
     });
-    (fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-      async (u: string) => {
-        fetched.push(String(u));
-        return String(u).includes("OTHER.SCN")
-          ? new Response(KING)
-          : new Response("", { status: 404 });
-      },
-    );
+    (fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (u: string) => {
+      fetched.push(String(u));
+      return String(u).includes("OTHER.SCN") ? new Response(KING) : new Response("", { status: 404 });
+    });
     const u = await open();
     await u.click(screen.getByText("Map"));
     await waitFor(() => expect(stars().length).toBeGreaterThan(10));
-    expect(fetched).toEqual([
-      "/api/scenario/KING.SCN",
-      "/api/scenario/OTHER.SCN",
-    ]);
+    expect(fetched).toEqual(["/api/scenario/KING.SCN", "/api/scenario/OTHER.SCN"]);
   });
 
   it("a game is loaded (menu on top): its real map is the backdrop, no scenario fetch", async () => {
@@ -148,9 +129,7 @@ describe("Settings: map preview behind the dialog", () => {
     const u = await open();
     await u.click(screen.getByText("Map"));
     expect(stars()).toHaveLength(3);
-    expect(document.querySelector(".settings__preview")!.textContent).toContain(
-      "Real0",
-    );
+    expect(document.querySelector(".settings__preview")!.textContent).toContain("Real0");
     expect(fetched).toEqual([]);
     expect(useGame.getState().systems).toHaveLength(3);
   });
@@ -166,24 +145,17 @@ describe("Settings: map preview behind the dialog", () => {
     mapState.sel = [1];
     const u = await open();
     await u.click(screen.getByText("Map"));
-    const pick = (i: number) =>
-      document.querySelector<HTMLElement>(
-        `.settings__preview [data-sys="${i}"]`,
-      )!;
+    const pick = (i: number) => document.querySelector<HTMLElement>(`.settings__preview [data-sys="${i}"]`)!;
     expect(pick(1).className).toMatch(/selected/);
     expect(pick(0).className).not.toMatch(/selected/);
-    expect(pick(0).getAttribute("style")).not.toBe(
-      pick(1).getAttribute("style"),
-    );
+    expect(pick(0).getAttribute("style")).not.toBe(pick(1).getAttribute("style"));
   });
 
   it("the real map writes its camera and selection to the shared state", async () => {
     const { StarMap } = await import("../StarMap/StarMap");
     useGame.setState({ systems: [S(0), S(1)], tunnels: [] });
     const r = render(<StarMap />);
-    await userEvent
-      .setup()
-      .click(r.container.querySelector<HTMLElement>('[data-sys="1"]')!);
+    await userEvent.setup().click(r.container.querySelector<HTMLElement>('[data-sys="1"]')!);
     expect(mapState.sel).toEqual([1]);
     r.unmount();
   });

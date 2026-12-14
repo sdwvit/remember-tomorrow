@@ -14,23 +14,24 @@ const f32 = Math.fround;
  *  force[0]/[1] (+0x30/+0x34) until winProbability(force[0]+force[8], force[1]+force[9], a, b) reaches 500. Phase 2 (still < 500): each round rolls a sub 0..1 (rand()*2/32767, capped; +2 while the toggle
  *  is set, the toggle starts set and flips after every round that stays under 500) of type 3 of race e, books its strength in force[8]/[9] and queues a plan (kind 3, flag 3), then asks 0049dd60 for more
  *  (min count 10 in the first call; 0 after a plan was added). 1000 rounds -> native fatal_error "Hang up!". The debug logs (00485670) are dropped. */
-export function buildDangerFleet(
-  g: Galaxy,
-  rng: MsvcRng,
-  star: Star,
-  e: Empire,
-  a: number,
-  b: number,
-): void {
+export function buildDangerFleet(g: Galaxy, rng: MsvcRng, star: Star, e: Empire, a: number, b: number): void {
   const F = star.force;
   let p = winProbability(f32(F[8] + F[0]), f32(F[9] + F[1]), a, b);
   let toggle = true;
   for (const fleet of star.fleets) {
-    if (p >= 500) break;
-    if (fleet.owner !== e || fleet.groups[0]?.kind !== K.Fighter) continue;
+    if (p >= 500) {
+      break;
+    }
+    if (fleet.owner !== e || fleet.groups[0]?.kind !== K.Fighter) {
+      continue;
+    }
     for (const grp of fleet.groups) {
-      if (p >= 500) break;
-      if (grp.state !== S.Free) continue;
+      if (p >= 500) {
+        break;
+      }
+      if (grp.state !== S.Free) {
+        continue;
+      }
       grp.state = S.Guard;
       grp.target = star;
       const s = groupStrength(grp);
@@ -39,16 +40,14 @@ export function buildDangerFleet(
       p = winProbability(f32(F[0] + F[8]), f32(F[1] + F[9]), a, b);
     }
   }
-  if (p >= 500) return;
+  if (p >= 500) {
+    return;
+  }
   let rounds = 0;
   do {
     const r = rng.rand();
-    const sub = toggle
-      ? Math.min(1, Math.trunc((r + r) / 32767.0)) + 2
-      : Math.min(1, Math.trunc((r + r) / 32767.0));
-    const design =
-      g.designs[e * 0x2a + 0x12 + sub] ??
-      (e !== g.player ? designFor(g, e, sub, 3) : null);
+    const sub = toggle ? Math.min(1, Math.trunc((r + r) / 32767.0)) + 2 : Math.min(1, Math.trunc((r + r) / 32767.0));
+    const design = g.designs[e * 0x2a + 0x12 + sub] ?? (e !== g.player ? designFor(g, e, sub, 3) : null);
     const { att, def } = designStrength(design);
     p = generateShipDesigns(g, rng, star, e, a, b, att, def, 10);
     if (p < 500) {
@@ -57,9 +56,13 @@ export function buildDangerFleet(
       F[8] = F[8] + att;
       F[9] = def + F[9];
       p = winProbability(f32(F[8] + F[0]), f32(F[9] + F[1]), a, b);
-      if (p < 500) p = generateShipDesigns(g, rng, star, e, a, b, att, def, 0);
+      if (p < 500) {
+        p = generateShipDesigns(g, rng, star, e, a, b, att, def, 0);
+      }
     }
     rounds++;
-    if (rounds > 1000) fatal("Hang up!");
+    if (rounds > 1000) {
+      fatal("Hang up!");
+    }
   } while (p < 500);
 }

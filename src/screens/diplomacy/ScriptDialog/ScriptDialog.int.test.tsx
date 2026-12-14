@@ -3,18 +3,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
-  for (const k of ["clientWidth", "clientHeight"] as const)
+  for (const k of ["clientWidth", "clientHeight"] as const) {
     Object.defineProperty(HTMLElement.prototype, k, {
       configurable: true,
       get: () => (k === "clientWidth" ? 900 : 600),
     });
+  }
   HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {} })) as never;
   globalThis.ResizeObserver = class {
     constructor(private cb: () => void) {}
     observe() {
       this.cb();
     }
-    unobserve() {}
+
     disconnect() {}
   } as never;
 });

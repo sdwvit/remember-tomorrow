@@ -1,9 +1,4 @@
-import {
-  useRef,
-  type CSSProperties,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import "./TimeWidget.css";
 import { useT } from "../../lib/i18n";
 import { game, useGame } from "../../app/store";
@@ -25,10 +20,7 @@ const MONTHS = [
 ];
 
 // "2177-01-01" -> { day: "1", month: "January", year: "2177" } (month name by language); anything else is returned whole as the day
-export const dateParts = (
-  iso: string,
-  t: (s: string) => string,
-): { day: string; month: string; year: string } => {
+export const dateParts = (iso: string, t: (s: string) => string): { day: string; month: string; year: string } => {
   const m = /^(\d+)-(\d+)-(\d+)$/.exec(iso);
   return m && MONTHS[+m[2] - 1]
     ? { day: String(+m[3]), month: t(MONTHS[+m[2] - 1]), year: String(+m[1]) }
@@ -38,9 +30,7 @@ export const dateParts = (
 // "2177-01-01" -> "1 January 2177" (month name by language); anything else is shown as is
 export const longDate = (iso: string, t: (s: string) => string): string => {
   const m = /^(\d+)-(\d+)-(\d+)$/.exec(iso);
-  return m && MONTHS[+m[2] - 1]
-    ? `${+m[3]} ${t(MONTHS[+m[2] - 1])} ${+m[1]}`
-    : iso;
+  return m && MONTHS[+m[2] - 1] ? `${+m[3]} ${t(MONTHS[+m[2] - 1])} ${+m[1]}` : iso;
 };
 
 // Clock of the star map's right column on the native STARTIME / STARPAUS plate (240x85): the title shows PAUSED (click toggles pause)
@@ -71,19 +61,15 @@ export const TimeWidget = ({
   const track = useRef<HTMLDivElement>(null);
   const at = (e: PointerEvent) => {
     const r = track.current!.getBoundingClientRect();
-    setSpeed(
-      Math.round(
-        Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (STEPS - 1),
-      ),
-    );
+    setSpeed(Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (STEPS - 1)));
   };
   const key = (e: KeyboardEvent) => {
-    const d =
-      e.key === "ArrowRight" || e.key === "ArrowUp"
-        ? 1
-        : e.key === "ArrowLeft" || e.key === "ArrowDown"
-          ? -1
-          : 0;
+    let d = 0;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      d = 1;
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      d = -1;
+    }
     if (d) {
       e.preventDefault();
       setSpeed(Math.min(STEPS - 1, Math.max(0, step + d)));
@@ -123,15 +109,13 @@ export const TimeWidget = ({
           at(e);
         }}
         onPointerMove={(e) => {
-          if (e.buttons) at(e);
+          if (e.buttons) {
+            at(e);
+          }
         }}
       >
         {Array.from({ length: STEPS }, (_, i) => (
-          <i
-            key={i}
-            className="timew__tick"
-            style={{ "--i": i } as CSSProperties}
-          />
+          <i key={i} className="timew__tick" style={{ "--i": i } as CSSProperties} />
         ))}
         <b className="timew__knob" style={{ "--i": step } as CSSProperties} />
       </div>

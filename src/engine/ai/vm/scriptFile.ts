@@ -1,9 +1,6 @@
 // Node-side access to the shipped AI script text (public/script/rtq.rtq), for the tests and tools; the browser fetches it (game/scriptData.ts).
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
-export const SCRIPT_TEXT_PATH = fileURLToPath(
-  new URL("../../../../public/script/rtq.rtq", import.meta.url),
-);
-export const readScriptText = (): string =>
-  readFileSync(SCRIPT_TEXT_PATH, "utf8");
+export const SCRIPT_TEXT_PATH = resolve(__dirname, "../../../../public/script/rtq.rtq");
+export const readScriptText = (): string => readFileSync(SCRIPT_TEXT_PATH, "utf8");

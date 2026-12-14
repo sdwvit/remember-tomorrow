@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StarPanel, leaderSrc } from "./StarPanel";
 import { useGame, type StarSystem } from "../../../app/store";
-import type { PlanetEconView } from "../../../engine/types";
+import type { PlanetEconView } from "../../../engine";
 
 const econ = (o: Partial<PlanetEconView>): PlanetEconView => ({
   empire: 6,
@@ -51,9 +51,7 @@ const enemy: StarSystem = {
   pop: "",
   note: "",
   explored: true,
-  planetList: [
-    { id: 3, type: "Нормальная", n: 2, owner: "Урганы", home: false },
-  ],
+  planetList: [{ id: 3, type: "Нормальная", n: 2, owner: "Урганы", home: false }],
   planetEcon: [
     {
       id: 3,
@@ -63,9 +61,7 @@ const enemy: StarSystem = {
   ],
 };
 
-beforeEach(() =>
-  useGame.setState((g) => ({ settings: { ...g.settings, language: "en" } })),
-);
+beforeEach(() => useGame.setState((g) => ({ settings: { ...g.settings, language: "en" } })));
 afterEach(() => vi.useRealTimers());
 
 describe("StarPanel", () => {
@@ -90,9 +86,7 @@ describe("StarPanel", () => {
     expect(screen.getByText("Growth: +4%")).toBeTruthy();
   });
   it("unexplored enemy star: empty panel", () => {
-    render(
-      <StarPanel system={{ ...enemy, explored: false }} playerRace="Земляне" />,
-    );
+    render(<StarPanel system={{ ...enemy, explored: false }} playerRace="Земляне" />);
     expect(document.querySelector(".starpanel")!.childElementCount).toBe(0);
   });
   it("a planet sphere turns through a CSS animation on hover only (no JS timer)", () => {
@@ -117,9 +111,9 @@ describe("StarPanel", () => {
         playerRace="Земляне"
       />,
     );
-    const f = [
-      ...document.querySelectorAll<HTMLElement>(".starpanel__sphere"),
-    ].map((e) => e.style.getPropertyValue("--frames"));
+    const f = [...document.querySelectorAll<HTMLElement>(".starpanel__sphere")].map((e) =>
+      e.style.getPropertyValue("--frames"),
+    );
     expect(f).toEqual(["32", "31"]);
   });
 });
@@ -143,14 +137,12 @@ describe("StarPanel click", () => {
 describe("StarPanel leader", () => {
   it("uses a /races picture for every empire", () => {
     render(<StarPanel system={own} playerRace="Земляне" />);
-    expect(
-      document.querySelector(".starpanel__leader")!.getAttribute("src"),
-    ).toBe("/ui/races/HUMAN.jpg"); // empire 6
+    expect(document.querySelector(".starpanel__leader")!.getAttribute("src")).toBe("/ui/races/HUMAN.jpg"); // empire 6
     document.body.innerHTML = "";
     render(<StarPanel system={enemy} playerRace="Земляне" />);
-    expect(
-      document.querySelector(".starpanel__leader")!.getAttribute("src"),
-    ).toBe("/ui/races/URGAN.jpg"); // Urgan: user-supplied picture
-    for (let e = 0; e < 9; e++) expect(leaderSrc(e)).toMatch(/^\/ui\/races\//); // all nine empires, incl. Dril (2) and Logan (4)
+    expect(document.querySelector(".starpanel__leader")!.getAttribute("src")).toBe("/ui/races/URGAN.jpg"); // Urgan: user-supplied picture
+    for (let e = 0; e < 9; e++) {
+      expect(leaderSrc(e)).toMatch(/^\/ui\/races\//);
+    } // all nine empires, incl. Dril (2) and Logan (4)
   });
 });

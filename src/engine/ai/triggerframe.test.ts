@@ -7,24 +7,17 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createEngine } from "../index";
 import { loadNativeSave } from "../../game/nativeSave";
-import { parseEquip } from "../../game/equip";
+import type { Equip } from "../../game/equip";
 import { installScriptData } from "./vmhost";
 import { readScriptText } from "./vm/scriptFile";
 
-const equip = parseEquip(
-  new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../../game/equip.all")),
-  ),
-);
+const equip = JSON.parse(readFileSync(resolve(__dirname, "../../../public/json/design/equip.json"), "utf8")) as Equip[];
 const slot = (dir: string) => {
   const base = resolve(__dirname, "../../game/fixtures", dir);
   const files: Record<string, ArrayBuffer> = {};
   for (const f of readdirSync(base)) {
     const b = readFileSync(resolve(base, f));
-    files[f] = b.buffer.slice(
-      b.byteOffset,
-      b.byteOffset + b.byteLength,
-    ) as ArrayBuffer;
+    files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
   }
   return files;
 };
@@ -40,7 +33,9 @@ describe("script trigger outside a method frame (native_save3a, seed 5)", () => 
       for (let tick = 1; tick <= 900; tick++) {
         for (let guard = 0; ; guard++) {
           const d = e.snapshot().dialog;
-          if (!d || guard > 50) break;
+          if (!d || guard > 50) {
+            break;
+          }
           e.dispatch({
             type: "answerDialog",
             choice: d.waitForChoice ? d.options[0].value : 0,

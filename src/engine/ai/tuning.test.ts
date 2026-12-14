@@ -15,10 +15,7 @@ import {
 } from "./tuning";
 import { RACES } from "../races";
 
-const scenario = () =>
-  new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-  );
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
 const mk = (extra = {}) =>
   createEngine({
     scenario: scenario(),
@@ -33,14 +30,13 @@ describe("AI tuning (custom difficulty)", () => {
   it("defaults list every race and every parameter inside its range", () => {
     const d = defaultAiTuning();
     expect(Object.keys(d)).toEqual(RACES.map((r) => r.nativeName));
-    for (const row of Object.values(d))
+    for (const row of Object.values(d)) {
       for (const p of AI_TUNING_PARAMS) {
         expect(row[p.key]).toBeGreaterThanOrEqual(p.min);
         expect(row[p.key]).toBeLessThanOrEqual(p.max);
       }
-    expect(defaultAiTuning(2)[RACES[0].nativeName].payMultiplier).toBe(
-      nativePayMultiplier(2),
-    );
+    }
+    expect(defaultAiTuning(2)[RACES[0].nativeName].payMultiplier).toBe(nativePayMultiplier(2));
   });
   it("validation clamps and refuses unknown races, keys and non-numbers", () => {
     const r = RACES[1].nativeName;
@@ -61,11 +57,7 @@ describe("AI tuning (custom difficulty)", () => {
     expect(skillOf(g, 2)).toBe(0);
   });
   it("the four skill-driven knobs default from the race's skill and can be set one by one", () => {
-    const [easy, hard, mid] = [
-      RACES[1].nativeName,
-      RACES[2].nativeName,
-      RACES[3].nativeName,
-    ];
+    const [easy, hard, mid] = [RACES[1].nativeName, RACES[2].nativeName, RACES[3].nativeName];
     const g = mk({
       aiSkill: 1,
       aiTuning: {
@@ -79,31 +71,31 @@ describe("AI tuning (custom difficulty)", () => {
         },
       },
     }).debugGalaxy!()!;
-    expect([
-      sciencePauseOf(g, 1),
-      freePaymentOf(g, 1),
-      secondaryAttackOf(g, 1),
-      designModeOf(g, 1),
-    ]).toEqual([true, false, false, 0]);
-    expect([
-      sciencePauseOf(g, 2),
-      freePaymentOf(g, 2),
-      secondaryAttackOf(g, 2),
-      designModeOf(g, 2),
-    ]).toEqual([false, true, true, 2]);
-    expect([
-      sciencePauseOf(g, 3),
-      freePaymentOf(g, 3),
-      secondaryAttackOf(g, 3),
-      designModeOf(g, 3),
-    ]).toEqual([true, true, true, 2]);
+    expect([sciencePauseOf(g, 1), freePaymentOf(g, 1), secondaryAttackOf(g, 1), designModeOf(g, 1)]).toEqual([
+      true,
+      false,
+      false,
+      0,
+    ]);
+    expect([sciencePauseOf(g, 2), freePaymentOf(g, 2), secondaryAttackOf(g, 2), designModeOf(g, 2)]).toEqual([
+      false,
+      true,
+      true,
+      2,
+    ]);
+    expect([sciencePauseOf(g, 3), freePaymentOf(g, 3), secondaryAttackOf(g, 3), designModeOf(g, 3)]).toEqual([
+      true,
+      true,
+      true,
+      2,
+    ]);
     expect(skillOf(g, 3)).toBe(1); // the knobs do not change the skill itself
-    expect([
-      sciencePauseOf(g, 4),
-      freePaymentOf(g, 4),
-      secondaryAttackOf(g, 4),
-      designModeOf(g, 4),
-    ]).toEqual([false, false, false, 1]);
+    expect([sciencePauseOf(g, 4), freePaymentOf(g, 4), secondaryAttackOf(g, 4), designModeOf(g, 4)]).toEqual([
+      false,
+      false,
+      false,
+      1,
+    ]);
   });
   it("the defaults of a difficulty are its native behaviour", () => {
     for (const skill of [0, 1, 2] as const) {
@@ -122,18 +114,15 @@ describe("AI tuning (custom difficulty)", () => {
     const run = (tuning?: object) => {
       const e = mk(tuning ? { aiTuning: tuning } : {});
       const g = e.debugGalaxy!()!;
-      for (let i = 0; i < 80; i++) e.dispatch({ type: "advanceStep" });
+      for (let i = 0; i < 80; i++) {
+        e.dispatch({ type: "advanceStep" });
+      }
       return Math.max(...g.ai.map((a) => a.cooldown));
     };
     const plain = run(),
       delayed = run({
         [slow]: { turnDelayMin: 200, turnDelaySpread: 1 },
-        ...Object.fromEntries(
-          RACES.map((r) => [
-            r.nativeName,
-            { turnDelayMin: 200, turnDelaySpread: 1 },
-          ]),
-        ),
+        ...Object.fromEntries(RACES.map((r) => [r.nativeName, { turnDelayMin: 200, turnDelaySpread: 1 }])),
       });
     expect(delayed).toBeGreaterThan(plain);
   });
@@ -142,7 +131,9 @@ describe("AI tuning (custom difficulty)", () => {
       [RACES[3].nativeName]: { skill: 2 as const, payMultiplier: 9 },
     };
     const e = mk({ aiTuning: tuning });
-    for (let i = 0; i < 3; i++) e.dispatch({ type: "advanceStep" });
+    for (let i = 0; i < 3; i++) {
+      e.dispatch({ type: "advanceStep" });
+    }
     const saved = JSON.parse(JSON.stringify(e.save()));
     expect(saved.aiTuning).toEqual(tuning);
     const back = restoreEngine(saved);
@@ -156,8 +147,6 @@ describe("AI tuning (custom difficulty)", () => {
       a.dispatch({ type: "advanceStep" });
       b.dispatch({ type: "advanceStep" });
     }
-    expect(JSON.stringify(b.snapshot().fleets)).toBe(
-      JSON.stringify(a.snapshot().fleets),
-    );
+    expect(JSON.stringify(b.snapshot().fleets)).toBe(JSON.stringify(a.snapshot().fleets));
   });
 });

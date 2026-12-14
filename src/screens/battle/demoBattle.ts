@@ -26,25 +26,22 @@ const CLASSES: {
 ];
 const ARENA = { width: 2400, height: 1200 };
 
-const lcg = (seed: number) => () =>
-  (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+const lcg = (seed: number) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 
 const fresh = (): BattleShip[] => {
   const rand = lcg(7);
   const ships: BattleShip[] = [];
   let id = 1;
-  for (const side of ["player", "enemy"] as const)
-    for (const c of CLASSES)
+  for (const side of ["player", "enemy"] as const) {
+    for (const c of CLASSES) {
       for (let i = 0; i < c.count; i++) {
-        const front =
-          c.cls === "base" || c.cls === "carrier"
-            ? 0.08
-            : c.cls === "fighter"
-              ? 0.3
-              : 0.18;
-        const x =
-          (side === "player" ? front : 1 - front) * ARENA.width +
-          (rand() - 0.5) * 160;
+        let front = 0.18;
+        if (c.cls === "base" || c.cls === "carrier") {
+          front = 0.08;
+        } else if (c.cls === "fighter") {
+          front = 0.3;
+        }
+        const x = (side === "player" ? front : 1 - front) * ARENA.width + (rand() - 0.5) * 160;
         ships.push({
           id: id++,
           side,
@@ -65,6 +62,8 @@ const fresh = (): BattleShip[] => {
           canRetreat: true,
         });
       }
+    }
+  }
   return ships;
 };
 
@@ -78,7 +77,9 @@ export const createDemoBattle = (): BattleSession => {
     let best: BattleShip | null = null,
       bd = Infinity;
     for (const o of ships) {
-      if (o.side === s.side || o.action === "destroyed") continue;
+      if (o.side === s.side || o.action === "destroyed") {
+        continue;
+      }
       const d = Math.hypot(o.pos.x - s.pos.x, o.pos.y - s.pos.y);
       if (d < bd) {
         bd = d;
@@ -105,14 +106,22 @@ export const createDemoBattle = (): BattleSession => {
     const next: BattleProjectile[] = [];
     const maxHp = new Map(ships.map((s) => [s.id, s]));
     for (const s of ships) {
-      if (s.action === "destroyed") continue;
+      if (s.action === "destroyed") {
+        continue;
+      }
       const t = nearest(s);
-      if (!t) continue;
+      if (!t) {
+        continue;
+      }
       const d = Math.hypot(t.pos.x - s.pos.x, t.pos.y - s.pos.y);
       s.facing = Math.atan2(t.pos.y - s.pos.y, t.pos.x - s.pos.x);
       s.targetId = t.id;
-      const range =
-        s.hullClass === "base" ? 700 : s.hullClass === "fighter" ? 160 : 380;
+      let range = 380;
+      if (s.hullClass === "base") {
+        range = 700;
+      } else if (s.hullClass === "fighter") {
+        range = 160;
+      }
       if (d > range) {
         s.pos = {
           x: s.pos.x + Math.cos(s.facing) * s.speed,
@@ -123,19 +132,24 @@ export const createDemoBattle = (): BattleSession => {
         s.action = "attacking";
         if ((tick + s.id) % (s.hullClass === "fighter" ? 5 : 9) === 0) {
           const hit = t;
-          hit.hp -=
-            s.hullClass === "base" ? 6 : s.hullClass === "fighter" ? 1 : 3;
+          let damage = 3;
+          if (s.hullClass === "base") {
+            damage = 6;
+          } else if (s.hullClass === "fighter") {
+            damage = 1;
+          }
+          hit.hp -= damage;
           if (hit.hp <= 0) {
             hit.hp = 0;
             hit.action = "destroyed";
           }
           const to: Vec2 = { x: t.pos.x, y: t.pos.y };
-          const kind =
-            s.hullClass === "fighter"
-              ? "bolt"
-              : s.hullClass === "carrier"
-                ? "rocket"
-                : "beam";
+          let kind: "beam" | "bolt" | "rocket" = "beam";
+          if (s.hullClass === "fighter") {
+            kind = "bolt";
+          } else if (s.hullClass === "carrier") {
+            kind = "rocket";
+          }
           next.push({
             id: ++shots,
             side: s.side,
@@ -163,7 +177,9 @@ export const createDemoBattle = (): BattleSession => {
     view: () => cur,
     command: (_c: BattleCommand) => {}, // a backdrop: nothing is ordered
     step(ticks: number) {
-      for (let i = 0; i < ticks; i++) stepOnce();
+      for (let i = 0; i < ticks; i++) {
+        stepOnce();
+      }
       return cur;
     },
   };

@@ -1,20 +1,8 @@
-import type {
-  BattleCommand,
-  BattleShip,
-  BattleSession,
-  BattleView,
-} from "../engine/battle/types";
+import type { BattleCommand, BattleShip, BattleSession, BattleView } from "../engine/battle/types";
 
 // A tiny stand-in for the engine battle session: two player ships against two enemies; a move order walks the ship, an attack order kills its target in 3 steps, retreat ends the fight.
-export const stubBattle = (
-  opts: { canRetreat?: boolean; deployment?: boolean } = {},
-): BattleSession => {
-  const ship = (
-    id: number,
-    side: "player" | "enemy",
-    x: number,
-    y: number,
-  ): BattleShip => ({
+export const stubBattle = (opts: { canRetreat?: boolean; deployment?: boolean } = {}): BattleSession => {
+  const ship = (id: number, side: "player" | "enemy", x: number, y: number): BattleShip => ({
     id,
     side,
     race: 0,
@@ -52,9 +40,8 @@ export const stubBattle = (
     ],
   };
   const finishIfOver = () => {
-    const alive = (s: "player" | "enemy") =>
-      v.ships.filter((x) => x.side === s && x.action !== "destroyed").length;
-    if (!alive("enemy"))
+    const alive = (s: "player" | "enemy") => v.ships.filter((x) => x.side === s && x.action !== "destroyed").length;
+    if (!alive("enemy")) {
       v = {
         ...v,
         result: {
@@ -64,7 +51,7 @@ export const stubBattle = (
           ticks: v.tick,
         },
       };
-    else if (!alive("player"))
+    } else if (!alive("player")) {
       v = {
         ...v,
         result: {
@@ -74,67 +61,56 @@ export const stubBattle = (
           ticks: v.tick,
         },
       };
+    }
   };
   return {
     view: () => v,
     command(c: BattleCommand) {
-      if (c.type === "select") v = { ...v, selected: c.ships };
-      else if (c.type === "selectKind")
+      if (c.type === "select") {
+        v = { ...v, selected: c.ships };
+      } else if (c.type === "selectKind") {
         v = {
           ...v,
           selected: v.ships
             .filter(
               (x) =>
-                x.side === "player" &&
-                (c.kind === "all" ||
-                  (c.kind === "fighters") === (x.hullClass === "fighter")),
+                x.side === "player" && (c.kind === "all" || (c.kind === "fighters") === (x.hullClass === "fighter")),
             )
             .map((x) => x.id),
         };
-      else if (c.type === "createGroup") {
+      } else if (c.type === "createGroup") {
         const g = [...(v.groups ?? [])];
         g[c.slot - 1] = c.ships;
         v = { ...v, groups: g };
-      } else if (c.type === "selectGroup")
+      } else if (c.type === "selectGroup") {
         v = { ...v, selected: v.groups?.[c.slot - 1] ?? [] };
-      else if (c.type === "start")
+      } else if (c.type === "start") {
         v = { ...v, deployment: false, paused: false };
-      else if (c.type === "wait")
+      } else if (c.type === "wait") {
+        v = {
+          ...v,
+          ships: v.ships.map((s) => (c.ships.includes(s.id) ? { ...s, order: "wait" } : s)),
+        };
+      } else if (c.type === "pause") {
+        v = { ...v, paused: c.paused };
+      } else if (c.type === "move") {
+        v = {
+          ...v,
+          ships: v.ships.map((s) => (c.ships.includes(s.id) ? { ...s, action: "moving", destination: c.to } : s)),
+        };
+      } else if (c.type === "attack") {
+        v = {
+          ...v,
+          ships: v.ships.map((s) => (c.ships.includes(s.id) ? { ...s, action: "attacking", targetId: c.target } : s)),
+        };
+      } else if (c.type === "hold") {
         v = {
           ...v,
           ships: v.ships.map((s) =>
-            c.ships.includes(s.id) ? { ...s, order: "wait" } : s,
+            c.ships.includes(s.id) ? { ...s, action: "idle", destination: null, targetId: null } : s,
           ),
         };
-      else if (c.type === "pause") v = { ...v, paused: c.paused };
-      else if (c.type === "move")
-        v = {
-          ...v,
-          ships: v.ships.map((s) =>
-            c.ships.includes(s.id)
-              ? { ...s, action: "moving", destination: c.to }
-              : s,
-          ),
-        };
-      else if (c.type === "attack")
-        v = {
-          ...v,
-          ships: v.ships.map((s) =>
-            c.ships.includes(s.id)
-              ? { ...s, action: "attacking", targetId: c.target }
-              : s,
-          ),
-        };
-      else if (c.type === "hold")
-        v = {
-          ...v,
-          ships: v.ships.map((s) =>
-            c.ships.includes(s.id)
-              ? { ...s, action: "idle", destination: null, targetId: null }
-              : s,
-          ),
-        };
-      else if (c.type === "retreat")
+      } else if (c.type === "retreat") {
         v = {
           ...v,
           result: {
@@ -144,9 +120,12 @@ export const stubBattle = (
             ticks: v.tick,
           },
         };
+      }
     },
     step(ticks: number) {
-      if (v.result || v.paused) return v;
+      if (v.result || v.paused) {
+        return v;
+      }
       v = {
         ...v,
         tick: v.tick + ticks,

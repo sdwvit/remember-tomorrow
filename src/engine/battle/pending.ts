@@ -4,13 +4,7 @@
 // APPROXIMATION: the opponent's own retreat link (DAT_005b469c) is not used, and the groups' order states are not reset (native 004ab510 clears them).
 import { killFleet } from "../ai/arrival";
 import type { BattleHost } from "../ai/battle";
-import {
-  hangarDivisor,
-  type Empire,
-  type Galaxy,
-  type Star,
-  type StarLink,
-} from "../ai/model";
+import { hangarDivisor, type Empire, type Galaxy, type Star, type StarLink } from "../ai/model";
 import { planRoute } from "../ai/playerorders";
 import { setFleetRoute } from "../ai/fleetops";
 import { logMessage, MESSAGE_KIND } from "../ai/messages";
@@ -29,12 +23,7 @@ export type BattleSlot = { pending: PendingBattle | null };
 type Survivors = BattleResult["playerSurvivors"];
 
 /** Cuts a stack down to the survivors of its design name still unassigned; a stack with none left leaves its fleet (and a hangar child leaves its carrier). */
-const applySurvivors = (
-  g: Galaxy,
-  host: BattleHost,
-  entries: SideEntry[],
-  survivors: Survivors,
-): void => {
+const applySurvivors = (g: Galaxy, host: BattleHost, entries: SideEntry[], survivors: Survivors): void => {
   const budget = new Map(survivors.map((s) => [s.name, s.count]));
   for (const entry of entries) {
     const kept = Math.min(entry.count, budget.get(entry.design.name) ?? 0);
@@ -46,19 +35,26 @@ const applySurvivors = (
     const { fleet, group, carrier } = entry;
     if (carrier) {
       const at = carrier.children.indexOf(group);
-      if (at < 0) continue;
+      if (at < 0) {
+        continue;
+      }
       carrier.children.splice(at, 1);
       carrier.loaded += hangarDivisor(group.design); // the hangar room the fighters held is free again
     } else {
       const at = fleet.groups.indexOf(group);
-      if (at < 0) continue;
+      if (at < 0) {
+        continue;
+      }
       fleet.groups.splice(at, 1);
     }
     group.design.refs = group.design.refs! - 1;
     group.children = [];
   }
-  for (const fleet of new Set(entries.map((e) => e.fleet)))
-    if (fleet.groups.length === 0) killFleet(g, host, fleet);
+  for (const fleet of new Set(entries.map((e) => e.fleet))) {
+    if (fleet.groups.length === 0) {
+      killFleet(g, host, fleet);
+    }
+  }
 };
 
 /** 004ab510: the survivors of both sides replace the stacks of the star's fleets; emptied fleets die. */
@@ -76,13 +72,7 @@ export const applyBattleResult = (
 };
 
 /** 0044c470 end: the script event; the args head first: the star, the opponent race and 1 when the player's side won (StartE1XE returned true). */
-const announceBattle = (
-  g: Galaxy,
-  host: BattleHost,
-  star: Star,
-  opponent: Empire,
-  result: BattleResult,
-): void =>
+const announceBattle = (g: Galaxy, host: BattleHost, star: Star, opponent: Empire, result: BattleResult): void =>
   host.scriptEvent(g, "BATTLE FINISHED", [
     { kind: 2, value: star },
     { kind: 1, value: opponent },
@@ -90,24 +80,20 @@ const announceBattle = (
   ]);
 
 /** 004ab510, retreat branch: every surviving fleet of the player goes to the star of the retreat link, or dies when there is no route. */
-const retreatFleets = (
-  g: Galaxy,
-  host: BattleHost,
-  star: Star,
-  sides: BattleSides,
-  link: StarLink,
-): void => {
+const retreatFleets = (g: Galaxy, host: BattleHost, star: Star, sides: BattleSides, link: StarLink): void => {
   for (const fleet of new Set(sides.player.map((e) => e.fleet))) {
-    if (
-      fleet.groups.length === 0 ||
-      fleet.star !== star ||
-      fleet.route.length > 0
-    )
+    if (fleet.groups.length === 0 || fleet.star !== star || fleet.route.length > 0) {
       continue;
-    for (const group of fleet.groups) group.range = group.design.range; // 004ab510 refuels the retreating groups to the design's range
+    }
+    for (const group of fleet.groups) {
+      group.range = group.design.range;
+    } // 004ab510 refuels the retreating groups to the design's range
     const route = planRoute(g, fleet, link.star);
-    if (route) setFleetRoute(g, fleet, route);
-    else killFleet(g, host, fleet);
+    if (route) {
+      setFleetRoute(g, fleet, route);
+    } else {
+      killFleet(g, host, fleet);
+    }
   }
 };
 
@@ -124,12 +110,7 @@ export const startInteractiveBattle = (
     playerAttacked: boolean;
   },
 ): void => {
-  const sides = buildBattleSides(
-    g,
-    ctx.star,
-    g.player,
-    ctx.playerRetreat ? ctx.playerRetreat.dist : null,
-  );
+  const sides = buildBattleSides(g, ctx.star, g.player, ctx.playerRetreat ? ctx.playerRetreat.dist : null);
   const session = createBattleSession({
     starName: ctx.star.name,
     sides,
@@ -137,21 +118,16 @@ export const startInteractiveBattle = (
     canRetreat: ctx.playerRetreat !== null,
     deployment: ctx.playerAttacked,
   });
-  logMessage(
-    g,
-    MESSAGE_KIND.battle,
-    ctx.star,
-    `Бой у звезды: ${ctx.star.name}`,
-    [ctx.star.name],
-  );
+  logMessage(g, MESSAGE_KIND.battle, ctx.star, `Battle at ${ctx.star.name}`, [ctx.star.name]);
   slot.pending = {
     session,
     star: ctx.star,
     resolve: (result) => {
       slot.pending = null;
       applyBattleResult(g, host, ctx.star, sides, result);
-      if (result.outcome === "retreated" && ctx.playerRetreat)
+      if (result.outcome === "retreated" && ctx.playerRetreat) {
         retreatFleets(g, host, ctx.star, sides, ctx.playerRetreat);
+      }
       announceBattle(g, host, ctx.star, ctx.opponent, result);
     },
   };

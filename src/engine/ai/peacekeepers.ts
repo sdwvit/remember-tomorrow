@@ -23,13 +23,9 @@ export function processPeaceMakers(
 ): void {
   let count = 0;
   for (const fl of g.fleets) {
-    if (
-      fl.owner === e &&
-      fl.groups[0].kind === K.StateSeven &&
-      fl.route.length === 0 &&
-      fl.groups[0].target === null
-    )
+    if (fl.owner === e && fl.groups[0].kind === K.StateSeven && fl.route.length === 0 && fl.groups[0].target === null) {
       count++;
+    }
   }
   let rounds = 0;
   while (count >= 1) {
@@ -37,8 +33,9 @@ export function processPeaceMakers(
     let minDef = 500;
     for (let n = g.valueList; n !== null; n = n.next) {
       const s = n.star;
-      if (!s.presence.has(e) || intersects(s.fleetOwners, g.races[e].enemies))
+      if (!s.presence.has(e) || intersects(s.fleetOwners, g.races[e].enemies)) {
         continue;
+      }
       const u = starUrgency(n, a, b, c);
       if (u > 0) {
         const need1 = f(d1 * u); // fVar4
@@ -55,8 +52,12 @@ export function processPeaceMakers(
         }
       }
     }
-    if (best === null) return;
-    if (++rounds > 1000) return fatal("Stalled!"); // 0049ef70 calls fatal_error("Stalled!") (00487700: logs and exit()s the game) when the round counter passes 1000
+    if (best === null) {
+      return;
+    }
+    if (++rounds > 1000) {
+      return fatal("Stalled!");
+    } // 0049ef70 calls fatal_error("Stalled!") (00487700: logs and exit()s the game) when the round counter passes 1000
     const found = nearestFreeKeeper(g, e, best);
     if (found === null) {
       skip(best.force, d1, d2);
@@ -74,7 +75,9 @@ export function processPeaceMakers(
     count--;
     fleet.groups.splice(fleet.groups.indexOf(group), 1);
     fleet.owners = new Set(fleet.groups.map((gr) => gr.owner!));
-    if (fleet.groups.length === 0) removeFleet(g, fleet);
+    if (fleet.groups.length === 0) {
+      removeFleet(g, fleet);
+    }
     const nf = createFleet(g, [group], from);
     group.state = S.StateSevenTrip;
     group.target = best;

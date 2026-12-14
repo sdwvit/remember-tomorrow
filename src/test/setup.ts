@@ -2,8 +2,9 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, vi } from "vitest";
 
 // location is needed by store.ts at import time (node env has none).
-if (typeof location === "undefined")
+if (typeof location === "undefined") {
   (globalThis as any).location = { hash: "", pathname: "/", search: "" };
+}
 
 if (typeof document !== "undefined") {
   await import("@testing-library/jest-dom/vitest");
@@ -11,7 +12,7 @@ if (typeof document !== "undefined") {
   afterEach(cleanup);
   (globalThis as any).ResizeObserver ??= class {
     observe() {}
-    unobserve() {}
+
     disconnect() {}
   };
 }
@@ -19,12 +20,7 @@ if (typeof document !== "undefined") {
 // /api/* answers empty by default; tests override with vi.stubGlobal("fetch", ...).
 export const emptyFetch = async (url: string) =>
   new Response(
-    JSON.stringify(
-      String(url).startsWith("/api/saves") ||
-        String(url).startsWith("/api/scenarios")
-        ? []
-        : {},
-    ),
+    JSON.stringify(String(url).startsWith("/api/saves") || String(url).startsWith("/api/scenarios") ? [] : {}),
   );
 vi.stubGlobal("fetch", emptyFetch); // before store.ts is imported: it fetches at load
 beforeEach(() => {

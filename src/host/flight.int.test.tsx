@@ -13,9 +13,7 @@ import { useGame } from "../app/store";
 import { BODY_TABLE } from "../engine/ai/bodyTable";
 import * as realPersist from "../app/persist";
 
-const bytes = readFileSync(
-  resolve(__dirname, "../../../game/SCENARIO/KING.SCN"),
-);
+const bytes = readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"));
 
 beforeEach(async () => {
   await realPersist.closeDb();
@@ -39,9 +37,7 @@ it("a built player ship departs, moves and arrives through the host (store.fleet
   expect(planet, "a player planet").toBeTruthy();
   const id = planet!.planetId;
   const g = (h as any).dispatch;
-  expect(
-    g({ type: "projectChoose", planetId: id, item: "cancelAutomaton" })?.ok,
-  ).toBe(true);
+  expect(g({ type: "projectChoose", planetId: id, item: "cancelAutomaton" })?.ok).toBe(true);
   const bodies = BODY_TABLE.filter((b) => b && b.class >= 2 && b.typeNo <= 8); // the engine refuses the hulls of other races
   const body = bodies.find(
     (b) =>
@@ -56,10 +52,7 @@ it("a built player ship departs, moves and arrives through the host (store.fleet
   );
   expect(body, "a hull of the player's race").toBeTruthy();
   const pick = h.projectChoices(id, "ship").find((r) => r.label === "Flyer")!;
-  expect(
-    g({ type: "projectChoose", planetId: id, item: "ship", choice: pick.id })
-      ?.ok,
-  ).toBe(true);
+  expect(g({ type: "projectChoose", planetId: id, item: "ship", choice: pick.id })?.ok).toBe(true);
   let steps = 0;
   while (st().fleets.length === 0 && steps < 2400) {
     g({ type: "advanceStep" });
@@ -75,10 +68,7 @@ it("a built player ship departs, moves and arrives through the host (store.fleet
   void link;
   // order the fleet to a neighbouring star (the star map's armed-route click): try every other star until the engine accepts one
   const target = stars.find(
-    (s) =>
-      s.id !== here &&
-      g({ type: "fleetOrder", fleetId: fleet.id, order: "route", starId: s.id })
-        ?.ok,
+    (s) => s.id !== here && g({ type: "fleetOrder", fleetId: fleet.id, order: "route", starId: s.id })?.ok,
   );
   expect(target, "a star in jump range").toBeTruthy();
   const mark = () => st().fleets.find((f) => f.id === fleet.id)!;
@@ -90,7 +80,9 @@ it("a built player ship departs, moves and arrives through the host (store.fleet
   while (mark().starId === null && n < 800) {
     g({ type: "advanceStep" });
     n++;
-    if (mark().x !== x0 || mark().y !== y0) moved = true;
+    if (mark().x !== x0 || mark().y !== y0) {
+      moved = true;
+    }
   }
   expect(moved).toBe(true);
   expect(mark().starId).toBe(target!.id);

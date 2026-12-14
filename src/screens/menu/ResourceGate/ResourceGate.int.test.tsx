@@ -7,7 +7,7 @@ import { PreparedFolderSource } from "../../../resources/source";
 import { useGame } from "../../../app/store";
 
 const picked = vi.hoisted(() => ({ source: null as unknown }));
-vi.mock("../../../resources/pick", () => ({ pickFolder: async () => picked.source }));
+vi.mock("../../../resources/pick", () => ({}));
 
 const store = new Map<string, Response>();
 const fakeCaches = {
@@ -25,9 +25,7 @@ const folder = (manifest: unknown, files: Record<string, string>) =>
   new PreparedFolderSource(
     new Map<string, Blob>([
       ["manifest.json", new Blob([JSON.stringify(manifest)])],
-      ...Object.entries(files).map(
-        ([k, v]) => [k, new Blob([v], { type: "x/y" })] as [string, Blob],
-      ),
+      ...Object.entries(files).map(([k, v]) => [k, new Blob([v], { type: "x/y" })] as [string, Blob]),
     ]),
   );
 const respond =
@@ -55,13 +53,15 @@ afterEach(() => vi.unstubAllGlobals());
 it("shows the game when the key asset is served (dev server, resources present)", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn((u: string) =>
-      u === "/ui/common/plates/normal.png"
-        ? respond(true, "image/png")()
-        : u === "/json/TECH.json"
-          ? respond(true, "application/octet-stream")()
-          : respond(true)(),
-    ),
+    vi.fn((u: string) => {
+      if (u === "/ui/common/plates/normal.png") {
+        return respond(true, "image/png")();
+      }
+      if (u === "/json/TECH.json") {
+        return respond(true, "application/octet-stream")();
+      }
+      return respond(true)();
+    }),
   );
   render(
     <ResourceGate>
@@ -90,9 +90,7 @@ it("asks for the folder when the resources are missing, refuses a wrong one, ins
     { "ui/common/plates/normal.png": "abc" },
   );
   await user.click(screen.getByText("Choose folder"));
-  expect((await screen.findByRole("alert")).textContent).toContain(
-    "1 files are missing",
-  );
+  expect((await screen.findByRole("alert")).textContent).toContain("1 files are missing");
   expect(store.size).toBe(0);
   expect(reload).not.toHaveBeenCalled();
 
@@ -102,13 +100,8 @@ it("asks for the folder when the resources are missing, refuses a wrong one, ins
   );
   await user.click(screen.getByText("Choose folder"));
   await waitFor(() => expect(reload).toHaveBeenCalled());
-  expect([...store.keys()].sort()).toEqual([
-    "/manifest.json",
-    "/ui/common/plates/normal.png",
-  ]);
-  expect(
-    store.get("/ui/common/plates/normal.png")!.headers.get("content-type"),
-  ).toBe("image/png");
+  expect([...store.keys()].sort()).toEqual(["/manifest.json", "/ui/common/plates/normal.png"]);
+  expect(store.get("/ui/common/plates/normal.png")!.headers.get("content-type")).toBe("image/png");
   expect(await store.get("/ui/common/plates/normal.png")!.text()).toBe("abc");
   expect(navigator.serviceWorker.register).toHaveBeenCalledWith("/sw.js", {
     scope: "/",
@@ -151,11 +144,11 @@ it("accepts the original game folder, one level up, and installs its data as /ap
   await userEvent.setup().click(screen.getByText("Choose folder"));
   await waitFor(() => expect(reload).toHaveBeenCalled());
   expect([...store.keys()].sort()).toEqual([
-    "/json/TECH.json",
     "/api/lang/en",
     "/api/scenario/KING.SCN",
     "/api/scenarios",
     "/fonts/PTN77F.ttf",
+    "/json/TECH.json",
     "/ui/common/plates/normal.png",
   ]);
   expect(await store.get("/json/TECH.json")!.text()).toBe("[]");

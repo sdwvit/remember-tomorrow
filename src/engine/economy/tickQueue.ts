@@ -4,14 +4,11 @@
 import { EconPlanet, type Item } from "./tickOutput";
 
 // phase 5a: pay the sub-list of one item (tick_item_sublist). Nodes are in `item.sub`, head first.
-export function payItemSublist(
-  p: EconPlanet,
-  item: Item,
-  freePayment: boolean,
-  localEmpire: number,
-): void {
+export function payItemSublist(p: EconPlanet, item: Item, freePayment: boolean, localEmpire: number): void {
   const sub = item.sub;
-  if (!sub) return;
+  if (!sub) {
+    return;
+  }
   let i = 0;
   while (i < sub.length) {
     const n = sub[i];
@@ -19,20 +16,18 @@ export function payItemSublist(
       if (1.0 < n.amt) {
         n.amt = n.amt - 1.0;
         i++;
-      } else sub.splice(i, 1);
+      } else {
+        sub.splice(i, 1);
+      }
       continue;
     }
     if (n.kind === 8 && (item.mark ?? 0) !== 0) {
       i++;
       continue;
     }
-    if (
-      freePayment &&
-      p.empire !== localEmpire &&
-      n.kind < 6 &&
-      p.stock(n.kind) < n.amt
-    )
+    if (freePayment && p.empire !== localEmpire && n.kind < 6 && p.stock(n.kind) < n.amt) {
       p.setStock(n.kind, n.amt);
+    }
     const stock = p.stock(n.kind);
     if (!(n.amt <= stock)) {
       n.amt = n.amt - stock;
@@ -45,8 +40,7 @@ export function payItemSublist(
   }
 }
 
-const countType5 = (p: EconPlanet) =>
-  p.items.filter((it) => it.type === 5).length;
+const countType5 = (p: EconPlanet) => p.items.filter((it) => it.type === 5).length;
 
 // phase 5b (tick_share_stock): for each unpaid sub-list node take stock from another planet of the same empire at 1.2 per unit.
 // flags[empire * 9 + kind] = 1 for nodes that could not be paid.
@@ -58,19 +52,16 @@ export function shareStock(planets: EconPlanet[], flags: Uint8Array): void {
       let k = 0;
       while (k < sub.length) {
         const n = sub[k];
-        if (
-          countType5(p) === 0 ||
-          n.kind === 8 ||
-          n.kind === 0x6f ||
-          n.kind === 7
-        ) {
+        if (countType5(p) === 0 || n.kind === 8 || n.kind === 0x6f || n.kind === 7) {
           k++;
           continue;
         }
         let paid = false;
         for (let j = 0; j < planets.length; j++) {
           const o = planets[j];
-          if (i === j || o.empire !== p.empire || countType5(o) === 0) continue;
+          if (i === j || o.empire !== p.empire || countType5(o) === 0) {
+            continue;
+          }
           const stock = o.stock(n.kind);
           if (!(n.amt * 1.2 <= stock)) {
             n.amt = n.amt - stock / 1.2;
@@ -81,7 +72,9 @@ export function shareStock(planets: EconPlanet[], flags: Uint8Array): void {
               n.amt = 5;
               n.kind = 0x6f;
               k++;
-            } else sub.splice(k, 1);
+            } else {
+              sub.splice(k, 1);
+            }
             paid = true;
             break;
           }

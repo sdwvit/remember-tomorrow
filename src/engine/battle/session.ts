@@ -2,14 +2,7 @@
 import type { BattleSides, SideEntry } from "./sides";
 import { formationOffsets } from "./formation";
 import { ARENA, createShip, topSpeedOf, type BattleRng } from "./ship";
-import {
-  createSim,
-  MIN_SPEED,
-  radiusOf,
-  SPEED_SCALE,
-  type ShipOrder,
-  type SimShip,
-} from "./sim";
+import { createSim, MIN_SPEED, radiusOf, SPEED_SCALE, type ShipOrder, type SimShip } from "./sim";
 import type {
   BattleCommand,
   BattleResult,
@@ -52,8 +45,7 @@ const spawnShips = (sides: BattleSides, rng: BattleRng): SimShip[] => {
       if (ship.carrierId !== null) {
         ship.docked = true; // hangar children start in their carrier's hangar
         ship.pos = {
-          ...(ships.find((o) => o.ship.id === ship.carrierId)?.ship.pos ??
-            ship.pos),
+          ...(ships.find((o) => o.ship.id === ship.carrierId)?.ship.pos ?? ship.pos),
         };
       }
       carrierIds.set(entry.group, ship.id);
@@ -84,14 +76,13 @@ const spawnShips = (sides: BattleSides, rng: BattleRng): SimShip[] => {
   return ships;
 };
 
-const survivorsOf = (
-  ships: BattleShip[],
-  side: BattleSide,
-): BattleResult["playerSurvivors"] => {
+const survivorsOf = (ships: BattleShip[], side: BattleSide): BattleResult["playerSurvivors"] => {
   const byName = new Map<string, number>();
-  for (const s of ships)
-    if (s.side === side && s.action !== "destroyed")
+  for (const s of ships) {
+    if (s.side === side && s.action !== "destroyed") {
       byName.set(s.name, (byName.get(s.name) ?? 0) + Math.ceil(s.hp));
+    }
+  }
   return [...byName].map(([name, count]) => ({ name, count }));
 };
 
@@ -118,9 +109,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   let deployment = setup.deployment === true;
   const groups: ShipId[][] = Array.from({ length: GROUP_SLOTS }, () => []);
   let result: BattleResult | null = null;
-  const races = (side: BattleSide) => [
-    ...new Set(ships.filter((s) => s.side === side).map((s) => s.race)),
-  ];
+  const races = (side: BattleSide) => [...new Set(ships.filter((s) => s.side === side).map((s) => s.race))];
 
   const finish = (outcome: BattleResult["outcome"]): void => {
     result = {
@@ -147,35 +136,18 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
 
   /** The player's living ships among `ids`. */
   const mine = (ids: ShipId[]): SimShip[] =>
-    simShips.filter(
-      (s) =>
-        s.ship.side === "player" &&
-        s.ship.action !== "destroyed" &&
-        ids.includes(s.ship.id),
-    );
+    simShips.filter((s) => s.ship.side === "player" && s.ship.action !== "destroyed" && ids.includes(s.ship.id));
   const playerIds = (pick: (s: SimShip) => boolean): ShipId[] =>
-    simShips
-      .filter(
-        (s) =>
-          s.ship.side === "player" && s.ship.action !== "destroyed" && pick(s),
-      )
-      .map((s) => s.ship.id);
+    simShips.filter((s) => s.ship.side === "player" && s.ship.action !== "destroyed" && pick(s)).map((s) => s.ship.id);
 
   const select = (ids: ShipId[], add: boolean): void => {
-    const next = ids.filter((id) =>
-      ships.some(
-        (s) => s.id === id && s.side === "player" && s.action !== "destroyed",
-      ),
-    );
+    const next = ids.filter((id) => ships.some((s) => s.id === id && s.side === "player" && s.action !== "destroyed"));
     selected = add ? [...new Set([...selected, ...next])] : next;
   };
   const selectKind = (kind: "fighters" | "large" | "all", add: boolean): void =>
     select(
       playerIds(
-        (s) =>
-          !s.ship.docked &&
-          (kind === "all" ||
-            (kind === "fighters") === (s.ship.hullClass === "fighter")),
+        (s) => !s.ship.docked && (kind === "all" || (kind === "fighters") === (s.ship.hullClass === "fighter")),
       ),
       add,
     );
@@ -183,23 +155,25 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   /** During deployment a move places the ship at once; during the fight it is an order. */
   const move = (ids: ShipId[], to: Vec2): void => {
     for (const s of mine(ids)) {
-      if (deployment) s.ship.pos = clampToArena(to);
-      else s.order = { kind: "move", to: clampToArena(to) };
+      if (deployment) {
+        s.ship.pos = clampToArena(to);
+      } else {
+        s.order = { kind: "move", to: clampToArena(to) };
+      }
     }
   };
-  const formation = (
-    cmd: Extract<BattleCommand, { type: "formation" }>,
-  ): void => {
+  const formation = (cmd: Extract<BattleCommand, { type: "formation" }>): void => {
     const group = mine(cmd.ships)
       .filter((s) => !s.ship.docked)
       .sort((a, b) => a.ship.id - b.ship.id);
-    if (group.length === 0) return;
+    if (group.length === 0) {
+      return;
+    }
     const centre = {
       x: group.reduce((sum, s) => sum + s.ship.pos.x, 0) / group.length,
       y: group.reduce((sum, s) => sum + s.ship.pos.y, 0) / group.length,
     };
-    const spacing =
-      (2 * group.reduce((sum, s) => sum + s.radius, 0)) / group.length; // 004773f0: twice the mean ship radius
+    const spacing = (2 * group.reduce((sum, s) => sum + s.radius, 0)) / group.length; // 004773f0: twice the mean ship radius
     const offsets = formationOffsets(cmd.formation, group.length, spacing);
     group.forEach((s, i) => {
       // 004773f0 case 1 (Scatter): each ship goes to a random spot 15..59 units from where it is (00454220).
@@ -207,8 +181,11 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         cmd.formation === "scatter"
           ? scatterSpot(s.ship.pos, setup.rng)
           : { x: centre.x + offsets[i].x, y: centre.y + offsets[i].y };
-      if (deployment) s.ship.pos = clampToArena(slot);
-      else s.order = { kind: "move", to: clampToArena(slot) };
+      if (deployment) {
+        s.ship.pos = clampToArena(slot);
+      } else {
+        s.order = { kind: "move", to: clampToArena(slot) };
+      }
     });
   };
   /** Fighters of the given ships: the ships themselves when fighters, the hangar children when carriers. */
@@ -218,51 +195,50 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         s.ship.side === "player" &&
         s.ship.action !== "destroyed" &&
         s.ship.carrierId !== null &&
-        (ids.length === 0 ||
-          ids.includes(s.ship.id) ||
-          ids.includes(s.ship.carrierId)),
+        (ids.length === 0 || ids.includes(s.ship.id) || ids.includes(s.ship.carrierId)),
     );
   const assignHangar = (fighter: ShipId, carrier: ShipId): void => {
     const f = mine([fighter])[0];
     const c = mine([carrier])[0];
-    if (
-      !deployment ||
-      !f ||
-      !c ||
-      f.ship.carrierId === null ||
-      c.ship.hullClass !== "carrier"
-    )
+    if (!deployment || !f || !c || f.ship.carrierId === null || c.ship.hullClass !== "carrier") {
       return;
+    }
     f.ship.carrierId = c.ship.id;
-    if (f.ship.docked) f.ship.pos = { ...c.ship.pos };
+    if (f.ship.docked) {
+      f.ship.pos = { ...c.ship.pos };
+    }
   };
   const setOrder = (ids: ShipId[], order: ShipOrder): void => {
-    for (const s of mine(ids)) s.order = order && { ...order };
+    for (const s of mine(ids)) {
+      s.order = order && { ...order };
+    }
   };
   const speedCommand = (ids: ShipId[], matched: boolean): void => {
     const group = mine(ids).filter((s) => !s.ship.docked);
-    const slowest = Math.min(
-      ...group.map((s) =>
-        Math.max(MIN_SPEED, topSpeedOf(s.combat) * SPEED_SCALE),
-      ),
-    );
-    for (const s of group) s.speedCap = matched ? slowest : null;
+    const slowest = Math.min(...group.map((s) => Math.max(MIN_SPEED, topSpeedOf(s.combat) * SPEED_SCALE)));
+    for (const s of group) {
+      s.speedCap = matched ? slowest : null;
+    }
   };
 
   const command = (cmd: BattleCommand): void => {
-    if (result !== null) return;
+    if (result !== null) {
+      return;
+    }
     switch (cmd.type) {
       case "select":
         return select(cmd.ships, false);
       case "selectKind":
         return selectKind(cmd.kind, cmd.add === true);
       case "createGroup":
-        if (cmd.slot >= 1 && cmd.slot <= GROUP_SLOTS)
+        if (cmd.slot >= 1 && cmd.slot <= GROUP_SLOTS) {
           groups[cmd.slot - 1] = mine(cmd.ships).map((s) => s.ship.id);
+        }
         return;
       case "selectGroup":
-        if (cmd.slot >= 1 && cmd.slot <= GROUP_SLOTS)
+        if (cmd.slot >= 1 && cmd.slot <= GROUP_SLOTS) {
           select(groups[cmd.slot - 1], cmd.add === true);
+        }
         return;
       case "pause":
         paused = cmd.paused;
@@ -271,7 +247,9 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         deployment = false;
         return;
       case "retreat":
-        if (setup.canRetreat) finish("retreated");
+        if (setup.canRetreat) {
+          finish("retreated");
+        }
         return;
       case "move":
         return move(cmd.ships, cmd.to);
@@ -280,9 +258,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       // 00472e00 case 3: only small ships (class < 4) escort; the others ignore the command.
       case "escort":
         return setOrder(
-          cmd.ships.filter(
-            (id) => ships.find((s) => s.id === id)?.hullClass === "fighter",
-          ),
+          cmd.ships.filter((id) => ships.find((s) => s.id === id)?.hullClass === "fighter"),
           { kind: "escort", target: cmd.target },
         );
       case "hold":
@@ -290,18 +266,21 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       // 00472e00 case 6: Wait stops the ship in place and switches it to "act on command" (the ship still fires at what is in range).
       case "wait":
         setOrder(cmd.ships, { kind: "hold" });
-        for (const s of mine(cmd.ships)) s.ship.autonomy = "on-command";
+        for (const s of mine(cmd.ships)) {
+          s.ship.autonomy = "on-command";
+        }
         return;
       case "toHangars":
-        return setOrder(
-          cmd.ships.length ? fightersOf(cmd.ships).map((s) => s.ship.id) : [],
-          { kind: "toHangars" },
-        );
+        return setOrder(cmd.ships.length ? fightersOf(cmd.ships).map((s) => s.ship.id) : [], { kind: "toHangars" });
       case "autonomy":
-        for (const s of mine(cmd.ships)) s.ship.autonomy = cmd.mode;
+        for (const s of mine(cmd.ships)) {
+          s.ship.autonomy = cmd.mode;
+        }
         return;
       case "missiles":
-        for (const s of mine(cmd.ships)) s.ship.missiles = cmd.mode;
+        for (const s of mine(cmd.ships)) {
+          s.ship.missiles = cmd.mode;
+        }
         return;
       case "matchSpeed":
         return speedCommand(cmd.ships, true);
@@ -310,7 +289,11 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       case "formation":
         return formation(cmd);
       case "launchFighters":
-        for (const s of fightersOf(cmd.ships)) if (s.ship.docked) sim.launch(s);
+        for (const s of fightersOf(cmd.ships)) {
+          if (s.ship.docked) {
+            sim.launch(s);
+          }
+        }
         return;
       case "assignHangar":
         return assignHangar(cmd.fighter, cmd.carrier);
@@ -319,16 +302,16 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     }
   };
   const step = (ticks: number): BattleView => {
-    for (
-      let i = 0;
-      i < ticks && result === null && !paused && !deployment;
-      i++
-    ) {
+    for (let i = 0; i < ticks && result === null && !paused && !deployment; i++) {
       tick++;
       sim.step();
-      if (sim.sideAlive("player") === 0) finish("lost");
-      else if (sim.sideAlive("enemy") === 0) finish("won");
-      else if (tick >= MAX_TICKS) finish("retreated"); // stalemate (e.g. only unarmed ships left): both sides disengage
+      if (sim.sideAlive("player") === 0) {
+        finish("lost");
+      } else if (sim.sideAlive("enemy") === 0) {
+        finish("won");
+      } else if (tick >= MAX_TICKS) {
+        finish("retreated");
+      } // stalemate (e.g. only unarmed ships left): both sides disengage
     }
     return view();
   };

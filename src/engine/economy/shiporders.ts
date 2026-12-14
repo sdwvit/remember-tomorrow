@@ -5,14 +5,7 @@ import { createFleet } from "../ai/fleetops";
 import { mergeIntoEarlier } from "../ai/fleetsort";
 import { hangarIsFull } from "../ai/invasion";
 import { logMessage, MESSAGE_KIND } from "../ai/messages";
-import {
-  type Galaxy,
-  type PlanBucket,
-  type PlanNode,
-  type ShipDesign,
-  type ShipGroup,
-  type Star,
-} from "../ai/model";
+import { type Galaxy, type PlanBucket, type PlanNode, type ShipDesign, type ShipGroup, type Star } from "../ai/model";
 import { takePlanBySerial } from "../ai/plans";
 import type { AiCtx } from "../ai/aictx";
 import { plannedProduction, unpaidProduction } from "./buildtime";
@@ -46,8 +39,7 @@ const reachable = (a: Star | null, b: Star | null): boolean =>
 
 const unassigned = (node: PlanNode): boolean => !node.buildStar;
 
-const productionPerTick = (planet: EconPlanet): number =>
-  ftol(plannedProduction(planet));
+const productionPerTick = (planet: EconPlanet): number => ftol(plannedProduction(planet));
 
 /** 00423010: how many other factory planets of the same owner could build this ship sooner than `planet` (stops counting once it exceeds `skipped`). */
 const fasterPlanets = (
@@ -65,13 +57,18 @@ const fasterPlanets = (
       other.owner !== planet.owner ||
       factoryCount(other) === 0 ||
       !reachable(other.star, target)
-    )
+    ) {
       continue;
+    }
     const perTick = productionPerTick(other);
-    if (perTick <= 0) continue;
+    if (perTick <= 0) {
+      continue;
+    }
     if (unpaidProduction(other) + Math.trunc(capacity / perTick) < timeHere) {
       count++;
-      if (count > skipped) return count;
+      if (count > skipped) {
+        return count;
+      }
     }
   }
   return count;
@@ -86,43 +83,39 @@ const takesNode = (
   skipped: { n: number },
 ): boolean => {
   const perTick = productionPerTick(planet);
-  if (perTick <= 0) return true; // native: with no production the test is skipped and the node is picked
-  const faster = fasterPlanets(
-    env,
-    skipped.n,
-    planet,
-    Math.trunc(design.capacity / perTick),
-    design.capacity,
-    target,
-  );
-  if (faster <= skipped.n) return true;
+  if (perTick <= 0) {
+    return true;
+  } // native: with no production the test is skipped and the node is picked
+  const faster = fasterPlanets(env, skipped.n, planet, Math.trunc(design.capacity / perTick), design.capacity, target);
+  if (faster <= skipped.n) {
+    return true;
+  }
   skipped.n++;
   return false;
 };
 
 /** 004afa80: scan queue 3 for a node this planet builds; the last match wins as natively. */
-const scanFreeBuildQueue = (
-  env: ShipOrderEnv,
-  planet: EconPlanet,
-  buckets: readonly PlanBucket[],
-): PlanNode | null => {
+const scanFreeBuildQueue = (env: ShipOrderEnv, planet: EconPlanet, buckets: readonly PlanBucket[]): PlanNode | null => {
   let picked: PlanNode | null = null;
   const skipped = { n: 0 };
   for (const bucket of buckets) {
     for (const node of bucket.nodes) {
-      if (!unassigned(node)) continue;
-      if (node.kind === 1 || node.kind === 2) picked = node;
-      else if (node.kind === 6) {
-        if (reachable(node.target, planet.star)) picked = node;
-      } else if (node.kind === KIND_BUILD_DESIGN) {
-        if (
-          factoryCount(planet) === 0 ||
-          !reachable(node.target, planet.star) ||
-          !node.build
-        )
-          continue;
-        if (takesNode(env, planet, node.build, node.target, skipped))
+      if (!unassigned(node)) {
+        continue;
+      }
+      if (node.kind === 1 || node.kind === 2) {
+        picked = node;
+      } else if (node.kind === 6) {
+        if (reachable(node.target, planet.star)) {
           picked = node;
+        }
+      } else if (node.kind === KIND_BUILD_DESIGN) {
+        if (factoryCount(planet) === 0 || !reachable(node.target, planet.star) || !node.build) {
+          continue;
+        }
+        if (takesNode(env, planet, node.build, node.target, skipped)) {
+          picked = node;
+        }
       }
     }
   }
@@ -130,40 +123,34 @@ const scanFreeBuildQueue = (
 };
 
 /** 004afc70: scan queue 2 (build orders that need a design lookup). */
-const scanDesignQueue = (
-  env: ShipOrderEnv,
-  planet: EconPlanet,
-  buckets: readonly PlanBucket[],
-): PlanNode | null => {
-  if (factoryCount(planet) === 0) return null;
+const scanDesignQueue = (env: ShipOrderEnv, planet: EconPlanet, buckets: readonly PlanBucket[]): PlanNode | null => {
+  if (factoryCount(planet) === 0) {
+    return null;
+  }
   const owner = planet.owner;
   const skipped = { n: 0 };
   for (const bucket of buckets) {
-    if (!reachable(bucket.key, planet.star)) continue;
+    if (!reachable(bucket.key, planet.star)) {
+      continue;
+    }
     for (const node of bucket.nodes) {
-      if (!unassigned(node)) continue;
-      const design = designFor(
-        env.g,
-        owner,
-        node.sub,
-        node.kind === KIND_COLONY_8 ? KIND_COLONY_5 : node.kind,
-      );
-      if (!design)
-        throw new Error(
-          `004afc70: no design for race ${owner} kind ${node.kind} sub ${node.sub}`,
-        );
-      if (takesNode(env, planet, design, node.target, skipped)) return node;
+      if (!unassigned(node)) {
+        continue;
+      }
+      const design = designFor(env.g, owner, node.sub, node.kind === KIND_COLONY_8 ? KIND_COLONY_5 : node.kind);
+      if (!design) {
+        throw new Error(`004afc70: no design for race ${owner} kind ${node.kind} sub ${node.sub}`);
+      }
+      if (takesNode(env, planet, design, node.target, skipped)) {
+        return node;
+      }
     }
   }
   return null;
 };
 
 /** 00422f80: a loaded carrier fleet of the owner waits at the star (not yet underway) with a full hangar. */
-const carrierWaitsFull = (
-  env: ShipOrderEnv,
-  star: Star,
-  owner: number,
-): boolean => {
+const carrierWaitsFull = (env: ShipOrderEnv, star: Star, owner: number): boolean => {
   const c = env.ctx();
   return star.fleets.some((f) => {
     const head = f.groups[0];
@@ -180,43 +167,40 @@ const carrierWaitsFull = (
 /** 00422fd0: a carrier fleet of the owner is on its way to this star (state 6 = going to its staging star). */
 const carrierBoundFor = (g: Galaxy, owner: number, star: Star): boolean =>
   g.fleets.some(
-    (f) =>
-      f.owner === owner &&
-      f.groups[0]?.kind === 4 &&
-      f.groups[0].state === 6 &&
-      f.groups[0].target === star,
+    (f) => f.owner === owner && f.groups[0]?.kind === 4 && f.groups[0].state === 6 && f.groups[0].target === star,
   );
 
-const firstUnassigned = (
-  buckets: readonly PlanBucket[],
-  keep: (b: PlanBucket) => boolean,
-): PlanNode | null => {
-  for (const bucket of buckets)
-    if (keep(bucket))
-      for (const node of bucket.nodes) if (unassigned(node)) return node;
+const firstUnassigned = (buckets: readonly PlanBucket[], keep: (b: PlanBucket) => boolean): PlanNode | null => {
+  for (const bucket of buckets) {
+    if (keep(bucket)) {
+      for (const node of bucket.nodes) {
+        if (unassigned(node)) {
+          return node;
+        }
+      }
+    }
+  }
   return null;
 };
 
 /** 004230e0: the planned ship this idle AI planet should build, or null. */
-export const findShipToBuild = (
-  env: ShipOrderEnv,
-  planet: EconPlanet,
-): PlanNode | null => {
+export const findShipToBuild = (env: ShipOrderEnv, planet: EconPlanet): PlanNode | null => {
   const g = env.g;
   const owner = planet.owner;
-  if (owner === g.player) return null;
+  if (owner === g.player) {
+    return null;
+  }
   const queues = g.ai[owner].plans;
   const star = planet.star;
   let node = scanFreeBuildQueue(env, planet, queues.q3);
-  if (
-    !node &&
-    (carrierWaitsFull(env, star, owner) || carrierBoundFor(g, owner, star))
-  )
+  if (!node && (carrierWaitsFull(env, star, owner) || carrierBoundFor(g, owner, star))) {
     node = firstUnassigned(queues.q1, () => true);
+  }
   node ??= firstUnassigned(queues.q0, (b) => b.key === star);
   node ??= scanDesignQueue(env, planet, queues.q2);
-  if (!node && !idleFleetsFillHangarLimit(g, owner, star))
+  if (!node && !idleFleetsFillHangarLimit(g, owner, star)) {
     node = firstUnassigned(queues.q1, (b) => reachable(b.key, star));
+  }
   return node;
 };
 
@@ -234,12 +218,7 @@ const newShipGroup = (design: ShipDesign, owner: number): ShipGroup => ({
 });
 
 /** 004234c0: queue the ship as an order item at the end of the planet's list; its payment list is the design's costs. */
-export const queueShipOrder = (
-  planet: EconPlanet,
-  design: ShipDesign,
-  sub: number,
-  serial: number,
-): void => {
+export const queueShipOrder = (planet: EconPlanet, design: ShipDesign, sub: number, serial: number): void => {
   const ship = newShipGroup(design, planet.owner);
   void sub; // native stores it in the ship's byte +1; our ShipGroup takes kind / state from the plan node when the ship is delivered
   design.refs = (design.refs ?? 0) + 1;
@@ -250,33 +229,25 @@ export const queueShipOrder = (
     mark: 0,
     ship,
     shipName: design.name,
-    sub: [
-      { kind: 8, amt: design.capacity },
-      ...[4, 3, 2, 1, 0].map((k) => ({ kind: k, amt: design.costs[k] })),
-    ],
+    sub: [{ kind: 8, amt: design.capacity }, ...[4, 3, 2, 1, 0].map((k) => ({ kind: k, amt: design.costs[k] }))],
   };
   planet.items.push(item);
 };
 
 /** The planner hook (native 00423800 after 004230e0): true when the planet took a planned ship. */
-export const takeShipToBuild = (
-  env: ShipOrderEnv,
-  planet: EconPlanet,
-): boolean => {
-  if (
-    planet.star !== null &&
-    intersects(planet.star.fleetOwners, env.g.races[planet.owner].enemies)
-  )
-    return false; // 00423800: no ship is started at a star where an enemy owns a planet
+export const takeShipToBuild = (env: ShipOrderEnv, planet: EconPlanet): boolean => {
+  if (planet.star !== null && intersects(planet.star.fleetOwners, env.g.races[planet.owner].enemies)) {
+    return false;
+  } // 00423800: no ship is started at a star where an enemy owns a planet
   const node = findShipToBuild(env, planet);
-  if (!node) return false;
+  if (!node) {
+    return false;
+  }
   const kind = node.kind === KIND_COLONY_8 ? KIND_COLONY_5 : node.kind;
-  const design =
-    node.kind === KIND_BUILD_DESIGN
-      ? node.build
-      : designFor(env.g, planet.owner, node.sub, kind);
-  if (!design)
+  const design = node.kind === KIND_BUILD_DESIGN ? node.build : designFor(env.g, planet.owner, node.sub, kind);
+  if (!design) {
     throw new Error(`00423800: no design to build for plan ${node.serial}`);
+  }
   queueShipOrder(planet, design, node.sub, node.serial);
   node.build = design;
   node.buildStar = planet.star;
@@ -285,16 +256,11 @@ export const takeShipToBuild = (
 };
 
 /** 004ae5b0: a paid ship order is delivered. Returns true when the order item is done (false: stays queued, e.g. heavy ships forbidden). */
-const shipBuilt = (
-  env: ShipOrderEnv,
-  serial: number,
-  ship: ShipGroup,
-  star: Star,
-  owner: number,
-): boolean => {
+const shipBuilt = (env: ShipOrderEnv, serial: number, ship: ShipGroup, star: Star, owner: number): boolean => {
   const g = env.g;
-  if (g.races[owner].noHeavyShips && ship.design.sizeIndex > LIGHT_HULL_MAX)
+  if (g.races[owner].noHeavyShips && ship.design.sizeIndex > LIGHT_HULL_MAX) {
     return false;
+  }
   ship.range = ship.design.range;
   const node = takePlanBySerial(g, owner, serial);
   if (node) {
@@ -306,15 +272,14 @@ const shipBuilt = (
   if (owner === g.player) {
     // 004ae480 (reduced): join a resting player fleet of the same hull class, else a new fleet
     const mate = star.fleets.find(
-      (f) =>
-        f.owner === owner &&
-        f.route.length === 0 &&
-        f.groups[0]?.design.shipClass === ship.design.shipClass,
+      (f) => f.owner === owner && f.route.length === 0 && f.groups[0]?.design.shipClass === ship.design.shipClass,
     );
     if (mate) {
       mate.groups.unshift(ship);
       mate.owners.add(owner);
-    } else createFleet(g, [ship], star);
+    } else {
+      createFleet(g, [ship], star);
+    }
     return true;
   }
   if (!node) {
@@ -328,34 +293,19 @@ const shipBuilt = (
 };
 
 /** A ship order loaded from a save carries only its design name (ecosav.11 does not write the ship group): find the design again. */
-const designNamed = (
-  g: Galaxy,
-  owner: number,
-  name: string,
-): ShipDesign | null =>
+const designNamed = (g: Galaxy, owner: number, name: string): ShipDesign | null =>
   g.designs.find((d) => d?.name === name) ??
-  (owner === g.player
-    ? g.playerDesigns?.find((d) => d.name === name)
-    : undefined) ??
+  (owner === g.player ? g.playerDesigns?.find((d) => d.name === name) : undefined) ??
   null;
 
 /** The tick.c step for a ship order whose payment list is used up: deliver it, clear the planet's order flag. True = remove the item. */
-export const finishShipOrder = (
-  env: ShipOrderEnv,
-  planet: EconPlanet,
-  item: Item,
-): boolean => {
+export const finishShipOrder = (env: ShipOrderEnv, planet: EconPlanet, item: Item): boolean => {
   const g = env.g;
   const owner = planet.owner;
   const orders = planet.items.filter((it) => isShipOrderType(it.type)).length;
-  if (owner === g.player && orders < 2)
-    logMessage(
-      g,
-      KIND_FLEET_BUILT,
-      planet.star,
-      `Флот построен: ${planet.star.name}`,
-      [planet.star.name],
-    );
+  if (owner === g.player && orders < 2) {
+    logMessage(g, KIND_FLEET_BUILT, planet.star, `Fleet built: ${planet.star.name}`, [planet.star.name]);
+  }
   if (!item.ship && item.shipName) {
     const design = designNamed(g, owner, item.shipName);
     if (design) {
@@ -364,11 +314,14 @@ export const finishShipOrder = (
     }
     // The loader cannot restore the ship group of a queued order from ecosav.11, so without this the order never delivered and blocked the planet's queue.
     // If the saved design is gone the order is dropped.
-    else return true;
+    else {
+      return true;
+    }
   }
   let done = false;
-  if (!intersects(planet.star.fleetOwners, g.races[owner].enemies) && item.ship)
+  if (!intersects(planet.star.fleetOwners, g.races[owner].enemies) && item.ship) {
     done = shipBuilt(env, item.w8 ?? 0, item.ship, planet.star, owner);
+  }
   planet.plannerState = "idle";
   return done;
 };

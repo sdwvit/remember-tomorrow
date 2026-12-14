@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import "./Settings.css";
-import { Text } from "../../../ui";
+import { Text } from "../../../ui/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { MapPreview } from "../../starmap/MapPreview/MapPreview";
@@ -157,9 +157,7 @@ const NotificationRows = () => {
   const notes = useGame((g) => g.notifications);
   return (
     <>
-      {!inGame && (
-        <Text size={14}>{t("Available while a game is running")}</Text>
-      )}
+      {!inGame && <Text size={14}>{t("Available while a game is running")}</Text>}
       <Text size={14}>{t("Pause the game when this is posted")}</Text>
       {NOTIFICATIONS.map((n) => {
         const on = notes[n.kind] ?? false;
@@ -200,12 +198,7 @@ const RowView = ({ row }: { row: Row }) => {
       <div className="settings__controls">
         {row.kind === "toggle" && (
           <div className="settings__toggle">
-            <PlateButton
-              grow={1}
-              h={34}
-              selected={!!cur}
-              onPress={() => set(!cur)}
-            >
+            <PlateButton grow={1} h={34} selected={!!cur} onPress={() => set(!cur)}>
               {t(cur ? "On" : "Off")}
             </PlateButton>
           </div>
@@ -217,12 +210,7 @@ const RowView = ({ row }: { row: Row }) => {
               className="settings__choice"
               style={{ "--chars": t(o.label).length } as CSSProperties}
             >
-              <PlateButton
-                grow={1}
-                h={34}
-                selected={cur === o.v}
-                onPress={() => set(o.v as never)}
-              >
+              <PlateButton grow={1} h={34} selected={cur === o.v} onPress={() => set(o.v as never)}>
                 {t(o.label)}
               </PlateButton>
             </div>
@@ -251,7 +239,9 @@ export const Settings = () => {
   const [cat, setCat] = useState(0);
   const t = useT();
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const on = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopImmediatePropagation();
@@ -263,15 +253,14 @@ export const Settings = () => {
   }, [open]);
   const screen = useGame((g) => g.screen);
   const battleOpen = useGame((g) => g.battle !== null);
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
   const mapPreview = CATS[cat].name === "Map" && screen !== "starmap"; // on the real map the effect is already visible behind the dialog
   const battlePreview = CATS[cat].name === "Battle" && !battleOpen; // an open battle already shows the effect
   const preview = mapPreview || battlePreview;
   return (
-    <div
-      onClick={game.closeOptions}
-      className={`settings${preview ? " settings--preview" : ""}`}
-    >
+    <div onClick={game.closeOptions} className={`settings${preview ? " settings--preview" : ""}`}>
       {mapPreview && <MapPreview />}
       {battlePreview && <BattlePreview />}
       <div onClick={(e) => e.stopPropagation()} className="settings__panel">
@@ -280,13 +269,7 @@ export const Settings = () => {
         </Text>
         <div className="settings__tabs">
           {CATS.map((c, i) => (
-            <PlateButton
-              key={c.name}
-              grow={1}
-              h={40}
-              selected={cat === i}
-              onPress={() => setCat(i)}
-            >
+            <PlateButton key={c.name} grow={1} h={40} selected={cat === i} onPress={() => setCat(i)}>
               {t(c.name)}
             </PlateButton>
           ))}

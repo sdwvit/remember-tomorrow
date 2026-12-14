@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -13,33 +7,29 @@ import { Tech } from "./Tech";
 import { game, useGame } from "../../../app/store";
 import { host } from "../../../host/host";
 
-const techJson = readFileSync(
-  resolve(__dirname, "../../../../public/json/TECH.json"),
-  "utf8",
-);
+const techJson = readFileSync(resolve(__dirname, "../../../../public/json/TECH.json"), "utf8");
 const en = readFileSync(resolve(__dirname, "../../../../../game/lang/en.tsv"), "utf8");
 const tsv = readFileSync(resolve(__dirname, "../../../../../game/lang/uk.tsv"), "utf8");
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", async (url: string) =>
-    url === "/json/research/techpics.json"
-      ? {
-          json: async () =>
-            new Proxy(
-              {},
-              {
-                get: (_t, k) =>
-                  typeof k === "string"
-                    ? { w: 210, h: 145, frames: 30 }
-                    : undefined,
-                has: () => true,
-              },
-            ),
-        }
-      : url === "/json/TECH.json"
-        ? { text: async () => techJson }
-        : { text: async () => (url === "/api/lang/en" ? en : tsv) },
-  );
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === "/json/research/techpics.json") {
+      return {
+        json: async () =>
+          new Proxy(
+            {},
+            {
+              get: (_t, k) => (typeof k === "string" ? { w: 210, h: 145, frames: 30 } : undefined),
+              has: () => true,
+            },
+          ),
+      };
+    }
+    if (url === "/json/TECH.json") {
+      return { text: async () => techJson };
+    }
+    return { text: async () => (url === "/api/lang/en" ? en : tsv) };
+  });
   useGame.setState((g) => ({ settings: { ...g.settings, language: "en" } }));
 });
 afterEach(() => {
@@ -48,9 +38,7 @@ afterEach(() => {
 });
 
 const ready = () =>
-  screen
-    .findByRole("button", { name: /^Miniaturization/ })
-    .catch(() => screen.findByText("Mathematics"));
+  screen.findByRole("button", { name: /^Miniaturization/ }).catch(() => screen.findByText("Mathematics"));
 const readyList = () => screen.findByRole("button", { name: /^Force Fields/ });
 
 describe("Tech screen", () => {
@@ -59,41 +47,25 @@ describe("Tech screen", () => {
     const user = userEvent.setup();
     await user.click(await readyList());
     expect(document.querySelectorAll(".tech__row")).toHaveLength(16); // the applied techs only (no research movie)
-    expect(document.querySelector(".tech__area-name")!.textContent).toBe(
-      "Force Fields",
-    );
+    expect(document.querySelector(".tech__area-name")!.textContent).toBe("Force Fields");
     expect(document.querySelectorAll(".tech__field").length).toBeGreaterThan(0);
     expect(document.querySelector(".tech__field.is-closed")).toBeNull(); // without a game nothing is known to be closed
   });
   it("shows the four disciplines and, without engine data, no numbers", async () => {
     render(<Tech />);
     await ready();
-    expect(
-      document.querySelectorAll(".tech__grid .tech__disc-row"),
-    ).toHaveLength(4);
+    expect(document.querySelectorAll(".tech__grid .tech__disc-row")).toHaveLength(4);
     expect(screen.getByText("Mathematics")).toBeTruthy();
-    expect(
-      [...document.querySelectorAll(".tech__stat")].every(
-        (e) => e.textContent === "",
-      ),
-    ).toBe(true);
+    expect([...document.querySelectorAll(".tech__stat")].every((e) => e.textContent === "")).toBe(true);
     expect(document.querySelectorAll(".tech__lamp.is-unknown").length).toBe(16);
   });
   it("shows the native KING state: two funded rows, 10 core scientists, statuses from the fixture", async () => {
-    const k = JSON.parse(
-      readFileSync(
-        resolve(__dirname, "../../../engine/fixtures/king_tech.json"),
-        "utf8",
-      ),
-    );
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
     useGame.setState({
       research: {
         disciplines: k.disciplines,
         techs: Object.fromEntries(
-          Object.entries(k.techs).map(([id, v]: [string, any]) => [
-            id,
-            { ...v, open: v.open === 1 },
-          ]),
+          Object.entries(k.techs).map(([id, v]: [string, any]) => [id, { ...v, open: v.open === 1 }]),
         ),
         share: k.share,
         locks: [false, false, false, false],
@@ -103,31 +75,19 @@ describe("Tech screen", () => {
     const user = userEvent.setup();
     await ready();
     expect(document.querySelectorAll(".tech__lamp.is-on")).toHaveLength(2); // MINIM, THERMONUC
-    expect(
-      [...document.querySelectorAll(".tech__stat-sci")].map(
-        (e) => e.textContent,
-      ),
-    ).toEqual(["3", "3", "2", "2"]);
-    const mini = screen
-      .getByRole("button", { name: /^Miniaturization/ })
-      .closest(".tech__row")!;
+    expect([...document.querySelectorAll(".tech__stat-sci")].map((e) => e.textContent)).toEqual(["3", "3", "2", "2"]);
+    const mini = screen.getByRole("button", { name: /^Miniaturization/ }).closest(".tech__row")!;
     expect([
       mini.querySelector(".tech__row-sci")!.textContent,
       mini.querySelector(".tech__row-pts")!.textContent,
     ]).toEqual(["5", "0"]);
     expect(document.querySelector(".tech__total-sci")!.textContent).toBe("10");
-    await user.click(
-      screen.getByRole("button", { name: /^Thermonuclear Fusion/ }),
-    );
-    expect(document.querySelector(".tech__area-name")!.textContent).toBe(
-      "Thermonuclear Fusion",
-    );
+    await user.click(screen.getByRole("button", { name: /^Thermonuclear Fusion/ }));
+    expect(document.querySelector(".tech__area-name")!.textContent).toBe("Thermonuclear Fusion");
     // a field that is not open yet says what it needs: the parents that have not reached their points, with the points asked
     await user.click(document.querySelector(".tech__field.is-closed")!);
     const need = document.querySelector(".tech__needs")!;
-    expect(need.textContent).toContain(
-      "Progress is required in the following areas:",
-    );
+    expect(need.textContent).toContain("Progress is required in the following areas:");
     expect(need.textContent).toMatch(/\(\d+\)/);
     expect(document.querySelector(".tech__picture")).toBeNull(); // the popup replaces the picture slot
     await user.keyboard("{Escape}"); // Esc closes the panel first
@@ -145,9 +105,7 @@ describe("Tech screen", () => {
   it("shows Ukrainian names in uk", async () => {
     useGame.setState((g) => ({ settings: { ...g.settings, language: "uk" } }));
     render(<Tech />);
-    expect(
-      await screen.findByRole("button", { name: "Силові поля" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Силові поля" })).toBeTruthy();
     expect(screen.getByText("Фізика")).toBeTruthy();
   });
   it("Back goes to the star map", async () => {
@@ -222,28 +180,20 @@ describe("Tech lock checkboxes", () => {
     const tech = document.querySelector(".tech")!;
     expect(tech.querySelector(":scope > canvas.starfield")).toBeTruthy();
     expect(tech.firstElementChild?.className).toBe("starfield"); // first child: painted behind the desk
-    const css = (await import("node:fs")).readFileSync("src/Tech.css", "utf8");
+    const css = (await import("node:fs")).readFileSync("src/screens/economy/Tech/Tech.css", "utf8");
     expect(css).not.toMatch(/\.tech\s*{[^}]*url\(/);
   });
 
   it("each discipline name is a full-width centred cell above its row", async () => {
     render(<Tech />);
     await ready();
-    for (const row of document.querySelectorAll(
-      ".tech__grid .tech__disc-row",
-    )) {
-      expect(row.firstElementChild?.classList.contains("tech__disc-name")).toBe(
-        true,
-      ); // first cell: the name line, then lock | bar | scientists | points
+    for (const row of document.querySelectorAll(".tech__grid .tech__disc-row")) {
+      expect(row.firstElementChild?.classList.contains("tech__disc-name")).toBe(true); // first cell: the name line, then lock | bar | scientists | points
       expect(row.children).toHaveLength(5);
     }
     const css = readFileSync(resolve(__dirname, "Tech.css"), "utf8");
-    expect(css).toMatch(
-      /\.tech__disc-name\s*{[^}]*grid-column:\s*1 \/ -1[^}]*text-align:\s*center/,
-    );
-    expect(css).toMatch(
-      /grid-template-columns:\s*auto minmax\(60px, 1fr\) 3\.4em 3\.4em/,
-    );
+    expect(css).toMatch(/\.tech__disc-name\s*{[^}]*grid-column:\s*1 \/ -1[^}]*text-align:\s*center/);
+    expect(css).toMatch(/grid-template-columns:\s*auto minmax\(60px, 1fr\) 3\.4em 3\.4em/);
   });
 
   it("each discipline bar is a native range showing the engine's disciplineShares; a locked discipline's bar is disabled", async () => {
@@ -270,30 +220,30 @@ describe("Tech lock checkboxes", () => {
       screen.getByRole("slider", {
         name: `Scientists: ${n}`,
       }) as HTMLInputElement;
-    expect(
-      ["Biology", "Chemistry", "Mathematics", "Physics"].map(
-        (n) => bar(n).value,
-      ),
-    ).toEqual(["3000", "3000", "2000", "2000"]);
+    expect(["Biology", "Chemistry", "Mathematics", "Physics"].map((n) => bar(n).value)).toEqual([
+      "3000",
+      "3000",
+      "2000",
+      "2000",
+    ]);
     act(() =>
       useGame.setState({
-        research: mk(
-          [0.1, 0.1, 0.1, 0.7],
-          [false, true, false, false],
-        ) as never,
+        research: mk([0.1, 0.1, 0.1, 0.7], [false, true, false, false]) as never,
         techLocks: [false, true, false, false],
       }),
     );
-    expect(
-      ["Biology", "Chemistry", "Mathematics", "Physics"].map(
-        (n) => bar(n).value,
-      ),
-    ).toEqual(["1000", "1000", "1000", "7000"]);
-    expect(
-      ["Biology", "Chemistry", "Mathematics", "Physics"].map(
-        (n) => bar(n).disabled,
-      ),
-    ).toEqual([false, true, false, false]);
+    expect(["Biology", "Chemistry", "Mathematics", "Physics"].map((n) => bar(n).value)).toEqual([
+      "1000",
+      "1000",
+      "1000",
+      "7000",
+    ]);
+    expect(["Biology", "Chemistry", "Mathematics", "Physics"].map((n) => bar(n).disabled)).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
   });
 
   it("a locked bar cannot be edited; an unlocked bar's thumb stops at what the locked others leave", async () => {
@@ -310,9 +260,7 @@ describe("Tech lock checkboxes", () => {
       disciplineShares: [0.3, 0.3, 0.2, 0.2],
     };
     useGame.setState({ research, techLocks: [false, true, false, false] });
-    const dispatch = vi
-      .spyOn(host, "dispatch")
-      .mockReturnValue({ ok: true, revision: 1, effects: [] });
+    const dispatch = vi.spyOn(host, "dispatch").mockReturnValue({ ok: true, revision: 1, effects: [] });
     render(<Tech />);
     await ready();
     const chem = screen.getByRole("slider", {
@@ -356,29 +304,27 @@ describe("Tech lock checkboxes", () => {
       disciplineShares: [0.3, 0.3, 0.2, 0.2],
     };
     useGame.setState({ research, techLocks: [false, true, false, false] });
-    const dispatch = vi
-      .spyOn(host, "dispatch")
-      .mockImplementation((cmd: any) => {
-        // what the engine does: the locked 0.3 stays, the drag is capped at 0.7, the unlocked others share the rest in proportion
-        const x = Math.min(cmd.share, 0.7),
-          rest = 0.7 - x;
-        research.disciplineShares = [x, 0.3, rest / 2, rest / 2];
-        ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].forEach(
-          (id, i) =>
-            (research.disciplines[id] = {
-              points: 0,
-              scientists: Math.round(research.disciplineShares[i] * 10),
-            }),
-        ); // the engine recomputes every discipline's scientists
-        useGame.setState({
-          research: {
-            ...research,
-            disciplineShares: [...research.disciplineShares],
-            disciplines: { ...research.disciplines },
-          },
-        });
-        return { ok: true, revision: 1, effects: [] };
+    const dispatch = vi.spyOn(host, "dispatch").mockImplementation((cmd: any) => {
+      // what the engine does: the locked 0.3 stays, the drag is capped at 0.7, the unlocked others share the rest in proportion
+      const x = Math.min(cmd.share, 0.7),
+        rest = 0.7 - x;
+      research.disciplineShares = [x, 0.3, rest / 2, rest / 2];
+      ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].forEach(
+        (id, i) =>
+          (research.disciplines[id] = {
+            points: 0,
+            scientists: Math.round(research.disciplineShares[i] * 10),
+          }),
+      ); // the engine recomputes every discipline's scientists
+      useGame.setState({
+        research: {
+          ...research,
+          disciplineShares: [...research.disciplineShares],
+          disciplines: { ...research.disciplines },
+        },
       });
+      return { ok: true, revision: 1, effects: [] };
+    });
     render(<Tech />);
     await ready();
     const bio = screen.getByRole("slider", {
@@ -416,10 +362,7 @@ describe("Tech lock checkboxes", () => {
       ).value,
     ).toBe("0");
     // the scientists column of all four rows follows the new snapshot, not only the dragged row, and the four still make the core total (10)
-    const cells = () =>
-      [...document.querySelectorAll(".tech__stat-sci")].map((e) =>
-        Number(e.textContent),
-      );
+    const cells = () => [...document.querySelectorAll(".tech__stat-sci")].map((e) => Number(e.textContent));
     expect(cells()).toEqual([7, 3, 0, 0]);
     expect(cells().reduce((a, b) => a + b, 0)).toBe(10);
   });
@@ -442,28 +385,26 @@ describe("Tech lock checkboxes", () => {
       techLocks: [false, false, false, false],
       techAllocation: 0.5,
     });
-    const dispatch = vi
-      .spyOn(host, "dispatch")
-      .mockImplementation((cmd: any) => {
-        // what the engine does: the core scientists scale with the share (20 in all), split by the bar shares
-        const core = Math.round(cmd.share * 20);
-        ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].forEach(
-          (id, i) =>
-            (research.disciplines[id] = {
-              points: 0,
-              scientists: Math.round(core * research.disciplineShares[i]),
-            }),
-        );
-        useGame.setState({
-          research: {
-            ...research,
-            share: cmd.share,
-            disciplines: { ...research.disciplines },
-          },
-          techAllocation: cmd.share,
-        });
-        return { ok: true, revision: 1, effects: [] };
+    const dispatch = vi.spyOn(host, "dispatch").mockImplementation((cmd: any) => {
+      // what the engine does: the core scientists scale with the share (20 in all), split by the bar shares
+      const core = Math.round(cmd.share * 20);
+      ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].forEach(
+        (id, i) =>
+          (research.disciplines[id] = {
+            points: 0,
+            scientists: Math.round(core * research.disciplineShares[i]),
+          }),
+      );
+      useGame.setState({
+        research: {
+          ...research,
+          share: cmd.share,
+          disciplines: { ...research.disciplines },
+        },
+        techAllocation: cmd.share,
       });
+      return { ok: true, revision: 1, effects: [] };
+    });
     render(<Tech />);
     await ready();
     const top = screen.getByRole("slider", {
@@ -474,9 +415,7 @@ describe("Tech lock checkboxes", () => {
       type: "setScientistShare",
       share: 0.8,
     });
-    const cells = [...document.querySelectorAll(".tech__stat-sci")].map((e) =>
-      Number(e.textContent),
-    );
+    const cells = [...document.querySelectorAll(".tech__stat-sci")].map((e) => Number(e.textContent));
     expect(cells).toEqual([5, 5, 3, 3]); // 16 core scientists, split 0.3 / 0.3 / 0.2 / 0.2 (rounded by this fake engine)
     expect(
       (
@@ -506,8 +445,12 @@ describe("Tech lock checkboxes", () => {
     });
     const dispatch = vi.spyOn(host, "dispatch").mockImplementation((cmd) => {
       // what the engine does: keep the state, the host publishes it back
-      if (cmd.type === "setTechLock") research.locks[cmd.index] = cmd.locked;
-      if (cmd.type === "setScientistShare") research.share = cmd.share;
+      if (cmd.type === "setTechLock") {
+        research.locks[cmd.index] = cmd.locked;
+      }
+      if (cmd.type === "setScientistShare") {
+        research.share = cmd.share;
+      }
       useGame.setState({
         research: { ...research, locks: [...research.locks] } as never,
         techLocks: [...research.locks],
@@ -540,12 +483,7 @@ describe("Tech lock checkboxes", () => {
       share: 0.52,
     });
     expect(useGame.getState().techLocks).toEqual([false, true, false, false]); // the lock stays while the share moves
-    expect(useGame.getState().research?.locks).toEqual([
-      false,
-      true,
-      false,
-      false,
-    ]);
+    expect(useGame.getState().research?.locks).toEqual([false, true, false, false]);
     expect(
       (
         screen.getByRole("checkbox", {
@@ -558,23 +496,13 @@ describe("Tech lock checkboxes", () => {
   it("the discipline block is a CSS grid: rows no longer overlap, so the lock and the bars are not absolutely positioned", () => {
     const css = readFileSync(resolve(__dirname, "Tech.css"), "utf8");
     expect(css).toMatch(/\.tech__grid\s*{[^}]*display:\s*grid/);
-    expect(css).not.toMatch(
-      /\.tech__(lock|stat|disc-bar|disc-name)[^{]*{[^}]*position:\s*absolute/,
-    );
+    expect(css).not.toMatch(/\.tech__(lock|stat|disc-bar|disc-name)[^{]*{[^}]*position:\s*absolute/);
   });
 
   it("the right list shows every applied tech; the unopened ones are greyed and come last", async () => {
-    const k = JSON.parse(
-      readFileSync(
-        resolve(__dirname, "../../../engine/fixtures/king_tech.json"),
-        "utf8",
-      ),
-    );
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
     const techs: Record<string, any> = Object.fromEntries(
-      Object.entries(k.techs).map(([id, v]: [string, any]) => [
-        id,
-        { ...v, open: false },
-      ]),
+      Object.entries(k.techs).map(([id, v]: [string, any]) => [id, { ...v, open: false }]),
     );
     const first = Object.keys(techs).filter(
       (id) => !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
@@ -589,9 +517,7 @@ describe("Tech lock checkboxes", () => {
       } as any,
     });
     render(<Tech />);
-    await waitFor(() =>
-      expect(document.querySelectorAll(".tech__row")).toHaveLength(16),
-    );
+    await waitFor(() => expect(document.querySelectorAll(".tech__row")).toHaveLength(16));
     expect(document.querySelectorAll(".tech__row.is-muted")).toHaveLength(15);
     useGame.setState({ research: undefined });
   });
@@ -601,17 +527,9 @@ describe("Tech lock checkboxes", () => {
     expect(css).not.toMatch(/\.tech\s*{[^}]*(?:zoom|max-width:\s*\d)/);
   });
   it("the lamp is a switch: on sets the quota share to 0, off restores the last non-zero share (an equal one if there was none)", async () => {
-    const k = JSON.parse(
-      readFileSync(
-        resolve(__dirname, "../../../engine/fixtures/king_tech.json"),
-        "utf8",
-      ),
-    );
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
     const techs: Record<string, any> = Object.fromEntries(
-      Object.entries(k.techs).map(([id, v]: [string, any]) => [
-        id,
-        { ...v, open: v.open === 1 },
-      ]),
+      Object.entries(k.techs).map(([id, v]: [string, any]) => [id, { ...v, open: v.open === 1 }]),
     );
     techs.MINIM = { ...techs.MINIM, open: true, weight: 3 };
     techs.CONSTENG = {
@@ -619,26 +537,22 @@ describe("Tech lock checkboxes", () => {
       open: true,
       weight: 0,
     };
-    for (const d of ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"])
-      techs[d] = { ...techs[d], points: 1e9 }; // core demands met: a row waiting for a core science is muted and its lamp and slider are disabled
+    for (const d of ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"]) {
+      techs[d] = { ...techs[d], points: 1e9 };
+    } // core demands met: a row waiting for a core science is muted and its lamp and slider are disabled
     const set = (w: Record<string, number>) =>
       useGame.setState({
         research: {
           disciplines: k.disciplines,
           techs: Object.fromEntries(
-            Object.entries(techs).map(([id, v]) => [
-              id,
-              id in w ? { ...v, weight: w[id] } : v,
-            ]),
+            Object.entries(techs).map(([id, v]) => [id, id in w ? { ...v, weight: w[id] } : v]),
           ),
           share: k.share,
           locks: [false, false, false, false],
         } as any,
       });
     set({});
-    const dispatch = vi
-      .spyOn(host, "dispatch")
-      .mockReturnValue({ ok: true, revision: 1, effects: [] } as any);
+    const dispatch = vi.spyOn(host, "dispatch").mockReturnValue({ ok: true, revision: 1, effects: [] } as any);
     render(<Tech />);
     const user = userEvent.setup();
     const mini = await screen.findByRole("switch", {
@@ -652,11 +566,7 @@ describe("Tech lock checkboxes", () => {
       share: 0,
     });
     act(() => set({ MINIM: 0 })); // the engine's answer: the lamp goes off
-    expect(
-      screen
-        .getByRole("switch", { name: /^Miniaturization/ })
-        .getAttribute("aria-checked"),
-    ).toBe("false");
+    expect(screen.getByRole("switch", { name: /^Miniaturization/ }).getAttribute("aria-checked")).toBe("false");
     await user.click(screen.getByRole("switch", { name: /^Miniaturization/ }));
     expect(dispatch).toHaveBeenLastCalledWith({
       type: "setTechShare",
@@ -674,12 +584,7 @@ describe("Tech lock checkboxes", () => {
     useGame.setState({ research: undefined });
   });
   it("each applied row has a quota slider (its share of the open applied weights, bars sum to 100%): it sends setTechShare live and stays in sync with the lamp", async () => {
-    const k = JSON.parse(
-      readFileSync(
-        resolve(__dirname, "../../../engine/fixtures/king_tech.json"),
-        "utf8",
-      ),
-    );
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
     const mk = (w: number) =>
       ({
         disciplines: k.disciplines,
@@ -693,26 +598,16 @@ describe("Tech lock checkboxes", () => {
         locks: [false, false, false, false],
       }) as any;
     useGame.setState({ research: mk(4) });
-    const dispatch = vi
-      .spyOn(host, "dispatch")
-      .mockReturnValue({ ok: true, revision: 1, effects: [] } as any);
+    const dispatch = vi.spyOn(host, "dispatch").mockReturnValue({ ok: true, revision: 1, effects: [] } as any);
     render(<Tech />);
-    const slider = (await screen.findByLabelText(
-      "Miniaturization: quota",
-    )) as HTMLInputElement;
+    const slider = (await screen.findByLabelText("Miniaturization: quota")) as HTMLInputElement;
     const openSum = (w: number) =>
       Object.entries(mk(w).techs).reduce(
         (a: number, [id, v]: [string, any]) =>
-          v.open &&
-          !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id)
-            ? a + v.weight
-            : a,
+          v.open && !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id) ? a + v.weight : a,
         0,
       );
-    expect(Number(slider.value) / Number(slider.max)).toBeCloseTo(
-      4 / openSum(4),
-      2,
-    ); // weight 4 of the open applied weights
+    expect(Number(slider.value) / Number(slider.max)).toBeCloseTo(4 / openSum(4), 2); // weight 4 of the open applied weights
     fireEvent.change(slider, {
       target: { value: String(Number(slider.max) / 2) },
     }); // half
@@ -723,17 +618,8 @@ describe("Tech lock checkboxes", () => {
     });
     fireEvent.change(slider); // released
     act(() => useGame.setState({ research: mk(0) }));
-    expect(
-      screen
-        .getByRole("switch", { name: /^Miniaturization/ })
-        .getAttribute("aria-checked"),
-    ).toBe("false"); // slider at 0 = lamp off
-    expect(
-      Number(
-        (screen.getByLabelText("Miniaturization: quota") as HTMLInputElement)
-          .value,
-      ),
-    ).toBe(0);
+    expect(screen.getByRole("switch", { name: /^Miniaturization/ }).getAttribute("aria-checked")).toBe("false"); // slider at 0 = lamp off
+    expect(Number((screen.getByLabelText("Miniaturization: quota") as HTMLInputElement).value)).toBe(0);
     fireEvent.change(screen.getByLabelText("Miniaturization: quota"), {
       target: { value: String(Number(slider.max) / 10) },
     });
@@ -745,27 +631,15 @@ describe("Tech lock checkboxes", () => {
       }),
     ); // (per-frame throttle) moving up from 0 sends a positive weight: the engine turns the lamp on
     act(() => useGame.setState({ research: mk(2) }));
-    expect(
-      screen
-        .getByRole("switch", { name: /^Miniaturization/ })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(screen.getByRole("switch", { name: /^Miniaturization/ }).getAttribute("aria-checked")).toBe("true");
     useGame.setState({ research: undefined });
   });
   it("with no scientists at all the right list shows every applied tech and nothing breaks; with scientists it still lists them all", async () => {
-    const k = JSON.parse(
-      readFileSync(
-        resolve(__dirname, "../../../engine/fixtures/king_tech.json"),
-        "utf8",
-      ),
-    );
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
     const mk = (total: number) =>
       ({
         disciplines: Object.fromEntries(
-          Object.entries(k.disciplines).map(([d, v]: [string, any]) => [
-            d,
-            { points: 0, scientists: 0 },
-          ]),
+          Object.entries(k.disciplines).map(([d]: [string, any]) => [d, { points: 0, scientists: 0 }]),
         ),
         techs: Object.fromEntries(
           Object.entries(k.techs).map(([id, v]: [string, any]) => [
@@ -780,43 +654,26 @@ describe("Tech lock checkboxes", () => {
       }) as any;
     useGame.setState({ research: mk(0) });
     render(<Tech />);
-    await waitFor(() =>
-      expect(document.querySelectorAll(".tech__row")).toHaveLength(16),
-    ); // all applied techs, open or not
+    await waitFor(() => expect(document.querySelectorAll(".tech__row")).toHaveLength(16)); // all applied techs, open or not
     expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
-    expect(
-      [...document.querySelectorAll(".tech__total-sci, .tech__total-pts")].map(
-        (e) => e.textContent,
-      ),
-    ).toEqual(["0", "0"]);
-    const bars = [
-      ...document.querySelectorAll<HTMLInputElement>(".tech__disc-bar input"),
-    ];
-    expect(bars.map((b) => Number(b.value) / Number(b.max))).toEqual([
-      0.25, 0.25, 0.25, 0.25,
-    ]); // the stored shares, usable
+    expect([...document.querySelectorAll(".tech__total-sci, .tech__total-pts")].map((e) => e.textContent)).toEqual([
+      "0",
+      "0",
+    ]);
+    const bars = [...document.querySelectorAll<HTMLInputElement>(".tech__disc-bar input")];
+    expect(bars.map((b) => Number(b.value) / Number(b.max))).toEqual([0.25, 0.25, 0.25, 0.25]); // the stored shares, usable
     expect(bars.every((b) => !b.disabled)).toBe(true);
     act(() => useGame.setState({ research: mk(10) }));
-    await waitFor(() =>
-      expect(document.querySelectorAll(".tech__row")).toHaveLength(16),
-    ); // still all of them (unopened ones greyed)
+    await waitFor(() => expect(document.querySelectorAll(".tech__row")).toHaveLength(16)); // still all of them (unopened ones greyed)
     useGame.setState({ research: undefined });
   });
   it("the slot is empty at first; an available field shows its spinning model, a greyed one the needs panel, nothing hover-opens", async () => {
-    const k = JSON.parse(
-      readFileSync(
-        resolve(__dirname, "../../../engine/fixtures/king_tech.json"),
-        "utf8",
-      ),
-    );
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
     useGame.setState({
       research: {
         disciplines: k.disciplines,
         techs: Object.fromEntries(
-          Object.entries(k.techs).map(([id, v]: [string, any]) => [
-            id,
-            { ...v, open: v.open === 1 },
-          ]),
+          Object.entries(k.techs).map(([id, v]: [string, any]) => [id, { ...v, open: v.open === 1 }]),
         ),
         share: k.share,
         locks: [false, false, false, false],
@@ -825,29 +682,17 @@ describe("Tech lock checkboxes", () => {
     });
     render(<Tech />);
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: /^Thermonuclear Fusion/ }),
-    );
+    await user.click(await screen.findByRole("button", { name: /^Thermonuclear Fusion/ }));
     expect(document.querySelector(".tech__picture-img")).toBeNull(); // a tech is selected but no field: nothing in the slot
     expect(document.querySelector(".tech__needs")).toBeNull();
-    const open = document.querySelector<HTMLElement>(
-      ".tech__field:not(.is-closed)",
-    )!;
-    const closed = document.querySelector<HTMLElement>(
-      ".tech__field.is-closed",
-    )!;
+    const open = document.querySelector<HTMLElement>(".tech__field:not(.is-closed)")!;
+    const closed = document.querySelector<HTMLElement>(".tech__field.is-closed")!;
     await user.hover(closed);
     expect(document.querySelector(".tech__needs")).toBeNull(); // hover alone opens nothing
     await user.click(open);
     const img = document.querySelector<HTMLImageElement>(".tech__picture-img")!;
-    expect(img.getAttribute("src")).toMatch(
-      /^\/research\/tech\/SC[A-Z0-9]+\.png$/,
-    );
-    expect(
-      img
-        .closest<HTMLElement>(".tech__anim")!
-        .style.getPropertyValue("--frames"),
-    ).toBe("30"); // the strip's frame count drives steps()
+    expect(img.getAttribute("src")).toMatch(/^\/ui\/research\/tech\/SC[A-Z0-9]+\.png$/);
+    expect(img.closest<HTMLElement>(".tech__anim")!.style.getPropertyValue("--frames")).toBe("30"); // the strip's frame count drives steps()
     await user.click(closed);
     expect(document.querySelector(".tech__needs")).toBeTruthy(); // the greyed field replaces the picture
     expect(document.querySelector(".tech__picture-img")).toBeNull();
@@ -858,19 +703,12 @@ describe("Tech lock checkboxes", () => {
     expect(document.querySelector(".tech__picture-img")).toBeTruthy();
     await user.click(open); // a second click on the selected field unselects it
     expect(document.querySelector(".tech__picture-img")).toBeNull();
-    await user.click(
-      screen.getByRole("button", { name: /^Thermonuclear Fusion/ }),
-    ); // and on the selected applied row
+    await user.click(screen.getByRole("button", { name: /^Thermonuclear Fusion/ })); // and on the selected applied row
     expect(document.querySelector(".tech__field")).toBeNull();
     useGame.setState({ research: undefined });
   });
   it("the totals row and the applied window's Total row (scientists from research.totals, knowledge summed over the applied techs) come from the research view", async () => {
-    const k = JSON.parse(
-      readFileSync(
-        resolve(__dirname, "../../../engine/fixtures/king_tech.json"),
-        "utf8",
-      ),
-    );
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
     useGame.setState({
       research: {
         disciplines: k.disciplines,
@@ -886,12 +724,9 @@ describe("Tech lock checkboxes", () => {
     render(<Tech />);
     await screen.findByText("Mathematics");
     expect(
-      [
-        ".tech__total-sci",
-        ".tech__total-pts",
-        ".tech__others-sci",
-        ".tech__others-pts",
-      ].map((q) => document.querySelector(q)!.textContent),
+      [".tech__total-sci", ".tech__total-pts", ".tech__others-sci", ".tech__others-pts"].map(
+        (q) => document.querySelector(q)!.textContent,
+      ),
     ).toEqual(["2", "6", "7", "14"]);
     useGame.setState({ research: undefined });
   });

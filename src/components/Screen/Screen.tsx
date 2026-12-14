@@ -31,27 +31,30 @@ export const Screen = () => {
     } else if (!talking && back.current) {
       const to = back.current;
       back.current = null;
-      if (useGame.getState().screen === "diplomacy")
+      if (useGame.getState().screen === "diplomacy") {
         useGame.setState({ screen: to });
+      }
     }
   }, [talking]);
+  let body;
+  if (name === "menu") {
+    body = <MainMenu />;
+  } else if (name === "starmap") {
+    body = <StarMap key={mapFocusN} />;
+  } else if (name === "tech") {
+    body = <Tech />;
+  } else if (name === "design") {
+    body = <Constructor />;
+  } else if (name === "economy") {
+    body = <Economy />;
+  } else if (name === "diplomacy") {
+    body = <Diplomacy />;
+  } else {
+    body = <Placeholder title={PLACEHOLDER_TITLES[name]} />;
+  }
   return (
     <div className="screen">
-      {name === "menu" ? (
-        <MainMenu />
-      ) : name === "starmap" ? (
-        <StarMap key={mapFocusN} />
-      ) : name === "tech" ? (
-        <Tech />
-      ) : name === "design" ? (
-        <Constructor />
-      ) : name === "economy" ? (
-        <Economy />
-      ) : name === "diplomacy" ? (
-        <Diplomacy />
-      ) : (
-        <Placeholder title={PLACEHOLDER_TITLES[name]} />
-      )}
+      {body}
       {(name === "tech" || name === "diplomacy") && <FloatingGameClock />}
       {battle && <BattleScreen session={battle} onFinish={game.endBattle} />}
       <ScriptDialog />

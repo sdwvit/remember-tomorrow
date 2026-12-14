@@ -25,29 +25,27 @@ export const NOTIFICATIONS: readonly {
   name: keyof typeof MESSAGE_KIND;
   label: string;
 }[] = [
-  { kind: 0, name: "research", label: "Новое исследование" },
+  { kind: 0, name: "research", label: "New research" },
   {
     kind: 3,
     name: "fleetUpkeepShort",
-    label: "Не хватает ресурсов на содержание флота",
+    label: "Not enough resources to keep the fleet",
   },
   {
     kind: 4,
     name: "fleetLost",
-    label: "Флот уничтожен из-за недостачи ресурсов",
+    label: "Fleet destroyed for lack of resources",
   },
-  { kind: 5, name: "buildingBuilt", label: "Здание построено" },
-  { kind: 6, name: "fleetBuilt", label: "Флот построен" },
-  { kind: 7, name: "fleetArrived", label: "Флот достиг цели" },
-  { kind: 8, name: "raceDestroyed", label: "Раса уничтожена" },
-  { kind: 9, name: "planetCaptured", label: "Планета захвачена" },
-  { kind: 10, name: "war", label: "Объявлена война" },
-  { kind: 11, name: "alliance", label: "Заключён альянс" },
-  { kind: 12, name: "battle", label: "Начался бой" },
+  { kind: 5, name: "buildingBuilt", label: "Building built" },
+  { kind: 6, name: "fleetBuilt", label: "Fleet built" },
+  { kind: 7, name: "fleetArrived", label: "Fleet reached its destination" },
+  { kind: 8, name: "raceDestroyed", label: "Race destroyed" },
+  { kind: 9, name: "planetCaptured", label: "Planet captured" },
+  { kind: 10, name: "war", label: "War declared" },
+  { kind: 11, name: "alliance", label: "Alliance made" },
+  { kind: 12, name: "battle", label: "Battle started" },
 ];
-export const MESSAGE_KINDS: readonly MessageKind[] = NOTIFICATIONS.map(
-  (n) => n.kind,
-);
+export const MESSAGE_KINDS: readonly MessageKind[] = NOTIFICATIONS.map((n) => n.kind);
 /** DAT_004ddc60 (kinds that open the journal when posted; here they also pause the clock). Every event is always logged; the web game starts with no kind opening it (the native new game sets 0xffffffff, a loaded native save 0x100). */
 export const MESSAGE_NOTIFY_INITIAL: readonly number[] = [];
 
@@ -68,16 +66,12 @@ export const emptyMessages = (): MessageLog => ({
 
 /** 00491900(kind, ref, text): text is already formatted. When the ring is full (count 0x3ff) the TEXTS 512..1022 move to 0..510 and the sources are blanked
  *  (the ref and kind arrays are not touched) and count becomes 0x200. The text is cut to 99 chars (byte +99 = 0). */
-export function logMessage(
-  g: Galaxy,
-  kind: number,
-  ref: Fleet | Star | null,
-  text: string,
-  args: string[] = [],
-): void {
+export function logMessage(g: Galaxy, kind: number, ref: Fleet | Star | null, text: string, args: string[] = []): void {
   const m = g.messages;
   const event = pushEvent(m, kind, ref, text, args);
-  if (m.notifyKinds.has(kind)) m.pauseEvent ??= event; // such a kind also stops the clock at the end of this step
+  if (m.notifyKinds.has(kind)) {
+    m.pauseEvent ??= event;
+  } // such a kind also stops the clock at the end of this step
   if (m.count === 0x3ff) {
     for (let i = 0x200; i < 0x3ff; i++) {
       m.texts[i - 0x200] = m.texts[i];
@@ -90,24 +84,28 @@ export function logMessage(
   m.ref[i] = ref;
   m.kind[i] = kind;
   m.count = i + 1;
-  if (m.notifyKinds.has(kind)) m.newFlag = true;
+  if (m.notifyKinds.has(kind)) {
+    m.newFlag = true;
+  }
 }
 
 /** 00490e50(fleet): blank the ref of every logged message that names the fleet (called by 004aa9b0 before the fleet dies). */
 export function purgeFleetMessages(g: Galaxy, fleet: Fleet): void {
   const m = g.messages;
-  for (const e of m.events) if (e.fleet === fleet) e.fleet = null;
-  for (let i = 0; i < m.count; i++) if (m.ref[i] === fleet) m.ref[i] = null;
+  for (const e of m.events) {
+    if (e.fleet === fleet) {
+      e.fleet = null;
+    }
+  }
+  for (let i = 0; i < m.count; i++) {
+    if (m.ref[i] === fleet) {
+      m.ref[i] = null;
+    }
+  }
 }
 
 /** The data copy of a posted message (not native): refs are split into star / fleet; `args` are the template arguments (names). */
-function pushEvent(
-  m: MessageLog,
-  kind: number,
-  ref: Fleet | Star | null,
-  text: string,
-  args: string[],
-): LogEvent {
+function pushEvent(m: MessageLog, kind: number, ref: Fleet | Star | null, text: string, args: string[]): LogEvent {
   const isFleet = ref !== null && "groups" in ref;
   const event: LogEvent = {
     id: m.eventSerial++,
@@ -120,25 +118,31 @@ function pushEvent(
     read: false,
   };
   m.events.push(event);
-  if (m.events.length > MESSAGE_RING)
+  if (m.events.length > MESSAGE_RING) {
     m.events.splice(0, m.events.length - MESSAGE_RING);
+  }
   return event;
 }
 
 /** Notification setting of a kind: true = a posted message of the kind pauses the game and opens the journal (the native filter bit of 00491f00 / 00491b70; every message is logged either way). */
-export const notificationOn = (g: Galaxy, kind: number): boolean =>
-  g.messages.notifyKinds.has(kind);
+export const notificationOn = (g: Galaxy, kind: number): boolean => g.messages.notifyKinds.has(kind);
 
 export function setNotification(g: Galaxy, kind: number, on: boolean): void {
   const m = g.messages;
-  if (on) m.notifyKinds.add(kind);
-  else m.notifyKinds.delete(kind);
+  if (on) {
+    m.notifyKinds.add(kind);
+  } else {
+    m.notifyKinds.delete(kind);
+  }
 }
 
 /** Marks the events up to `upToId` (all when omitted) as read and lowers the popup flag (native 00491450 clears 005b4512 when the window opens). */
 export function markEventsRead(g: Galaxy, upToId?: number): void {
-  for (const e of g.messages.events)
-    if (upToId === undefined || e.id <= upToId) e.read = true;
+  for (const e of g.messages.events) {
+    if (upToId === undefined || e.id <= upToId) {
+      e.read = true;
+    }
+  }
   g.messages.newFlag = false;
 }
 

@@ -55,7 +55,9 @@ export function parseScenarioFull(bytes: Uint8Array): ScnFull {
   let race: ScnRace | null = null;
   lines.forEach((raw, ln) => {
     const line = raw.trim();
-    if (!line) return;
+    if (!line) {
+      return;
+    }
     const m = /^(\S+)\s*(.*)$/.exec(line)!;
     const key = m[1].toLowerCase();
     const rest = m[2];
@@ -83,21 +85,29 @@ export function parseScenarioFull(bytes: Uint8Array): ScnFull {
         };
         starIx.set(star.name.toLowerCase(), out.stars.length);
         out.stars.push(star);
-      } else if (key === "end") star = null;
-      else if (!star) warn(`"${m[1]}" outside a star block`);
-      else if (key === "type") star.type = quoted(rest)[0] ?? "";
-      else if (key === "coord") {
+      } else if (key === "end") {
+        star = null;
+      } else if (!star) {
+        warn(`"${m[1]}" outside a star block`);
+      } else if (key === "type") {
+        star.type = quoted(rest)[0] ?? "";
+      } else if (key === "coord") {
         const n = rest.split(",").map((v) => Number(v.trim()));
-        if (n.length === 3 && n.every(Number.isFinite))
+        if (n.length === 3 && n.every(Number.isFinite)) {
           [star.x, star.y, star.z] = n;
-        else warn("bad coord");
-      } else if (key === "visited") star.visited = quoted(rest);
-      else if (key === "planet") {
+        } else {
+          warn("bad coord");
+        }
+      } else if (key === "visited") {
+        star.visited = quoted(rest);
+      } else if (key === "planet") {
         const q = quoted(rest);
         const n = Number(/",\s*(-?\d+)\s*,/.exec(rest)?.[1]);
-        if (q.length === 2 && Number.isFinite(n))
+        if (q.length === 2 && Number.isFinite(n)) {
           star.planets.push({ type: q[0], n, owner: q[1] });
-        else warn("bad planet");
+        } else {
+          warn("bad planet");
+        }
       }
     } else if (section === "[tonnels]") {
       if (key === "connect") {
@@ -105,9 +115,11 @@ export function parseScenarioFull(bytes: Uint8Array): ScnFull {
         const cost = Number(/,\s*(-?\d+)\s*$/.exec(rest)?.[1]);
         const a = starIx.get((q[0] ?? "").toLowerCase());
         const b = starIx.get((q[1] ?? "").toLowerCase());
-        if (a === undefined || b === undefined || !Number.isFinite(cost))
+        if (a === undefined || b === undefined || !Number.isFinite(cost)) {
           warn("bad connect");
-        else out.tunnels.push({ a, b, cost });
+        } else {
+          out.tunnels.push({ a, b, cost });
+        }
       }
     } else if (section === "[relations]") {
       if (key === "race") {
@@ -121,26 +133,26 @@ export function parseScenarioFull(bytes: Uint8Array): ScnFull {
           scientific: [],
         };
         out.races.push(race);
-      } else if (key === "end") race = null;
-      else if (race && key === "partners") {
+      } else if (key === "end") {
+        race = null;
+      } else if (race && key === "partners") {
         let last: string | null = null;
         for (const t of rest.matchAll(/"([^"]*)"|\bvalue\s+(-?\d+)/gi)) {
           if (t[1] !== undefined) {
             last = t[1];
             race.partners.push(last);
             race.partnerLevel[last] = 1;
-          } else if (last !== null) race.partnerLevel[last] = Number(t[2]);
+          } else if (last !== null) {
+            race.partnerLevel[last] = Number(t[2]);
+          }
         }
-      } else if (
-        race &&
-        (key === "enemies" ||
-          key === "allies" ||
-          key === "knownby" ||
-          key === "scientific")
-      )
+      } else if (race && (key === "enemies" || key === "allies" || key === "knownby" || key === "scientific")) {
         race[key].push(...quoted(rest));
+      }
     } else if (section === "[globals]") {
-      if (key === "playerrace") out.playerRace = quoted(rest)[0];
+      if (key === "playerrace") {
+        out.playerRace = quoted(rest)[0];
+      }
     } else if (section === "[settings]") {
       out.settings[m[1]] = rest;
     }

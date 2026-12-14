@@ -94,22 +94,32 @@ export const createPlayer = (deps: PlayerDeps) => {
     return p;
   };
   const applyVolumes = () => {
-    if (musicBus) musicBus.gain.value = musicVolume;
-    if (sfxBus) sfxBus.gain.value = soundVolume;
+    if (musicBus) {
+      musicBus.gain.value = musicVolume;
+    }
+    if (sfxBus) {
+      sfxBus.gain.value = soundVolume;
+    }
   };
 
   /** Play `wanted` (nothing: silence). Called when the context exists and whenever the wanted track changes. */
   const sync = async () => {
-    if (!ctx || !musicBus || cancelGap) return; // during the gap nothing starts; the timer does
+    if (!ctx || !musicBus || cancelGap) {
+      return;
+    } // during the gap nothing starts; the timer does
     const url = wanted;
-    if (current?.url === url && current.owner === active) return;
+    if (current?.url === url && current.owner === active) {
+      return;
+    }
     if (current) {
       const old = current;
       current = null;
       old.source.onended = null;
       old.source.stop();
     } // the old song stops at once
-    if (url === null) return;
+    if (url === null) {
+      return;
+    }
     let buffer: unknown;
     try {
       buffer = await decode(url);
@@ -117,32 +127,43 @@ export const createPlayer = (deps: PlayerDeps) => {
       console.warn("music: cannot load", url, e);
       return;
     } // a missing file: silence, not a crash
-    if (wanted !== url || !ctx || !musicBus) return; // the wish changed while decoding
+    if (wanted !== url || !ctx || !musicBus) {
+      return;
+    } // the wish changed while decoding
     const started = current as { url: string; owner: Chooser | null } | null; // set by a concurrent sync while we were decoding
-    if (started?.url === url && started.owner === active) return; // another sync (a second click) already started it
+    if (started?.url === url && started.owner === active) {
+      return;
+    } // another sync (a second click) already started it
     const owner = active,
       source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = owner === null;
-    if (owner)
+    if (owner) {
       source.onended = () => {
         // the original's end-of-song callback: the next pick starts at once
-        if (current?.source !== source) return;
+        if (current?.source !== source) {
+          return;
+        }
         owner.advance();
         wanted = owner.current();
         current = null;
         const gap = deps.gapSeconds ?? 0;
-        if (gap > 0)
+        if (gap > 0) {
           cancelGap = schedule(() => {
             cancelGap = null;
             void sync();
           }, gap * 1000);
-        else void sync();
+        } else {
+          void sync();
+        }
       };
+    }
     source.connect(musicBus);
     source.start();
     current = { url, source, owner };
-    if (owner) decode(owner.upcoming()).catch(() => {}); // the next pick is ready when this one ends
+    if (owner) {
+      decode(owner.upcoming()).catch(() => {});
+    } // the next pick is ready when this one ends
   };
 
   return {
@@ -156,19 +177,25 @@ export const createPlayer = (deps: PlayerDeps) => {
         sfxBus.connect(ctx.destination);
         applyVolumes();
       }
-      if (ctx.state === "suspended") void ctx.resume();
+      if (ctx.state === "suspended") {
+        void ctx.resume();
+      }
       void sync();
     },
     isUnlocked: () => ctx !== null,
     /** What to play: one url (looped), a list of urls or a Chooser (one track after the other), null = silence. Takes effect at once when unlocked, else on unlock. */
     play: (what: string | string[] | Chooser | null) => {
-      const next =
-        what === null || typeof what === "string"
-          ? null
-          : Array.isArray(what)
-            ? listChooser(what)
-            : what;
-      if (next && active?.key === next.key) return; // the same sequence goes on
+      let next: Chooser | null;
+      if (what === null || typeof what === "string") {
+        next = null;
+      } else if (Array.isArray(what)) {
+        next = listChooser(what);
+      } else {
+        next = what;
+      }
+      if (next && active?.key === next.key) {
+        return;
+      } // the same sequence goes on
       stopGap(); // a mode change plays at once
       active = next;
       wanted = next ? next.current() : (what as string | null);
@@ -185,7 +212,9 @@ export const createPlayer = (deps: PlayerDeps) => {
     },
     /** One-shot effect (not looped). */
     sfx: async (url: string) => {
-      if (!ctx || !sfxBus || soundVolume === 0) return;
+      if (!ctx || !sfxBus || soundVolume === 0) {
+        return;
+      }
       let buffer: unknown;
       try {
         buffer = await decode(url);
@@ -203,4 +232,3 @@ export const createPlayer = (deps: PlayerDeps) => {
     resume: () => ctx?.resume(),
   };
 };
-export type Player = ReturnType<typeof createPlayer>;

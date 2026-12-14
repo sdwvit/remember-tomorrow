@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { GAME_OVER_TEXT } from "./gameOverText";
+import { D } from "../../lib/dataText";
 
 describe("game over stories", () => {
   for (const outcome of ["victory", "failure"] as const) {
-    it(`${outcome}: en and uk keep the paragraph structure of the Russian original`, () => {
-      const s = GAME_OVER_TEXT[outcome];
-      expect(s.en).toHaveLength(s.ru.length);
-      expect(s.uk).toHaveLength(s.ru.length);
-      for (const p of [...s.en, ...s.uk])
+    it(`${outcome}: every English paragraph has a Ukrainian translation`, () => {
+      for (const p of GAME_OVER_TEXT[outcome]) {
         expect(p.trim().length).toBeGreaterThan(100);
+        expect(D[p]?.uk.trim().length).toBeGreaterThan(100);
+      }
     });
   }
 });

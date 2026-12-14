@@ -38,13 +38,13 @@ const keeper = (): ShipGroup => ({
 describe("0049ef70 processPeaceMakers", () => {
   const setup = () => {
     const g = buildGalaxy(
-      parseScenarioFull(
-        readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-      ),
+      parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))),
       [],
       6,
     );
-    for (const s of g.stars) s.knownBy.add(0);
+    for (const s of g.stars) {
+      s.knownBy.add(0);
+    }
     const home = g.stars.find((s) => s.presence.has(0))!;
     const near = home.links[0].star;
     near.fleetOwners = new Set();

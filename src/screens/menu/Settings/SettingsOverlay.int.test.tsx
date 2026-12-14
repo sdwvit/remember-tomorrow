@@ -3,18 +3,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
-  for (const k of ["clientWidth", "clientHeight"] as const)
+  for (const k of ["clientWidth", "clientHeight"] as const) {
     Object.defineProperty(HTMLElement.prototype, k, {
       configurable: true,
       get: () => (k === "clientWidth" ? 900 : 600),
     });
+  }
   HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {} })) as never;
   globalThis.ResizeObserver = class {
     constructor(private cb: () => void) {}
     observe() {
       this.cb();
     }
-    unobserve() {}
+
     disconnect() {}
   } as never;
 });
@@ -71,9 +72,7 @@ describe("Settings over the star map", () => {
 
   it("only the panel is translucent (alpha 0.8); no dimming layer hides the map", () => {
     const css = readFileSync(`${process.cwd()}/src/screens/menu/Settings/Settings.css`, "utf8");
-    expect(css).toMatch(
-      /\.settings__panel \{[^}]*background: rgba\(5, 26, 24, 0\.8\)/,
-    );
+    expect(css).toMatch(/\.settings__panel \{[^}]*background: rgba\(5, 26, 24, 0\.8\)/);
     expect(css).toMatch(/\.settings \{[^}]*background: none/);
   });
 

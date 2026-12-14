@@ -2,16 +2,7 @@ import { assetUrl } from "../lib/assetUrl";
 // THE race table: one row per native empire slot (exe table 0x4dda20, the order of the [Relations] section and of every
 // per-empire native array). Nothing else in the web code may declare race names, photos, colours or the empire count;
 // import from here. `code` is the asset code (public/ui/races/<CODE>.*, public/diplomacy/<CODE>.webm) and the menu race id.
-export type RaceCode =
-  | "SHARA"
-  | "ERIAN"
-  | "DRIL"
-  | "GAVAK"
-  | "LOGAN"
-  | "MAGEL"
-  | "HUMAN"
-  | "VAGAL"
-  | "URGAN";
+export type RaceCode = "SHARA" | "ERIAN" | "DRIL" | "GAVAK" | "LOGAN" | "MAGEL" | "HUMAN" | "VAGAL" | "URGAN";
 
 export interface Race {
   readonly slot: number;
@@ -19,16 +10,7 @@ export interface Race {
   readonly name: string; // i18n key (shown only through t() / the D table, which carries the translations)
   readonly code: RaceCode;
   readonly photo: string;
-  readonly track:
-    | "shara"
-    | "erian"
-    | "drill"
-    | "gavak"
-    | "logan"
-    | "magel"
-    | "earth"
-    | "vagal"
-    | "urgan"; // diplomacy theme (0x4e1558)
+  readonly track: "shara" | "erian" | "drill" | "gavak" | "logan" | "magel" | "earth" | "vagal" | "urgan"; // diplomacy theme (0x4e1558)
   readonly color: string; // map owner colour
   readonly playable: boolean; // offered by the scenario menu ("allow" lines)
 }
@@ -72,8 +54,6 @@ export const EMPIRE_RACES: readonly string[] = RACES.map((r) => r.nativeName);
 
 export const raceByNativeName = (nativeName: string): Race | undefined =>
   RACES.find((r) => r.nativeName === nativeName);
-export const raceByCode = (code: string): Race | undefined =>
-  RACES.find((r) => r.code === code);
+
 /** Native slot of a scenario race name, -1 when it names no empire (e.g. the neutral owner). */
-export const slotOfNativeName = (nativeName: string): number =>
-  EMPIRE_RACES.indexOf(nativeName);
+export const slotOfNativeName = (nativeName: string): number => EMPIRE_RACES.indexOf(nativeName);

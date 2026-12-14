@@ -23,23 +23,32 @@ export const journalText = (
   t: (s: string) => string,
   e: { kind: number; args: string[]; text: string },
 ): string => {
-  const template =
-    e.kind === 10
-      ? e.args.length === 1
-        ? WAR_US
-        : e.args.length === 2
-          ? WAR_BETWEEN
-          : undefined
-      : TEMPLATES[e.kind];
-  if (!template) return e.text;
-  const arg = (a: string): string =>
-    e.kind === 5
-      ? tr(lang, a)
-      : e.kind === 8 || e.kind === 10 || e.kind === 11
-        ? raceLabel(t, a)
-        : a;
-  if (e.kind !== 3 && e.kind !== 4 && e.args.length === 0) return e.text;
-  return t(template).replace(/\{(\d)\}/g, (_, i) =>
-    arg(e.args[Number(i)] ?? ""),
-  );
+  let template;
+  if (e.kind === 10) {
+    if (e.args.length === 1) {
+      template = WAR_US;
+    } else if (e.args.length === 2) {
+      template = WAR_BETWEEN;
+    } else {
+      template = undefined;
+    }
+  } else {
+    template = TEMPLATES[e.kind];
+  }
+  if (!template) {
+    return e.text;
+  }
+  const arg = (a: string): string => {
+    if (e.kind === 5) {
+      return tr(lang, a);
+    }
+    if (e.kind === 8 || e.kind === 10 || e.kind === 11) {
+      return raceLabel(t, a);
+    }
+    return a;
+  };
+  if (e.kind !== 3 && e.kind !== 4 && e.args.length === 0) {
+    return e.text;
+  }
+  return t(template).replace(/\{(\d)\}/g, (_, i) => arg(e.args[Number(i)] ?? ""));
 };

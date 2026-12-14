@@ -17,7 +17,8 @@ export function parseMonitor(bytes: Uint8Array): MonitorState {
     lines.push({ kind, aux, text: t.str() });
   }
   const tail = t.int();
-  if (!t.done)
+  if (!t.done) {
     throw new Error(`monitor.st: unexpected ${t.peek()} after the last number`);
+  }
   return { lines, tail };
 }

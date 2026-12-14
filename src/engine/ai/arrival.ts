@@ -5,15 +5,7 @@ import type { DesignWorld } from "./bodies";
 import { removeFleet } from "./fleetops";
 import { hangarIsFull } from "./invasion";
 import { cleanInvasions } from "./invasionlist";
-import {
-  hangarDivisor,
-  NO_EMPIRE,
-  type Empire,
-  type Fleet,
-  type Galaxy,
-  type PlanetMods,
-  type Star,
-} from "./model";
+import { hangarDivisor, NO_EMPIRE, type Empire, type Fleet, type Galaxy, type PlanetMods, type Star } from "./model";
 import { clearFleetOrders } from "./ordercancel";
 import type { MsvcRng } from "../rng";
 import { GroupKind as K, GroupState as S } from "./model";
@@ -22,13 +14,7 @@ import { intersects, isOnly } from "./empireSet";
 /** What the native arrival handlers call outside the AI: the economy (planet takeover), the script event queue (war), the idle-hold reset and the UI. */
 export interface OrderHost {
   /** 0042f850(slot, star, owner, takeAll): the planet `slot` of `star` changes to `owner` (buildings, queues, stocks, messages); takeAll = native s_8 (0 colonised, 1 invaded). */
-  colonize(
-    g: Galaxy,
-    slot: number,
-    star: Star,
-    owner: Empire,
-    invaded: boolean,
-  ): void;
+  colonize(g: Galaxy, slot: number, star: Star, owner: Empire, invaded: boolean): void;
   /** 0044f210(attacker, defender): the war event ("START WAR ANNOUNCE" to the player, message, script event). */
   startWar(g: Galaxy, attacker: Empire, defender: Empire): void;
   /** 00431270(owner): clears the idle hold of the owner's fleets (looks for a kind 1 / 6 fleet in state 6) and the planet field +0 of its planets. */
@@ -68,13 +54,17 @@ export const slotsFreeOrOwn = (star: Star, e: Empire): boolean =>
 /** 004aa340(fleet): the first group with a colony module loaded loses one. */
 export const unloadColonyModule = (fleet: Fleet): void => {
   const grp = fleet.groups.find((x) => x.modules !== 0);
-  if (grp) grp.modules = byte(grp.modules - 1);
+  if (grp) {
+    grp.modules = byte(grp.modules - 1);
+  }
 };
 
 /** 004aa360(fleet): descent modules loaded over the groups (byte sum). */
 export const descentLoaded = (fleet: Fleet): number => {
   let n = 0;
-  for (const grp of fleet.groups) n = byte(n + (grp.descent ?? 0));
+  for (const grp of fleet.groups) {
+    n = byte(n + (grp.descent ?? 0));
+  }
   return n;
 };
 
@@ -82,34 +72,25 @@ export const descentLoaded = (fleet: Fleet): number => {
 export const planetRun = (g: Galaxy, star: Star): PlanetMods[] => {
   const first = g.planets.findIndex((p) => p.star === star);
   const run: PlanetMods[] = [];
-  if (first < 0) return run;
-  for (let i = first; i < g.planets.length && g.planets[i].star === star; i++)
+  if (first < 0) {
+    return run;
+  }
+  for (let i = first; i < g.planets.length && g.planets[i].star === star; i++) {
     run.push(g.planets[i]);
+  }
   return run;
 };
 
-export const stocks = (
-  p: PlanetMods,
-): { owner: number; s48: number; s50: number; s5c: number } => {
-  if (
-    p.owner === undefined ||
-    p.stock48 === undefined ||
-    p.stock50 === undefined ||
-    p.stock5c === undefined
-  )
-    throw new Error(
-      "planet record without owner / stocks (+0xc, +0x48, +0x50, +0x5c); the engine fills them",
-    );
+export const stocks = (p: PlanetMods): { owner: number; s48: number; s50: number; s5c: number } => {
+  if (p.owner === undefined || p.stock48 === undefined || p.stock50 === undefined || p.stock5c === undefined) {
+    throw new Error("planet record without owner / stocks (+0xc, +0x48, +0x50, +0x5c); the engine fills them");
+  }
   return { owner: p.owner, s48: p.stock48, s50: p.stock50, s5c: p.stock5c };
 };
 
 /** 004aa520(fleet, race): for every group that has fewer colony modules than its design asks (+0x34) take the price from the planets of the star: 1000 off one planet's +0x50 / +0x5c
  *  (a planet counts above 1000 / 2000), and for the player also 10000 of +0x48 above 6000. A group whose price cannot be paid stays as it is. True when a module was loaded. */
-export const loadColonyModules = (
-  g: Galaxy,
-  fleet: Fleet,
-  race: Empire,
-): boolean => {
+export const loadColonyModules = (g: Galaxy, fleet: Fleet, race: Empire): boolean => {
   let loaded = false;
   const run = planetRun(g, fleet.star!);
   for (const grp of fleet.groups) {
@@ -120,11 +101,17 @@ export const loadColonyModules = (
       for (const p of run) {
         const s = stocks(p);
         if (s.owner === race && s.s5c > 2000) {
-          if (s.s50 > 1000) rest = Math.trunc(rest - s.s50);
-          if (s.s48 > 6000) cash = Math.trunc(cash - (s.s48 - 5000));
+          if (s.s50 > 1000) {
+            rest = Math.trunc(rest - s.s50);
+          }
+          if (s.s48 > 6000) {
+            cash = Math.trunc(cash - (s.s48 - 5000));
+          }
         }
       }
-      if (rest > 0 || cash > 0) break;
+      if (rest > 0 || cash > 0) {
+        break;
+      }
       rest = 1000;
       cash = race === g.player ? 10000 : 0;
       for (const p of run) {
@@ -163,8 +150,12 @@ export const canPayColony = (g: Galaxy, star: Star, e: Empire): boolean => {
   for (const p of planetRun(g, star)) {
     const s = stocks(p);
     if (s.owner === e && s.s5c > 2000) {
-      if (s.s50 > 1000) rest = Math.trunc(rest - s.s50);
-      if (s.s48 > 6000) cash = Math.trunc(cash - (s.s48 - 5000));
+      if (s.s50 > 1000) {
+        rest = Math.trunc(rest - s.s50);
+      }
+      if (s.s48 > 6000) {
+        cash = Math.trunc(cash - (s.s48 - 5000));
+      }
     }
   }
   return rest <= 0 && cash <= 0;
@@ -175,17 +166,15 @@ export const canPayDescent = (g: Galaxy, star: Star, e: Empire): boolean => {
   let rest = 1000;
   for (const p of planetRun(g, star)) {
     const s = stocks(p);
-    if (s.owner === e && s.s50 > 1000) rest = Math.trunc(rest - s.s50);
+    if (s.owner === e && s.s50 > 1000) {
+      rest = Math.trunc(rest - s.s50);
+    }
   }
   return rest <= 0;
 };
 
 /** 004aa380(fleet, race): the same for descent modules (design +0x35): 1000 of the +0x50 / +0x5c of planets of race above 1000; no +0x48 part. True when a module was loaded. */
-export const loadDescentModules = (
-  g: Galaxy,
-  fleet: Fleet,
-  race: Empire,
-): boolean => {
+export const loadDescentModules = (g: Galaxy, fleet: Fleet, race: Empire): boolean => {
   let loaded = false;
   const run = planetRun(g, fleet.star!);
   for (const grp of fleet.groups) {
@@ -194,9 +183,13 @@ export const loadDescentModules = (
       let rest = 1000;
       for (const p of run) {
         const s = stocks(p);
-        if (s.owner === race && s.s50 > 1000) rest = Math.trunc(rest - s.s50);
+        if (s.owner === race && s.s50 > 1000) {
+          rest = Math.trunc(rest - s.s50);
+        }
       }
-      if (rest > 0) break;
+      if (rest > 0) {
+        break;
+      }
       rest = 1000;
       for (const p of run) {
         const s = stocks(p);
@@ -219,15 +212,13 @@ export const loadDescentModules = (
 };
 
 /** 004aad70(star, fleet): every group whose race has a partner level above 1 towards an empire present at the star gets its jump range back from the design (+0x18 = design +0x2c). */
-export const applyPartnerRange = (
-  g: Galaxy,
-  star: Star,
-  fleet: Fleet,
-): void => {
+export const applyPartnerRange = (g: Galaxy, star: Star, fleet: Fleet): void => {
   const presence = star.presence;
   for (const grp of fleet.groups) {
     const levels = g.races[grp.owner!].partners;
-    if (levels.length >= 0x20) continue;
+    if (levels.length >= 0x20) {
+      continue;
+    }
     for (let i = 0; i < levels.length; i++) {
       if (levels[i] > 1 && presence.has(i)) {
         grp.range = grp.design.range!;
@@ -239,25 +230,21 @@ export const applyPartnerRange = (
 
 /** 004aa9b0(fleet) with its UI part: a selected fleet is deselected first (004a9000); then 004aa9b0's kill (removeFleet). */
 export const killFleet = (g: Galaxy, host: OrderHost, fleet: Fleet): void => {
-  if (fleet.owner === NO_EMPIRE) return;
-  if (host.selectedFleet() === fleet) host.clearSelection();
+  if (fleet.owner === NO_EMPIRE) {
+    return;
+  }
+  if (host.selectedFleet() === fleet) {
+    host.clearSelection();
+  }
   removeFleet(g, fleet);
 };
 
 /** 0049ab80(owner, star): the owner declares war on every slot owner of the star that is neither itself, free nor an enemy yet. */
-export const declareWarOnSlotOwners = (
-  g: Galaxy,
-  host: OrderHost,
-  owner: Empire,
-  star: Star,
-): void => {
+export const declareWarOnSlotOwners = (g: Galaxy, host: OrderHost, owner: Empire, star: Star): void => {
   for (const s of star.slots) {
-    if (
-      s.owner !== owner &&
-      s.owner !== NO_EMPIRE &&
-      !g.races[owner].enemies.has(s.owner)
-    )
+    if (s.owner !== owner && s.owner !== NO_EMPIRE && !g.races[owner].enemies.has(s.owner)) {
       host.startWar(g, owner, s.owner);
+    }
   }
 };
 
@@ -286,16 +273,15 @@ export const tryBoardFighters = (
     const carrier = fleet.groups[ci];
     if (hangarIsFull(g, rng, world, carrier)) {
       do {
-        if (!moved) break;
+        if (!moved) {
+          break;
+        }
         go = false;
         moved = false;
         for (const f of [...star.fleets]) {
-          if (
-            f.owner !== fleet.owner ||
-            f.groups.length === 0 ||
-            f.groups[0].state !== S.Free
-          )
+          if (f.owner !== fleet.owner || f.groups.length === 0 || f.groups[0].state !== S.Free) {
             continue;
+          }
           for (let k = 0; k < f.groups.length;) {
             const node = f.groups[k];
             let taken = false;
@@ -309,22 +295,27 @@ export const tryBoardFighters = (
                 taken = true;
               }
             }
-            if (!taken) k++;
+            if (!taken) {
+              k++;
+            }
           }
           if (f.groups.length === 0) {
             killFleet(g, host, f);
             host.fleetsChanged();
             break;
           }
-          if (!hangarIsFull(g, rng, world, carrier)) break;
+          if (!hangarIsFull(g, rng, world, carrier)) {
+            break;
+          }
         }
       } while (hangarIsFull(g, rng, world, carrier));
     }
     const at = fleet.groups.indexOf(carrier);
-    if (at < 0)
+    if (at < 0) {
       throw new Error(
         "0049d1b0: the carrier itself boarded another carrier; the native next pointer would then lead into the child list",
       );
+    }
     ci = at + 1;
   }
 };
@@ -351,98 +342,118 @@ export const arrivedAttacker = (
     isOnly(mask, owner) ||
     intersects(row.enemies, mask) ||
     (intersects(mask, star.presence) && !intersects(row.allies, star.presence))
-  )
+  ) {
     declareWarOnSlotOwners(g, host, owner, star);
+  }
   freeOrders(fleet);
   return true;
 };
 
 /** 0049c790(fleet) kind 1 arrival (colony ships): a state-6 order tries to load colony modules and frees the orders; a state-2 order at its target with modules founds the colony on slot dpn when it is free. */
-export const arrivedColonizer = (
-  g: Galaxy,
-  host: OrderHost,
-  fleet: Fleet,
-): boolean => {
+export const arrivedColonizer = (g: Galaxy, host: OrderHost, fleet: Fleet): boolean => {
   const head = fleet.groups[0];
   const owner = fleet.owner;
   const star = fleet.star!;
   const isPlayer = owner === g.player;
   const holdOrFree = (): boolean => {
     if (isPlayer) {
-      for (const grp of fleet.groups) grp.target = null;
-      for (const grp of fleet.groups) grp.state = S.GoToStar;
-    } else clearFleetOrders(fleet);
+      for (const grp of fleet.groups) {
+        grp.target = null;
+      }
+      for (const grp of fleet.groups) {
+        grp.state = S.GoToStar;
+      }
+    } else {
+      clearFleetOrders(fleet);
+    }
     return true;
   };
   if (head.state === S.Supply) {
     let loadedSum = 0;
-    for (const grp of fleet.groups) loadedSum = byte(loadedSum + grp.modules);
-    if (loadedSum !== 0) return true;
+    for (const grp of fleet.groups) {
+      loadedSum = byte(loadedSum + grp.modules);
+    }
+    if (loadedSum !== 0) {
+      return true;
+    }
     if (star.presence.has(owner) && loadColonyModules(g, fleet, owner)) {
       if (isPlayer) {
-        for (const grp of fleet.groups) grp.target = null;
-        for (const grp of fleet.groups) grp.state = S.GoToStar;
+        for (const grp of fleet.groups) {
+          grp.target = null;
+        }
+        for (const grp of fleet.groups) {
+          grp.state = S.GoToStar;
+        }
       } else {
         clearFleetOrders(fleet);
         host.releaseHold(g, owner);
       }
     }
-    if (fleet.groups[0].target !== star) return true;
+    if (fleet.groups[0].target !== star) {
+      return true;
+    }
     return holdOrFree();
   }
-  if (head.state !== S.Colonize || head.target !== star) return true;
+  if (head.state !== S.Colonize || head.target !== star) {
+    return true;
+  }
   let mods = 0;
-  for (const grp of fleet.groups) mods = byte(mods + grp.modules);
+  for (const grp of fleet.groups) {
+    mods = byte(mods + grp.modules);
+  }
   const dpn = head.dpn ?? 0;
   if (mods !== 0 && slotsFreeOrOwn(star, owner)) {
     const slot = star.slots[dpn];
-    if (slot === undefined)
-      throw new Error(
-        "0049c790: slot index out of range; the native code reads past the star record",
-      );
+    if (slot === undefined) {
+      throw new Error("0049c790: slot index out of range; the native code reads past the star record");
+    }
     if (slot.owner === NO_EMPIRE) {
       slot.owner = owner;
       recomputePresence(star);
       host.colonize(g, dpn, star, owner, false);
       unloadColonyModule(fleet);
-      for (const f of star.fleets)
-        if (f.owner === g.player) applyPartnerRange(g, star, f);
+      for (const f of star.fleets) {
+        if (f.owner === g.player) {
+          applyPartnerRange(g, star, f);
+        }
+      }
     }
   }
   return holdOrFree();
 };
 
 /** 0049c9f0(fleet) kind 6 arrival (troop ships): a state-6 order loads descent modules; a state-4 order at its target lands them: each module takes the best enemy planet (highest slot value) of the star. */
-export const arrivedInvader = (
-  g: Galaxy,
-  rng: MsvcRng,
-  tick: number,
-  host: OrderHost,
-  fleet: Fleet,
-): boolean => {
+export const arrivedInvader = (g: Galaxy, rng: MsvcRng, tick: number, host: OrderHost, fleet: Fleet): boolean => {
   const head = fleet.groups[0];
   const owner = fleet.owner;
   const star = fleet.star!;
   if (head.state === S.Supply) {
     let sum = 0;
-    for (const grp of fleet.groups) sum = byte(sum + (grp.descent ?? 0));
-    if (sum !== 0) return true;
+    for (const grp of fleet.groups) {
+      sum = byte(sum + (grp.descent ?? 0));
+    }
+    if (sum !== 0) {
+      return true;
+    }
     if (star.presence.has(owner) && loadDescentModules(g, fleet, owner)) {
       clearFleetOrders(fleet);
       host.releaseHold(g, owner);
     }
-    if (fleet.groups[0].target === star) clearFleetOrders(fleet);
+    if (fleet.groups[0].target === star) {
+      clearFleetOrders(fleet);
+    }
     return true;
   }
   if (head.target === star && head.state === S.Attack) {
     let land = isOnly(star.fleetOwners, owner);
-    if (!land)
-      land = star.fleets.some(
-        (f) => f.owner === owner && f.groups[0].kind !== K.Invader,
-      );
+    if (!land) {
+      land = star.fleets.some((f) => f.owner === owner && f.groups[0].kind !== K.Invader);
+    }
     if (land && star.slots.length !== 0) {
       for (let n = descentLoaded(fleet); n !== 0; n--) {
-        if (star.slots.length === 0) break;
+        if (star.slots.length === 0) {
+          break;
+        }
         let best = -1;
         let bestValue = -0x80000000;
         star.slots.forEach((s, i) => {
@@ -456,12 +467,16 @@ export const arrivedInvader = (
             bestValue = s.value;
           }
         });
-        if (best === -1) break;
+        if (best === -1) {
+          break;
+        }
         star.slots[best].owner = owner;
         recomputePresence(star);
         host.colonize(g, best, star, owner, true);
         const grp = fleet.groups.find((x) => (x.descent ?? 0) !== 0);
-        if (grp) grp.descent = byte(grp.descent! - 1);
+        if (grp) {
+          grp.descent = byte(grp.descent! - 1);
+        }
         cleanInvasions(g, rng, tick);
       }
     }
@@ -471,15 +486,12 @@ export const arrivedInvader = (
 };
 
 /** 0049cd30(fleet) player fleet arrival: with colony modules in the designs, a fleet of several groups is freed, a single group goes the colonizer way (0049c790). */
-export const arrivedPlayerFleet = (
-  g: Galaxy,
-  host: OrderHost,
-  fleet: Fleet,
-): boolean => {
+export const arrivedPlayerFleet = (g: Galaxy, host: OrderHost, fleet: Fleet): boolean => {
   if (fleet.owner === g.player) {
     let n = 0;
-    for (const grp of fleet.groups)
+    for (const grp of fleet.groups) {
       n = byte(n + (grp.design.colonyModules ?? 0));
+    }
     if (n !== 0) {
       if (fleet.groups.length > 1) {
         clearFleetOrders(fleet);
@@ -501,17 +513,17 @@ export const handleArrival = (
   host: OrderHost,
   fleet: Fleet,
 ): boolean => {
-  if (fleet.owner === g.player) return arrivedPlayerFleet(g, host, fleet);
+  if (fleet.owner === g.player) {
+    return arrivedPlayerFleet(g, host, fleet);
+  }
   const head = fleet.groups[0];
   switch (head.kind) {
     case 1:
       return arrivedColonizer(g, host, fleet);
     case 2:
-      if (
-        (head.state === S.FreeStarTrip || head.state === S.GoToStar) &&
-        head.target === fleet.star
-      )
+      if ((head.state === S.FreeStarTrip || head.state === S.GoToStar) && head.target === fleet.star) {
         freeOrders(fleet);
+      }
       return true;
     case 4:
     case 5:
@@ -520,12 +532,11 @@ export const handleArrival = (
       return arrivedInvader(g, rng, tick, host, fleet);
     case 8: {
       const other = fleet.star!.fleets.find(
-        (f) =>
-          f !== fleet &&
-          f.owner === fleet.owner &&
-          f.groups[0].kind === K.StateSeven,
+        (f) => f !== fleet && f.owner === fleet.owner && f.groups[0].kind === K.StateSeven,
       );
-      if (other === undefined) return true;
+      if (other === undefined) {
+        return true;
+      }
       other.groups = [...fleet.groups, ...other.groups];
       fleet.groups = [];
       killFleet(g, host, fleet);

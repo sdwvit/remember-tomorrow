@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { Text } from "../../../ui";
+import { Text } from "../../../ui/Text";
 import { useT } from "../../../lib/i18n";
-import type {
-  BattleCommand,
-  BattleFormation,
-  BattleView,
-  ShipId,
-} from "../../../engine/battle/types";
+import type { BattleCommand, BattleFormation, BattleView, ShipId } from "../../../engine/battle/types";
 import { frameFor, type Armed } from "../battleField";
 import { spriteOf } from "../../../lib/hullSprites";
 import type { BattleShip } from "../../../engine/battle/types";
@@ -35,9 +30,13 @@ const Thumb = ({ ship }: { ship: BattleShip }) => {
       const c = ref.current,
         g = c?.getContext("2d"),
         sp = spriteOf(ship, 8);
-      if (!c || !g) return;
+      if (!c || !g) {
+        return;
+      }
       if (!sp) {
-        if (tries++ < 40) id = window.setTimeout(draw, 250);
+        if (tries++ < 40) {
+          id = window.setTimeout(draw, 250);
+        }
         return;
       }
       const f = frameFor(Math.PI / 4, sp.frames),
@@ -58,9 +57,7 @@ const Thumb = ({ ship }: { ship: BattleShip }) => {
     draw();
     return () => clearTimeout(id);
   }, [ship.bodyId, ship.race, ship.hullClass]);
-  return (
-    <canvas ref={ref} width={96} height={72} className="battlepanel__thumb" />
-  );
+  return <canvas ref={ref} width={96} height={72} className="battlepanel__thumb" />;
 };
 
 export const BattlePanel = ({
@@ -82,19 +79,8 @@ export const BattlePanel = ({
   const sel = view.selected,
     none = !sel.length,
     groups = view.groups ?? [];
-  const btn = (
-    label: string,
-    onPress: () => void,
-    opts: { selected?: boolean; disabled?: boolean } = {},
-  ) => (
-    <PlateButton
-      key={label}
-      w={104}
-      h={26}
-      selected={opts.selected}
-      disabled={opts.disabled}
-      onPress={onPress}
-    >
+  const btn = (label: string, onPress: () => void, opts: { selected?: boolean; disabled?: boolean } = {}) => (
+    <PlateButton key={label} w={104} h={26} selected={opts.selected} disabled={opts.disabled} onPress={onPress}>
       {t(label)}
     </PlateButton>
   );
@@ -109,11 +95,11 @@ export const BattlePanel = ({
     if (creating) {
       send({ type: "createGroup", slot: n, ships: sel });
       setCreating(false);
-    } else if (groups[n - 1]?.length) send({ type: "selectGroup", slot: n });
+    } else if (groups[n - 1]?.length) {
+      send({ type: "selectGroup", slot: n });
+    }
   };
-  const mine = view.ships.filter(
-    (s) => s.side === "player" && s.action !== "destroyed",
-  );
+  const mine = view.ships.filter((s) => s.side === "player" && s.action !== "destroyed");
   const cardClick = (id: ShipId, cls: string) => {
     if (view.deployment && fighter !== null && cls === "carrier") {
       send({ type: "assignHangar", fighter, carrier: id });
@@ -131,16 +117,8 @@ export const BattlePanel = ({
       <div className="battlepanel__body">
         <div className="battlepanel__grid">
           {act("Deselect", { type: "select", ships: [] })}
-          {act(
-            "Select all small",
-            { type: "selectKind", kind: "fighters" },
-            false,
-          )}
-          {act(
-            "Select all large",
-            { type: "selectKind", kind: "large" },
-            false,
-          )}
+          {act("Select all small", { type: "selectKind", kind: "fighters" }, false)}
+          {act("Select all large", { type: "selectKind", kind: "large" }, false)}
           {act("Select all", { type: "selectKind", kind: "all" }, false)}
           {arm("Add to selection", "add", false)}
           <Text size={12} bold className="battlepanel__head">
@@ -151,9 +129,7 @@ export const BattlePanel = ({
           {act("To hangars", { type: "toHangars", ships: sel })}
           {btn("Escort", () => setArmed(armed === "escort" ? null : "escort"), {
             selected: armed === "escort",
-            disabled: !view.ships.some(
-              (x) => sel.includes(x.id) && x.hullClass === "fighter",
-            ),
+            disabled: !view.ships.some((x) => sel.includes(x.id) && x.hullClass === "fighter"),
           })}{" "}
           {/* escort applies to fighters only (rt-w1) */}
           {act("Wait", { type: "wait", ships: sel })}
@@ -183,11 +159,7 @@ export const BattlePanel = ({
             ships: sel,
             mode: "forbid",
           })}
-          {act(
-            "Launch fighters",
-            { type: "launchFighters", ships: sel },
-            false,
-          )}
+          {act("Launch fighters", { type: "launchFighters", ships: sel }, false)}
           {sel.length > 1 && (
             <>
               <Text size={12} bold className="battlepanel__head">
@@ -195,9 +167,7 @@ export const BattlePanel = ({
               </Text>
               {act("Match speed", { type: "matchSpeed", ships: sel })}
               {act("Normal speed", { type: "normalSpeed", ships: sel })}
-              {FORMATIONS.map(([f, label]) =>
-                act(label, { type: "formation", ships: sel, formation: f }),
-              )}
+              {FORMATIONS.map(([f, label]) => act(label, { type: "formation", ships: sel, formation: f }))}
             </>
           )}
           <Text size={12} bold className="battlepanel__head">
@@ -232,9 +202,7 @@ export const BattlePanel = ({
                   {s.maxHp > 1 ? `${s.name} ×${Math.ceil(s.hp)}` : s.name}
                   {s.docked ? ` (${t("In hangar")})` : ""}
                 </Text>
-                <Text
-                  size={12}
-                >{`${t("Armor")}: ${Math.ceil(s.hp)} / ${s.maxHp}`}</Text>
+                <Text size={12}>{`${t("Armor")}: ${Math.ceil(s.hp)} / ${s.maxHp}`}</Text>
                 {/* Weapon names are shown as the engine gives them (native Russian names); no i18n lookup for equipment names exists yet, translation can come later. */}
                 {s.weapons?.map((w) => (
                   <Text key={w.name} size={12}>{`${w.name} x${w.count}`}</Text>

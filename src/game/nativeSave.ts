@@ -11,26 +11,13 @@
 // counter that starts at 0 when the program starts and grows by 1 per frame (set at 0x4bc6ad, incremented at 0x4bc88b; srand callers: start_new_game
 // 004bebb0 and the UI rebuilds 004a26f0 / 004a27d0 / 004a28b0), and no save file contains it. So a load draws a fresh seed from the host.
 import kingEconomy from "../engine/data/king_economy.json";
-import type {
-  EconItemJson,
-  EconPlanetJson,
-  EconSnapshot,
-} from "../engine/economy/state";
-import type {
-  EngineInit,
-  FleetInit,
-  GroupInit,
-  ResearchView,
-} from "../engine/types";
+import type { EconItemJson, EconPlanetJson, EconSnapshot } from "../engine/economy/state";
+import type { EngineInit, FleetInit, GroupInit, ResearchView } from "../engine";
 import { buildGalaxy } from "../engine/ai/galaxy";
 import techTree from "../engine/data/tech_tree.json";
 import { decryptNative } from "./designs";
 import { parseAiState, type NativeAiState } from "./native/aistate";
-import {
-  parseFleets,
-  type NativeFleet,
-  type NativeShip,
-} from "./native/fleets";
+import { parseFleets, type NativeFleet, type NativeShip } from "./native/fleets";
 import { parseNativeDesigns } from "./native/designs";
 import type { Design } from "./designs";
 import type { Equip } from "./equip";
@@ -43,23 +30,19 @@ import { parseScenarioFull, type ScnFull } from "./scenarioFull";
 import { EMPIRE_RACES } from "../engine/races";
 
 type Files = Record<string, ArrayBuffer | Uint8Array>;
-const bytesOf = (f: ArrayBuffer | Uint8Array) =>
-  f instanceof Uint8Array ? f : new Uint8Array(f);
+const bytesOf = (f: ArrayBuffer | Uint8Array) => (f instanceof Uint8Array ? f : new Uint8Array(f));
 const find = (files: Files, name: string) => {
-  const k = Object.keys(files).find(
-    (x) => x.toLowerCase() === name.toLowerCase(),
-  );
-  if (!k) throw new Error(`native save: ${name} is missing`);
+  const k = Object.keys(files).find((x) => x.toLowerCase() === name.toLowerCase());
+  if (!k) {
+    throw new Error(`native save: ${name} is missing`);
+  }
   return bytesOf(files[k]);
 };
 const findOpt = (files: Files, name: string) => {
-  const k = Object.keys(files).find(
-    (x) => x.toLowerCase() === name.toLowerCase(),
-  );
+  const k = Object.keys(files).find((x) => x.toLowerCase() === name.toLowerCase());
   return k ? bytesOf(files[k]) : undefined;
 };
-const hex = (b: Uint8Array) =>
-  Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
 const nums = (line: string) => line.trim().split(/\s+/).map(Number);
 
@@ -69,12 +52,15 @@ export const parseEcosav = (text: string): Block[] => {
   const L = text.split(/\r?\n/); // the Windows build writes CRLF, the native Linux build LF
   let i = 0;
   const next = () => {
-    if (i >= L.length) throw new Error("ecosav.11: unexpected end");
+    if (i >= L.length) {
+      throw new Error("ecosav.11: unexpected end");
+    }
     return L[i++];
   };
   const count = Number(next());
-  if (!Number.isInteger(count) || count < 0)
+  if (!Number.isInteger(count) || count < 0) {
     throw new Error("ecosav.11: the planet count line is not a number");
+  }
   const out: Block[] = [];
   for (let k = 0; k < count; k++) {
     const rec = new DataView(new ArrayBuffer(0x100));
@@ -157,28 +143,21 @@ export type NativeLoad = {
   state: NativeSlot;
 };
 
-const DISCIPLINE_IDS = [
-  "BIOLOGY",
-  "CHEMISTRY",
-  "MATHEMATICS",
-  "PHYSICS",
-] as const;
-const TECH_IDS = (techTree as { techs: [string, unknown][] }).techs.map(
-  (t) => t[0],
-); // TECH.ALL order = the order of the blocks in science.dat
+const DISCIPLINE_IDS = ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const;
+const TECH_IDS = (techTree as { techs: [string, unknown][] }).techs.map((t) => t[0]); // TECH.ALL order = the order of the blocks in science.dat
 
 /** The research view of one race from science.dat. Weights follow the native AppTechWindow rule (0 off, 1 reads as 10, 2..20, above 20 clamps to 20; parse_app_tech_window_state 0048f070). */
 export function researchOf(sci: ScienceState, slot: number): ResearchView {
-  if (sci.techs.length !== TECH_IDS.length)
-    throw new Error(
-      `native save: science.dat has ${sci.techs.length} techs, TECH.ALL has ${TECH_IDS.length}`,
-    );
-  const weight = new Map(
-    sci.appTechWindow.rows.map((r) => [
-      TECH_IDS[r.tech],
-      r.weight <= 0 ? 0 : r.weight === 1 ? 10 : Math.min(r.weight, 20),
-    ]),
-  );
+  if (sci.techs.length !== TECH_IDS.length) {
+    throw new Error(`native save: science.dat has ${sci.techs.length} techs, TECH.ALL has ${TECH_IDS.length}`);
+  }
+  const nativeWeight = (w: number) => {
+    if (w <= 0) {
+      return 0;
+    }
+    return w === 1 ? 10 : Math.min(w, 20);
+  };
+  const weight = new Map(sci.appTechWindow.rows.map((r) => [TECH_IDS[r.tech], nativeWeight(r.weight)]));
   const techs: ResearchView["techs"] = {};
   TECH_IDS.forEach((id, i) => {
     const t = sci.techs[i];
@@ -190,10 +169,7 @@ export function researchOf(sci: ScienceState, slot: number): ResearchView {
     };
   });
   const disciplines = Object.fromEntries(
-    DISCIPLINE_IDS.map((d) => [
-      d,
-      { points: techs[d].points, scientists: techs[d].scientists },
-    ]),
+    DISCIPLINE_IDS.map((d) => [d, { points: techs[d].points, scientists: techs[d].scientists }]),
   ) as ResearchView["disciplines"];
   const bars = sci.baseTechWindow; // BIOLOGY, CHEMISTRY, MATHEMATICS, PHYSICS order of the bars (the order of DISCIPLINES in research.ts)
   return {
@@ -211,20 +187,21 @@ export function fleetInits(fleets: NativeFleet[], scn: ScnFull): FleetInit[] {
   const starOf = new Map(scn.stars.map((s, i) => [s.name, i]));
   const star = (name: string): number => {
     const i = starOf.get(name);
-    if (i === undefined)
-      throw new Error(
-        `native save: fleet star "${name}" is not in the scenario`,
-      );
+    if (i === undefined) {
+      throw new Error(`native save: fleet star "${name}" is not in the scenario`);
+    }
     return i;
   };
   const galaxy = buildGalaxy(scn);
   return fleets.map((f, id): FleetInit => {
     const owner = EMPIRE_RACES.indexOf(f.race);
-    if (owner < 0)
+    if (owner < 0) {
       throw new Error(`native save: fleet ${f.name}: unknown race ${f.race}`);
+    }
     const counts = new Map<number, number>();
-    for (const s of f.ships)
+    for (const s of f.ships) {
       counts.set(s.designId, (counts.get(s.designId) ?? 0) + 1);
+    }
     const groupOf = (x: NativeShip): GroupInit => ({
       designId: x.designId,
       designName: x.design,
@@ -244,18 +221,15 @@ export function fleetInits(fleets: NativeFleet[], scn: ScnFull): FleetInit[] {
       count,
     })); // class = design id (record +0x40)
     const p = f.position;
-    if (p.kind === "orbit")
+    if (p.kind === "orbit") {
       return { id, owner, starId: star(p.star), ships, groups, name: f.name };
+    }
     const from = p.kind === "move" ? p.route[0] : p.from;
     const to = p.kind === "move" ? p.route[1] : p.to;
     const a = star(from),
       b = star(to);
-    const hop =
-      galaxy.stars[a].links.find((l) => l.star === galaxy.stars[b])?.dist ?? 0;
-    const progress =
-      p.kind === "move" && p.distance !== null && hop > 0
-        ? p.distance / hop
-        : 0;
+    const hop = galaxy.stars[a].links.find((l) => l.star === galaxy.stars[b])?.dist ?? 0;
+    const progress = p.kind === "move" && p.distance !== null && hop > 0 ? p.distance / hop : 0;
     return {
       id,
       owner,
@@ -272,32 +246,22 @@ export function fleetInits(fleets: NativeFleet[], scn: ScnFull): FleetInit[] {
 
 /** Files of a native save slot to engine input. GALAXY.SCN and ecosav.11 are needed; the other files are decoded when present (a fixture may hold only some). Throws with a readable message when a file cannot be read.
  *  `seed`: the random seed of the loaded game (the original game stores none, the host passes a fresh one). */
-export function loadNativeSave(
-  files: Files,
-  seed: number = Date.now() >>> 0,
-  equip?: Equip[],
-): NativeLoad {
+export function loadNativeSave(files: Files, seed: number = Date.now() >>> 0, equip?: Equip[]): NativeLoad {
   const scenario = decryptNative(find(files, "GALAXY.SCN"));
-  const eco = new TextDecoder("windows-1251").decode(
-    decryptNative(find(files, "ecosav.11")),
-  );
+  const eco = new TextDecoder("windows-1251").decode(decryptNative(find(files, "ecosav.11")));
   const scn = parseScenarioFull(scenario);
-  if (!scn.stars.length)
+  if (!scn.stars.length) {
     throw new Error("native save: GALAXY.SCN has no stars");
+  }
   const blocks = parseEcosav(eco);
   const slotOf = new Map<string, EconPlanetJson>();
   const byName = new Map<string, number>();
-  scn.stars.forEach((s, si) =>
-    s.planets.forEach((_, pi) =>
-      byName.set(`${s.name}-${pi + 1}`, si * 100 + pi),
-    ),
-  );
+  scn.stars.forEach((s, si) => s.planets.forEach((_, pi) => byName.set(`${s.name}-${pi + 1}`, si * 100 + pi)));
   blocks.forEach((b, k) => {
     const id = byName.get(b.name);
-    if (id === undefined)
-      throw new Error(
-        `native save: economy planet ${b.name} is not in the scenario`,
-      );
+    if (id === undefined) {
+      throw new Error(`native save: economy planet ${b.name} is not in the scenario`);
+    }
     slotOf.set(b.name, {
       star: Math.floor(id / 100),
       slot: id % 100,
@@ -307,8 +271,9 @@ export function loadNativeSave(
     }); // native array order = file order
   });
   const planets = [...slotOf.values()];
-  if (planets.length !== blocks.length)
+  if (planets.length !== blocks.length) {
     throw new Error("native save: duplicate planet names");
+  }
   const race = scn.playerRace ?? "";
   const local = EMPIRE_RACES.indexOf(race);
   const king = kingEconomy as unknown as EconSnapshot;
@@ -319,12 +284,10 @@ export function loadNativeSave(
   const dipsav = parseDipsav(find(files, "dipsav.11")); // raw bytes: the parser deciphers itself
   const nativeFleets = parseFleets(scenario);
   const designFile = findOpt(files, "designs.dat");
-  const designs =
-    equip && designFile ? parseNativeDesigns(designFile, equip).designs : []; // the equipment catalogue says which items are turret mounts
-  if (local < 0)
-    throw new Error(
-      `native save: the player race "${race}" is not one of the empires`,
-    );
+  const designs = equip && designFile ? parseNativeDesigns(designFile, equip).designs : []; // the equipment catalogue says which items are turret mounts
+  if (local < 0) {
+    throw new Error(`native save: the player race "${race}" is not one of the empires`);
+  }
   // constants of the economy (tables, planner inputs) come from the bundled snapshot; the research is the player's race out of science.dat
   const economy: EconSnapshot = {
     ...king,

@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import "./Diplomacy.css";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { Text, ProgressSlider, Starfield, ScrollBox } from "../../../ui";
+import { Text } from "../../../ui/Text";
+import { ProgressSlider } from "../../../ui/ProgressSlider";
+import { Starfield } from "../../../ui/Starfield";
+import { ScrollBox } from "../../../ui/ScrollBox";
 import { useT } from "../../../lib/i18n";
 import { game, useGame } from "../../../app/store";
 import { tr } from "../../../lib/i18n";
 import { useMusic } from "../../../audio";
 import { raceTrack } from "../../../audio/tracks";
 import { slotOfNativeName, RACES } from "../../../engine/races";
-import type { DialogView } from "../../../engine/types";
+import type { DialogView } from "../../../engine";
 import {
   BAND_LABEL,
   STATUS_LABEL,
@@ -21,8 +24,7 @@ import {
 import type { DiplomacyEntry } from "../../../engine/diplomacy";
 import { assetUrl } from "../../../lib/assetUrl";
 
-const optionHeight = (label: string) =>
-  28 + 14 * (Math.ceil(label.length / 32) - 1); // a script option wraps inside its plate (a quarter of the panel wide, small font): about 32 characters a line
+const optionHeight = (label: string) => 28 + 14 * (Math.ceil(label.length / 32) - 1); // a script option wraps inside its plate (a quarter of the panel wide, small font): about 32 characters a line
 
 // A list row: another empire, or our own (`own`: it has no relations with itself, so every relation field is empty and every action off).
 type Row = DiplomacyEntry & { own?: boolean };
@@ -43,11 +45,7 @@ const ownRow = (race: string): Row => ({
  * empire (DAT_005b4ae4 = player) and the widgets are re-seated. Here the contact bit is dropped with the death, so a selected empire that is no longer met
  * (and is not us) falls back to our own.
  */
-export const seatedRace = (
-  rows: readonly Row[],
-  selected: string | undefined,
-  me: string,
-): string => {
+export const seatedRace = (rows: readonly Row[], selected: string | undefined, me: string): string => {
   const row = rows.find((e) => e.race === selected);
   return row && (row.own || row.met) ? row.race : me;
 };
@@ -91,8 +89,9 @@ const Cell = ({
 const Clip = ({ photo }: { photo: string }) => {
   const [failed, setFailed] = useState(false);
   const code = /\/([A-Z]+)\.\w+$/.exec(photo)?.[1];
-  if (!code || failed)
+  if (!code || failed) {
     return <img className="dip__photo is-large" src={photo} alt="" />;
+  }
   return (
     <video
       className="dip__video is-large"
@@ -130,6 +129,25 @@ const Audience = ({
   const lang = useGame((g) => g.settings.language);
   const say = (pieces: string[]) => pieces.map((p) => tr(lang, p)).join(""); // the script glues the pieces together
   const info = empireOf(e.race);
+  let replyBlock = null;
+  if (script) {
+    replyBlock = (
+      <div role="status">
+        <Text>{say(script.parts.length ? script.parts : [script.text])}</Text>
+      </div>
+    );
+  } else if (reply) {
+    replyBlock = (
+      <div role="status">
+        <Text>
+          {reply
+            .split(": ")
+            .map((p) => t(p))
+            .join(": ")}
+        </Text>
+      </div>
+    );
+  }
   return (
     <div
       className="dip__audience"
@@ -143,9 +161,7 @@ const Audience = ({
               {t(info?.name ?? e.race)}
             </Text>
             <Text className={`dip__status is-${e.band}`}>
-              {e.own
-                ? t("Your empire")
-                : t(e.met ? BAND_LABEL[e.band] : "Not met")}
+              {e.own ? t("Your empire") : t(e.met ? BAND_LABEL[e.band] : "Not met")}
             </Text>
           </div>
         </div>
@@ -161,39 +177,16 @@ const Audience = ({
             />
             <Text className="dip__value">{`${e.attitude}/${e.attitudeMax}`}</Text>
             <Text className="dip__label">{t("Status")}</Text>
-            <Text className="dip__value is-wide">
-              {t(STATUS_LABEL[e.status])}
-            </Text>
+            <Text className="dip__value is-wide">{t(STATUS_LABEL[e.status])}</Text>
             <Text className="dip__label">{t("Military agreement")}</Text>
-            <Text className="dip__value is-wide">
-              {t(e.partner ? "Yes" : "No")}
-            </Text>
+            <Text className="dip__value is-wide">{t(e.partner ? "Yes" : "No")}</Text>
             <Text className="dip__label">{t("Joint research")}</Text>
-            <Text className="dip__value is-wide">
-              {t(e.sharedScience ? "Yes" : "No")}
-            </Text>
+            <Text className="dip__value is-wide">{t(e.sharedScience ? "Yes" : "No")}</Text>
           </div>
         )}
         {talking ? (
           <>
-            <ScrollBox className="dip__reply">
-              {script ? (
-                <div role="status">
-                  <Text>
-                    {say(script.parts.length ? script.parts : [script.text])}
-                  </Text>
-                </div>
-              ) : reply ? (
-                <div role="status">
-                  <Text>
-                    {reply
-                      .split(": ")
-                      .map((p) => t(p))
-                      .join(": ")}
-                  </Text>
-                </div>
-              ) : null}
-            </ScrollBox>
+            <ScrollBox className="dip__reply">{replyBlock}</ScrollBox>
             {script ? (
               <div className="dip__actions">
                 {script.waitForChoice ? (
@@ -208,11 +201,7 @@ const Audience = ({
                     </PlateButton>
                   ))
                 ) : (
-                  <PlateButton
-                    className="dip__action"
-                    h={34}
-                    onPress={() => game.answerDialog(0)}
-                  >
+                  <PlateButton className="dip__action" h={34} onPress={() => game.answerDialog(0)}>
                     {t("OK")}
                   </PlateButton>
                 )}
@@ -235,9 +224,7 @@ const Audience = ({
                 <PlateButton
                   className="dip__action"
                   h={34}
-                  disabled={
-                    e.own || !e.met || !(e.partner || e.status === "allied")
-                  }
+                  disabled={e.own || !e.met || !(e.partner || e.status === "allied")}
                   onPress={() =>
                     game.diplomacyCommand({
                       type: "breakAgreement",
@@ -276,12 +263,7 @@ const Audience = ({
               </div>
             </ScrollBox>
             <div className="dip__actions">
-              <PlateButton
-                className="dip__action"
-                h={34}
-                disabled={e.own || !e.met}
-                onPress={onStart}
-              >
+              <PlateButton className="dip__action" h={34} disabled={e.own || !e.met} onPress={onStart}>
                 {t("Start conversation")}
               </PlateButton>
             </div>
@@ -307,10 +289,7 @@ export const Diplomacy = () => {
   const [sel, setSel] = useState<string>();
   const [talkingSelf, setTalking] = useState(false);
   const dialog = useGame((g) => g.dialog);
-  const scriptRace =
-    dialog && dialog.speakerRace != null
-      ? RACES[dialog.speakerRace]?.nativeName
-      : undefined; // a script conversation: the audience with its speaker, opened by the game itself
+  const scriptRace = dialog && dialog.speakerRace != null ? RACES[dialog.speakerRace]?.nativeName : undefined; // a script conversation: the audience with its speaker, opened by the game itself
   const talking = talkingSelf || scriptRace !== undefined;
   const lang = useGame((g) => g.settings.language);
   const [raceTexts, setRaceTexts] = useState<RaceTexts>();
@@ -321,32 +300,33 @@ export const Diplomacy = () => {
   talkRef.current = talking;
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || useGame.getState().dialog) return; // a waiting script conversation must be answered
-      if (talkRef.current)
-        setTalking(false); // Esc first ends the conversation (the empire stays selected), then leaves the screen
-      else game.toStarMap();
+      if (e.key !== "Escape" || useGame.getState().dialog) {
+        return;
+      } // a waiting script conversation must be answered
+      if (talkRef.current) {
+        setTalking(false);
+      } // Esc first ends the conversation (the empire stays selected), then leaves the screen
+      else {
+        game.toStarMap();
+      }
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   }, []);
   const slot = (race: string) => slotOfNativeName(race);
   const base: Row[] = view
-    ? [
-        ownRow(view.me),
-        ...view.entries.map((e) =>
-          e.race === scriptRace && !e.met ? { ...e, met: true } : e,
-        ),
-      ]
+    ? [ownRow(view.me), ...view.entries.map((e) => (e.race === scriptRace && !e.met ? { ...e, met: true } : e))]
     : []; // the conversation itself is the meeting
-  if (view && scriptRace && !base.some((r) => r.race === scriptRace))
-    base.push({ ...ownRow(scriptRace), own: false }); // the speaker is met by the conversation itself
-  const rows: Row[] = view
-    ? base.sort((a, b) => slot(a.race) - slot(b.race))
-    : []; // always the fixed order of RACES (Sharatars ... Urgans), our own empire in its place
+  if (view && scriptRace && !base.some((r) => r.race === scriptRace)) {
+    base.push({ ...ownRow(scriptRace), own: false });
+  } // the speaker is met by the conversation itself
+  const rows: Row[] = view ? base.sort((a, b) => slot(a.race) - slot(b.race)) : []; // always the fixed order of RACES (Sharatars ... Urgans), our own empire in its place
   const cur = view ? (scriptRace ?? seatedRace(rows, sel, view.me)) : undefined; // entering the screen selects our own empire
   const seatedOwn = !!view && cur === view.me;
   useEffect(() => {
-    if (seatedOwn) setTalking(false);
+    if (seatedOwn) {
+      setTalking(false);
+    }
   }, [seatedOwn]); // the dead empire's conversation ends with it
   const chosen = rows.find((e) => e.race === cur);
   useMusic(chosen && talking ? raceTrack(chosen.race) : undefined); // a started conversation plays that empire's own theme; the list alone keeps the screen music
@@ -379,37 +359,23 @@ export const Diplomacy = () => {
           <Audience
             e={chosen}
             reply={reply}
-            about={
-              raceTexts ? raceDescription(raceTexts, chosen.race, lang) : ""
-            }
+            about={raceTexts ? raceDescription(raceTexts, chosen.race, lang) : ""}
             talking={talking}
-            script={
-              scriptRace === chosen.race ? (dialog ?? undefined) : undefined
-            }
+            script={scriptRace === chosen.race ? (dialog ?? undefined) : undefined}
             onStart={() => {
               game.diplomacyClear();
-              if (
-                !game.talkTo(
-                  RACES.findIndex((r) => r.nativeName === chosen.race),
-                )
-              )
+              if (!game.talkTo(RACES.findIndex((r) => r.nativeName === chosen.race))) {
                 setTalking(true);
+              }
             }}
             onEnd={() => setTalking(false)}
           />
         ) : (
-          <Text className="dip__hint">
-            {t("Select an empire to open an audience")}
-          </Text>
+          <Text className="dip__hint">{t("Select an empire to open an audience")}</Text>
         )}
       </div>
       <div className="dip__exit">
-        <PlateButton
-          w={145.5}
-          h={42}
-          disabled={!!dialog}
-          onPress={game.toStarMap}
-        >
+        <PlateButton w={145.5} h={42} disabled={!!dialog} onPress={game.toStarMap}>
           {t("Back")}
         </PlateButton>
       </div>

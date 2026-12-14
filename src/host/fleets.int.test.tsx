@@ -5,32 +5,31 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
-  for (const k of ["clientWidth", "clientHeight"] as const)
+  for (const k of ["clientWidth", "clientHeight"] as const) {
     Object.defineProperty(HTMLElement.prototype, k, {
       configurable: true,
       get: () => (k === "clientWidth" ? 900 : 600),
     });
+  }
   HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {} })) as never;
   globalThis.ResizeObserver = class {
     constructor(private cb: () => void) {}
     observe() {
       this.cb();
     }
-    unobserve() {}
+
     disconnect() {}
   } as never;
 });
 import { render } from "@testing-library/react";
 import { createEngine } from "../engine";
-import type { FleetInit } from "../engine/types";
+import type { FleetInit } from "../engine";
 import { parseScenarioFull } from "../game/scenarioFull";
 import { useGame } from "../app/store";
 import { Screen } from "../components/Screen/Screen";
 import { toFleets, toSystems } from "./host";
 
-const dump = JSON.parse(
-  readFileSync(`${process.cwd()}/src/engine/fixtures/king_fleets.json`, "utf8"),
-);
+const dump = JSON.parse(readFileSync(`${process.cwd()}/src/engine/fixtures/king_fleets.json`, "utf8"));
 const late = dump.snapshots.at(-1).fleets as {
   name: string;
   owner: number;
@@ -38,9 +37,7 @@ const late = dump.snapshots.at(-1).fleets as {
   moving: boolean;
   ships: { design: number }[];
 }[];
-const bytes = new Uint8Array(
-  readFileSync(`${process.cwd()}/../game/SCENARIO/KING.SCN`),
-);
+const bytes = new Uint8Array(readFileSync(`${process.cwd()}/../game/SCENARIO/KING.SCN`));
 const init: FleetInit[] = late.map((f, i) => ({
   id: i,
   owner: f.owner,
@@ -63,12 +60,9 @@ describe("fleets from the native dump", () => {
     for (const f of fl) {
       expect(f.x).toBeGreaterThanOrEqual(0);
       expect(f.x).toBeLessThanOrEqual(1);
-      if (f.starId != null)
-        expect([f.x, f.y, f.z]).toEqual([
-          sys[f.starId].x,
-          sys[f.starId].y,
-          sys[f.starId].z,
-        ]);
+      if (f.starId != null) {
+        expect([f.x, f.y, f.z]).toEqual([sys[f.starId].x, sys[f.starId].y, sys[f.starId].z]);
+      }
     }
   });
 
@@ -89,8 +83,6 @@ describe("fleets from the native dump", () => {
       scenarioFile: "KING.SCN",
     });
     render(<Screen />);
-    expect(document.querySelectorAll(".starmap__fleet").length).toBeGreaterThan(
-      0,
-    ); // those inside the viewport
+    expect(document.querySelectorAll(".starmap__fleet").length).toBeGreaterThan(0); // those inside the viewport
   });
 });

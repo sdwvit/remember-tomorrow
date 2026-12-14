@@ -16,14 +16,18 @@ export function availableFightersToLoad(
   let total = 0;
   let free = 0;
   for (const f of g.fleets) {
-    if (f.owner !== e || f === exclude) continue;
+    if (f.owner !== e || f === exclude) {
+      continue;
+    }
     const head = f.groups[0];
     if (f.star === star && f.route.length === 0) {
       if (head.kind === K.Fighter && head.state === S.Free) {
         free += f.groups.length;
         total += f.groups.length;
       }
-      if (head.kind === K.Attacker) total -= loadedFighterUnits(f, design); // iVar6 = 0, summed per group, local_8 - sum
+      if (head.kind === K.Attacker) {
+        total -= loadedFighterUnits(f, design);
+      } // iVar6 = 0, summed per group, local_8 - sum
     } else if (head.state === S.Supply && head.target === star) {
       total -= loadedFighterUnits(f, design);
     }

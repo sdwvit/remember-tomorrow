@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import "./BattleScreen.css";
-import { Text } from "../../../ui";
+import { Text } from "../../../ui/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { useGame } from "../../../app/store";
-import type {
-  BattleResult,
-  BattleSession,
-  BattleShip,
-  BattleView,
-} from "../../../engine/battle/types";
+import type { BattleResult, BattleSession, BattleShip, BattleView } from "../../../engine/battle/types";
 import { pan, type Cam } from "../camera";
 import {
   drawField,
@@ -39,12 +34,26 @@ import { Starfield } from "../../../ui/Starfield";
 const TICK_MS = 100; // real time between sim steps at speed 1
 const SPEEDS = [1, 2, 4] as const;
 
-const outcomeLabel = (r: BattleResult) =>
-  r.outcome === "won"
-    ? "Victory"
-    : r.outcome === "lost"
-      ? "Defeat"
-      : "Retreated";
+const outcomeLabel = (r: BattleResult) => {
+  if (r.outcome === "won") {
+    return "Victory";
+  }
+  if (r.outcome === "lost") {
+    return "Defeat";
+  }
+  return "Retreated";
+};
+
+// the pan step along one axis: `neg` key pans +d, `pos` key pans -d, anything else 0
+const panStep = (key: string, neg: string, pos: string, d: number) => {
+  if (key === neg) {
+    return d;
+  }
+  if (key === pos) {
+    return -d;
+  }
+  return 0;
+};
 
 // `preview`: the Settings backdrop on the Battle tab: the canvas alone, no input, no pause or result, the speed read live from the settings.
 export const BattleScreen = ({
@@ -64,11 +73,10 @@ export const BattleScreen = ({
     const v = useGame.getState().settings.battleSpeed;
     return v === 2 || v === 4 ? v : 1;
   }); // the Battle settings: initial speed and paused start
-  const speed = preview
-    ? liveSpeed === 2 || liveSpeed === 4
-      ? liveSpeed
-      : 1
-    : speed0;
+  let speed: (typeof SPEEDS)[number] = speed0;
+  if (preview) {
+    speed = liveSpeed === 2 || liveSpeed === 4 ? liveSpeed : 1;
+  }
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef(view);
   latest.current = view; // the draw loop reads the newest view without restarting
@@ -83,9 +91,7 @@ export const BattleScreen = ({
   const box = useRef<SelBox>(null);
   const mini = useRef<HTMLCanvasElement>(null);
   // The panel and footer are laid out in px: scale them with the window height (1 up to 1080 px, 2 at 4K) so they stay readable on big screens.
-  const [ui, setUi] = useState(() =>
-    Math.min(3, Math.max(1, window.innerHeight / 1080)),
-  );
+  const [ui, setUi] = useState(() => Math.min(3, Math.max(1, window.innerHeight / 1080)));
   useEffect(() => {
     const on = () => setUi(Math.min(3, Math.max(1, window.innerHeight / 1080)));
     window.addEventListener("resize", on);
@@ -95,18 +101,23 @@ export const BattleScreen = ({
   const [armed, setArmed] = useState<Armed>(null); // Move / Attack / Add of the panel: the next click on the field
   // the Battle settings tab: the initial speed and whether the fight opens paused
   useEffect(() => {
-    if (preview) return;
+    if (preview) {
+      return;
+    }
     const st = useGame.getState().settings;
     session.command({ type: "speed", factor: speed });
-    if (!session.view().deployment)
-      session.command({ type: "pause", paused: st.battleStartPaused }); // a deployment phase stays stopped until Start
+    if (!session.view().deployment) {
+      session.command({ type: "pause", paused: st.battleStartPaused });
+    } // a deployment phase stays stopped until Start
     setView(session.view());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
   const done = view.result !== null;
   // The screen's own timer drives the sim; the session keeps pause, so a paused battle just steps nothing.
   useEffect(() => {
-    if (!preview && (done || view.paused)) return;
+    if (!preview && (done || view.paused)) {
+      return;
+    }
     const id = setInterval(() => setView(session.step(speed)), TICK_MS);
     return () => clearInterval(id);
   }, [session, speed, done, view.paused, preview]);
@@ -124,61 +135,54 @@ export const BattleScreen = ({
   const run = (cmd: ReturnType<typeof orderForShip>) => cmd && send(cmd);
   const rect = () => canvas.current?.getBoundingClientRect() ?? null;
   const proj = (r: { width: number; height: number }) =>
-    projection(
-      cam.current ?? homeCam(view.arena),
-      r.width,
-      r.height,
-      view.arena,
-    );
+    projection(cam.current ?? homeCam(view.arena), r.width, r.height, view.arena);
   const zoomBy = (factor: number, mx?: number, my?: number) => {
     const r = rect();
-    if (!r || r.width <= 0) return;
-    cam.current = zoomCam(
-      proj(r),
-      factor,
-      mx ?? r.width / 2,
-      my ?? r.height / 2,
-    );
+    if (!r || r.width <= 0) {
+      return;
+    }
+    cam.current = zoomCam(proj(r), factor, mx ?? r.width / 2, my ?? r.height / 2);
   };
   // the wheel must be non-passive to stop the page scroll (same factor as the star map)
   useEffect(() => {
     const el = canvas.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const on = (e: WheelEvent) => {
       e.preventDefault();
       const r = el.getBoundingClientRect();
-      zoomBy(
-        e.deltaY < 0 ? 1.15 : 1 / 1.15,
-        e.clientX - r.left,
-        e.clientY - r.top,
-      );
+      zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
     };
     el.addEventListener("wheel", on, { passive: false });
     return () => el.removeEventListener("wheel", on);
   });
   useEffect(() => {
-    if (preview) return;
+    if (preview) {
+      return;
+    }
     const on = (e: KeyboardEvent) => {
-      if (e.shiftKey && (e.key === "+" || e.key === "_" || e.key === "-"))
-        faster(e.key === "+" ? 1 : -1); // native: Shift + / Shift - change the time speed
-      else if (e.key === "+" || e.key === "=") zoomBy(1.25);
-      else if (e.key === "-") zoomBy(1 / 1.25);
-      else if (e.key === "Home") cam.current = null;
-      else if (e.key === "Escape") {
+      if (e.shiftKey && (e.key === "+" || e.key === "_" || e.key === "-")) {
+        faster(e.key === "+" ? 1 : -1);
+      } // native: Shift + / Shift - change the time speed
+      else if (e.key === "+" || e.key === "=") {
+        zoomBy(1.25);
+      } else if (e.key === "-") {
+        zoomBy(1 / 1.25);
+      } else if (e.key === "Home") {
+        cam.current = null;
+      } else if (e.key === "Escape") {
         setPanel((p) => !p);
         setArmed(null);
       } else if (e.key === " ") {
         e.preventDefault();
-        send(
-          latest.current.deployment
-            ? { type: "start" }
-            : { type: "pause", paused: !latest.current.paused },
-        );
+        send(latest.current.deployment ? { type: "start" } : { type: "pause", paused: !latest.current.paused });
       } else if (/^F([1-9]|10)$/.test(e.key)) {
         e.preventDefault();
         const n = Number(e.key.slice(1));
-        if (latest.current.groups?.[n - 1]?.length)
+        if (latest.current.groups?.[n - 1]?.length) {
           send({ type: "selectGroup", slot: n, add: e.shiftKey });
+        }
       } // native: F1-F10 select a group, Shift adds it
       else if (/^[0-9]$/.test(e.key)) {
         const n = e.key === "0" ? 10 : Number(e.key);
@@ -189,16 +193,18 @@ export const BattleScreen = ({
             slot: n,
             ships: latest.current.selected,
           });
-        } else if (latest.current.groups?.[n - 1]?.length)
+        } else if (latest.current.groups?.[n - 1]?.length) {
           send({ type: "selectGroup", slot: n, add: e.shiftKey });
+        }
       } else if (e.ctrlKey && (e.key === "a" || e.key === "A")) {
         e.preventDefault();
         send({ type: "selectKind", kind: "all" });
-      } else if (e.key === "l" || e.key === "L")
-        setArmed("add"); // native: L adds to the selection (the next click)
-      else if (e.key === "x" || e.key === "X" || e.key === "Backspace")
+      } else if (e.key === "l" || e.key === "L") {
+        setArmed("add");
+      } // native: L adds to the selection (the next click)
+      else if (e.key === "x" || e.key === "X" || e.key === "Backspace") {
         send({ type: "select", ships: [] });
-      else if (e.key.startsWith("Arrow")) {
+      } else if (e.key.startsWith("Arrow")) {
         e.preventDefault();
         const r = rect();
         if (r && r.width > 0) {
@@ -206,8 +212,8 @@ export const BattleScreen = ({
           cam.current = pan(
             cam.current ?? homeCam(latest.current.arena),
             proj(r).scale,
-            e.key === "ArrowLeft" ? d : e.key === "ArrowRight" ? -d : 0,
-            e.key === "ArrowUp" ? d : e.key === "ArrowDown" ? -d : 0,
+            panStep(e.key, "ArrowLeft", "ArrowRight", d),
+            panStep(e.key, "ArrowUp", "ArrowDown", d),
           );
         }
       }
@@ -216,8 +222,12 @@ export const BattleScreen = ({
     return () => window.removeEventListener("keydown", on);
   });
   const onDown = (e: React.PointerEvent) => {
-    if (e.button > 1) return;
-    if (e.button === 1) e.preventDefault();
+    if (e.button > 1) {
+      return;
+    }
+    if (e.button === 1) {
+      e.preventDefault();
+    }
     drag.current = {
       button: e.button,
       x: e.clientX,
@@ -230,19 +240,23 @@ export const BattleScreen = ({
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current,
       r = rect();
-    if (!d || !r) return;
+    if (!d || !r) {
+      return;
+    }
     const dx = e.clientX - d.x,
       dy = e.clientY - d.y;
-    if (!d.moved && Math.hypot(dx, dy) < 4) return; // a small wobble stays a click
+    if (!d.moved && Math.hypot(dx, dy) < 4) {
+      return;
+    } // a small wobble stays a click
     d.moved = true;
-    if (d.button === 0)
+    if (d.button === 0) {
       box.current = {
         x0: d.x - r.left,
         y0: d.y - r.top,
         x1: e.clientX - r.left,
         y1: e.clientY - r.top,
       };
-    else {
+    } else {
       const p = projection(d.from, r.width, r.height, view.arena);
       cam.current = pan(d.from, p.scale, dx, dy);
     }
@@ -252,22 +266,18 @@ export const BattleScreen = ({
       r = rect();
     drag.current = null;
     box.current = null;
-    if (!d || !r || d.button !== 0 || r.width <= 0) return;
+    if (!d || !r || d.button !== 0 || r.width <= 0) {
+      return;
+    }
     const p = proj(r);
     if (d.moved) {
-      const ids = shipsInBox(
-        view,
-        p,
-        d.x - r.left,
-        d.y - r.top,
-        e.clientX - r.left,
-        e.clientY - r.top,
-      );
-      if (ids.length)
+      const ids = shipsInBox(view, p, d.x - r.left, d.y - r.top, e.clientX - r.left, e.clientY - r.top);
+      if (ids.length) {
         send({
           type: "select",
           ships: e.shiftKey ? [...new Set([...view.selected, ...ids])] : ids,
         });
+      }
       return;
     }
     if (e.ctrlKey) {
@@ -281,32 +291,20 @@ export const BattleScreen = ({
       }
     } // native: Ctrl+click removes a ship from the selection
     if (armed) {
-      const a = orderForArmedClick(
-        view,
-        p,
-        e.clientX - r.left,
-        e.clientY - r.top,
-        armed,
-      );
+      const a = orderForArmedClick(view, p, e.clientX - r.left, e.clientY - r.top, armed);
       setArmed(null);
       run(a);
       return;
     }
-    run(
-      orderForClick(view, p, e.clientX - r.left, e.clientY - r.top, e.shiftKey),
-    );
+    run(orderForClick(view, p, e.clientX - r.left, e.clientY - r.top, e.shiftKey));
   };
   // the minimap: a click or drag recentres the camera on that arena point
   const miniTo = (e: React.PointerEvent) => {
     const m = mini.current?.getBoundingClientRect();
-    if (!m || m.width <= 0) return;
-    const p = minimapToWorld(
-      view.arena,
-      m.width,
-      m.height,
-      e.clientX - m.left,
-      e.clientY - m.top,
-    );
+    if (!m || m.width <= 0) {
+      return;
+    }
+    const p = minimapToWorld(view.arena, m.width, m.height, e.clientX - m.left, e.clientY - m.top);
     cam.current = { ...(cam.current ?? homeCam(view.arena)), cx: p.x, cy: p.y };
   };
   // requestAnimationFrame draw loop: the backing store follows the box size times devicePixelRatio; no 2D context (happy-dom) just skips drawing.
@@ -319,28 +317,17 @@ export const BattleScreen = ({
         const dpr = window.devicePixelRatio || 1,
           w = c.clientWidth,
           h = c.clientHeight;
-        if (
-          c.width !== Math.round(w * dpr) ||
-          c.height !== Math.round(h * dpr)
-        ) {
+        if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
           c.width = Math.round(w * dpr);
           c.height = Math.round(h * dpr);
         }
-        const pr = projection(
-          cam.current ?? homeCam(latest.current.arena),
-          w,
-          h,
-          latest.current.arena,
-        );
+        const pr = projection(cam.current ?? homeCam(latest.current.arena), w, h, latest.current.arena);
         const mc = mini.current,
           mctx = mc?.getContext("2d");
         if (mc && mctx) {
           const mw = mc.clientWidth,
             mh = mc.clientHeight;
-          if (
-            mc.width !== Math.round(mw * dpr) ||
-            mc.height !== Math.round(mh * dpr)
-          ) {
+          if (mc.width !== Math.round(mw * dpr) || mc.height !== Math.round(mh * dpr)) {
             mc.width = Math.round(mw * dpr);
             mc.height = Math.round(mh * dpr);
           }
@@ -358,9 +345,7 @@ export const BattleScreen = ({
     return () => cancelAnimationFrame(raf);
   }, []);
   const alive = (side: BattleShip["side"]) =>
-    ships.filter(
-      (s) => s.side === side && s.action !== "destroyed" && !s.docked,
-    ).length;
+    ships.filter((s) => s.side === side && s.action !== "destroyed" && !s.docked).length;
   return (
     <div
       className={`battle${preview ? " battle--preview" : ""}`}
@@ -391,8 +376,7 @@ export const BattleScreen = ({
         </div>
       )}
       <div className="battle__stage">
-        <Starfield />{" "}
-        {/* the star map's sky, drawn once per size on its own canvas under the field */}
+        <Starfield /> {/* the star map's sky, drawn once per size on its own canvas under the field */}
         <canvas
           ref={canvas}
           className="battle__field"
@@ -420,18 +404,10 @@ export const BattleScreen = ({
         )}
       </div>
       {!preview && panel && (
-        <BattlePanel
-          view={view}
-          send={send}
-          armed={armed}
-          setArmed={setArmed}
-          zoom={(f) => zoomBy(f)}
-        />
+        <BattlePanel view={view} send={send} armed={armed} setArmed={setArmed} zoom={(f) => zoomBy(f)} />
       )}
       {!preview && view.deployment && !done && (
-        <div className="battle__banner">
-          {t("You can position your ships before the battle begins")}
-        </div>
+        <div className="battle__banner">{t("You can position your ships before the battle begins")}</div>
       )}
       {!preview && (
         <div className="battle__footer">
@@ -440,11 +416,7 @@ export const BattleScreen = ({
               {t("Start")}
             </PlateButton>
           ) : (
-            <PlateButton
-              w={96}
-              h={34}
-              onPress={() => send({ type: "pause", paused: !view.paused })}
-            >
+            <PlateButton w={96} h={34} onPress={() => send({ type: "pause", paused: !view.paused })}>
               {t(view.paused ? "Play" : "Pause")}
             </PlateButton>
           )}
@@ -468,12 +440,7 @@ export const BattleScreen = ({
           >
             {t("Hold")}
           </PlateButton>
-          <PlateButton
-            w={96}
-            h={34}
-            disabled={!view.canRetreat || done}
-            onPress={() => send({ type: "retreat" })}
-          >
+          <PlateButton w={96} h={34} disabled={!view.canRetreat || done} onPress={() => send({ type: "retreat" })}>
             {t("Retreat")}
           </PlateButton>
         </div>

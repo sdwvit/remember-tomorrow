@@ -21,14 +21,7 @@ import {
 } from "../economy/projects";
 
 // Names of the Economy screen, kind k = stock[k]
-const RESOURCE_LABELS = [
-  "Burmiton",
-  "Riidium",
-  "Metal",
-  "Organics",
-  "Plutonium",
-  "Provisions",
-];
+const RESOURCE_LABELS = ["Burmiton", "Riidium", "Metal", "Organics", "Plutonium", "Provisions"];
 
 type PlanetViewMethods = Pick<
   Engine,
@@ -54,9 +47,7 @@ export function planetViews(ctx: EngineCtx): PlanetViewMethods {
   return {
     planetStats(planetId) {
       const p = ctx.econPlanets[planetId];
-      return p && ctx.tables && ctx.econ
-        ? planetStats(ctx.tables, p, ctx.econ.localEmpire)
-        : undefined;
+      return p && ctx.tables && ctx.econ ? planetStats(ctx.tables, p, ctx.econ.localEmpire) : undefined;
     },
     spaceportFleets(planetId) {
       const g = ctx.aiGalaxy;
@@ -65,16 +56,7 @@ export function planetViews(ctx: EngineCtx): PlanetViewMethods {
     },
     planetList(sort: PlanetListSort) {
       return sortPlanetList(
-        ctx
-          .ownedPlanets()
-          .map((p) =>
-            planetListRow(
-              p.planetId,
-              ctx.planetLabel(p),
-              ctx.planets[p.planetId].name,
-              p,
-            ),
-          ),
+        ctx.ownedPlanets().map((p) => planetListRow(p.planetId, ctx.planetLabel(p), ctx.planets[p.planetId].name, p)),
         sort,
       );
     },
@@ -84,9 +66,7 @@ export function planetViews(ctx: EngineCtx): PlanetViewMethods {
     },
     projectInfo(planetId, item) {
       const p = ctx.econPlanets[planetId];
-      return p && ctx.plannerData
-        ? projectInfo(p, ctx.plannerData, item)
-        : null;
+      return p && ctx.plannerData ? projectInfo(p, ctx.plannerData, item) : null;
     },
     buildingMenu(planetId, kind) {
       const p = isLocal(planetId);
@@ -109,17 +89,19 @@ export function planetViews(ctx: EngineCtx): PlanetViewMethods {
     },
     spaceportMenu(planetId, resource) {
       const from = isLocal(planetId);
-      if (!from) return [];
-      if (resource === undefined)
-        return spaceportResources(
-          from,
-          ctx.ownedPlanets().filter((p) => p !== from).length,
-        ).map((k) => ({
+      if (!from) {
+        return [];
+      }
+      if (resource === undefined) {
+        return spaceportResources(from, ctx.ownedPlanets().filter((p) => p !== from).length).map((k) => ({
           id: k,
           label: RESOURCE_LABELS[k],
           stock: Math.trunc(stockOf(from, k)),
         }));
-      if (!(stockOf(from, resource) > 0)) return [];
+      }
+      if (!(stockOf(from, resource) > 0)) {
+        return [];
+      }
       const others = ctx.ownedPlanets().filter((p) => p !== from);
       return spaceportDestinations(
         others.map((p) => ({

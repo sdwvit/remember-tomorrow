@@ -25,9 +25,7 @@ export const ResourceGate = ({
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
-    resourcesPresent().then(
-      (p) => alive.current && setPhase(p ? "ready" : "missing"),
-    );
+    resourcesPresent().then((p) => alive.current && setPhase(p ? "ready" : "missing"));
     return () => {
       alive.current = false;
     };
@@ -36,29 +34,30 @@ export const ResourceGate = ({
   const choose = async () => {
     setError(null);
     const source = await pickFolder();
-    if (!source) return;
+    if (!source) {
+      return;
+    }
     // The original game folder (TECH.ALL, lang, SCENARIO): installed on top of whatever is cached, the art is kept.
     const game = await gameFolderSource(source);
     const v = game ? { ok: true as const } : await validateFolder(source);
     if (!v.ok) {
-      setError(
-        v.reason === "no-manifest"
-          ? t("This folder has no TECH.ALL or manifest.json")
-          : v.reason === "bad-manifest"
-            ? t("manifest.json cannot be read")
-            : t(
-                "The folder is incomplete: {0} files are missing or have the wrong size",
-              ).replace("{0}", String(v.missing.length + v.wrongSize.length)),
-      );
+      if (v.reason === "no-manifest") {
+        setError(t("This folder has no TECH.ALL or manifest.json"));
+      } else if (v.reason === "bad-manifest") {
+        setError(t("manifest.json cannot be read"));
+      } else {
+        setError(
+          t("The folder is incomplete: {0} files are missing or have the wrong size").replace(
+            "{0}",
+            String(v.missing.length + v.wrongSize.length),
+          ),
+        );
+      }
       return;
     }
     setPhase("installing");
     try {
-      await installResources(
-        game ?? source,
-        (d, n) => setProgress([d, n]),
-        !!game,
-      );
+      await installResources(game ?? source, (d, n) => setProgress([d, n]), !!game);
       await registerWorker();
     } catch {
       setError(t("The resources could not be stored in this browser"));
@@ -68,8 +67,12 @@ export const ResourceGate = ({
     reload();
   };
 
-  if (phase === "ready") return <>{children}</>;
-  if (phase === "checking") return null;
+  if (phase === "ready") {
+    return <>{children}</>;
+  }
+  if (phase === "checking") {
+    return null;
+  }
   return (
     <div className="resource-gate" role="dialog" aria-label={t("Resources")}>
       <h1>{t("Game resources not found")}</h1>
@@ -80,9 +83,7 @@ export const ResourceGate = ({
       </p>
       {phase === "installing" ? (
         <p role="status">
-          {t("Copying resources: {0} of {1}")
-            .replace("{0}", String(progress[0]))
-            .replace("{1}", String(progress[1]))}
+          {t("Copying resources: {0} of {1}").replace("{0}", String(progress[0])).replace("{1}", String(progress[1]))}
         </p>
       ) : (
         <button type="button" className="resource-gate__pick" onClick={choose}>

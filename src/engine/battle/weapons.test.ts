@@ -2,21 +2,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decryptNative } from "../../game/designs";
-import { parseEquip } from "../../game/equip";
+import type { Equip } from "../../game/equip";
 import { parseAiState } from "../../game/native/aistate";
 import { parseNativeDesigns } from "../../game/native/designs";
 import { shipDesignOf } from "../ai/nativeDesigns";
 import { weaponsOf } from "./ship";
 
-const fx = (f: string) =>
-  new Uint8Array(
-    readFileSync(resolve(__dirname, "../../game/fixtures/native_save8", f)),
-  );
-const equip = parseEquip(
-  new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../../game/equip.all")),
-  ),
-);
+const fx = (f: string) => new Uint8Array(readFileSync(resolve(__dirname, "../../game/fixtures/native_save8", f)));
+const equip = JSON.parse(readFileSync(resolve(__dirname, "../../../public/json/design/equip.json"), "utf8")) as Equip[];
 
 describe("fleet info weapons", () => {
   const { designs } = parseNativeDesigns(fx("designs.dat"), equip);
@@ -35,7 +28,9 @@ describe("fleet info weapons", () => {
         weapons.every((w) => w.name !== ""),
         d.name,
       ).toBe(true);
-      if (barrels > 0) armed++;
+      if (barrels > 0) {
+        armed++;
+      }
     }
     expect(armed).toBeGreaterThan(0);
   });

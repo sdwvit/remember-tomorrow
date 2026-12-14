@@ -5,12 +5,7 @@ import { MsvcRng } from "./rng";
 import { sha256Hex } from "./sha256";
 import kingEconomy from "./data/king_economy.json";
 import { tickEconomy, type TickEconomyOpts } from "./economy/tick";
-import {
-  dumpPlanet,
-  loadPlanet,
-  loadPlannerData,
-  loadTables,
-} from "./economy/state";
+import { dumpPlanet, loadPlanet, loadPlannerData, loadTables } from "./economy/state";
 import type { EconPlanet } from "./economy/tickOutput";
 import { StepTable } from "./ai/step";
 import { applyBars, barsFromScientists, DISCIPLINES } from "./research";
@@ -18,15 +13,8 @@ import { genExtraPlanet } from "./economy/extraPlanets";
 import { Diplomacy } from "./diplomacy";
 import { buildScenarioEconomy, localEmpireOf } from "./economy/scenarioEconomy";
 import { EMPIRE_RACES } from "./races";
-import type {
-  AiSkill,
-  EconSnapshot,
-  Command,
-  CommandResult,
-  Engine,
-  EngineInit,
-  SavedState,
-} from "./types";
+import { PLANET_TYPE } from "./nativeWords";
+import type { AiSkill, EconSnapshot, Command, CommandResult, Engine, EngineInit, SavedState } from "./types";
 import type { EngineCtx } from "./context";
 import { startAi } from "./aiSetup";
 import { buildGalaxy } from "./ai/galaxy";
@@ -41,8 +29,9 @@ import { buildSnapshot, liveFleets } from "./views/snapshot";
 const b64 = {
   enc: (b: Uint8Array) => {
     let s = "";
-    for (let i = 0; i < b.length; i += 0x8000)
+    for (let i = 0; i < b.length; i += 0x8000) {
       s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+    }
     return btoa(s);
   },
   dec: (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
@@ -67,11 +56,7 @@ function initResearch(r: ResearchView): ResearchView {
 }
 
 /** Gives every star of the galaxy its planets (ids = file order), then the web-only extra planets appended so no file planet id moves. Returns the extras' types by planet id. */
-function registerPlanets(
-  galaxy: Galaxy,
-  scn: ReturnType<typeof parseScenarioFull>,
-  init: EngineInit,
-) {
+function registerPlanets(galaxy: Galaxy, scn: ReturnType<typeof parseScenarioFull>, init: EngineInit) {
   let next = 0;
   scn.stars.forEach((st, id) => {
     galaxy.stars[id].planets = st.planets.map((p) => ({
@@ -83,8 +68,10 @@ function registerPlanets(
   const extraOf = new Map<number, { type: string }>();
   for (const x of init.extraPlanets ?? []) {
     const star = galaxy.stars.find((q) => q.name === x.star);
-    if (!star) continue;
-    const type = x.type ?? "Нормальная";
+    if (!star) {
+      continue;
+    }
+    const type = x.type ?? PLANET_TYPE.normal;
     star.planets.push({ id: next, type });
     extraOf.set(next++, { type });
   }
@@ -103,9 +90,7 @@ const starViewsOf = (galaxy: Galaxy): StarView[] =>
   }));
 const planetViewsOf = (galaxy: Galaxy): PlanetView[] =>
   galaxy.stars
-    .flatMap((s) =>
-      s.planets.map((p) => ({ id: p.id, starId: s.id, name: p.type })),
-    )
+    .flatMap((s) => s.planets.map((p) => ({ id: p.id, starId: s.id, name: p.type })))
     .sort((a, b) => a.id - b.id);
 
 // Stage 0 step 2: stars and planets come from the full scenario reader (ids = file order). Commands are still rejected with
@@ -124,18 +109,22 @@ export function createEngine(init: EngineInit): Engine {
       ? buildScenarioEconomy(scn, kingSnapshot, init.playerRace, init.seed)
       : undefined;
   const econ: EconSnapshot | undefined =
-    init.economy === false
-      ? undefined
-      : (init.economy ?? (isKing ? kingSnapshot : generated));
+    init.economy === false ? undefined : (init.economy ?? (isKing ? kingSnapshot : generated));
   // research settings are state the commands change: a private deep copy of the bundled initial state
-  const research: ResearchView | undefined = econ?.research
-    ? initResearch(econ.research)
-    : undefined;
+  const savedEconomy = () => {
+    if (generated) {
+      return { playerRace: init.playerRace };
+    }
+    if (econ) {
+      return { economy: econ };
+    }
+    return init.economy === false ? { economy: false as const } : {};
+  };
+  const research: ResearchView | undefined = econ?.research ? initResearch(econ.research) : undefined;
   const tables = econ ? loadTables(econ) : null;
   const plannerData = econ ? loadPlannerData(econ) : undefined;
   const extraRng = new MsvcRng((init.seed ^ 0x5017) >>> 0); // private stream: the main rng is untouched
-  const localEmpire =
-    econ?.localEmpire ?? localEmpireOf(scn, init.playerRace, 6);
+  const localEmpire = econ?.localEmpire ?? localEmpireOf(scn, init.playerRace, 6);
   // The one native-layout galaxy of this engine: stars, links, fleets and (below) the planet array exist whether or not the AI runs (RT-188).
   const galaxy = buildGalaxy(scn, init.fleets ?? [], localEmpire);
   const diplomacy = new Diplomacy(scn.races, localEmpire, galaxy.races); // a view of the galaxy's race table (DAT_00608c80): one set of rows
@@ -143,9 +132,12 @@ export function createEngine(init: EngineInit): Engine {
   const stars = starViewsOf(galaxy);
   const planets = planetViewsOf(galaxy);
   const econPlanets: (EconPlanet | undefined)[] = planets.map((p) => {
-    if (!econ || !tables) return undefined;
-    if (p.id >= baseCount)
+    if (!econ || !tables) {
+      return undefined;
+    }
+    if (p.id >= baseCount) {
       return genExtraPlanet(econ, tables, extraRng, extraOf.get(p.id)!.type);
+    }
     const slot = stars[p.starId].planetIds.indexOf(p.id);
     const j = econ.planets.find((q) => q.star === p.starId && q.slot === slot);
     return j ? loadPlanet(j) : undefined;
@@ -153,27 +145,29 @@ export function createEngine(init: EngineInit): Engine {
   // native order of the planet array: the dump's `index` (reverse star order), the balance phase scans planets in this order
   for (const p of planets) {
     const e = econPlanets[p.id];
-    if (!e) continue;
+    if (!e) {
+      continue;
+    }
     const slot = stars[p.starId].planetIds.indexOf(p.id);
     e.planetId = p.id;
-    e.nativeIndex =
-      econ?.planets.find((q) => q.star === p.starId && q.slot === slot)
-        ?.index ?? p.id;
+    e.nativeIndex = econ?.planets.find((q) => q.star === p.starId && q.slot === slot)?.index ?? p.id;
   }
   const nativePlanets: EconPlanet[] = econ
-    ? econPlanets
-        .filter((e): e is EconPlanet => e !== undefined)
-        .sort((a, b) => a.nativeIndex - b.nativeIndex)
+    ? econPlanets.filter((e): e is EconPlanet => e !== undefined).sort((a, b) => a.nativeIndex - b.nativeIndex)
     : [];
   // game clock: header Time = tick, year offset, ... (see GameDate); the economy tick runs at ticks that are multiples of 10
   const t0 = header.time?.[0] ?? 0;
   const y0 = header.time?.[1] ?? 0;
   const rng = new MsvcRng(init.seed);
-  if (econ) rng.skip(econ.rngDraws ?? 0);
+  if (econ) {
+    rng.skip(econ.rngDraws ?? 0);
+  }
 
   for (const p of planets) {
     const e = econPlanets[p.id];
-    if (e) e.star = galaxy.stars[p.starId];
+    if (e) {
+      e.star = galaxy.stars[p.starId];
+    }
   }
   galaxy.planets = nativePlanets;
   const ctx: EngineCtx = {
@@ -197,9 +191,13 @@ export function createEngine(init: EngineInit): Engine {
       committed.push(cmd);
     },
     refreshTotal: () => {
-      if (!research) return;
+      if (!research) {
+        return;
+      }
       const t = nativeScientists();
-      if (t === research.scientistsTotal) return;
+      if (t === research.scientistsTotal) {
+        return;
+      }
       research.scientistsTotal = t;
       applyBars(research, barsOf(research), t);
     },
@@ -210,11 +208,9 @@ export function createEngine(init: EngineInit): Engine {
       const local = diplomacy.local;
       const present = new Map<number, Set<number>>(); // star -> empires with a planet or a stationary fleet there
       const add = (star: number | null, empire: number): void => {
-        if (star != null && empire >= 0 && empire < EMPIRE_RACES.length)
-          present.set(
-            star,
-            (present.get(star) ?? new Set<number>()).add(empire),
-          );
+        if (star != null && empire >= 0 && empire < EMPIRE_RACES.length) {
+          present.set(star, (present.get(star) ?? new Set<number>()).add(empire));
+        }
       };
       for (const p of planets) {
         const e = econPlanets[p.id];
@@ -222,17 +218,21 @@ export function createEngine(init: EngineInit): Engine {
           p.starId,
           e
             ? e.empire
-            : EMPIRE_RACES.indexOf(
-                scn.stars[p.starId].planets[
-                  stars[p.starId].planetIds.indexOf(p.id)
-                ]?.owner ?? "",
-              ),
+            : EMPIRE_RACES.indexOf(scn.stars[p.starId].planets[stars[p.starId].planetIds.indexOf(p.id)]?.owner ?? ""),
         );
       }
-      for (const f of liveFleets(ctx)) add(f.starId, f.owner);
-      for (const set of present.values())
-        if (set.has(local))
-          for (const e of set) if (e !== local) diplomacy.meet(e);
+      for (const f of liveFleets(ctx)) {
+        add(f.starId, f.owner);
+      }
+      for (const set of present.values()) {
+        if (set.has(local)) {
+          for (const e of set) {
+            if (e !== local) {
+              diplomacy.meet(e);
+            }
+          }
+        }
+      }
     },
     dateOf: (t): GameDate => ({
       tick: t,
@@ -241,8 +241,7 @@ export function createEngine(init: EngineInit): Engine {
       day: (t % 10) * 3 + 1,
     }),
     // The economy screen's planet list and spaceport: the local empire's planets in native array order.
-    ownedPlanets: () =>
-      econ ? nativePlanets.filter((p) => p.owner === econ.localEmpire) : [],
+    ownedPlanets: () => (econ ? nativePlanets.filter((p) => p.owner === econ.localEmpire) : []),
     planetLabel: (p) => {
       const st = stars[planets[p.planetId].starId];
       return `${st.name}-${st.planetIds.indexOf(p.planetId) + 1}`;
@@ -270,19 +269,23 @@ export function createEngine(init: EngineInit): Engine {
   //  - FUN_0048f9f0: core = round(total * share), shown "total - core" is the rest; see research.ts for the bars.
   // With no Laboratory (KING, SAVE1 start) the total is 0: bars keep their stored values, every scientist count is 0, nothing is lost.
   function nativeScientists(): number {
-    if (!tables || !econ) return 0;
-    const best = diplomacy
-      .alliesOf(econ.localEmpire)
-      .reduce((m, e) => Math.max(m, tables.prov[e].total), 0);
+    if (!tables || !econ) {
+      return 0;
+    }
+    const best = diplomacy.alliesOf(econ.localEmpire).reduce((m, e) => Math.max(m, tables.prov[e].total), 0);
     return tables.prov[econ.localEmpire].total + (best >> 2);
   }
 
   let finishShip: TickEconomyOpts["finishShip"];
   const runTick = (): number | undefined => {
-    if (!tables || !econ) return undefined;
+    if (!tables || !econ) {
+      return undefined;
+    }
     // DAT_004dd17f is the AI skill of the loaded game (aistate.dat); the planner, the AI's free payment and the stock-pay multiplier all read it.
     const difficulty = ctx.aiGalaxy?.aiSkill ?? plannerData?.difficulty ?? 0;
-    if (plannerData) plannerData.difficulty = difficulty;
+    if (plannerData) {
+      plannerData.difficulty = difficulty;
+    }
     tickEconomy(tables, nativePlanets, {
       localEmpire: econ.localEmpire,
       planner: plannerData,
@@ -297,7 +300,9 @@ export function createEngine(init: EngineInit): Engine {
   const { steps } = ctx;
   steps.register("0042ccf0", (c) => {
     // g_0042ccf0(phase): only phase 0 does work: one rand() for the random bonus (== 11 mod 100), then a second to pick the planet
-    if (c.phase !== 0) return;
+    if (c.phase !== 0) {
+      return;
+    }
     if (c.rng.rand() % 100 === 11) {
       const p = nativePlanets[c.rng.rand() % nativePlanets.length];
       if (p.empire !== 9) {
@@ -312,15 +317,25 @@ export function createEngine(init: EngineInit): Engine {
   // 0049ffa0 are replayed by count from the native dump: 48 per step (measured on KING), plus the month's residual of EconSnapshot.rngPlan (AI plans)
   // placed before / after the month's bonus draw. The product (init.ai) overrides this handler in wireAi.
   steps.register("0048bb80", (c) => {
-    const [pre, post] = econ?.rngPlan?.[Math.ceil(c.tick / 10) - 1] ?? [
-      432, 48,
-    ];
-    c.rng.skip(c.phase === 0 ? post : c.phase === 1 ? 48 + (pre - 432) : 48);
+    const [pre, post] = econ?.rngPlan?.[Math.ceil(c.tick / 10) - 1] ?? [432, 48];
+    let skip = 48;
+    if (c.phase === 0) {
+      skip = post;
+    } else if (c.phase === 1) {
+      skip = 48 + (pre - 432);
+    }
+    c.rng.skip(skip);
   });
-  if (init.ai && econ) finishShip = startAi(ctx, galaxy);
+  if (init.ai && econ) {
+    finishShip = startAi(ctx, galaxy);
+  }
   // (later steps move fleets, races and diplomacy onto ctx.galaxy; ctx.aiGalaxy is the same object once the AI runs)
-  if (init.newGameTick) runTick();
-  if (research) ctx.refreshTotal();
+  if (init.newGameTick) {
+    runTick();
+  }
+  if (research) {
+    ctx.refreshTotal();
+  }
   ctx.meetNeighbours();
   return {
     ...planetViews(ctx),
@@ -346,19 +361,11 @@ export function createEngine(init: EngineInit): Engine {
       revision: ctx.revision,
       scenario: b64.enc(init.scenario),
       commands: [...committed],
-      ...(generated
-        ? { playerRace: init.playerRace }
-        : econ
-          ? { economy: econ }
-          : init.economy === false
-            ? { economy: false as const }
-            : {}),
+      ...savedEconomy(),
       ...(init.fleets ? { fleets: init.fleets } : {}),
       ...(init.newGameTick ? { newGameTick: true } : {}),
       ai: !!init.ai,
-      ...(init.ai
-        ? { aiSkill: ctx.aiGalaxy?.aiSkill as AiSkill | undefined }
-        : {}),
+      ...(init.ai ? { aiSkill: ctx.aiGalaxy?.aiSkill as AiSkill | undefined } : {}),
       extraPlanets: init.extraPlanets ?? [],
       ...(init.aiTuning ? { aiTuning: init.aiTuning } : {}),
       ...(init.aiDesigns ? { aiDesigns: init.aiDesigns } : {}),
@@ -368,13 +375,11 @@ export function createEngine(init: EngineInit): Engine {
 }
 
 export function restoreEngine(saved: SavedState): Engine {
-  if (saved.version !== 1)
+  if (saved.version !== 1) {
     throw new Error(`unsupported save version ${String(saved.version)}`);
+  }
   const e = createEngine({
-    revision0: Math.max(
-      0,
-      (saved.revision ?? saved.commands.length) - saved.commands.length,
-    ),
+    revision0: Math.max(0, (saved.revision ?? saved.commands.length) - saved.commands.length),
     scenario: b64.dec(saved.scenario),
     seed: saved.seed,
     economy: saved.economy,
@@ -389,9 +394,13 @@ export function restoreEngine(saved: SavedState): Engine {
     extraPlanets: saved.extraPlanets,
   });
   for (const c of saved.commands) {
-    if ((c as { type: string }).type === "setContactCheckEvery") continue; // retired command: the contact cadence is a UI setting now
+    if ((c as { type: string }).type === "setContactCheckEvery") {
+      continue;
+    } // retired command: the contact cadence is a UI setting now
     const r = e.dispatch(c);
-    if (!r.ok) throw new Error(`replay failed: ${r.error.message}`);
+    if (!r.ok) {
+      throw new Error(`replay failed: ${r.error.message}`);
+    }
   }
   return e;
 }

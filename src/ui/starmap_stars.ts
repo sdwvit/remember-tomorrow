@@ -80,13 +80,7 @@ const PAL: number[][][] = [
 const TAIL = [8, 2, 1];
 
 /** Lit pixels of the sky for a w x h area. scale: world -> pixel (exe default 0.1, 0.04..0.35). density: multiplier on the star count (1 = exe, ~0.03 % of pixels lit). */
-export function stars(
-  seed: number,
-  w: number,
-  h: number,
-  scale = 0.1,
-  density = 1,
-): StarPixel[] {
+export function stars(seed: number, w: number, h: number, scale = 0.1, density = 1): StarPixel[] {
   const rnd = prng(seed),
     n = Math.round(BASE_STARS * density),
     ox = Math.trunc(w / 2),
@@ -102,21 +96,30 @@ export function stars(
     const cls = Math.floor(rnd() * 4);
     let k = Math.floor(rnd() * 46) - 35,
       shape = 0;
-    while (k > 0 && shape < 3) k -= TAIL[shape++];
-    if (!(z > 5000)) continue; // only the half facing the viewer
+    while (k > 0 && shape < 3) {
+      k -= TAIL[shape++];
+    }
+    if (!(z > 5000)) {
+      continue;
+    } // only the half facing the viewer
     const sx = ox + Math.trunc(Math.cos(phi) * rho * scale),
       sy = oy + Math.trunc(Math.sin(phi) * rho * scale);
-    if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
+    if (sx < 0 || sy < 0 || sx >= w || sy >= h) {
+      continue;
+    }
     const sh = SHAPES[shape];
-    for (let yy = 0; yy < 5; yy++)
+    for (let yy = 0; yy < 5; yy++) {
       for (let xx = 0; xx < 5; xx++) {
         const v = sh[yy * 5 + xx],
           px = sx + xx,
           py = sy + yy;
-        if (!v || px >= w || py >= h) continue;
+        if (!v || px >= w || py >= h) {
+          continue;
+        }
         const c = PAL[cls][v];
         out.set(py * w + px, { x: px, y: py, r: c[0], g: c[1], b: c[2] });
       }
+    }
   }
   return [...out.values()];
 }

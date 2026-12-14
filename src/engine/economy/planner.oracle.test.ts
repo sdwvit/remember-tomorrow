@@ -7,8 +7,7 @@ import { EconPlanet, type Item } from "./tickOutput";
 
 // (the native return value is stale eax in the oracle, 256 or a pointer, so only the planet record, items and flags are compared.)
 // The real native g_00423800 on 792 prepared states (fixtures/planner_oracle.json, gen_planner_oracle.sh), g_004230e0 stubbed to 0.
-const rd = (p: string) =>
-  JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
+const rd = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const econ = rd("../data/king_economy.json") as EconSnapshot & {
   planets: { index: number }[];
 };
@@ -32,11 +31,9 @@ type Case = {
   retSigned: number;
   stub4230e0Calls: number;
 };
-const cases = (rd("../fixtures/planner_oracle.json") as { cases: Case[] })
-  .cases;
-const unhex = (h: string) =>
-  Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
-const toPlanet0 = 0;
+const cases = (rd("../fixtures/planner_oracle.json") as { cases: Case[] }).cases;
+const unhex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
+
 const toPlanet = (o: OPlanet): EconPlanet => {
   const p = EconPlanet.decode(unhex(o.rec).subarray(0, 0xb8));
   p.items = o.items.map((i): Item => ({
@@ -46,7 +43,7 @@ const toPlanet = (o: OPlanet): EconPlanet => {
   }));
   return p;
 };
-const summary = (p: EconPlanet, subs = true) => ({
+const summary = (p: EconPlanet) => ({
   rec: Array.from(p.slots.subarray(0, 0xb8 >> 2)),
   items: p.items.map((i) => ({
     type: i.type,
@@ -64,33 +61,28 @@ it("planetIdle matches the native planner on every oracle case", () => {
     d.localEmpire = c.env.local;
     d.provIds = c.env.dv;
     const p = toPlanet(c.planetBefore);
-    const real = [...econ.planets]
-      .sort((a, b) => a.index - b.index)
-      .map(loadPlanet);
+    const real = [...econ.planets].sort((a, b) => a.index - b.index).map(loadPlanet);
     const all = c.env.recompute ? real : [p];
-    if (c.env.selSelf) d.selectedPlanet = () => p;
-    else d.selectedPlanet = () => real[0];
+    if (c.env.selSelf) {
+      d.selectedPlanet = () => p;
+    } else {
+      d.selectedPlanet = () => real[0];
+    }
     const n = new NeedTables();
     n.flags.set(unhex(c.need.flags));
     n.valid = !c.env.recompute;
-    if (c.need.rows) n.rows.set(new Float64Array(unhex(c.need.rows).buffer));
+    if (c.need.rows) {
+      n.rows.set(new Float64Array(unhex(c.need.rows).buffer));
+    }
     const ret = planetIdle(p, n, all, d);
     const want = toPlanet(c.planetAfter);
-    const ok =
-      diff(summary(p), summary(want)) === null &&
-      bytes(n.flags).join() === bytes(unhex(c.flagsAfter)).join();
-    if (!ok && process.env.ORACLE_DIFF === c.name)
-      console.log(
-        JSON.stringify(summary(p)),
-        "\nWANT",
-        JSON.stringify(summary(want)),
-      );
-    if (!ok)
-      fails.push(
-        `${c.name} ret ${ret} want ${c.retSigned} stub${c.stub4230e0Calls}`,
-      );
+    const ok = diff(summary(p), summary(want)) === null && bytes(n.flags).join() === bytes(unhex(c.flagsAfter)).join();
+    if (!ok && process.env.ORACLE_DIFF === c.name) {
+      console.log(JSON.stringify(summary(p)), "\nWANT", JSON.stringify(summary(want)));
+    }
+    if (!ok) {
+      fails.push(`${c.name} ret ${ret} want ${c.retSigned} stub${c.stub4230e0Calls}`);
+    }
   }
-  expect(fails.slice(0, 40), `${fails.length}/${cases.length} fail`).toEqual(
-    [],
-  );
+  expect(fails.slice(0, 40), `${fails.length}/${cases.length} fail`).toEqual([]);
 });

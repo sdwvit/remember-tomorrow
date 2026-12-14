@@ -2,14 +2,7 @@
 // (the same test as the brief battle), the other side is every fleet of an enemy of `first`. Every ship group of those fleets becomes one entry (a stack of `count`
 // identical ships) and each hangar child of a group one more entry that hangs on its carrier.
 import { fightsWithFirst } from "../ai/battle";
-import {
-  type Empire,
-  type Fleet,
-  type Galaxy,
-  type ShipDesign,
-  type ShipGroup,
-  type Star,
-} from "../ai/model";
+import { type Empire, type Fleet, type Galaxy, type ShipDesign, type ShipGroup, type Star } from "../ai/model";
 
 export type SideEntry = {
   group: ShipGroup;
@@ -28,8 +21,7 @@ export type BattleSides = { player: SideEntry[]; enemy: SideEntry[] };
 const entriesOf = (fl: Fleet, retreatRange: number | null): SideEntry[] => {
   const out: SideEntry[] = [];
   for (const group of fl.groups) {
-    const canRetreat =
-      retreatRange !== null && (group.design.range ?? 0) >= retreatRange;
+    const canRetreat = retreatRange !== null && (group.design.range ?? 0) >= retreatRange;
     out.push({
       group,
       fleet: fl,
@@ -38,7 +30,7 @@ const entriesOf = (fl: Fleet, retreatRange: number | null): SideEntry[] => {
       carrier: null,
       canRetreat,
     });
-    for (const child of group.children)
+    for (const child of group.children) {
       out.push({
         group: child,
         fleet: fl,
@@ -47,6 +39,7 @@ const entriesOf = (fl: Fleet, retreatRange: number | null): SideEntry[] => {
         carrier: group,
         canRetreat: false,
       });
+    }
   }
   return out;
 };
@@ -59,11 +52,15 @@ export const buildBattleSides = (
   playerRetreatRange: number | null,
 ): BattleSides => {
   const sides: BattleSides = { player: [], enemy: [] };
-  for (const fl of star.fleets)
-    if (fightsWithFirst(g, star, first, fl.owner))
+  for (const fl of star.fleets) {
+    if (fightsWithFirst(g, star, first, fl.owner)) {
       sides.player.push(...entriesOf(fl, playerRetreatRange));
-  for (const fl of star.fleets)
-    if (g.races[first].enemies.has(fl.owner))
+    }
+  }
+  for (const fl of star.fleets) {
+    if (g.races[first].enemies.has(fl.owner)) {
       sides.enemy.push(...entriesOf(fl, null));
+    }
+  }
   return sides;
 };

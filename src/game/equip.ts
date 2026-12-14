@@ -1,15 +1,7 @@
 // game/equip.all reader (the ship equipment catalogue; identical copy in tools/scenario-gen/data/equip.all).
 // Blocks `[KIND] "Name"` with `KEY values` lines (`//` comments), bare flag lines (LASER, FUEL, HANGAR...), and the nested `CWReg` block (Sound, Color RGB r g b).
-export type EquipKind =
-  "WEAPON" | "ENGINE" | "GENERATOR" | "SHIELD" | "ARMOUR" | "SPECIAL";
-export const EQUIP_KINDS: EquipKind[] = [
-  "WEAPON",
-  "ENGINE",
-  "GENERATOR",
-  "SHIELD",
-  "ARMOUR",
-  "SPECIAL",
-];
+export type EquipKind = "WEAPON" | "ENGINE" | "GENERATOR" | "SHIELD" | "ARMOUR" | "SPECIAL";
+export const EQUIP_KINDS: EquipKind[] = ["WEAPON", "ENGINE", "GENERATOR", "SHIELD", "ARMOUR", "SPECIAL"];
 
 export interface Equip {
   kind: EquipKind;
@@ -45,10 +37,14 @@ export const parseEquip = (bytes: Uint8Array): Equip[] => {
   let cur: Equip | undefined;
   for (const raw of text.split("\n")) {
     const line = raw.replace(/\/\/.*$/, "").trim();
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
     const head = /^\[([A-Z]+)\]\s+"([^"]*)"/.exec(line);
     if (head) {
-      if (head[1] === "END") break;
+      if (head[1] === "END") {
+        break;
+      }
       cur = {
         kind: head[1] as EquipKind,
         name: head[2],
@@ -68,8 +64,12 @@ export const parseEquip = (bytes: Uint8Array): Equip[] => {
       out.push(cur);
       continue;
     }
-    if (/^\[END\]/.test(line)) break;
-    if (!cur) continue;
+    if (/^\[END\]/.test(line)) {
+      break;
+    }
+    if (!cur) {
+      continue;
+    }
     const [key, ...rest] = line.split(/\s+/);
     const val = rest.join(" ");
     const str = () => val.replace(/^"|"$/g, "");
@@ -111,19 +111,22 @@ export const parseEquip = (bytes: Uint8Array): Equip[] => {
         break;
       case "Color": {
         const m = /RGB\s+(\d+)\s+(\d+)\s+(\d+)/.exec(val);
-        if (m) cur.color = [num(m[1]), num(m[2]), num(m[3])];
+        if (m) {
+          cur.color = [num(m[1]), num(m[2]), num(m[3])];
+        }
         break;
       }
       default:
-        if (rest.length === 0) cur.flags.push(key);
-        else cur.stats[key] = num(val);
+        if (rest.length === 0) {
+          cur.flags.push(key);
+        } else {
+          cur.stats[key] = num(val);
+        }
     }
   }
   return out;
 };
 
-export const byKind = (all: Equip[], kind: EquipKind) =>
-  all.filter((e) => e.kind === kind);
+export const byKind = (all: Equip[], kind: EquipKind) => all.filter((e) => e.kind === kind);
 /** What fits a hull class. */
-export const forHullClass = (all: Equip[], cls: number) =>
-  all.filter((e) => e.forClass === cls);
+export const forHullClass = (all: Equip[], cls: number) => all.filter((e) => e.forClass === cls);

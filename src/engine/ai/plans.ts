@@ -34,10 +34,13 @@ export const addPlan = (
   };
   g.serial = (g.serial + 1) | 0;
   const q = g.ai[empire].plans;
-  if (node.flag === 3) appendToQueue(q.q0, node);
-  else if (node.kind < 9)
+  if (node.flag === 3) {
+    appendToQueue(q.q0, node);
+  } else if (node.kind < 9) {
     appendToQueue([q.q1, q.q2, q.q3][QUEUE_OF_KIND[node.kind]], node);
-  else appendToQueue(q.q3, node);
+  } else {
+    appendToQueue(q.q3, node);
+  }
   return node;
 };
 
@@ -54,48 +57,45 @@ export const resetAiState = (g: Galaxy): void => {
 };
 
 /** 004af410 (node, queue): find the bucket keyed by node.target and unlink the node from it (the bucket stays even when it empties). Native stops at the first bucket with that key: true when the node was in it. */
-export const removeFromQueue = (
-  queue: PlanBucket[],
-  node: PlanNode,
-): boolean => {
+export const removeFromQueue = (queue: PlanBucket[], node: PlanNode): boolean => {
   const b = queue.find((x) => x.key === node.target);
-  if (b === undefined) return false;
+  if (b === undefined) {
+    return false;
+  }
   const i = b.nodes.indexOf(node);
-  if (i < 0) return false;
+  if (i < 0) {
+    return false;
+  }
   b.nodes.splice(i, 1);
   return true;
 };
 
 /** 004af4f0 (node, the empire's four queues): remove a plan node from whichever queue holds it, trying them in the order of its kind
  *  (flag 3: q0 q1 q2 q3; kind 0: q1 q0 q2 q3; kinds 4, 5, 8: q2 q3 q0 q1; every other kind: q3 q2 q0 q1). Returns whether it was found (the native frees the node either way). */
-export const removePlan = (
-  g: Galaxy,
-  empire: Empire,
-  node: PlanNode,
-): boolean => {
+export const removePlan = (g: Galaxy, empire: Empire, node: PlanNode): boolean => {
   const q = g.ai[empire].plans;
-  const order =
-    node.flag === 3
-      ? [q.q0, q.q1, q.q2, q.q3]
-      : node.kind === 0
-        ? [q.q1, q.q0, q.q2, q.q3]
-        : node.kind < 9 && QUEUE_OF_KIND[node.kind] === 1
-          ? [q.q2, q.q3, q.q0, q.q1]
-          : [q.q3, q.q2, q.q0, q.q1];
+  let order;
+  if (node.flag === 3) {
+    order = [q.q0, q.q1, q.q2, q.q3];
+  } else if (node.kind === 0) {
+    order = [q.q1, q.q0, q.q2, q.q3];
+  } else if (node.kind < 9 && QUEUE_OF_KIND[node.kind] === 1) {
+    order = [q.q2, q.q3, q.q0, q.q1];
+  } else {
+    order = [q.q3, q.q2, q.q0, q.q1];
+  }
   return order.some((queue) => removeFromQueue(queue, node));
 };
 
 /** 004af470 (serial, queue) over the four queues of the empire (004ae5b0 / 0042f850 try q0, q1, q2, q3 in turn): unlink the first plan node with this serial. Returns it, or null. */
-export const takePlanBySerial = (
-  g: Galaxy,
-  empire: Empire,
-  serial: number,
-): PlanNode | null => {
+export const takePlanBySerial = (g: Galaxy, empire: Empire, serial: number): PlanNode | null => {
   const q = g.ai[empire].plans;
   for (const queue of [q.q0, q.q1, q.q2, q.q3]) {
     for (const bucket of queue) {
       const i = bucket.nodes.findIndex((n) => n.serial === serial);
-      if (i >= 0) return bucket.nodes.splice(i, 1)[0];
+      if (i >= 0) {
+        return bucket.nodes.splice(i, 1)[0];
+      }
     }
   }
   return null;

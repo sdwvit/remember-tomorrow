@@ -90,9 +90,7 @@ class Cur {
     return x;
   }
   str(n: number) {
-    const s = new TextDecoder("windows-1251").decode(
-      this.b.subarray(this.o, this.o + n),
-    );
+    const s = new TextDecoder("windows-1251").decode(this.b.subarray(this.o, this.o + n));
     this.o += n;
     return s;
   }
@@ -101,7 +99,9 @@ class Cur {
 const ref = (c: Cur): EquipRef => {
   const tag = c.u32();
   const len = c.u32();
-  if (len > 32) throw new Error(`bad reference length ${len} at ${c.o}`);
+  if (len > 32) {
+    throw new Error(`bad reference length ${len} at ${c.o}`);
+  }
   const tech = c.str(len);
   return { tag, tech, forClass: c.u32() };
 };
@@ -110,12 +110,7 @@ const refOrNull = (c: Cur) => {
   return r.tech === "" ? null : r;
 };
 
-const readDesign = (
-  c: Cur,
-  type: number,
-  bodyId: number,
-  isTurret: (r: EquipRef) => boolean,
-): Design => {
+const readDesign = (c: Cur, type: number, bodyId: number, isTurret: (r: EquipRef) => boolean): Design => {
   const base = [c.f64(), c.f64(), c.f64(), c.f64(), c.f64(), c.f64()];
   const head = [c.u32(), c.u32(), c.u32(), c.u32(), c.u32()];
   const name = c.str(c.u32());
@@ -137,7 +132,9 @@ const readDesign = (
         y = c.i32();
       const r = ref(c);
       const it: DesignItem = { x: (x << 16) >> 16, y: (y << 16) >> 16, ref: r };
-      if (isTurret(r)) it.turret = { ref: ref(c), flag: c.u32() };
+      if (isTurret(r)) {
+        it.turret = { ref: ref(c), flag: c.u32() };
+      }
       items.push(it);
     }
     layers.push(items);
@@ -196,11 +193,7 @@ const readDesign = (
 
 /** Parses a design file; `equip` (equip.all) tells which referenced items are turret mounts (those carry a second reference). Throws when the bytes do not end exactly at the last design. */
 export const parseDesigns = (bytes: Uint8Array, equip: Equip[]): Design[] => {
-  const turrets = new Set(
-    equip
-      .filter((e) => e.flags.includes("TURRET"))
-      .map((e) => `${e.tech}/${e.forClass}`),
-  );
+  const turrets = new Set(equip.filter((e) => e.flags.includes("TURRET")).map((e) => `${e.tech}/${e.forClass}`));
   const isTurret = (r: EquipRef) => turrets.has(`${r.tech}/${r.forClass}`);
   const c = new Cur(bytes);
   const n = c.u32();
@@ -210,10 +203,9 @@ export const parseDesigns = (bytes: Uint8Array, equip: Equip[]): Design[] => {
       type = c.u32();
     out.push(readDesign(c, type, bodyId, isTurret));
   }
-  if (c.o !== bytes.length)
-    throw new Error(
-      `design file: ${bytes.length - c.o} bytes left after ${n} designs`,
-    );
+  if (c.o !== bytes.length) {
+    throw new Error(`design file: ${bytes.length - c.o} bytes left after ${n} designs`);
+  }
   return out;
 };
 
@@ -222,10 +214,7 @@ export const findEquip = (equip: Equip[], r: EquipRef) =>
   equip.find((e) => e.tech === r.tech && e.forClass === r.forClass);
 
 /** The stream cipher of the encrypted game data files (DATA/designs.dat, WIN.RUS, REQ.DAT...; native FUN_00487910, seed 0x82549171). */
-export const decryptNative = (
-  data: Uint8Array,
-  seed = 0x82549171,
-): Uint8Array => {
+export const decryptNative = (data: Uint8Array, seed = 0x82549171): Uint8Array => {
   let u3 = seed & 0xffff,
     u2 = seed >>> 16;
   const out = new Uint8Array(data.length);

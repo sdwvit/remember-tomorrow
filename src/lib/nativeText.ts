@@ -6,47 +6,47 @@ export const NATIVE_TEXT: Record<string, { en: string; uk: string }> = {
   "Плутониевая Шахта": { en: "Plutonium Mine", uk: "Плутонієва шахта" },
   "Железная Шахта": { en: "Iron Mine", uk: "Залізна шахта" },
   "Органическая Шахта": { en: "Organics Mine", uk: "Органічна шахта" },
-  Трансфер: { en: "Transfer", uk: "Трансфер" },
-  Космопорт: { en: "Spaceport", uk: "Космопорт" },
-  Лаборатория: { en: "Laboratory", uk: "Лабораторія" },
+  "Трансфер": { en: "Transfer", uk: "Трансфер" },
+  "Космопорт": { en: "Spaceport", uk: "Космопорт" },
+  "Лаборатория": { en: "Laboratory", uk: "Лабораторія" },
   "Аграрный Комплекс": { en: "Agrarian Complex", uk: "Аграрний комплекс" },
   "Планетарный Завод": { en: "Planetary Factory", uk: "Планетарний завод" },
   "Орбитальный Завод": { en: "Orbital Factory", uk: "Орбітальний завод" },
-  Академия: { en: "Academy", uk: "Академія" },
+  "Академия": { en: "Academy", uk: "Академія" },
   "Колониальный Комплекс": {
     en: "Colony Complex",
     uk: "Колоніальний комплекс",
   },
   // project window
-  Корабль: { en: "Ship", uk: "Корабель" },
-  Автоматизировать: { en: "Automate", uk: "Автоматизувати" },
+  "Корабль": { en: "Ship", uk: "Корабель" },
+  "Автоматизировать": { en: "Automate", uk: "Автоматизувати" },
   "Сменить Тип Автомат.": {
     en: "Change automaton type",
     uk: "Змінити тип автомата",
   },
   "Отменить Автомат.": { en: "Cancel automaton", uk: "Скасувати автомат" },
   "Новый Прототип": { en: "New prototype", uk: "Новий прототип" },
-  Сбалансированная: { en: "Balanced", uk: "Збалансована" },
-  Научная: { en: "Scientific", uk: "Наукова" },
-  Аграрная: { en: "Agrarian", uk: "Аграрна" },
-  Промышленная: { en: "Industrial", uk: "Промислова" },
+  "Сбалансированная": { en: "Balanced", uk: "Збалансована" },
+  "Научная": { en: "Scientific", uk: "Наукова" },
+  "Аграрная": { en: "Agrarian", uk: "Аграрна" },
+  "Промышленная": { en: "Industrial", uk: "Промислова" },
   "Произв:": { en: "Output:", uk: "Вироб.:" },
   "Время:": { en: "Time:", uk: "Час:" },
   "Затраты на строительство:": {
     en: "Construction cost:",
     uk: "Витрати на будівництво:",
   },
-  Бур: { en: "Bur", uk: "Бур" },
-  Рии: { en: "Rii", uk: "Рії" },
-  Жел: { en: "Iro", uk: "Зал" },
-  Орг: { en: "Org", uk: "Орг" },
-  Плт: { en: "Plt", uk: "Плт" },
-  Пит: { en: "Food", uk: "Жив" },
-  Спц: { en: "Spc", uk: "Спц" },
-  Раб: { en: "Wrk", uk: "Роб" },
+  "Бур": { en: "Bur", uk: "Бур" },
+  "Рии": { en: "Rii", uk: "Рії" },
+  "Жел": { en: "Iro", uk: "Зал" },
+  "Орг": { en: "Org", uk: "Орг" },
+  "Плт": { en: "Plt", uk: "Плт" },
+  "Пит": { en: "Food", uk: "Жив" },
+  "Спц": { en: "Spc", uk: "Спц" },
+  "Раб": { en: "Wrk", uk: "Роб" },
   // building window (0042c760)
-  Информация: { en: "Information", uk: "Інформація" },
-  Уничтожить: { en: "Destroy", uk: "Знищити" },
+  "Информация": { en: "Information", uk: "Інформація" },
+  "Уничтожить": { en: "Destroy", uk: "Знищити" },
   "Уничтожить Один": { en: "Destroy one", uk: "Знищити одну" },
   "Уничтожить Все": { en: "Destroy all", uk: "Знищити всі" },
   // descriptions (EINFOW2)
@@ -54,11 +54,10 @@ export const NATIVE_TEXT: Record<string, { en: string; uk: string }> = {
     en: "RIIDIUM INDUSTRIAL COMPLEX (RIC)",
     uk: "РИЇДІЄВИЙ ПРОМИСЛОВИЙ КОМПЛЕКС (РПК)",
   },
-  "Высокотехнологический завод добычи риидиумной руды и производства риидиума. Использует бурмитон.":
-    {
-      en: "A high-tech plant for mining riidium ore and producing riidium. Uses burmiton.",
-      uk: "Високотехнологічний завод видобутку риїдієвої руди та виробництва риїдію. Використовує бурмітон.",
-    },
+  "Высокотехнологический завод добычи риидиумной руды и производства риидиума. Использует бурмитон.": {
+    en: "A high-tech plant for mining riidium ore and producing riidium. Uses burmiton.",
+    uk: "Високотехнологічний завод видобутку риїдієвої руди та виробництва риїдію. Використовує бурмітон.",
+  },
   "ШАХТА ГЛУБОКОГО БУРЕНИЯ": {
     en: "DEEP DRILLING MINE",
     uk: "ШАХТА ГЛИБОКОГО БУРІННЯ",
@@ -68,24 +67,22 @@ export const NATIVE_TEXT: Record<string, { en: string; uk: string }> = {
       en: "A drilling rig that, depending on its specialization, extracts plutonium, iron and organic materials.",
       uk: "Бурова установка, що залежно від спеціалізації видобуває плутоній, залізо та органічні матеріали.",
     },
-  ТРАНСФЕР: { en: "TRANSFER", uk: "ТРАНСФЕР" },
+  "ТРАНСФЕР": { en: "TRANSFER", uk: "ТРАНСФЕР" },
   "Установка для добычи бурмитона.Для производства требуются все виды ресурсов. В качестве потребляемой энергии использует бурмитон.":
     {
       en: "A plant for extracting burmiton. Production needs every kind of resource. It uses burmiton as its power.",
       uk: "Установка для видобутку бурмітону. Для виробництва потрібні всі види ресурсів. Як енергію споживає бурмітон.",
     },
-  КОСМОПОРТ: { en: "SPACEPORT", uk: "КОСМОПОРТ" },
-  "Обеспечивает автоматическую доставку недостающих ресурсов с других колоний.":
-    {
-      en: "Automatically delivers missing resources from other colonies.",
-      uk: "Забезпечує автоматичну доставку бракуючих ресурсів з інших колоній.",
-    },
+  "КОСМОПОРТ": { en: "SPACEPORT", uk: "КОСМОПОРТ" },
+  "Обеспечивает автоматическую доставку недостающих ресурсов с других колоний.": {
+    en: "Automatically delivers missing resources from other colonies.",
+    uk: "Забезпечує автоматичну доставку бракуючих ресурсів з інших колоній.",
+  },
   "НАУЧНЫЕ КОМПЛЕКСЫ": { en: "SCIENCE COMPLEXES", uk: "НАУКОВІ КОМПЛЕКСИ" },
-  "Научно - исследовательские институты,продвигающие научные изыскания во всех доступных областях.":
-    {
-      en: "Research institutes that advance scientific work in every available field.",
-      uk: "Науково-дослідні інститути, що просувають наукові розвідки в усіх доступних галузях.",
-    },
+  "Научно - исследовательские институты,продвигающие научные изыскания во всех доступных областях.": {
+    en: "Research institutes that advance scientific work in every available field.",
+    uk: "Науково-дослідні інститути, що просувають наукові розвідки в усіх доступних галузях.",
+  },
   "АГРАРНЫЕ КОМПЛЕКСЫ": { en: "AGRARIAN COMPLEXES", uk: "АГРАРНІ КОМПЛЕКСИ" },
   "Высокопродуктивные системы необходимые для производства продуктов питания.Могут устанавливаться только на планетах земного типа.":
     {

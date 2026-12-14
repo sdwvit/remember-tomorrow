@@ -9,13 +9,9 @@ import { Journal } from "./Journal";
 import { useGame } from "../../../app/store";
 import { host } from "../../../host/host";
 import { mapState } from "../../starmap/mapState";
-import type { EventView } from "../../../engine/types";
+import type { EventView } from "../../../engine";
 
-const ev = (
-  id: number,
-  kind: number,
-  extra: Partial<EventView> = {},
-): EventView => ({
+const ev = (id: number, kind: number, extra: Partial<EventView> = {}): EventView => ({
   id,
   kind,
   date: { tick: 0, year: 2100, month: 1, day: id },
@@ -50,9 +46,7 @@ describe("message journal", () => {
       pausedByEvent: 2,
     });
     render(<Journal />);
-    const rows = [...document.querySelectorAll(".journal__row")].map(
-      (r) => r.textContent,
-    );
+    const rows = [...document.querySelectorAll(".journal__row")].map((r) => r.textContent);
     expect(rows[0]).toContain("event 2");
     expect(rows[1]).toContain("event 1");
     fireEvent.click(screen.getByText("Close").closest(".button")!);

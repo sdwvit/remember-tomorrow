@@ -14,8 +14,9 @@ export function createMemoryState(
     proposal = new Set<number>();
   const level = new Map<number, number>();
   const both = (set: Set<number>, a: number, b: number, on: boolean) => {
-    for (const k of [pairKey(a, b), pairKey(b, a)])
+    for (const k of [pairKey(a, b), pairKey(b, a)]) {
       on ? set.add(k) : set.delete(k);
+    }
   };
   const names: string[] = [];
   const active: boolean[] = [];
@@ -31,8 +32,9 @@ export function createMemoryState(
     },
     clearRaceFromAllTables: (race) => {
       for (let o = 0; o < EMPIRE_COUNT; o++) {
-        for (const set of [war, allied, contact, proposal])
+        for (const set of [war, allied, contact, proposal]) {
           both(set, race, o, false);
+        }
         level.delete(pairKey(race, o));
         level.delete(pairKey(o, race));
       }
@@ -40,9 +42,7 @@ export function createMemoryState(
     hasContact: (a, b) => contact.has(pairKey(a, b)),
     isAllied: (a, b) => allied.has(pairKey(a, b)),
     isAtWarWithAnyone: (race) =>
-      Array.from({ length: EMPIRE_COUNT }, (_, o) => o).some((o) =>
-        war.has(pairKey(race, o)),
-      ),
+      Array.from({ length: EMPIRE_COUNT }, (_, o) => o).some((o) => war.has(pairKey(race, o))),
     isAtWar: (a, b) => war.has(pairKey(a, b)),
     declareWar: (a, b) => {
       both(contact, a, b, true);

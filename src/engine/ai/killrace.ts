@@ -6,8 +6,8 @@ import { type Empire } from "./model";
 
 /** Message kind 8: the one kind that raises the UI flag by default (MESSAGE_NOTIFY_INITIAL). */
 const KIND_RACE_DESTROYED = MESSAGE_KIND.raceDestroyed;
-/** "Раса полностью уничтожена: %s" (0x4cc778) */
-const MSG_RACE_DESTROYED = "Раса полностью уничтожена: ";
+/** "Race destroyed: %s" (0x4cc778) */
+const MSG_RACE_DESTROYED = "Race destroyed: ";
 
 /**
  * 00434930(race): tell the script world ("KILLED RACE n"), drop the contact between the dead race and the player, and tell the player when they knew it.
@@ -18,17 +18,14 @@ const MSG_RACE_DESTROYED = "Раса полностью уничтожена: ";
 export const killRace = (ctx: AiCtx, race: Empire): void => {
   const { g } = ctx;
   const row = g.races[race];
-  if (!row.present) return;
+  if (!row.present) {
+    return;
+  }
   const knewPlayer = row.knownBy.has(g.player);
   ctx.script.ask(`KILLED RACE ${race}`, [{ kind: 0, value: race }]);
   g.races[g.player].knownBy.delete(race);
   row.knownBy.delete(g.player);
-  if (knewPlayer)
-    logMessage(
-      g,
-      KIND_RACE_DESTROYED,
-      null,
-      MSG_RACE_DESTROYED + RACES[race].nativeName,
-      [RACES[race].nativeName],
-    );
+  if (knewPlayer) {
+    logMessage(g, KIND_RACE_DESTROYED, null, MSG_RACE_DESTROYED + RACES[race].nativeName, [RACES[race].nativeName]);
+  }
 };

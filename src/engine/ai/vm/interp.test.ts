@@ -21,7 +21,9 @@ function registeredRaces(random: () => number = () => 0) {
   const state = createMemoryState();
   const vm = new Interpreter(gen, state, random);
   vm.initClasses();
-  for (let race = 0; race < 9; race++) vm.ask(`REGISTER RACE ${race}`);
+  for (let race = 0; race < 9; race++) {
+    vm.ask(`REGISTER RACE ${race}`);
+  }
   return { vm, state };
 }
 
@@ -35,11 +37,13 @@ describe("statements", () => {
       // oracle (king_galaxy.json scriptLog): races 1, 2, 4 answer 1, races 0, 3, 5, 7, 8 answer 0.
       // Races 0, 3, 4, 8 answer by NotVisitedPresent alone; race 1 rolls a 50/50 choice (answer 1 on option 2); 2 answers 1 when nothing is left to visit, else rolls; 5 and 7 never attack.
       set(1, "NOTCOLONIZEDCOUNT", 0);
-      for (const race of [2, 4]) set(race, "NOTVISITEDPRESENT", SCRIPT_FALSE);
-      for (const race of [0, 3, 8]) set(race, "NOTVISITEDPRESENT", SCRIPT_TRUE);
-      return [0, 1, 2, 3, 4, 5, 7, 8].map((race) =>
-        vm.ask(`GET MAY ATTACK ${race}`),
-      );
+      for (const race of [2, 4]) {
+        set(race, "NOTVISITEDPRESENT", SCRIPT_FALSE);
+      }
+      for (const race of [0, 3, 8]) {
+        set(race, "NOTVISITEDPRESENT", SCRIPT_TRUE);
+      }
+      return [0, 1, 2, 3, 4, 5, 7, 8].map((race) => vm.ask(`GET MAY ATTACK ${race}`));
     };
     expect(answers(0)).toEqual([0, 0, 1, 0, 1, 0, 0, 0]); // first option (answer 0); the oracle rolled option 2 for race 1
     expect(answers(0.99)).toEqual([0, 1, 1, 0, 1, 0, 0, 0]);

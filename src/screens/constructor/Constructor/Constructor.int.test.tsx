@@ -6,20 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { Constructor } from "./Constructor";
 import { fireEvent } from "@testing-library/react";
-import {
-  itemRoles,
-  ownHulls,
-  placeableItems,
-  placeCheck,
-} from "../../../engine/ai/designeditor";
+import { itemRoles, ownHulls, placeableItems, placeCheck } from "../../../engine/ai/designeditor";
 import { loadDesignData } from "../../../game/designData";
 import { game, useGame } from "../../../app/store";
 import { closeDesignDb } from "../../../game/designStore";
 
-const pub = (p: string) =>
-  readFileSync(resolve(__dirname, "../../../../public/json/design", p));
-const ab = (b: Buffer) =>
-  b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+const pub = (p: string) => readFileSync(resolve(__dirname, "../../../../public/json/design", p));
+const ab = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 
 beforeEach(async () => {
   await closeDesignDb();
@@ -37,16 +30,10 @@ afterEach(() => vi.unstubAllGlobals());
 describe("Constructor", () => {
   it("opens the first stock design with its fitted items and lists the stock designs", async () => {
     render(<Constructor />);
-    expect(
-      (await screen.findAllByRole("option", { name: "Fighter" })).length,
-    ).toBe(1); // own race only: the other races' fighters are not offered
+    expect((await screen.findAllByRole("option", { name: "Fighter" })).length).toBe(1); // own race only: the other races' fighters are not offered
     expect(screen.getAllByRole("option").length).toBeGreaterThanOrEqual(1);
-    expect(
-      document.querySelectorAll(".constructor__part").length,
-    ).toBeGreaterThan(0);
-    expect(
-      (screen.getByPlaceholderText("Design name") as HTMLInputElement).value,
-    ).toBe("Fighter");
+    expect(document.querySelectorAll(".constructor__part").length).toBeGreaterThan(0);
+    expect((screen.getByPlaceholderText("Design name") as HTMLInputElement).value).toBe("Fighter");
   });
   it("places a picked item on a click, removes it on a right click, and totals follow", async () => {
     render(<Constructor />);
@@ -61,9 +48,7 @@ describe("Constructor", () => {
       keys: "[MouseRight]",
       target: document.querySelector(".constructor__part")!,
     });
-    expect(document.querySelectorAll(".constructor__part").length).toBe(
-      before - 1,
-    );
+    expect(document.querySelectorAll(".constructor__part").length).toBe(before - 1);
   });
   it("saves a renamed design and offers it in the list after a reload", async () => {
     const { unmount } = render(<Constructor />);
@@ -86,23 +71,12 @@ describe("Constructor", () => {
   it("draws its frame in CSS: steel panels, no picture, every widget placed in desk percentages", async () => {
     render(<Constructor />);
     await screen.findAllByRole("option", { name: "Fighter" });
-    expect(
-      document.querySelectorAll(".constructor__frame .constructor__panel")
-        .length,
-    ).toBeGreaterThanOrEqual(6);
-    expect(
-      document.querySelector(
-        ".constructor__frame img, .constructor__desk > img",
-      ),
-    ).toBeNull(); // no frame picture
-    expect(
-      document.querySelectorAll(".constructor__desk > [style*='--x']").length,
-    ).toBeGreaterThanOrEqual(20); // tabs, preview, lists, labels, dials, bar, buttons
+    expect(document.querySelectorAll(".constructor__frame .constructor__panel").length).toBeGreaterThanOrEqual(6);
+    expect(document.querySelector(".constructor__frame img, .constructor__desk > img")).toBeNull(); // no frame picture
+    expect(document.querySelectorAll(".constructor__desk > [style*='--x']").length).toBeGreaterThanOrEqual(20); // tabs, preview, lists, labels, dials, bar, buttons
     const css = readFileSync(resolve(__dirname, "Constructor.css"), "utf8");
     expect(css).not.toMatch(/frame\.png|shipyard\/|holes\.json/);
-    expect(css).toMatch(
-      /\.constructor__desk \{[^}]*width: 100vw; height: 100dvh/,
-    );
+    expect(css).toMatch(/\.constructor__desk \{[^}]*width: 100vw;\s*height: 100dvh/);
     expect(css).toMatch(/left: calc\(var\(--x\) \/ 16\.71 \* 1%\)/);
     expect(css).not.toMatch(/\bzoom\b/);
   });
@@ -110,16 +84,9 @@ describe("Constructor", () => {
     render(<Constructor />);
     const user = userEvent.setup();
     await screen.findAllByRole("option", { name: "Fighter" });
-    expect(document.querySelectorAll(".constructor__tab .button").length).toBe(
-      6,
-    ); // the shared plate button
-    expect(
-      document.querySelector(".constructor__arrow, .constructor__oval"),
-    ).toBeNull();
-    const names = () =>
-      Array.from(document.querySelectorAll(".constructor__item span")).map(
-        (e) => e.textContent,
-      );
+    expect(document.querySelectorAll(".constructor__tab .button").length).toBe(6); // the shared plate button
+    expect(document.querySelector(".constructor__arrow, .constructor__oval")).toBeNull();
+    const names = () => Array.from(document.querySelectorAll(".constructor__item span")).map((e) => e.textContent);
     const weapons = names();
     await user.click(screen.getByText("Engines"));
     expect(names()).not.toEqual(weapons);
@@ -129,38 +96,23 @@ describe("Constructor", () => {
     render(<Constructor />);
     await screen.findAllByRole("option", { name: "Fighter" });
     expect(screen.queryByText(/^Hull /)).toBeNull();
-    expect(
-      document.querySelector(".constructor__clock .gameclock"),
-    ).toBeTruthy();
-    const hulls = new Set(
-      screen.getAllByRole("option").map((o) => o.textContent),
-    );
+    expect(document.querySelector(".constructor__clock .gameclock")).toBeTruthy();
+    const hulls = new Set(screen.getAllByRole("option").map((o) => o.textContent));
     expect(hulls.size).toBeGreaterThan(0);
-    expect(document.querySelector(".constructor__stats")!.textContent).toMatch(
-      /Weight \d+/,
-    );
-    expect(screen.getByRole("button", { name: "Decks" }).textContent).toMatch(
-      /^1\/\d$/,
-    );
+    expect(document.querySelector(".constructor__stats")!.textContent).toMatch(/Weight \d+/);
+    expect(screen.getByRole("button", { name: "Decks" }).textContent).toMatch(/^1\/\d$/);
   });
   it("draws parts at their footprint size", async () => {
     render(<Constructor />);
     await screen.findAllByRole("option", { name: "Fighter" });
     const part = document.querySelector<HTMLElement>(".constructor__part")!;
-    expect(Number(part.style.getPropertyValue("--pw"))).toBeGreaterThanOrEqual(
-      1,
-    );
-    expect(Number(part.style.getPropertyValue("--ph"))).toBeGreaterThanOrEqual(
-      1,
-    );
+    expect(Number(part.style.getPropertyValue("--pw"))).toBeGreaterThanOrEqual(1);
+    expect(Number(part.style.getPropertyValue("--ph"))).toBeGreaterThanOrEqual(1);
   });
   it("in a game only the items of researched techs are offered", async () => {
     const { unmount } = render(<Constructor />);
     await screen.findAllByRole("option", { name: "Fighter" });
-    const names = () =>
-      Array.from(document.querySelectorAll(".constructor__item span")).map(
-        (e) => e.textContent,
-      );
+    const names = () => Array.from(document.querySelectorAll(".constructor__item span")).map((e) => e.textContent);
     const all = names();
     expect(all.length).toBeGreaterThan(1);
     unmount();
@@ -182,13 +134,11 @@ describe("Constructor", () => {
     useGame.setState({ research: undefined });
   });
   it("in a game the designs are saved and deleted through the engine, not IndexedDB", async () => {
-    const run = vi
-      .spyOn(game, "runCommand")
-      .mockReturnValue({
-        ok: false,
-        revision: 0,
-        error: { code: "refused", message: "no engine" },
-      });
+    const run = vi.spyOn(game, "runCommand").mockReturnValue({
+      ok: false,
+      revision: 0,
+      error: { code: "refused", message: "no engine" },
+    });
     useGame.setState({ inGame: true, playerDesigns: [] });
     render(<Constructor />);
     const user = userEvent.setup();
@@ -208,9 +158,7 @@ describe("Constructor", () => {
       type: "deleteDesign",
       name: "Engine ship",
     });
-    expect(await (await import("../../../game/designStore")).listDesigns()).toEqual(
-      [],
-    );
+    expect(await (await import("../../../game/designStore")).listDesigns()).toEqual([]);
     run.mockRestore();
     useGame.setState({ inGame: false });
   });
@@ -219,23 +167,24 @@ describe("Constructor", () => {
     const user = userEvent.setup();
     await screen.findAllByRole("option", { name: "Fighter" });
     const data = await loadDesignData();
-    const bodyId = data.stock.find((d) =>
-      ownHulls(6).some((h) => h.id === d.bodyId),
-    )!.bodyId;
+    const bodyId = data.stock.find((d) => ownHulls(6).some((h) => h.id === d.bodyId))!.bodyId;
     const hull = ownHulls(6).find((h) => h.id === bodyId)!;
     const { mounts, weapons } = itemRoles(placeableItems(bodyId));
     let spot: { m: (typeof mounts)[number]; x: number; y: number } | undefined;
-    for (const m of mounts)
-      for (let y = 0; y < hull.gridH && !spot; y++)
-        for (let x = 0; x < hull.gridW && !spot; x++)
-          if (placeCheck(bodyId, 0, [], m, x, y).ok) spot = { m, x, y };
+    for (const m of mounts) {
+      for (let y = 0; y < hull.gridH && !spot; y++) {
+        for (let x = 0; x < hull.gridW && !spot; x++) {
+          if (placeCheck(bodyId, 0, [], m, x, y).ok) {
+            spot = { m, x, y };
+          }
+        }
+      }
+    }
     expect(spot, "a mount that fits the empty hull").toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Reset" }));
     await user.click(screen.getByText("Weapons"));
     const ship = document.querySelector<HTMLElement>(".constructor__ship")!;
-    const cvs = document.querySelector<HTMLCanvasElement>(
-      ".constructor__cells",
-    )!;
+    const cvs = document.querySelector<HTMLCanvasElement>(".constructor__cells")!;
     ship.getBoundingClientRect = () =>
       ({
         left: 0,
@@ -256,9 +205,7 @@ describe("Constructor", () => {
     fireEvent.click(ship, at);
     fireEvent.click(ship, at);
     expect(document.querySelector(".constructor__part.is-empty")).toBeNull();
-    const load = document.querySelector(
-      ".constructor__part.is-loaded .constructor__load",
-    )!;
+    const load = document.querySelector(".constructor__part.is-loaded .constructor__load")!;
     expect(load.textContent).toBe("×2");
   });
 });

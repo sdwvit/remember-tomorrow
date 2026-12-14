@@ -9,8 +9,7 @@ vi.stubGlobal("fetch", () =>
   }),
 );
 vi.spyOn(console, "log").mockImplementation(() => {});
-const { useGame, game, canContinue, canPickSlot, canSave, canStart } =
-  await import("./store");
+const { useGame, game, canContinue, canPickSlot, canSave, canStart } = await import("./store");
 
 const slots = (dated: number[]) =>
   Array.from({ length: 8 }, (_, i) => ({
@@ -34,9 +33,7 @@ describe("selectors", () => {
   });
   it("canPickSlot needs a slots mode and a dated slot", () => {
     expect(canPickSlot({ slotsMode: null, slots: slots([2]) }, 2)).toBe(false);
-    expect(canPickSlot({ slotsMode: "load", slots: slots([2]) }, 1)).toBe(
-      false,
-    );
+    expect(canPickSlot({ slotsMode: "load", slots: slots([2]) }, 1)).toBe(false);
     expect(canPickSlot({ slotsMode: "load", slots: slots([2]) }, 2)).toBe(true);
   });
   it("canSave follows inGame", () => {
@@ -102,19 +99,15 @@ describe("game actions", () => {
 describe("live slider commands", () => {
   it("a burst sends the first move at once and then only the latest on the next animation frame; the last value is never lost", async () => {
     vi.useFakeTimers();
-    vi.stubGlobal("requestAnimationFrame", (cb: () => void) =>
-      setTimeout(cb, 16),
-    ); // the unit env has no rAF
+    vi.stubGlobal("requestAnimationFrame", (cb: () => void) => setTimeout(cb, 16)); // the unit env has no rAF
     useGame.setState({ research: {} as never, techAllocation: 0 });
     const spy = vi.spyOn(host, "dispatch").mockReturnValue(null);
-    for (const v of [0.1, 0.2, 0.3, 0.4, 0.5]) game.setTechAllocation(v);
-    expect(
-      spy.mock.calls.map((c) => (c[0] as { share: number }).share),
-    ).toEqual([0.1]);
+    for (const v of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+      game.setTechAllocation(v);
+    }
+    expect(spy.mock.calls.map((c) => (c[0] as { share: number }).share)).toEqual([0.1]);
     vi.advanceTimersByTime(20);
-    expect(
-      spy.mock.calls.map((c) => (c[0] as { share: number }).share),
-    ).toEqual([0.1, 0.5]);
+    expect(spy.mock.calls.map((c) => (c[0] as { share: number }).share)).toEqual([0.1, 0.5]);
     vi.advanceTimersByTime(100); // quiet: nothing more
     expect(spy).toHaveBeenCalledTimes(2);
     game.setTechAllocation(0.9); // a new burst starts at once again

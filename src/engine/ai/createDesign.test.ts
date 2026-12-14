@@ -18,20 +18,19 @@ const flagOf = new Map<unknown, number[]>(); // king_techflags.json is in the or
 EQUIPMENT.forEach((it, i) => flagOf.set(it, (tech.flags as number[][])[i]));
 
 /** float32 / x87 differences of a few ulp are accepted (relative 1e-6) */
-const same = (a: unknown, b: unknown): boolean =>
-  Array.isArray(a)
-    ? Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((v, i) => same(v, b[i]))
-    : typeof a === "number" && typeof b === "number"
-      ? Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b))
-      : a === b;
+const same = (a: unknown, b: unknown): boolean => {
+  if (Array.isArray(a)) {
+    return Array.isArray(b) && a.length === b.length && a.every((v, i) => same(v, b[i]));
+  }
+  if (typeof a === "number" && typeof b === "number") {
+    return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
+  }
+  return a === b;
+};
 
 const run = (c: Call) => {
   const raw = Buffer.from(c.ret.design.rawHex, "hex");
-  const draws = c.events
-    .filter((e) => e.rand !== undefined)
-    .map((e) => e.val as number);
+  const draws = c.events.filter((e) => e.rand !== undefined).map((e) => e.val as number);
   let di = 0;
   const out = c.events.find((e) => e.ret === "00431620")?.out ?? [1, 1];
   const env: CreateEnv = {
@@ -47,14 +46,7 @@ const run = (c: Call) => {
     nextId: () => raw.readInt32LE(0x40),
     raceName: () => c.ret.design.name.replace(/-?[A-Z][A-Za-z]?G\d+$/, ""),
   };
-  const rec = createDesign(
-    env,
-    c.args.type,
-    designTraitsOfCode(c.args.code),
-    c.args.body,
-    c.args.race,
-    c.args.sum,
-  );
+  const rec = createDesign(env, c.args.type, designTraitsOfCode(c.args.code), c.args.body, c.args.race, c.args.sum);
   return { rec, raw, draws, used: di };
 };
 
@@ -65,8 +57,27 @@ const run = (c: Call) => {
 const KNOWN_DIFF = new Set([23]);
 
 describe("createDesign vs native trace", () => {
-  it("has bodies and trace", () =>
-    expect(BODY_TABLE.length).toBeGreaterThan(0));
+  it("has bodies and trace", () => expect(BODY_TABLE.length).toBeGreaterThan(0));
+  /**
+   * One test per recorded native `createDesign` call (`fixtures/king_design_trace.json`, 54 calls): replays the call with the
+   * recorded random draws and compares every field of the resulting design record with what the native exe produced.
+   *
+   * Checks per call:
+   * - the design is generated (not `null`);
+   * - exactly the recorded number of random draws is consumed (`used === draws.length`);
+   * - `name`, `health`, `hangarLimit`, `capacity`, `weight`, `costs`, `attack`, `defence`, `slotCount`, `range`, colony and
+   *   descent modules, `f44`, `f30` and `shields` equal the native values (read from the raw native record).
+   *
+   * Known difference (call 23, type 4, race 3): the test is registered with `it.fails`, so vitest reports it as an
+   * "expected fail" and the suite stays green while the difference exists. The native trace has exactly one Nuclear
+   * generator (3000) more turret power budget than the port: native places 13 blasters, the port runs out at slot 10 and falls
+   * back to missiles. The inputs and the asm of 00404a80 / 00404860 match, so the cause is unresolved (likely a port or
+   * trace-build difference in 00404be0 for count 507). Random-number parity is no longer a goal (user decision
+   * 2026-12-13), so this is documented rather than fixed.
+   *
+   * When the difference is resolved the call passes, `it.fails` turns the test red, and the call 23 entry must be
+   * removed from `KNOWN_DIFF` so it runs as a normal `it`.
+   */
   calls.forEach((c, i) => {
     (KNOWN_DIFF.has(i) ? it.fails : it)(
       `call ${i} type ${c.args.type} code ${c.args.code} body ${c.args.body} race ${c.args.race}`,
@@ -111,10 +122,7 @@ describe("createDesign vs native trace", () => {
         };
         const diff = Object.keys(want)
           .filter((k) => !same(got[k], want[k]))
-          .map(
-            (k) =>
-              `${k}: ${JSON.stringify(got[k])} != ${JSON.stringify(want[k])}`,
-          );
+          .map((k) => `${k}: ${JSON.stringify(got[k])} != ${JSON.stringify(want[k])}`);
         expect(diff).toEqual([]);
       },
     );

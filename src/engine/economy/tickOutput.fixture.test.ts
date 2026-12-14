@@ -1,7 +1,7 @@
 import { near } from "./approx";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { EconPlanet, tickPlanetOutput, type TickOutTables } from "./tickOutput";
+import { EconPlanet, type TickOutTables, tickPlanetOutput } from "./tickOutput";
 
 // rt-w2's native capture (fixtures/tick_output.json, planetOutput case A), stepped planet by planet.
 type Dump = {
@@ -21,15 +21,10 @@ type Dump = {
   stock: number[];
   items: { type: number; cost: [number, number][] }[];
 };
-const fx = JSON.parse(
-  readFileSync(
-    new URL("../fixtures/tick_output.json", import.meta.url),
-    "utf8",
-  ),
-).planetOutput;
+const fx = JSON.parse(readFileSync(new URL("../fixtures/tick_output.json", import.meta.url), "utf8")).planetOutput;
 
 const mkPlanet = (d: Dump) => {
-  const p = new EconPlanet({
+  return new EconPlanet({
     empire: d.empire,
     floats: {
       0x48: d.food,
@@ -48,7 +43,6 @@ const mkPlanet = (d: Dump) => {
       costs: i.cost.map(([kind, amt]) => ({ kind, amt })),
     })),
   });
-  return p;
 };
 const check = (p: EconPlanet, a: Dump) => {
   expect(near(p.getF(0x48), a.food)).toBe(true);
@@ -64,11 +58,13 @@ const check = (p: EconPlanet, a: Dump) => {
 
 it("matches the native capture after each planet", () => {
   const loVal = new Float64Array(0x6c * 2);
-  for (const [k, v] of Object.entries(fx.tables.lo_val))
+  for (const [k, v] of Object.entries(fx.tables.lo_val)) {
     loVal[Number(k)] = v as number;
+  }
   const prov = Array.from({ length: 9 }, () => ({ total: 0 }));
-  for (const [e, v] of Object.entries(fx.tables.provTotal))
+  for (const [e, v] of Object.entries(fx.tables.provTotal)) {
     prov[Number(e)].total = v as number;
+  }
   const t: TickOutTables = {
     loIdx: new Int32Array(48),
     loVal,
@@ -83,9 +79,7 @@ it("matches the native capture after each planet", () => {
     // run exactly the planets up to this step (the native capture steps one planet at a time)
     tickPlanetOutput(t, [planets[step.planet]], fx.tables.localEmpire);
     check(planets[step.planet], step.after);
-    expect(prov.map((p) => p.total).slice(0, step.provTotal.length)).toEqual(
-      step.provTotal,
-    );
+    expect(prov.map((p) => p.total).slice(0, step.provTotal.length)).toEqual(step.provTotal);
     for (const [key, v] of Object.entries(step.prodB)) {
       const m = /^e(\d+)k(\d+)$/.exec(key)!;
       expect(t.prodB[Number(m[1]) * 9 + Number(m[2])], key).toBe(v);

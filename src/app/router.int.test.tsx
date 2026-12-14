@@ -28,18 +28,12 @@ afterEach(() => {
 
 describe("path <-> route", () => {
   it("maps every screen both ways, settings is the menu with the overlay", () => {
-    for (const s of [
-      "menu",
-      "starmap",
-      "design",
-      "diplomacy",
-      "economy",
-      "tech",
-    ] as const)
+    for (const s of ["menu", "starmap", "design", "diplomacy", "economy", "tech"] as const) {
       expect(routeFor(pathFor({ screen: s, settings: false }))).toEqual({
         screen: s,
         settings: false,
       });
+    }
     expect(routeFor("/settings")).toEqual({ screen: "menu", settings: true });
     expect(routeFor("/starmap/")).toEqual({
       screen: "starmap",
@@ -50,9 +44,7 @@ describe("path <-> route", () => {
       settings: false,
       planetId: 12,
     });
-    expect(pathFor({ screen: "economy", settings: false, planetId: 12 })).toBe(
-      "/economy/12",
-    );
+    expect(pathFor({ screen: "economy", settings: false, planetId: 12 })).toBe("/economy/12");
     expect(routeFor("/nope")).toEqual({ screen: "menu", settings: false });
   });
 });

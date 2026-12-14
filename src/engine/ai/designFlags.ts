@@ -1,26 +1,10 @@
 /** The option sets of the design builder: what a design (00406240 `code`) is built for, and what a turret weapon is scored for (00405a90 `flags`). Native packs both into bit fields; here each flag has a name. */
 
 export type DesignTrait =
-  | "rocket"
-  | "enginesFirst"
-  | "shield"
-  | "turretsFirst"
-  | "damage2"
-  | "reload"
-  | "pierce"
-  | "scanner"
-  | "bigBudget";
+  "rocket" | "enginesFirst" | "shield" | "turretsFirst" | "damage2" | "reload" | "pierce" | "scanner" | "bigBudget";
 export type DesignTraits = ReadonlySet<DesignTrait>;
 
-export type WeaponTrait =
-  | "rocket"
-  | "laserOnly"
-  | "speed"
-  | "rangePow"
-  | "damage2"
-  | "reload2"
-  | "pierce"
-  | "acaf";
+export type WeaponTrait = "rocket" | "laserOnly" | "speed" | "rangePow" | "damage2" | "reload2" | "pierce" | "acaf";
 export type WeaponTraits = ReadonlySet<WeaponTrait>;
 
 const DESIGN_BITS: readonly [number, DesignTrait][] = [
@@ -52,13 +36,8 @@ export const designTraitsOfCode = (code: number): Set<DesignTrait> =>
 export const weaponTraitsOfFlags = (flags: number): Set<WeaponTrait> =>
   new Set(WEAPON_BITS.filter(([bit]) => (flags & bit) !== 0).map(([, t]) => t));
 
-export const designTraits = (...names: DesignTrait[]): Set<DesignTrait> =>
-  new Set(names);
-export const weaponTraits = (...names: WeaponTrait[]): Set<WeaponTrait> =>
-  new Set(names);
+export const designTraits = (...names: DesignTrait[]): Set<DesignTrait> => new Set(names);
+
 /** Traits -> native `code` word (golden-trace comparisons). */
 export const designCodeOfTraits = (traits: DesignTraits): number =>
-  DESIGN_BITS.reduce(
-    (code, [bit, t]) => (traits.has(t) ? code | bit : code),
-    0,
-  );
+  DESIGN_BITS.reduce((code, [bit, t]) => (traits.has(t) ? code | bit : code), 0);

@@ -11,9 +11,7 @@ import type { ShipDesign, ShipGroup } from "./model";
 
 const setup = () => {
   const g = buildGalaxy(
-    parseScenarioFull(
-      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-    ),
+    parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))),
     [],
     6,
   );
@@ -83,7 +81,9 @@ describe("fleet movement per step (004adb10 / 004ada90)", () => {
     stepFleets(ctx);
     expect(fleet.progress).toBe(Math.min(9, hop));
     expect(group.range).toBe(1e9 - fleet.progress);
-    for (let i = 0; i < Math.ceil(hop / 9); i++) stepFleets(ctx);
+    for (let i = 0; i < Math.ceil(hop / 9); i++) {
+      stepFleets(ctx);
+    }
     expect(fleet.star).toBe(to);
     expect(fleet.route).toEqual([]);
     expect(from.transit).not.toContain(fleet);

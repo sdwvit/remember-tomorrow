@@ -12,7 +12,9 @@ export const installResources = async (
   onProgress?: (done: number, total: number) => void,
   merge = false,
 ) => {
-  if (!merge) await caches.delete(CACHE_NAME);
+  if (!merge) {
+    await caches.delete(CACHE_NAME);
+  }
   const cache = await caches.open(CACHE_NAME);
   const paths = source.list();
   let done = 0;
@@ -31,12 +33,11 @@ export const installResources = async (
   }
 };
 
-export const hasInstalledResources = async () =>
-  typeof caches !== "undefined" && (await caches.has(CACHE_NAME));
-
 /** Register the service worker and wait until it controls the page. */
 export const registerWorker = async () => {
-  if (!("serviceWorker" in navigator)) throw new Error("no service worker");
+  if (!("serviceWorker" in navigator)) {
+    throw new Error("no service worker");
+  }
   const reg = await navigator.serviceWorker.register(assetUrl("sw.js"), {
     scope: assetUrl(""),
   });

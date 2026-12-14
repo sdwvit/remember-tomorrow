@@ -21,5 +21,8 @@ export interface Hull {
 }
 
 export const parseHulls = (json: string): Hull[] => JSON.parse(json) as Hull[];
-export const hullById = (hulls: Hull[], id: number) =>
-  hulls.find((h) => h.id === id);
+export const hullById = (hulls: Hull[], id: number) => hulls.find((h) => h.id === id);
+
+/** Ship size classes by ship class index (0 = smallest hull class), the words the game uses for them. */
+export const SHIP_CLASSES = ["satellite", "platform", "small", "large", "very large", "gigantic"] as const;
+export type ShipClass = (typeof SHIP_CLASSES)[number];

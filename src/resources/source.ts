@@ -32,11 +32,13 @@ const MIME: Record<string, string> = {
 
 /** Content type of a resource path. The /api data has no extension: the scenario list is JSON, the language files are text, the rest is bytes. */
 export const mimeOf = (path: string): string => {
-  if (path === "api/scenarios") return "application/json";
-  if (path.startsWith("api/lang/")) return "text/plain; charset=utf-8";
-  return (
-    MIME[path.split(".").pop()!.toLowerCase()] ?? "application/octet-stream"
-  );
+  if (path === "api/scenarios") {
+    return "application/json";
+  }
+  if (path.startsWith("api/lang/")) {
+    return "text/plain; charset=utf-8";
+  }
+  return MIME[path.split(".").pop()!.toLowerCase()] ?? "application/octet-stream";
 };
 
 /** A picked folder: a map from relative path to file. */
@@ -65,16 +67,17 @@ export type Validation =
     };
 
 /** Check a picked folder against its manifest.json: every listed file must exist with the listed size. */
-export const validateFolder = async (
-  source: ResourceSource,
-): Promise<Validation> => {
+export const validateFolder = async (source: ResourceSource): Promise<Validation> => {
   const blob = await source.get("manifest.json");
-  if (!blob)
+  if (!blob) {
     return { ok: false, reason: "no-manifest", missing: [], wrongSize: [] };
+  }
   let m: Manifest;
   try {
     m = JSON.parse(await blob.text());
-    if (!m || typeof m.files !== "object" || m.files === null) throw 0;
+    if (!m || typeof m.files !== "object" || m.files === null) {
+      throw 0;
+    }
   } catch {
     return { ok: false, reason: "bad-manifest", missing: [], wrongSize: [] };
   }
@@ -82,10 +85,11 @@ export const validateFolder = async (
   const wrongSize: string[] = [];
   for (const [path, size] of Object.entries(m.files)) {
     const b = await source.get(path);
-    if (!b) missing.push(path);
-    else if (b.size !== size) wrongSize.push(path);
+    if (!b) {
+      missing.push(path);
+    } else if (b.size !== size) {
+      wrongSize.push(path);
+    }
   }
-  return missing.length || wrongSize.length
-    ? { ok: false, reason: "files", missing, wrongSize }
-    : { ok: true };
+  return missing.length || wrongSize.length ? { ok: false, reason: "files", missing, wrongSize } : { ok: true };
 };

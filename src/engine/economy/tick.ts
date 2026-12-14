@@ -7,36 +7,13 @@
 //   5c-3b tail: planet_idle (g_00423800, the planner that appends the type-119 item) is a hook; message/ship parts need fleets
 // Planets must be passed in native order (reverse star order, see king_planets.json rule) because the balance phase scans
 // "the other planets of the empire" in array order.
-import {
-  tickCountPositive,
-  tickFoodBalance,
-  tickStockPay,
-} from "./tickBalance";
-import {
-  computeNeed,
-  NeedTables,
-  planetIdle,
-  type PlannerData,
-} from "./planner";
+import { tickCountPositive, tickFoodBalance, tickStockPay } from "./tickBalance";
+import { computeNeed, NeedTables, planetIdle, type PlannerData } from "./planner";
 import { payItemSublist, shareStock } from "./tickQueue";
 import { KIND } from "./planetGen";
-import {
-  addFleetUpkeep,
-  disbandUnpaidFleets,
-  type UpkeepEnv,
-} from "./fleetUpkeep";
-import {
-  tickPlanetOutput,
-  type EconPlanet,
-  type Item,
-  type TickOutTables,
-} from "./tickOutput";
-import {
-  isOrderType,
-  isProjectOrderType,
-  isShipOrderType,
-  PROJECT_ORDER_TYPE,
-} from "./itemTypes";
+import { addFleetUpkeep, disbandUnpaidFleets, type UpkeepEnv } from "./fleetUpkeep";
+import { tickPlanetOutput, type EconPlanet, type Item, type TickOutTables } from "./tickOutput";
+import { isOrderType, isProjectOrderType, isShipOrderType, PROJECT_ORDER_TYPE } from "./itemTypes";
 
 export type TickEconomyOpts = {
   localEmpire: number;
@@ -59,24 +36,25 @@ export function tickEconomy(
   const rows = o.rows ?? new Float64Array(81);
   rows.fill(0);
   t.prodB.fill(0);
-  if (o.fleetUpkeep) addFleetUpkeep(rows, o.fleetUpkeep.galaxy.fleets);
-  for (const p of t.prov) p.total = 0;
+  if (o.fleetUpkeep) {
+    addFleetUpkeep(rows, o.fleetUpkeep.galaxy.fleets);
+  }
+  for (const p of t.prov) {
+    p.total = 0;
+  }
   // per-planet queue pass (tick.c): each planet first grows its +0x10..+0x24 floats toward the cap of its planet type, and after
   // the item loop its +0x54 is cleared
   // phase 5a per planet in native order: items with a sub-list are paid from the stock (phase 3/4 for a finished item below)
   let due = 0;
   for (const p of planets) {
-    if (o.planner) growTowardTypeCaps(p, o.planner.types[p.type]);
+    if (o.planner) {
+      growTowardTypeCaps(p, o.planner.types[p.type]);
+    }
     for (let i = 0; i < p.items.length;) {
       const it = p.items[i];
-      if (it.sub && it.sub.length)
-        payItemSublist(
-          p,
-          it,
-          o.planner?.freePaymentOf?.(p.empire) ?? (o.difficulty ?? 0) > 1,
-          o.localEmpire,
-        );
-      else if (isProjectOrderType(it.type) && o.planner) {
+      if (it.sub && it.sub.length) {
+        payItemSublist(p, it, o.planner?.freePaymentOf?.(p.empire) ?? (o.difficulty ?? 0) > 1, o.localEmpire);
+      } else if (isProjectOrderType(it.type) && o.planner) {
         // phase 3/4 (asm 0042587a..): a finished order item (its sub-list is used up) is replaced by the real building item
         // of type - 0x6f, appended to the queue, and the planet's +0x70 is cleared. Ship orders (type >= 1000) go to `finishShip`, the fleet side (g_004ae5b0).
         p.items.splice(i, 1);
@@ -91,7 +69,9 @@ export function tickEconomy(
           continue;
         }
         due++;
-      } else if (isOrderType(it.type)) due++;
+      } else if (isOrderType(it.type)) {
+        due++;
+      }
       i++;
     }
     p.production = 0;
@@ -101,46 +81,44 @@ export function tickEconomy(
   tickPlanetOutput(t, planets, o.localEmpire);
   tickFoodBalance(planets);
   const counts = tickCountPositive(rows);
-  tickStockPay(
-    rows,
-    t.prodB,
-    planets,
-    counts,
-    o.localEmpire,
-    o.difficulty ?? 0,
-    o.planner?.payMultiplierOf,
-  );
-  if (o.fleetUpkeep)
+  tickStockPay(rows, t.prodB, planets, counts, o.localEmpire, o.difficulty ?? 0, o.planner?.payMultiplierOf);
+  if (o.fleetUpkeep) {
     disbandUnpaidFleets({ ...o.fleetUpkeep, produced: t.prodB }, rows, counts);
+  }
   if (o.planner) {
     // tail: g_004231f0(0) rebuilds the need table from the planets as they are now, then every empire's idle planets plan in empire order
     const need = new NeedTables();
     computeNeed(need, planets, o.planner);
-    for (let i = 0; i < 81; i++) if (shareFlags[i]) need.flags[i] = 1;
-    for (let e = 0; e < 9; e++)
+    for (let i = 0; i < 81; i++) {
+      if (shareFlags[i]) {
+        need.flags[i] = 1;
+      }
+    }
+    for (let e = 0; e < 9; e++) {
       for (const p of planets) {
-        if (p.empire !== e || p.items.some((it) => isOrderType(it.type)))
+        if (p.empire !== e || p.items.some((it) => isOrderType(it.type))) {
           continue;
-        if (p.plannerState === "queued") p.plannerState = "idle";
+        }
+        if (p.plannerState === "queued") {
+          p.plannerState = "idle";
+        }
         planetIdle(p, need, planets, o.planner);
       }
+    }
   }
   return { rows, counts, due };
 }
 
 /** g_00422dc0: the six floats at +0x10..+0x24 of a planet grow by the type's step (type record +0x28..) each month until they reach
  *  the type's cap (type record +0x4c..). A float already at or over its cap stays. */
-export function growTowardTypeCaps(
-  planet: EconPlanet,
-  typeRecord: DataView | undefined,
-): void {
-  if (!typeRecord) return;
+export function growTowardTypeCaps(planet: EconPlanet, typeRecord: DataView | undefined): void {
+  if (!typeRecord) {
+    return;
+  }
   for (let k = 0; k < 6; k++) {
-    if (planet.typeStat(k) < typeRecord.getFloat32(0x4c + 4 * k, true))
-      planet.setTypeStat(
-        k,
-        typeRecord.getFloat32(0x28 + 4 * k, true) + planet.typeStat(k),
-      );
+    if (planet.typeStat(k) < typeRecord.getFloat32(0x4c + 4 * k, true)) {
+      planet.setTypeStat(k, typeRecord.getFloat32(0x28 + 4 * k, true) + planet.typeStat(k));
+    }
   }
 }
 
@@ -149,9 +127,6 @@ export function growTowardTypeCaps(
 function finishedItem(order: Item, img: PlannerData["img"]): Item {
   const k = order.type - PROJECT_ORDER_TYPE;
   const li = order.w8 ?? 0;
-  const costs =
-    k < 12 && k in KIND
-      ? [{ kind: KIND[k], amt: img.f(0x50aa88 + 4 * (k + li * 12)) }]
-      : null;
+  const costs = k < 12 && k in KIND ? [{ kind: KIND[k], amt: img.f(0x50aa88 + 4 * (k + li * 12)) }] : null;
   return { type: k, costs, ...(order.w8 ? { w8: order.w8 } : {}) };
 }

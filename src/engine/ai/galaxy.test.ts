@@ -6,9 +6,7 @@ import { parseScenarioFull } from "../../game/scenarioFull";
 import { buildGalaxy, raceRows, roundEven } from "./galaxy";
 import native from "../fixtures/king_galaxy.json";
 
-const scn = parseScenarioFull(
-  readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-);
+const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
 
 describe("galaxy graph (g_00492910, g_00492fe0)", () => {
   it("round half to even like x87 fistp", () => {
@@ -18,21 +16,18 @@ describe("galaxy graph (g_00492910, g_00492fe0)", () => {
     const g = buildGalaxy(scn);
     expect(g.stars.map((s) => s.id)).toEqual(scn.stars.map((_, i) => i));
     const n = g.stars.reduce((a, s) => a + s.links.length, 0);
-    const pairs = new Set(
-      scn.tunnels.map((t) => Math.min(t.a, t.b) + "," + Math.max(t.a, t.b)),
-    );
+    const pairs = new Set(scn.tunnels.map((t) => Math.min(t.a, t.b) + "," + Math.max(t.a, t.b)));
     expect(n).toBe(pairs.size * 2);
-    for (const s of g.stars)
+    for (const s of g.stars) {
       for (const l of s.links) {
         const back = l.star.links.find((x) => x.star === s);
         expect(back?.dist).toBe(l.dist);
       }
+    }
     // head insertion: the last connect line touching a star is its first link
     const t = scn.tunnels;
     const last = [...t].reverse().find((x) => x.a === 0 || x.b === 0)!;
-    expect(g.stars.find((s) => s.id === 0)!.links[0].star.id).toBe(
-      last.a === 0 ? last.b : last.a,
-    );
+    expect(g.stars.find((s) => s.id === 0)!.links[0].star.id).toBe(last.a === 0 ? last.b : last.a);
   });
   it("matches the native star list, link lists and distances (king_galaxy.json, tick 0)", () => {
     const g = buildGalaxy(scn);
@@ -50,11 +45,7 @@ describe("galaxy graph (g_00492910, g_00492fe0)", () => {
     const g = buildGalaxy(scn);
     g.stars.forEach((s, i) => {
       const b = Buffer.from(native.snapshots["0"].stars[i].rawHex, "hex");
-      expect([
-        toMask(s.knownBy),
-        toMask(s.fleetOwners),
-        toMask(s.presence),
-      ]).toEqual([
+      expect([toMask(s.knownBy), toMask(s.fleetOwners), toMask(s.presence)]).toEqual([
         b.readUInt32LE(0x84),
         b.readUInt32LE(0x90),
         b.readUInt32LE(0x94),
@@ -66,12 +57,7 @@ describe("galaxy graph (g_00492910, g_00492fe0)", () => {
   it("race rows match the native table 0x608c80 (enemies +0, allies +4, knownBy +0xc, scientific +0x10)", () => {
     const b = Buffer.from(native.snapshots["0"].races608c80, "hex");
     raceRows(scn).forEach((r, e) => {
-      expect([
-        toMask(r.enemies),
-        toMask(r.allies),
-        toMask(r.knownBy),
-        toMask(r.scientific),
-      ]).toEqual([
+      expect([toMask(r.enemies), toMask(r.allies), toMask(r.knownBy), toMask(r.scientific)]).toEqual([
         b.readUInt32LE(0x38 * e),
         b.readUInt32LE(0x38 * e + 4),
         b.readUInt32LE(0x38 * e + 0xc),
@@ -85,8 +71,6 @@ describe("galaxy graph (g_00492910, g_00492fe0)", () => {
     expect(g.linkStats.max).toBe(0xdfe);
     expect(g.linkStats.mean).toBeCloseTo(2000, 9);
     // the farthest star ends on the radius 5000 sphere (g_00494130)
-    expect(
-      Math.max(...g.stars.map((s) => Math.hypot(s.x, s.y, s.z))),
-    ).toBeCloseTo(5000, 6);
+    expect(Math.max(...g.stars.map((s) => Math.hypot(s.x, s.y, s.z)))).toBeCloseTo(5000, 6);
   });
 });

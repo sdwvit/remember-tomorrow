@@ -5,22 +5,26 @@ import { resolve } from "node:path";
 // One scrollbar look for the whole game (ui.css). No component stylesheet may restyle it.
 const src = resolve(__dirname, "..");
 const css = (d: string): string[] =>
-  readdirSync(d, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory()
-      ? css(resolve(d, e.name))
-      : e.name.endsWith(".css")
-        ? [resolve(d, e.name)]
-        : [],
-  );
+  readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+    if (e.isDirectory()) {
+      return css(resolve(d, e.name));
+    }
+    if (e.name.endsWith(".css")) {
+      return [resolve(d, e.name)];
+    }
+    return [];
+  });
 
 describe("shared scrollbar style", () => {
   it("is defined once, for every element, in ui/ui.css", () => {
     const ui = readFileSync(resolve(src, "ui/ui.css"), "utf8");
     expect(ui).toMatch(/\*::-webkit-scrollbar-thumb/);
     expect(ui).toMatch(/\*::-webkit-scrollbar-track/);
-    for (const f of css(src))
-      if (!f.endsWith("ui/ui.css"))
+    for (const f of css(src)) {
+      if (!f.endsWith("ui/ui.css")) {
         expect(readFileSync(f, "utf8"), f).not.toMatch(/scrollbar/);
+      }
+    }
   });
   it("the thumb cannot vanish: no vertical border, a minimum length", () => {
     const ui = readFileSync(resolve(src, "ui/ui.css"), "utf8");

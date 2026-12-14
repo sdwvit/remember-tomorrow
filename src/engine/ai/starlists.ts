@@ -1,13 +1,6 @@
 // The star lists the AI planner builds over the galaxy (c15_ai_invasion): the helper functions of 0049f590.
 // Lists are linked through StarNode.next (+0xc) with HEAD insertion, exactly as natively, because the passes walk them while new nodes are pushed.
-import type {
-  AdjEdge,
-  Empire,
-  Galaxy,
-  Star,
-  StarLink,
-  StarNode,
-} from "./model";
+import type { AdjEdge, Empire, Galaxy, Star, StarLink, StarNode } from "./model";
 import { NO_EMPIRE } from "./model";
 import type { RaceRow } from "./model";
 import { relationValue } from "./relations";
@@ -15,13 +8,15 @@ import type { ScriptHost } from "./script";
 import { intersects, isOnly, unionOf } from "./empireSet";
 
 /** 00487a60: true when every empire of `empires` has a non-zero partner flag in the row (the flag list is `count` bytes; 32 or more entries answer false natively). */
-export const partnersCover = (
-  row: RaceRow,
-  empires: ReadonlySet<Empire>,
-): boolean => {
-  if (row.partners.length >= 0x20) return false;
-  for (let i = 0; i < row.partners.length; i++)
-    if (row.partners[i] === 0 && empires.has(i)) return false;
+export const partnersCover = (row: RaceRow, empires: ReadonlySet<Empire>): boolean => {
+  if (row.partners.length >= 0x20) {
+    return false;
+  }
+  for (let i = 0; i < row.partners.length; i++) {
+    if (row.partners[i] === 0 && empires.has(i)) {
+      return false;
+    }
+  }
   return true;
 };
 
@@ -29,8 +24,9 @@ export const partnersCover = (
 export const starOpenTo = (g: Galaxy, star: Star, e: Empire): boolean => {
   const m = star.fleetOwners;
   const row = g.races[e];
-  if (m.size > 0 && !isOnly(m, e) && !intersects(row.allies, m))
+  if (m.size > 0 && !isOnly(m, e) && !intersects(row.allies, m)) {
     return g.partnerMode ? partnersCover(row, m) : false;
+  }
   return true;
 };
 
@@ -38,30 +34,38 @@ export const starOpenTo = (g: Galaxy, star: Star, e: Empire): boolean => {
 export const linkAdjacency = (n: StarNode): void => {
   for (const l of n.star.links) {
     const nb = l.star.sortNode;
-    if (nb === null) continue;
-    if (!n.list.some((x) => x.node.star === l.star))
+    if (nb === null) {
+      continue;
+    }
+    if (!n.list.some((x) => x.node.star === l.star)) {
       n.list.unshift({ node: nb, dist: l.dist } as AdjEdge);
-    if (!nb.list.some((x) => x.node.star === n.star))
+    }
+    if (!nb.list.some((x) => x.node.star === n.star)) {
       nb.list.unshift({ node: n, dist: l.dist } as AdjEdge);
+    }
   }
 };
 
-const newNode = (
-  g: Galaxy,
-  head: StarNode | null,
-  star: Star,
-  dist: number,
-  flags: number,
-): StarNode => ({ dist, flags, star, next: head, list: [] });
+const newNode = (g: Galaxy, head: StarNode | null, star: Star, dist: number, flags: number): StarNode => ({
+  dist,
+  flags,
+  star,
+  next: head,
+  list: [],
+});
 
 /** 00497a10 (e): the sorted-star list DAT_005b4578 of empire e: relaxation over the neighbour graph from the stars where e is present; flags encode
  *  1 = seed/enemy-owned (negative: enemy owned), the pass number while open (> 0), -2 closed to e, -4 not yet known to e. Runs only when the list is empty. */
 /** The first nodes of the sorted list: every star where `e` has a presence, flagged 1 (open) or negative when an enemy holds it. */
 const seedStarList = (g: Galaxy, e: Empire): void => {
   const enemies = g.races[e].enemies;
-  for (const s of g.stars) s.sortNode = null;
   for (const s of g.stars) {
-    if (!s.presence.has(e)) continue;
+    s.sortNode = null;
+  }
+  for (const s of g.stars) {
+    if (!s.presence.has(e)) {
+      continue;
+    }
     const n = newNode(g, g.starList, s, 0, 0);
     g.starList = n;
     n.flags = !intersects(s.fleetOwners, enemies) ? 1 : -(n.flags | 1);
@@ -70,13 +74,7 @@ const seedStarList = (g: Galaxy, e: Empire): void => {
 };
 
 /** A star the list has not met yet, reached from `from` over a link: added with the distance so far; flagged to be expanded next pass when `e` may go there, else by why it may not (4 unknown, 2 closed, 1 enemy). Returns whether it opens a further pass. */
-const addReachedStar = (
-  g: Galaxy,
-  e: Empire,
-  from: StarNode,
-  link: StarLink,
-  pass: number,
-): boolean => {
+const addReachedStar = (g: Galaxy, e: Empire, from: StarNode, link: StarLink, pass: number): boolean => {
   const st = link.star;
   const x = newNode(g, g.starList, st, (link.dist + from.dist) >>> 0, 0);
   g.starList = x;
@@ -128,7 +126,9 @@ const relaxLink = (
 };
 
 export const buildSortedStarList = (g: Galaxy, e: Empire): void => {
-  if (g.starList !== null) return;
+  if (g.starList !== null) {
+    return;
+  }
   seedStarList(g, e);
   let pass = 1;
   let stop: StarNode | null = null;
@@ -138,15 +138,19 @@ export const buildSortedStarList = (g: Galaxy, e: Empire): void => {
     const start: StarNode | null = g.starList as StarNode | null; // seedStarList filled it (TS still narrows it to null from the early return)
     let nextStop: StarNode | null = start;
     for (let n = start; n !== stop; n = n!.next) {
-      if (n!.flags !== pass) continue;
+      if (n!.flags !== pass) {
+        continue;
+      }
       for (const l of n!.star.links) {
         const neighbour = l.star.sortNode;
-        if (neighbour === null)
+        if (neighbour === null) {
           changed = addReachedStar(g, e, n!, l, pass) || changed;
-        else {
+        } else {
           const r = relaxLink(n!, l, neighbour, pass);
           changed = r.changed || changed;
-          if (r.widen) nextStop = null;
+          if (r.widen) {
+            nextStop = null;
+          }
         }
       }
       linkAdjacency(n!);
@@ -160,25 +164,19 @@ export const buildSortedStarList = (g: Galaxy, e: Empire): void => {
 /** 00497e60 (e): the star-value list DAT_005b457c: a value per star as seen by e (10 = enemy presence, 10 - worst relation of the other owners, 3 next to a known star,
  *  0 / 2 for e's own bare stars), then values spread over the adjacency edges (-1 / -2 / -3 by who is present there). Runs only when the list is empty. */
 /** The starting value of a star in the value list, or null when the star is left out: 3 next to a star `e` knows, otherwise by the worst relation to the other owners (10 - relation), 10 at an enemy star, 0 / 2 where nobody else lives. */
-const startingValue = (
-  g: Galaxy,
-  script: ScriptHost,
-  tick: number,
-  e: Empire,
-  s: Star,
-): number | null => {
+const startingValue = (g: Galaxy, script: ScriptHost, tick: number, e: Empire, s: Star): number | null => {
   const row = g.races[e];
-  if (!s.knownBy.has(e))
+  if (!s.knownBy.has(e)) {
     return s.links.some((l) => l.star.knownBy.has(e)) ? 3 : null;
-  if (
-    intersects(row.enemies, s.fleetOwners) ||
-    intersects(row.enemies, s.presence)
-  )
+  }
+  if (intersects(row.enemies, s.fleetOwners) || intersects(row.enemies, s.presence)) {
     return 10;
+  }
   let worst = 0xb;
   for (const slot of s.slots) {
-    if (slot.owner !== NO_EMPIRE && slot.owner !== e)
+    if (slot.owner !== NO_EMPIRE && slot.owner !== e) {
       worst = Math.min(worst, relationValue(g, script, tick, e, slot.owner));
+    }
   }
   if (s.slots.length !== 0 && worst !== 0xb) {
     const v = 10 - worst;
@@ -197,15 +195,20 @@ const spreadValues = (g: Galaxy, e: Empire): void => {
     for (let n = g.valueList; n !== null; n = n.next) {
       for (const edge of n.list) {
         const nb = edge.node;
-        if (nb.flags !== pass) continue;
+        if (nb.flags !== pass) {
+          continue;
+        }
         const m = nb.star.presence;
         let cand = nb.dist;
-        if (!intersects(row.enemies, m))
-          cand = m.has(e)
-            ? nb.dist - 3
-            : !intersects(row.allies, m)
-              ? nb.dist - 1
-              : nb.dist - 2;
+        if (!intersects(row.enemies, m)) {
+          if (m.has(e)) {
+            cand = nb.dist - 3;
+          } else if (!intersects(row.allies, m)) {
+            cand = nb.dist - 1;
+          } else {
+            cand = nb.dist - 2;
+          }
+        }
         if (n.dist < cand) {
           n.dist = cand;
           n.flags = pass + 1;
@@ -218,17 +221,18 @@ const spreadValues = (g: Galaxy, e: Empire): void => {
   } while (changed);
 };
 
-export const buildValueList = (
-  g: Galaxy,
-  script: ScriptHost,
-  tick: number,
-  e: Empire,
-): void => {
-  if (g.valueList !== null) return;
-  for (const s of g.stars) s.sortNode = null;
+export const buildValueList = (g: Galaxy, script: ScriptHost, tick: number, e: Empire): void => {
+  if (g.valueList !== null) {
+    return;
+  }
+  for (const s of g.stars) {
+    s.sortNode = null;
+  }
   for (const s of g.stars) {
     const v = startingValue(g, script, tick, e, s);
-    if (v === null) continue;
+    if (v === null) {
+      continue;
+    }
     const n = newNode(g, g.valueList, s, v, v > 0 ? 1 : 0);
     g.valueList = n;
     s.sortNode = n;
@@ -239,7 +243,9 @@ export const buildValueList = (
 
 /** 00494380 (head): return a star-node list to the pools. Natively it also clears DAT_005b4574 when that is this list's head, i.e. `lastListHead` is cleared. */
 export const freeStarList = (g: Galaxy, head: StarNode | null): void => {
-  if (head === g.lastListHead) g.lastListHead = null;
+  if (head === g.lastListHead) {
+    g.lastListHead = null;
+  }
   for (let n = head; n !== null;) {
     const nx = n.next;
     n.next = null;
@@ -255,7 +261,9 @@ export const UNREACHED = 0x7fffffff;
 
 /** The nodes of the sorted star list copied for the distance search (built reversed, head insertion): the start star at 0, the rest unreached; enemy-held stars keep their negative flags. */
 const seedDistNodes = (g: Galaxy, start: Star): StarNode | null => {
-  for (const s of g.stars) s.sortNode = null;
+  for (const s of g.stars) {
+    s.sortNode = null;
+  }
   let rem: StarNode | null = null;
   for (let o = g.starList; o !== null; o = o.next) {
     const n: StarNode = {
@@ -273,9 +281,7 @@ const seedDistNodes = (g: Galaxy, start: Star): StarNode | null => {
 };
 
 /** Takes the nearest node out of the remaining list: returns it with the list that is left, or null when every remaining node is unreached. */
-const takeNearest = (
-  rem: StarNode,
-): { min: StarNode; rest: StarNode | null } | null => {
+const takeNearest = (rem: StarNode): { min: StarNode; rest: StarNode | null } | null => {
   let best = UNREACHED;
   let minPrev: StarNode | null = null;
   let prev: StarNode | null = null;
@@ -286,18 +292,18 @@ const takeNearest = (
     }
     prev = p;
   }
-  if (best === UNREACHED) return null;
-  if (minPrev === null) return { min: rem, rest: rem.next };
+  if (best === UNREACHED) {
+    return null;
+  }
+  if (minPrev === null) {
+    return { min: rem, rest: rem.next };
+  }
   const min = minPrev.next!;
   minPrev.next = min.next;
   return { min, rest: rem };
 };
 
-export const buildDistList = (
-  g: Galaxy,
-  start: Star,
-  e: Empire,
-): StarNode | null => {
+export const buildDistList = (g: Galaxy, start: Star, e: Empire): StarNode | null => {
   const hit = g.distCache.findIndex((h) => h.star === start);
   if (hit >= 0) {
     const h = g.distCache[hit];
@@ -318,17 +324,23 @@ export const buildDistList = (
       if (last === null) {
         freeStarList(g, result);
         result = rem;
-      } else last.next = rem;
+      } else {
+        last.next = rem;
+      }
       break;
     }
     const { min, rest } = taken;
-    if (last !== null) last.next = min;
-    else result = min;
+    if (last !== null) {
+      last.next = min;
+    } else {
+      result = min;
+    }
     if (min.flags === 0 || min.dist === 0) {
       for (const edge of min.list) {
         const nb = edge.node;
-        if (nb.flags !== 1 && ((edge.dist + min.dist) | 0) < nb.dist)
+        if (nb.flags !== 1 && ((edge.dist + min.dist) | 0) < nb.dist) {
           nb.dist = edge.dist + min.dist;
+        }
       }
     }
     min.flags = 1;
@@ -341,19 +353,17 @@ export const buildDistList = (
 };
 
 /** 00497900 (star, e): the star nearest to `star` (by the sorted-star list of e) that holds only e's own presence (plus neutral); gives its start distance. */
-export const nearestOwnStar = (
-  g: Galaxy,
-  star: Star,
-  e: Empire,
-): { star: Star; dist: number } | null => {
+export const nearestOwnStar = (g: Galaxy, star: Star, e: Empire): { star: Star; dist: number } | null => {
   buildSortedStarList(g, e);
   let first: StarNode | null = g.starList;
-  while (first !== null && first.star !== star) first = first.next;
-  if (first === null) return null;
+  while (first !== null && first.star !== star) {
+    first = first.next;
+  }
+  if (first === null) {
+    return null;
+  }
   const mine = (s: Star): boolean => {
-    const others = [...unionOf(s.presence, s.fleetOwners)].filter(
-      (x) => x !== NO_EMPIRE,
-    ); // natives may be present
+    const others = [...unionOf(s.presence, s.fleetOwners)].filter((x) => x !== NO_EMPIRE); // natives may be present
     return others.length === 1 && others[0] === e;
   };
   let cur: StarNode = first;
@@ -372,29 +382,30 @@ export const nearestOwnStar = (
       }
     }
   } while (moved && cur.list.length !== 0);
-  if (cur.dist === 0 && mine(cur.star))
+  if (cur.dist === 0 && mine(cur.star)) {
     return { star: cur.star, dist: first.dist };
+  }
   return null;
 };
 
 /** 004964d0 (e): mean star-value-list distance over e's slots on stars where e is present (float32 sums as natively), or -1 when there is none. */
-export const averageSlotValue = (
-  g: Galaxy,
-  script: ScriptHost,
-  tick: number,
-  e: Empire,
-): number => {
+export const averageSlotValue = (g: Galaxy, script: ScriptHost, tick: number, e: Empire): number => {
   buildValueList(g, script, tick, e);
   let count = 0;
   let sum = 0;
-  if (g.valueList === null) return -1;
+  if (g.valueList === null) {
+    return -1;
+  }
   for (let n: StarNode | null = g.valueList; n !== null; n = n.next) {
-    if (!n.star.presence.has(e)) continue;
-    for (const slot of n.star.slots)
+    if (!n.star.presence.has(e)) {
+      continue;
+    }
+    for (const slot of n.star.slots) {
       if (slot.owner === e) {
         count++;
         sum = Math.fround(Math.fround(n.dist) + sum);
       }
+    }
   }
   return count > 0 ? Math.fround(sum / count) : -1;
 };

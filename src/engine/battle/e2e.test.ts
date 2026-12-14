@@ -4,24 +4,17 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createEngine } from "../index";
 import { loadNativeSave } from "../../game/nativeSave";
-import { parseEquip } from "../../game/equip";
+import type { Equip } from "../../game/equip";
 import { installScriptData } from "../ai/vmhost";
 import { readScriptText } from "../ai/vm/scriptFile";
 
-const equip = parseEquip(
-  new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../../game/equip.all")),
-  ),
-);
+const equip = JSON.parse(readFileSync(resolve(__dirname, "../../../public/json/design/equip.json"), "utf8")) as Equip[];
 const slot = (dir: string) => {
   const base = resolve(__dirname, "../../game/fixtures", dir);
   const files: Record<string, ArrayBuffer> = {};
   for (const f of readdirSync(base)) {
     const b = readFileSync(resolve(base, f));
-    files[f] = b.buffer.slice(
-      b.byteOffset,
-      b.byteOffset + b.byteLength,
-    ) as ArrayBuffer;
+    files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
   }
   return files;
 };
@@ -39,7 +32,9 @@ describe("interactive battle (native_save3a, seed 5)", () => {
       for (let tick = 1; tick <= 900 && !session; tick++) {
         for (let guard = 0; guard < 50; guard++) {
           const d = e.snapshot().dialog;
-          if (!d) break;
+          if (!d) {
+            break;
+          }
           e.dispatch({
             type: "answerDialog",
             choice: d.waitForChoice ? d.options[0].value : 0,
@@ -48,10 +43,7 @@ describe("interactive battle (native_save3a, seed 5)", () => {
         e.dispatch({ type: "advanceTick" });
         session = e.pendingBattle!();
       }
-      expect(
-        session,
-        "a battle with the player within 75 game years",
-      ).not.toBeNull();
+      expect(session, "a battle with the player within 75 game years").not.toBeNull();
       const blocked = e.dispatch({ type: "advanceTick" });
       expect(blocked.ok).toBe(false);
       const before = g.stars.flatMap((s) => s.fleets).length;
@@ -65,11 +57,10 @@ describe("interactive battle (native_save3a, seed 5)", () => {
       const done = e.dispatch({ type: "battleResult", result: result! });
       expect(done.ok).toBe(true);
       expect(e.pendingBattle!()).toBeNull();
-      expect(e.dispatch({ type: "battleResult", result: result! }).ok).toBe(
-        false,
-      );
-      if (result!.outcome === "won")
+      expect(e.dispatch({ type: "battleResult", result: result! }).ok).toBe(false);
+      if (result!.outcome === "won") {
         expect(g.stars.flatMap((s) => s.fleets).length).toBeLessThan(before);
+      }
       expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
     } finally {
       installScriptData(null);
@@ -86,7 +77,9 @@ describe("interactive battle (native_save3a, seed 5)", () => {
       for (let tick = 1; tick <= 900; tick++) {
         for (let guard = 0; guard < 50; guard++) {
           const d = e.snapshot().dialog;
-          if (!d) break;
+          if (!d) {
+            break;
+          }
           e.dispatch({
             type: "answerDialog",
             choice: d.waitForChoice ? d.options[0].value : 0,
@@ -108,10 +101,7 @@ describe("interactive battle (native_save3a, seed 5)", () => {
           expect(result.outcome).toBe("retreated");
           expect(e.dispatch({ type: "battleResult", result }).ok).toBe(true);
           const stillStanding = star.fleets.filter(
-            (f) =>
-              f.owner === g.player &&
-              f.route.length === 0 &&
-              f.groups.length > 0,
+            (f) => f.owner === g.player && f.route.length === 0 && f.groups.length > 0,
           );
           expect(stillStanding).toEqual([]); // each retreated fleet is on its way, or gone
           return;

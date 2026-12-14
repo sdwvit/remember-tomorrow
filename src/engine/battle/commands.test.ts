@@ -18,11 +18,7 @@ const rocket = {
   arcB: 0,
   weaponKind: 0,
 };
-const design = (
-  name: string,
-  speed: number,
-  mounts: unknown[] = [],
-): ShipDesign =>
+const design = (name: string, speed: number, mounts: unknown[] = []): ShipDesign =>
   ({
     id: 1,
     invasionModules: 0,
@@ -102,8 +98,7 @@ const make = (deployment: boolean, mounts: unknown[] = []): BattleSession => {
     deployment,
   });
 };
-const idOf = (s: BattleSession, name: string, nth = 0): number =>
-  s.view().ships.filter((x) => x.name === name)[nth].id;
+const idOf = (s: BattleSession, name: string, nth = 0): number => s.view().ships.filter((x) => x.name === name)[nth].id;
 
 describe("deployment phase", () => {
   it("starts paused, does not run the clock, and ends with start", () => {
@@ -141,9 +136,7 @@ describe("deployment phase", () => {
     const fighter = idOf(s, "Fighter");
     const carrier = idOf(s, "Carrier");
     s.command({ type: "assignHangar", fighter, carrier });
-    expect(s.view().ships.find((x) => x.id === fighter)!.carrierId).toBe(
-      carrier,
-    );
+    expect(s.view().ships.find((x) => x.id === fighter)!.carrierId).toBe(carrier);
   });
 });
 
@@ -166,11 +159,7 @@ describe("selection and groups", () => {
 describe("orders", () => {
   it("formations line the selected ships up around their centre", () => {
     const s = make(true);
-    const ids = [
-      idOf(s, "Cruiser", 0),
-      idOf(s, "Cruiser", 1),
-      idOf(s, "Carrier"),
-    ];
+    const ids = [idOf(s, "Cruiser", 0), idOf(s, "Cruiser", 1), idOf(s, "Carrier")];
     s.command({ type: "formation", ships: ids, formation: "front" });
     const ys = s
       .view()
@@ -206,9 +195,7 @@ describe("orders", () => {
     const start = s.view().ships.find((x) => x.id === waiting)!.pos;
     s.step(30);
     expect(s.view().ships.find((x) => x.id === waiting)!.pos).toEqual(start);
-    expect(s.view().ships.find((x) => x.id === waiting)!.autonomy).toBe(
-      "on-command",
-    );
+    expect(s.view().ships.find((x) => x.id === waiting)!.autonomy).toBe("on-command");
     const t = make(false, [rocket]);
     t.command({
       type: "missiles",
@@ -216,11 +203,7 @@ describe("orders", () => {
       mode: "forbid",
     });
     t.step(200);
-    expect(
-      t
-        .view()
-        .projectiles.every((p) => p.kind !== "rocket" || p.side === "enemy"),
-    ).toBe(true);
+    expect(t.view().projectiles.every((p) => p.kind !== "rocket" || p.side === "enemy")).toBe(true);
   });
   it("allow one missile becomes forbid after the first shot", () => {
     const s = make(false, [rocket]);
@@ -248,18 +231,14 @@ describe("orders", () => {
     s.command({ type: "escort", ships: [guard], target: charge });
     const d0 = Math.hypot(
       ...(["x", "y"] as const).map(
-        (k) =>
-          s.view().ships.find((x) => x.id === guard)!.pos[k] -
-          s.view().ships.find((x) => x.id === charge)!.pos[k],
+        (k) => s.view().ships.find((x) => x.id === guard)!.pos[k] - s.view().ships.find((x) => x.id === charge)!.pos[k],
       ),
     );
     s.step(300);
     const v = s.view();
     const d1 = Math.hypot(
       ...(["x", "y"] as const).map(
-        (k) =>
-          v.ships.find((x) => x.id === guard)!.pos[k] -
-          v.ships.find((x) => x.id === charge)!.pos[k],
+        (k) => v.ships.find((x) => x.id === guard)!.pos[k] - v.ships.find((x) => x.id === charge)!.pos[k],
       ),
     );
     expect(d1).toBeLessThan(d0);
@@ -268,29 +247,22 @@ describe("orders", () => {
 
 describe("formation shapes (004773f0)", () => {
   it("front alternates left and right with growing offsets", () => {
-    expect(formationOffsets("front", 4, 10).map((o) => o.y)).toEqual([
-      10, -15, 20, -25,
-    ]);
+    expect(formationOffsets("front", 4, 10).map((o) => o.y)).toEqual([10, -15, 20, -25]);
   });
   it("hammer ranks grow, wedge ranks shrink, phalanx is rectangular", () => {
     const rankSizes = (f: BattleFormation, n: number) => {
       const counts = new Map<number, number>();
-      for (const o of formationOffsets(f, n, 10))
+      for (const o of formationOffsets(f, n, 10)) {
         counts.set(o.x, (counts.get(o.x) ?? 0) + 1);
-      return [...counts.entries()]
-        .sort((a, b) => b[0] - a[0])
-        .map(([, c]) => c);
+      }
+      return [...counts.entries()].sort((a, b) => b[0] - a[0]).map(([, c]) => c);
     };
     const hammer = rankSizes("hammer", 12);
     expect(hammer[0]).toBeLessThan(hammer[1]);
     const wedge = rankSizes("wedge", 12);
     expect(wedge[0]).toBeGreaterThan(wedge[wedge.length - 1]);
-    for (const f of [
-      "phalanx",
-      "reinforcedPhalanx",
-      "tripleHammer",
-      "scatter",
-    ] as const)
+    for (const f of ["phalanx", "reinforcedPhalanx", "tripleHammer", "scatter"] as const) {
       expect(formationOffsets(f, 9, 10)).toHaveLength(9);
+    }
   });
 });

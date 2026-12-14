@@ -5,9 +5,7 @@ import { createEngine, restoreEngine } from "./index";
 import type { Command } from "./types";
 import kingEconomy from "./data/king_economy.json";
 
-const king = readFileSync(
-  resolve(__dirname, "../../../game/SCENARIO/KING.SCN"),
-);
+const king = readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"));
 
 // Native start states have 0 scientists (no Laboratory). Tests that need scientists build Laboratories (kind -1 cost nodes) on the local planet.
 type LabItem = { type: number; costs: [number, number][] | null };
@@ -15,10 +13,9 @@ const kingWithLabs = (n: number) => {
   const econ = structuredClone(kingEconomy) as unknown as {
     planets: { index: number; items: LabItem[] }[];
   };
-  for (let i = 0; i < n; i++)
-    econ.planets
-      .find((p) => p.index === 25)!
-      .items.push({ type: 6, costs: [[-1, 2]] });
+  for (let i = 0; i < n; i++) {
+    econ.planets.find((p) => p.index === 25)!.items.push({ type: 6, costs: [[-1, 2]] });
+  }
   return econ;
 };
 /** An engine whose total scientists is exactly `total` (the number of Laboratories is searched; the science modifier is not a round number). */
@@ -32,7 +29,9 @@ const mkWithTotal = (scn: Uint8Array, total: number) => {
       economy: kingWithLabs(n) as never,
     });
   const known = labCounts.get(total);
-  if (known !== undefined) return make(known);
+  if (known !== undefined) {
+    return make(known);
+  }
   for (let n = 1; n < 80; n++) {
     const e = make(n);
     if (e.snapshot().research!.scientistsTotal === total) {
@@ -71,10 +70,7 @@ describe("engine stub", () => {
     expect(r.share).toBe(0.5);
     expect(r.disciplines.BIOLOGY).toEqual({ points: 0, scientists: 0 }); // no Laboratory at the start: total 0
     expect(Object.values(r.techs).filter((t) => t.open)).toHaveLength(20);
-    expect(
-      createEngine({ scenario: king, seed: 1, economy: false }).snapshot()
-        .research,
-    ).toBeUndefined();
+    expect(createEngine({ scenario: king, seed: 1, economy: false }).snapshot().research).toBeUndefined();
   });
   it("economy:false has no economy: no-economy reject, revision unchanged", () => {
     const other = new Uint8Array([...king, 10]);
@@ -92,17 +88,16 @@ describe("engine stub", () => {
         extraPlanets: [],
       }),
     ]) {
-      expect(e.snapshot().planets.every((p) => p.econ === undefined)).toBe(
-        true,
-      );
+      expect(e.snapshot().planets.every((p) => p.econ === undefined)).toBe(true);
       expect(e.dispatch({ type: "tickOutput", planetId: 0 })).toMatchObject({
         ok: false,
         revision: 0,
         error: { code: "no-economy" },
       });
-      expect(
-        e.dispatch({ type: "setScientistShare", share: 0.5 }),
-      ).toMatchObject({ ok: false, error: { code: "no-economy" } });
+      expect(e.dispatch({ type: "setScientistShare", share: 0.5 })).toMatchObject({
+        ok: false,
+        error: { code: "no-economy" },
+      });
       // advanceTick only moves the calendar: one month, no planets, no research; the log replays on restore
       const d0 = e.snapshot().date;
       expect(e.dispatch({ type: "advanceTick" })).toMatchObject({
@@ -110,24 +105,18 @@ describe("engine stub", () => {
         revision: 1,
         effects: [{ type: "economyTick", planetIds: [] }],
       });
-      for (let i = 0; i < 49; i++) e.dispatch({ type: "advanceTick" });
+      for (let i = 0; i < 49; i++) {
+        e.dispatch({ type: "advanceTick" });
+      }
       expect(e.snapshot().date.tick).toBe(d0.tick + 500);
-      expect(e.snapshot().planets.every((p) => p.econ === undefined)).toBe(
-        true,
-      );
-      expect(
-        restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot(),
-      ).toEqual(e.snapshot());
+      expect(e.snapshot().planets.every((p) => p.econ === undefined)).toBe(true);
+      expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot()).toEqual(e.snapshot());
     }
   });
 });
 
 describe("start economy of a scenario without a native dump (PEPTIDE)", () => {
-  const peptide = new Uint8Array(
-    readFileSync(
-      new URL("../../../game/SCENARIO/PEPTIDE.SCN", import.meta.url),
-    ),
-  );
+  const peptide = new Uint8Array(readFileSync(new URL("../../../game/SCENARIO/PEPTIDE.SCN", import.meta.url)));
   it("every planet has an economy, the chosen race owns its planet, ticks run, save/restore regenerates", () => {
     const e = createEngine({
       scenario: peptide,
@@ -141,9 +130,7 @@ describe("start economy of a scenario without a native dump (PEPTIDE)", () => {
     const own = s.planets.filter((p) => p.econ?.empire === 0); // Шаратары
     expect(own).toHaveLength(1);
     expect(own[0].econ?.queue.length).toBeGreaterThan(0);
-    expect(s.planets.filter((p) => p.econ?.empire === 9).length).toBe(
-      s.planets.length - 9,
-    ); // one planet per empire
+    expect(s.planets.filter((p) => p.econ?.empire === 9).length).toBe(s.planets.length - 9); // one planet per empire
     expect(e.dispatch({ type: "advanceTick" })).toMatchObject({ ok: true });
     expect(e.dispatch({ type: "advanceTick" })).toMatchObject({ ok: true });
     const saved = JSON.parse(JSON.stringify(e.save()));
@@ -164,9 +151,7 @@ describe("start economy of a scenario without a native dump (PEPTIDE)", () => {
 
 it("snapshot lists the stars and planets of KING.SCN", () => {
   const e = createEngine({
-    scenario: new Uint8Array(
-      readFileSync(new URL("../../../game/SCENARIO/KING.SCN", import.meta.url)),
-    ),
+    scenario: new Uint8Array(readFileSync(new URL("../../../game/SCENARIO/KING.SCN", import.meta.url))),
     seed: 1,
   });
   const s = e.snapshot();
@@ -179,9 +164,7 @@ it("snapshot lists the stars and planets of KING.SCN", () => {
 describe("fleets", () => {
   it("exposes fleets in the snapshot and keeps them across save/restore", async () => {
     const { readFileSync } = await import("node:fs");
-    const scn = new Uint8Array(
-      readFileSync(new URL("../../../game/SCENARIO/KING.SCN", import.meta.url)),
-    );
+    const scn = new Uint8Array(readFileSync(new URL("../../../game/SCENARIO/KING.SCN", import.meta.url)));
     const fleets = [
       { owner: 6, starId: 0, ships: [{ class: 1, count: 3 }] },
       {
@@ -212,92 +195,56 @@ describe("applied quota bars sum to 100% (setTechShare)", () => {
     const e = createEngine({ scenario: king, seed: 1 });
     const open = () =>
       Object.entries(e.snapshot().research!.techs).filter(
-        ([id, t]) =>
-          t.open &&
-          !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
+        ([id, t]) => t.open && !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
       );
     const sum = () => open().reduce((a, [, t]) => a + t.weight, 0);
     const [first, second] = open().map(([id]) => id);
-    expect(
-      e.dispatch({ type: "setTechShare", techId: first, share: 0.4 }).ok,
-    ).toBe(true);
+    expect(e.dispatch({ type: "setTechShare", techId: first, share: 0.4 }).ok).toBe(true);
     expect(sum()).toBe(1000);
     expect(e.snapshot().research!.techs[first].weight).toBe(400);
-    expect(
-      e.dispatch({ type: "setTechShare", techId: second, share: 0.1 }).ok,
-    ).toBe(true);
+    expect(e.dispatch({ type: "setTechShare", techId: second, share: 0.1 }).ok).toBe(true);
     expect(sum()).toBe(1000);
     const n = e.save().commands.length;
     e.dispatch({ type: "setTechShare", techId: second, share: 0.2 }); // a drag coalesces
     expect(e.save().commands.length).toBe(n);
     expect(e.snapshot().research!.techs[second].weight).toBe(200);
-    expect(
-      restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot().research,
-    ).toEqual(e.snapshot().research);
+    expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot().research).toEqual(e.snapshot().research);
     const closed = Object.entries(e.snapshot().research!.techs).find(
-      ([id, t]) =>
-        !t.open &&
-        !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
+      ([id, t]) => !t.open && !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
     )?.[0];
-    if (closed)
-      expect(
-        e.dispatch({ type: "setTechShare", techId: closed, share: 0.5 }).ok,
-      ).toBe(false);
-    expect(
-      e.dispatch({ type: "setTechShare", techId: "NOPE", share: 0.5 }).ok,
-    ).toBe(false);
-    expect(
-      e.dispatch({ type: "setTechShare", techId: first, share: 2 }).ok,
-    ).toBe(false);
+    if (closed) {
+      expect(e.dispatch({ type: "setTechShare", techId: closed, share: 0.5 }).ok).toBe(false);
+    }
+    expect(e.dispatch({ type: "setTechShare", techId: "NOPE", share: 0.5 }).ok).toBe(false);
+    expect(e.dispatch({ type: "setTechShare", techId: first, share: 2 }).ok).toBe(false);
   });
 });
 
 describe("research commands", () => {
   it("set share, weight and lock; replay on restore; reject bad input", () => {
     const e = createEngine({ scenario: king, seed: 1 });
-    expect(e.dispatch({ type: "setScientistShare", share: 0.25 }).ok).toBe(
-      true,
-    );
-    expect(
-      e.dispatch({ type: "setTechWeight", techId: "MINIM", weight: 5 }).ok,
-    ).toBe(true);
-    expect(e.dispatch({ type: "setTechLock", index: 2, locked: true }).ok).toBe(
-      true,
-    );
+    expect(e.dispatch({ type: "setScientistShare", share: 0.25 }).ok).toBe(true);
+    expect(e.dispatch({ type: "setTechWeight", techId: "MINIM", weight: 5 }).ok).toBe(true);
+    expect(e.dispatch({ type: "setTechLock", index: 2, locked: true }).ok).toBe(true);
     const r = e.snapshot().research!;
-    expect([r.share, r.techs.MINIM.weight, r.locks]).toEqual([
-      0.25,
-      5,
-      [false, false, true, false],
-    ]);
-    expect(
-      restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot().research,
-    ).toEqual(r);
+    expect([r.share, r.techs.MINIM.weight, r.locks]).toEqual([0.25, 5, [false, false, true, false]]);
+    expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot().research).toEqual(r);
     const rev = e.snapshot().revision;
     const code = (c: Parameters<typeof e.dispatch>[0]) => {
       const x = e.dispatch(c);
       return x.ok ? "ok" : x.error.code;
     };
-    expect(code({ type: "setScientistShare", share: 1.5 })).toBe(
-      "invalid-command",
-    );
-    expect(code({ type: "setTechWeight", techId: "MINIM", weight: 21 })).toBe(
-      "invalid-command",
-    );
-    expect(code({ type: "setTechWeight", techId: "NOPE", weight: 1 })).toBe(
-      "unknown-entity",
-    );
-    expect(code({ type: "setTechLock", index: 4, locked: true })).toBe(
-      "invalid-command",
-    );
+    expect(code({ type: "setScientistShare", share: 1.5 })).toBe("invalid-command");
+    expect(code({ type: "setTechWeight", techId: "MINIM", weight: 21 })).toBe("invalid-command");
+    expect(code({ type: "setTechWeight", techId: "NOPE", weight: 1 })).toBe("unknown-entity");
+    expect(code({ type: "setTechLock", index: 4, locked: true })).toBe("invalid-command");
     expect(e.snapshot().revision).toBe(rev);
-    expect(code.call(null, { type: "setScientistShare", share: 0.5 })).toBe(
-      "ok",
-    );
+    expect(code.call(null, { type: "setScientistShare", share: 0.5 })).toBe("ok");
     const off = createEngine({ scenario: king, seed: 1, economy: false });
-    expect(
-      off.dispatch({ type: "setScientistShare", share: 0.5 }),
-    ).toMatchObject({ ok: false, error: { code: "no-economy" } });
+    expect(off.dispatch({ type: "setScientistShare", share: 0.5 })).toMatchObject({
+      ok: false,
+      error: { code: "no-economy" },
+    });
   });
 });
 
@@ -313,9 +260,7 @@ describe("clock", () => {
     expect(e.dispatch({ type: "setSpeed", step: 7 }).ok).toBe(true);
     const c = e.snapshot().clock;
     expect(c).toEqual({ paused: false, speed: 7, ticksPerSecond: 90 });
-    expect(
-      restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot().clock,
-    ).toEqual(c);
+    expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot().clock).toEqual(c);
     expect(e.dispatch({ type: "setSpeed", step: 8 })).toMatchObject({
       ok: false,
       error: { code: "invalid-command" },
@@ -324,19 +269,13 @@ describe("clock", () => {
 });
 
 describe("discipline bars (native FUN_0048de90 rules)", () => {
-  const king = new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")),
-  );
+  const king = new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")));
   const mk = () => mkWithTotal(king, 20);
   const R = (e: ReturnType<typeof mk>) => e.snapshot().research!;
   const sci = (e: ReturnType<typeof mk>) =>
-    (["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const).map(
-      (d) => R(e).disciplines[d].scientists,
-    );
-  const v = (e: ReturnType<typeof mk>) =>
-    R(e).disciplineShares!.map((x) => Math.round(x * 10000));
-  const core = (e: ReturnType<typeof mk>) =>
-    Math.round(R(e).share * R(e).scientistsTotal!);
+    (["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const).map((d) => R(e).disciplines[d].scientists);
+  const v = (e: ReturnType<typeof mk>) => R(e).disciplineShares!.map((x) => Math.round(x * 10000));
+  const core = (e: ReturnType<typeof mk>) => Math.round(R(e).share * R(e).scientistsTotal!);
   it("starts from the KING scientists: bars sum to 10000, scientists sum to core", () => {
     const e = mk();
     expect(v(e).reduce((a, b) => a + b, 0)).toBe(10000);
@@ -346,9 +285,7 @@ describe("discipline bars (native FUN_0048de90 rules)", () => {
   it("one bar change recalculates the other three and the scientists still sum to core", () => {
     const e = mk();
     const before = sci(e);
-    expect(
-      e.dispatch({ type: "setDisciplineShare", index: 0, share: 0.7 }).ok,
-    ).toBe(true);
+    expect(e.dispatch({ type: "setDisciplineShare", index: 0, share: 0.7 }).ok).toBe(true);
     expect(v(e)[0]).toBe(7000);
     expect(v(e).reduce((a, b) => a + b, 0)).toBe(10000);
     const after = sci(e);
@@ -387,32 +324,36 @@ describe("discipline bars (native FUN_0048de90 rules)", () => {
     const check = (e: ReturnType<typeof mk>) => {
       expect(sci(e).reduce((a, b) => a + b, 0)).toBe(core(e));
       expect(v(e).reduce((a, b) => a + b, 0)).toBe(10000);
-      (["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const).forEach(
-        (d) =>
-          expect(R(e).techs[d].scientists).toBe(R(e).disciplines[d].scientists),
+      (["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const).forEach((d) =>
+        expect(R(e).techs[d].scientists).toBe(R(e).disciplines[d].scientists),
       );
     };
     const e = mk();
     check(e);
     const cmds: Command[] = [];
-    for (const share of [0, 0.13, 0.5, 0.77, 1])
+    for (const share of [0, 0.13, 0.5, 0.77, 1]) {
       cmds.push({ type: "setScientistShare", share });
-    for (const i of [0, 1, 2, 3])
-      for (const share of [0, 0.01, 0.333, 0.5, 0.9, 1])
+    }
+    for (const i of [0, 1, 2, 3]) {
+      for (const share of [0, 0.01, 0.333, 0.5, 0.9, 1]) {
         cmds.push({ type: "setDisciplineShare", index: i, share });
+      }
+    }
     for (const lockSet of [[0], [1, 2], [0, 1, 2], [0, 1, 2, 3], []]) {
-      for (let i = 0; i < 4; i++)
+      for (let i = 0; i < 4; i++) {
         cmds.push({
           type: "setTechLock",
           index: i,
           locked: lockSet.includes(i),
         });
-      for (const share of [0.25, 0.6])
+      }
+      for (const share of [0.25, 0.6]) {
         cmds.push(
           { type: "setDisciplineShare", index: 3, share },
           { type: "setScientistShare", share },
           { type: "setDisciplineShare", index: 0, share: 1 - share },
         );
+      }
     }
     for (const c of cmds) {
       e.dispatch(c);
@@ -422,38 +363,36 @@ describe("discipline bars (native FUN_0048de90 rules)", () => {
   });
   it("property: any sequence of drags, locks and shares keeps the four bars at exactly 10000 and locked bars untouched", () => {
     let seed = 12345;
-    const rnd = () =>
-      (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32;
+    const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32;
     for (let run = 0; run < 40; run++) {
       const e = mk();
       for (let step = 0; step < 60; step++) {
         const locks = R(e).locks.slice();
         const before = v(e);
         const r = rnd();
-        if (r < 0.25)
+        if (r < 0.25) {
           e.dispatch({
             type: "setTechLock",
             index: Math.floor(rnd() * 4),
             locked: rnd() < 0.5,
           });
-        else if (r < 0.35)
+        } else if (r < 0.35) {
           e.dispatch({
             type: "setScientistShare",
             share: rnd() < 0.2 ? [0, 1][Math.floor(rnd() * 2)] : rnd(),
           });
-        else {
+        } else {
           const i = Math.floor(rnd() * 4);
           e.dispatch({
             type: "setDisciplineShare",
             index: i,
-            share:
-              rnd() < 0.3
-                ? [0, 1, 0.9999, 0.0001][Math.floor(rnd() * 4)]
-                : rnd(),
+            share: rnd() < 0.3 ? [0, 1, 0.9999, 0.0001][Math.floor(rnd() * 4)] : rnd(),
           });
           const after = v(e);
           locks.forEach((l, j) => {
-            if (l && j !== i) expect(after[j]).toBe(before[j]);
+            if (l && j !== i) {
+              expect(after[j]).toBe(before[j]);
+            }
           });
         }
         expect(v(e).reduce((a, b) => a + b, 0)).toBe(10000);
@@ -471,12 +410,8 @@ describe("discipline bars (native FUN_0048de90 rules)", () => {
   });
   it("rejects bad input and survives save/restore (replay)", () => {
     const e = mk();
-    expect(
-      e.dispatch({ type: "setDisciplineShare", index: 4, share: 0.5 }).ok,
-    ).toBe(false);
-    expect(
-      e.dispatch({ type: "setDisciplineShare", index: 0, share: 2 }).ok,
-    ).toBe(false);
+    expect(e.dispatch({ type: "setDisciplineShare", index: 4, share: 0.5 }).ok).toBe(false);
+    expect(e.dispatch({ type: "setDisciplineShare", index: 0, share: 2 }).ok).toBe(false);
     e.dispatch({ type: "setTechLock", index: 3, locked: true });
     e.dispatch({ type: "setDisciplineShare", index: 1, share: 0.4 });
     const r = restoreEngine(JSON.parse(JSON.stringify(e.save())));
@@ -485,9 +420,7 @@ describe("discipline bars (native FUN_0048de90 rules)", () => {
 });
 
 describe("extra planets (web-only overlay)", () => {
-  const scn = new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")),
-  );
+  const scn = new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")));
   const extra = Array.from({ length: 3 }, () => ({
     star: "Солнце",
     type: "Нормальная" as const,
@@ -505,7 +438,9 @@ describe("extra planets (web-only overlay)", () => {
     expect(sol.planetIds).toHaveLength(6);
     expect(sol.planetIds.slice(3)).toEqual([50, 51, 52]);
     expect(s.planets).toHaveLength(53);
-    for (const id of [50, 51, 52]) expect(s.planets[id].econ?.empire).toBe(9);
+    for (const id of [50, 51, 52]) {
+      expect(s.planets[id].econ?.empire).toBe(9);
+    }
     expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
     expect(e.snapshot().planets[50].econ).toBeDefined();
   });
@@ -533,9 +468,7 @@ describe("extra planets (web-only overlay)", () => {
     e.dispatch({ type: "advanceTick" });
     const r = restoreEngine(e.save());
     expect(r.snapshot().planets).toEqual(e.snapshot().planets);
-    expect(
-      r.snapshot().stars.find((x) => x.name === "Солнце")!.planetIds,
-    ).toHaveLength(6);
+    expect(r.snapshot().stars.find((x) => x.name === "Солнце")!.planetIds).toHaveLength(6);
   });
   it("an old save (no extraPlanets field) stays as it was: Sol keeps its 3 planets; a save carrying extras restores them", () => {
     const old = createEngine({ scenario: scn, seed: 3, newGameTick: true });
@@ -543,8 +476,7 @@ describe("extra planets (web-only overlay)", () => {
     const saved = old.save();
     delete (saved as { extraPlanets?: unknown }).extraPlanets; // a save from before the overlay
     const r = restoreEngine(saved);
-    const sol = (e: typeof r) =>
-      e.snapshot().stars.find((x) => x.name === "Солнце")!.planetIds;
+    const sol = (e: typeof r) => e.snapshot().stars.find((x) => x.name === "Солнце")!.planetIds;
     expect(sol(r)).toHaveLength(3);
     expect(r.snapshot().planets).toHaveLength(50);
     const withExtras = createEngine({
@@ -560,9 +492,7 @@ describe("extra planets (web-only overlay)", () => {
 });
 
 describe("total scientists follows the native formula (Laboratory kind -1 nodes, FUN_0048dcf0)", () => {
-  const kingScn = new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")),
-  );
+  const kingScn = new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")));
   const SCI = ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const;
   type Item = { type: number; costs: [number, number][] | null };
   /** KING economy with extra items on the local planet (index 25). */
@@ -584,32 +514,21 @@ describe("total scientists follows the native formula (Laboratory kind -1 nodes,
     const r = e.snapshot().research!;
     const core = Math.round(r.share * r.scientistsTotal!);
     expect(SCI.reduce((n, d) => n + r.disciplines[d].scientists, 0)).toBe(core);
-    expect(
-      r.disciplineShares!.reduce((n, x) => n + Math.round(x * 10000), 0),
-    ).toBe(10000);
+    expect(r.disciplineShares!.reduce((n, x) => n + Math.round(x * 10000), 0)).toBe(10000);
     return r;
   };
   const lab: Item = { type: 6, costs: [[-1, 2]] };
   it("a start state without Laboratories has 0 scientists (native), nothing is non-finite", () => {
     const r = check(mk());
     expect(r.scientistsTotal).toBe(0);
-    for (const d of SCI) expect(r.disciplines[d].scientists).toBe(0);
+    for (const d of SCI) {
+      expect(r.disciplines[d].scientists).toBe(0);
+    }
     expect(r.disciplineShares).toEqual([0.3, 0.3, 0.2, 0.2]); // the stored bars are kept
   });
   it("only kind -1 nodes count: Laboratories do, Academy and others do not; no fallback base then", () => {
-    const e = mk(
-      withItems([
-        lab,
-        lab,
-        lab,
-        { type: 10, costs: null },
-        { type: 11, costs: [[8, 0.5]] },
-      ]),
-    );
-    const sci =
-      e.snapshot().planets[
-        e.snapshot().planets.findIndex((p) => p.econ?.empire === 6)
-      ].econ!.sciMod ?? 1;
+    const e = mk(withItems([lab, lab, lab, { type: 10, costs: null }, { type: 11, costs: [[8, 0.5]] }]));
+    const sci = e.snapshot().planets[e.snapshot().planets.findIndex((p) => p.econ?.empire === 6)].econ!.sciMod ?? 1;
     const r = check(e);
     expect(r.scientistsTotal).toBe(Math.trunc(sci * 6));
     expect(r.scientistsTotal).toBeGreaterThan(0);
@@ -637,31 +556,27 @@ describe("total scientists follows the native formula (Laboratory kind -1 nodes,
       { type: "advanceTick" },
       { type: "advanceTick" },
     ];
-    for (const c of cmds) expect(e.dispatch(c).ok).toBe(true);
+    for (const c of cmds) {
+      expect(e.dispatch(c).ok).toBe(true);
+    }
     const r = check(e);
     const nums = [
       r.share,
       r.scientistsTotal!,
       ...r.disciplineShares!,
-      ...SCI.flatMap((d) => [
-        r.disciplines[d].points,
-        r.disciplines[d].scientists,
-      ]),
+      ...SCI.flatMap((d) => [r.disciplines[d].points, r.disciplines[d].scientists]),
       ...Object.values(r.techs).flatMap((t) => [t.points, t.scientists]),
     ];
-    for (const x of nums) expect(Number.isFinite(x)).toBe(true);
+    for (const x of nums) {
+      expect(Number.isFinite(x)).toBe(true);
+    }
     expect(r.scientistsTotal).toBe(0);
     expect(
-      SCI.reduce((n, d) => n + r.disciplines[d].points, 0) +
-        Object.values(r.techs).reduce((n, t) => n + t.points, 0),
+      SCI.reduce((n, d) => n + r.disciplines[d].points, 0) + Object.values(r.techs).reduce((n, t) => n + t.points, 0),
     ).toBe(2 * SCI.length * 0 + SCI.reduce((n, d) => n + r.techs[d].points, 0)); // only the mirrored root rows
     expect(SCI.every((d) => r.disciplines[d].points === 0)).toBe(true);
-    expect(
-      r.disciplineShares!.reduce((n, x) => n + Math.round(x * 10000), 0),
-    ).toBe(10000);
-    expect(
-      restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot(),
-    ).toEqual(e.snapshot());
+    expect(r.disciplineShares!.reduce((n, x) => n + Math.round(x * 10000), 0)).toBe(10000);
+    expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot()).toEqual(e.snapshot());
   });
   it("sums stay consistent after the total changes, and a restore gives the same state", () => {
     const e = mk(withItems(Array.from({ length: 10 }, () => lab)));
@@ -670,27 +585,21 @@ describe("total scientists follows the native formula (Laboratory kind -1 nodes,
     e.dispatch({ type: "setDisciplineShare", index: 2, share: 0.6 });
     e.dispatch({ type: "advanceTick" });
     check(e);
-    expect(
-      restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot(),
-    ).toEqual(e.snapshot());
+    expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot()).toEqual(e.snapshot());
   });
 });
 
 describe("command log coalescing", () => {
-  const scn = new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")),
-  );
+  const scn = new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")));
   const mk = () => createEngine({ scenario: scn, seed: 1 });
-  const round = (e: ReturnType<typeof mk>) =>
-    restoreEngine(JSON.parse(JSON.stringify(e.save())));
+  const round = (e: ReturnType<typeof mk>) => restoreEngine(JSON.parse(JSON.stringify(e.save())));
   it("a drag of many commands logs one entry and a restore equals the live state", () => {
     const e = mk();
-    for (let i = 1; i <= 60; i++)
+    for (let i = 1; i <= 60; i++) {
       e.dispatch({ type: "setDisciplineShare", index: 1, share: i / 100 });
+    }
     const saved = e.save();
-    expect(saved.commands).toEqual([
-      { type: "setDisciplineShare", index: 1, share: 0.6 },
-    ]);
+    expect(saved.commands).toEqual([{ type: "setDisciplineShare", index: 1, share: 0.6 }]);
     expect(saved.revision).toBe(60);
     expect(round(e).snapshot()).toEqual(e.snapshot());
   });
@@ -713,8 +622,9 @@ describe("command log coalescing", () => {
       d(2, 0.3),
       { type: "advanceTick" },
       d(2, 0.35),
-    ] as Command[])
+    ] as Command[]) {
       expect(e.dispatch(c).ok).toBe(true);
+    }
     expect(e.save().commands.map((c) => c.type)).toEqual([
       "setDisciplineShare",
       "setDisciplineShare",
@@ -728,30 +638,33 @@ describe("command log coalescing", () => {
   });
   it("random drags and edits: restore always equals the live state, with locks", () => {
     let seed = 12345;
-    const rnd = () =>
-      (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
     for (let run = 0; run < 25; run++) {
       const e = mk();
       for (let i = 0; i < 80; i++) {
         const r = rnd();
-        const c: Command =
-          r < 0.6
-            ? {
-                type: "setDisciplineShare",
-                index: Math.floor(rnd() * 4),
-                share: rnd(),
-              }
-            : r < 0.75
-              ? { type: "setScientistShare", share: rnd() }
-              : r < 0.9
-                ? {
-                    type: "setTechLock",
-                    index: Math.floor(rnd() * 4),
-                    locked: rnd() < 0.5,
-                  }
-                : { type: "advanceTick" };
+        let c: Command;
+        if (r < 0.6) {
+          c = {
+            type: "setDisciplineShare",
+            index: Math.floor(rnd() * 4),
+            share: rnd(),
+          };
+        } else if (r < 0.75) {
+          c = { type: "setScientistShare", share: rnd() };
+        } else if (r < 0.9) {
+          c = {
+            type: "setTechLock",
+            index: Math.floor(rnd() * 4),
+            locked: rnd() < 0.5,
+          };
+        } else {
+          c = { type: "advanceTick" };
+        }
         e.dispatch(c);
-        if (i % 20 === 19) expect(round(e).snapshot()).toEqual(e.snapshot());
+        if (i % 20 === 19) {
+          expect(round(e).snapshot()).toEqual(e.snapshot());
+        }
       }
       expect(round(e).snapshot()).toEqual(e.snapshot());
     }
@@ -759,65 +672,61 @@ describe("command log coalescing", () => {
 });
 
 describe("monthly research", () => {
-  const scn = new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")),
-  );
+  const scn = new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")));
   const mk = () => mkWithTotal(scn, 20);
   const sumPoints = (e: ReturnType<typeof mk>) => {
     const r = e.snapshot().research!;
     const roots = ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"];
     return (
-      Object.entries(r.techs).reduce(
-        (n, [id, t]) => (roots.includes(id) ? n : n + t.points),
-        0,
-      ) + Object.values(r.disciplines).reduce((n, d) => n + d.points, 0)
+      Object.entries(r.techs).reduce((n, [id, t]) => (roots.includes(id) ? n : n + t.points), 0) +
+      Object.values(r.disciplines).reduce((n, d) => n + d.points, 0)
     );
   };
   const runResearch = (e: ReturnType<typeof mk>) => {
-    for (let i = 0; i < 0x30; i++) e.dispatch({ type: "advanceStep" });
+    for (let i = 0; i < 0x30; i++) {
+      e.dispatch({ type: "advanceStep" });
+    }
   }; // native 0048bf50 runs on every 0x30th tick
   it("every research run (0x30 ticks) adds exactly the total scientists as points, and a restore replays it", () => {
     const e = mk();
     expect(sumPoints(e)).toBe(0);
     for (let i = 1; i <= 3; i++) {
       if (i === 1) {
-        for (let k = 0; k < 0x2f; k++) e.dispatch({ type: "advanceStep" });
+        for (let k = 0; k < 0x2f; k++) {
+          e.dispatch({ type: "advanceStep" });
+        }
         expect(sumPoints(e)).toBe(0);
         e.dispatch({ type: "advanceStep" });
-      } else runResearch(e);
+      } else {
+        runResearch(e);
+      }
       expect(sumPoints(e)).toBe(20 * i);
     }
     const r = e.snapshot().research!;
     expect(r.disciplines.CHEMISTRY.points).toBe(9); // 3 scientists x 3 runs
     expect(r.techs.CHEMISTRY.points).toBe(9); // the root tech row mirrors it
-    expect(
-      restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot(),
-    ).toEqual(e.snapshot());
+    expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot()).toEqual(e.snapshot());
   });
   it("a tech opens when every parent has its points, and the step reports it", async () => {
-    const tree = (await import("./data/tech_tree.json")).default.techs as [
-      string,
-      [string, number][],
-    ][];
+    const tree = (await import("./data/tech_tree.json")).default.techs as [string, [string, number][]][];
     const e = mk();
     const need = (
-      r: NonNullable<
-        ReturnType<typeof mk>["snapshot"] extends () => infer S ? S : never
-      >["research"],
+      r: NonNullable<ReturnType<typeof mk>["snapshot"] extends () => infer S ? S : never>["research"],
       id: string,
-    ) =>
-      tree
-        .find(([t]) => t === id)![1]
-        .every(([p, n]) => r!.techs[p].points >= n);
+    ) => tree.find(([t]) => t === id)![1].every(([p, n]) => r!.techs[p].points >= n);
     const r0 = e.snapshot().research!;
     const closed = tree.filter(([id]) => !r0.techs[id].open).map(([id]) => id);
     expect(closed.length).toBeGreaterThan(0);
     const seen: string[] = [];
     for (let i = 0; i < 60; i++) {
       const res = e.dispatch({ type: "advanceTick" });
-      if (res.ok)
-        for (const f of res.effects)
-          if (f.type === "techAvailable") seen.push(f.techId);
+      if (res.ok) {
+        for (const f of res.effects) {
+          if (f.type === "techAvailable") {
+            seen.push(f.techId);
+          }
+        }
+      }
     }
     const r = e.snapshot().research!;
     expect(seen.length).toBeGreaterThan(0);
@@ -826,10 +735,10 @@ describe("monthly research", () => {
       expect(r.techs[id].open).toBe(true);
       expect(need(r, id)).toBe(true);
     }
-    for (const id of closed) expect(r.techs[id].open).toBe(need(r, id));
-    expect(
-      restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot(),
-    ).toEqual(e.snapshot());
+    for (const id of closed) {
+      expect(r.techs[id].open).toBe(need(r, id));
+    }
+    expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot()).toEqual(e.snapshot());
   });
   it("snapshot carries the scientists of each applied tech (weight share of the non-core scientists)", () => {
     const e = mk();
@@ -838,19 +747,14 @@ describe("monthly research", () => {
     const open = Object.entries(r0.techs)
       .filter(([id, t]) => t.open && !roots.includes(id))
       .map(([id]) => id);
-    for (const id of open)
+    for (const id of open) {
       e.dispatch({ type: "setTechWeight", techId: id, weight: 0 });
+    }
     e.dispatch({ type: "setTechWeight", techId: open[0], weight: 3 });
     e.dispatch({ type: "setTechWeight", techId: open[1], weight: 1 });
     const r = e.snapshot().research!;
-    expect([
-      r.techs[open[0]].scientists,
-      r.techs[open[1]].scientists,
-      r.techs[open[2]].scientists,
-    ]).toEqual([7, 2, 0]);
-    expect(
-      restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot(),
-    ).toEqual(e.snapshot());
+    expect([r.techs[open[0]].scientists, r.techs[open[1]].scientists, r.techs[open[2]].scientists]).toEqual([7, 2, 0]);
+    expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot()).toEqual(e.snapshot());
   });
   it("missingNeeds lists unmet parents with the remaining points", async () => {
     const { missingNeeds } = await import("./research");
@@ -862,9 +766,7 @@ describe("monthly research", () => {
     const r = e.snapshot().research!;
     const m = missingNeeds(r, tree, "CONSTENG"); // needs MATHEMATICS 10
     const have = r.techs.MATHEMATICS.points;
-    expect(m).toEqual(
-      have >= 10 ? [] : [{ parent: "MATHEMATICS", remaining: 10 - have }],
-    );
+    expect(m).toEqual(have >= 10 ? [] : [{ parent: "MATHEMATICS", remaining: 10 - have }]);
     const f = missingNeeds(r, tree, "FORCEFIELDS");
     expect(f.map((x) => x.parent)).toEqual(["MATHEMATICS", "PHYSICS"]);
     expect(f[1].remaining).toBe(10000 - r.techs.PHYSICS.points);
@@ -872,7 +774,9 @@ describe("monthly research", () => {
   });
   it("totals: core scientists, sum of the four points, scientists outside the core", () => {
     const e = mk();
-    for (let i = 0; i < 3; i++) e.dispatch({ type: "advanceTick" });
+    for (let i = 0; i < 3; i++) {
+      e.dispatch({ type: "advanceTick" });
+    }
     const r = e.snapshot().research!;
     const roots = ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const;
     expect(r.totals).toEqual({
@@ -908,43 +812,33 @@ describe("monthly research", () => {
   it("the non-core scientists are shared by weight among the funded techs", () => {
     const e = mk();
     const open = Object.entries(e.snapshot().research!.techs)
-      .filter(
-        ([id, t]) =>
-          t.open &&
-          !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
-      )
+      .filter(([id, t]) => t.open && !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id))
       .map(([id]) => id);
-    for (const id of open)
+    for (const id of open) {
       e.dispatch({ type: "setTechWeight", techId: id, weight: 0 });
+    }
     e.dispatch({ type: "setTechWeight", techId: open[0], weight: 3 });
     e.dispatch({ type: "setTechWeight", techId: open[1], weight: 1 });
     runResearch(e);
     const r = e.snapshot().research!;
     // total 20, core 10, 10 left: 3:1 gives floor(7.5) = 7 and floor(2.5) = 2, the leftover 1 goes to BIOLOGY (3 + 1)
-    expect([
-      r.techs[open[0]].points,
-      r.techs[open[1]].points,
-      r.disciplines.BIOLOGY.points,
-    ]).toEqual([7, 2, 4]);
+    expect([r.techs[open[0]].points, r.techs[open[1]].points, r.disciplines.BIOLOGY.points]).toEqual([7, 2, 4]);
   });
 });
 
 describe("queue phase 3/4: a finished order item becomes a building", () => {
   it("the type-8 order (119) of a planet turns into a type-8 item with its cost node, and the next order follows", () => {
     const e = createEngine({
-      scenario: new Uint8Array(
-        readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")),
-      ),
+      scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"))),
       seed: 1,
       newGameTick: true,
     });
     const queue = (i: number) => e.debugDump!().planets[i].queue;
     expect(queue(0)).toEqual([7, 7, 8, 9, 5, 1, 2, 3, 4, 119]);
-    for (let m = 0; m < 22; m++) e.dispatch({ type: "advanceTick" });
+    for (let m = 0; m < 22; m++) {
+      e.dispatch({ type: "advanceTick" });
+    }
     expect(queue(0)).toEqual([7, 7, 8, 9, 5, 1, 2, 3, 4, 8, 119]); // the finished order 119 is now a real type-8 item at the end
-    expect(
-      restoreEngine(JSON.parse(JSON.stringify(e.save()))).debugDump!()
-        .planets[0].queue,
-    ).toEqual(queue(0));
+    expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).debugDump!().planets[0].queue).toEqual(queue(0));
   });
 });

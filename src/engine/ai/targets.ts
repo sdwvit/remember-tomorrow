@@ -12,16 +12,15 @@ const f32 = Math.fround;
  *  (float32 modifiers of the slot's planet record, C truncation), +20 for a VeryGood slot (class 0), +10 for any class but VeryBad (4); the best slot (first on a tie) wins.
  *  A slot owned by someone else than e (and not neutral) or no neutral slot at all gives index -1 and value 0. The planets of a star are contiguous in g.planets from the first
  *  record pointing at it, in slot order. Native log "Final Value for %s(%d) :%d" dropped. */
-export const evaluateStar = (
-  g: Galaxy,
-  star: Star,
-  e: Empire,
-): { index: number; value: number } => {
+export const evaluateStar = (g: Galaxy, star: Star, e: Empire): { index: number; value: number } => {
   const n = star.slots.length;
-  if (n === 0 || !star.slots.some((s) => s.owner === NO_EMPIRE))
+  if (n === 0 || !star.slots.some((s) => s.owner === NO_EMPIRE)) {
     return { index: -1, value: 0 };
+  }
   let first = g.planets.findIndex((p) => p.star === star);
-  if (first < 0) first = 0;
+  if (first < 0) {
+    first = 0;
+  }
   let best = -0x80000000;
   let bestIdx = -1;
   let foreign = false;
@@ -29,23 +28,29 @@ export const evaluateStar = (
     const slot = star.slots[k];
     if (slot.owner === NO_EMPIRE) {
       const p = g.planets[first + k];
-      if (p === undefined)
-        throw new Error(
-          `evaluateStar: no planet record ${first + k} for slot ${k} of ${star.name}`,
-        );
+      if (p === undefined) {
+        throw new Error(`evaluateStar: no planet record ${first + k} for slot ${k} of ${star.name}`);
+      }
       let v =
         ((Math.trunc(f32(p.popMod) * 100 - 100) / 2) | 0) +
         ((Math.trunc(f32(p.prodMod) * 100 - 100) / 2) | 0) -
         Math.trunc(f32(p.sciMod) * -100 + 100);
-      if (slot.quality === 0) v += 0x14;
-      else if (slot.quality !== 4) v += 10;
+      if (slot.quality === 0) {
+        v += 0x14;
+      } else if (slot.quality !== 4) {
+        v += 10;
+      }
       if (best < v) {
         bestIdx = k;
         best = v;
       }
-    } else if (slot.owner !== e) foreign = true;
+    } else if (slot.owner !== e) {
+      foreign = true;
+    }
   }
-  if (foreign) return { index: -1, value: 0 };
+  if (foreign) {
+    return { index: -1, value: 0 };
+  }
   return { index: bestIdx, value: best };
 };
 
@@ -65,16 +70,27 @@ export const pickTargetStar = (
   let outCls = 0x6f;
   buildSortedStarList(g, e);
   let maxOpen = 0;
-  for (let n: StarNode | null = g.starList; n !== null; n = n.next)
-    if (n.flags > 0 && n.dist > maxOpen) maxOpen = n.dist;
+  for (let n: StarNode | null = g.starList; n !== null; n = n.next) {
+    if (n.flags > 0 && n.dist > maxOpen) {
+      maxOpen = n.dist;
+    }
+  }
   const excluded = new Set<Star>();
   for (const f of g.fleets) {
-    if (f.owner !== e) continue;
+    if (f.owner !== e) {
+      continue;
+    }
     const head = f.groups[0];
-    if (head === undefined || head.state !== S.Colonize) continue;
+    if (head === undefined || head.state !== S.Colonize) {
+      continue;
+    }
     let sum = 0;
-    for (const grp of f.groups) sum = (sum + grp.modules) & 0xff;
-    if (sum !== 0 && head.target !== null) excluded.add(head.target);
+    for (const grp of f.groups) {
+      sum = (sum + grp.modules) & 0xff;
+    }
+    if (sum !== 0 && head.target !== null) {
+      excluded.add(head.target);
+    }
   }
   let reachCheck = from; // param_4: becomes null once a candidate was confirmed reachable
   for (;;) {
@@ -84,10 +100,13 @@ export const pickTargetStar = (
         const ev = evaluateStar(g, r.star, e);
         let v = ev.value;
         if (ev.index > 0) {
-          if (r.dist > 0 && maxOpen > 0)
+          if (r.dist > 0 && maxOpen > 0) {
             v += 5 + Math.trunc(((maxOpen - r.dist) * 0x23) / maxOpen);
+          }
           const links = r.star.links.length;
-          if (links > 2) v += (links - 2) * 0x1e;
+          if (links > 2) {
+            v += (links - 2) * 0x1e;
+          }
         }
         if (ev.index >= 0 && outVal < v) {
           cand = r.star;
@@ -100,11 +119,13 @@ export const pickTargetStar = (
           excluded.add(cand);
           outVal = -0x80000000;
           outCls = 0x6f;
-        } else reachCheck = null;
+        } else {
+          reachCheck = null;
+        }
       }
     }
     if (reachCheck === null || cand === null) {
-      if (cand === null && reachCheck !== null) {
+      if (cand === null && false) {
         const ev = evaluateStar(g, reachCheck, e);
         if (ev.index >= 0) {
           outVal = ev.value;

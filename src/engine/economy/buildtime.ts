@@ -8,18 +8,26 @@ const PRODUCTION_COST_KIND = 8;
 /** Production the planet's queued items add up to per tick (native 004237c0: the kind-8 cost lines of all queued items). */
 export const plannedProduction = (planet: EconPlanet): number => {
   let total = 0;
-  for (const item of planet.items)
-    for (const cost of item.costs ?? [])
-      if (cost.kind === PRODUCTION_COST_KIND) total += cost.amt;
+  for (const item of planet.items) {
+    for (const cost of item.costs ?? []) {
+      if (cost.kind === PRODUCTION_COST_KIND) {
+        total += cost.amt;
+      }
+    }
+  }
   return total;
 };
 
 /** Production still unpaid on the planet's queued ship items (native 00423770: the kind-8 lines of the sub-lists, truncated to an integer after every addition). */
 export const unpaidProduction = (planet: EconPlanet): number => {
   let total = 0;
-  for (const item of planet.items)
-    for (const line of item.sub ?? [])
-      if (line.kind === PRODUCTION_COST_KIND) total = ftol(total + line.amt);
+  for (const item of planet.items) {
+    for (const line of item.sub ?? []) {
+      if (line.kind === PRODUCTION_COST_KIND) {
+        total = ftol(total + line.amt);
+      }
+    }
+  }
   return total;
 };
 
@@ -34,14 +42,17 @@ export const buildTimeRange = (
   let min = units * 1000,
     max = 0;
   for (const planet of planets) {
-    if (planet.owner !== race) continue;
+    if (planet.owner !== race) {
+      continue;
+    }
     const perTick = ftol(plannedProduction(planet));
-    const time =
-      perTick < 1
-        ? 30000
-        : ftol(units / perTick) + (withBacklog ? unpaidProduction(planet) : 0);
-    if (time > max) max = time;
-    if (time < min) min = time;
+    const time = perTick < 1 ? 30000 : ftol(units / perTick) + (withBacklog ? unpaidProduction(planet) : 0);
+    if (time > max) {
+      max = time;
+    }
+    if (time < min) {
+      min = time;
+    }
   }
   return { min, max };
 };
@@ -55,7 +66,9 @@ export const fighterBuildTime = (
   capacity: number,
   count: number,
 ): number => {
-  if (count < 1) return -1;
+  if (count < 1) {
+    return -1;
+  }
   const first = Math.max(
     0,
     planets.findIndex((p) => p.star === star),
@@ -63,7 +76,9 @@ export const fighterBuildTime = (
   const backlog: number[] = [],
     output: number[] = [];
   for (const planet of planets.slice(first, first + 4)) {
-    if (planet.owner !== race || planet.star !== star) continue;
+    if (planet.owner !== race || planet.star !== star) {
+      continue;
+    }
     const perTick = ftol(plannedProduction(planet));
     output.push(perTick);
     backlog.push(unpaidProduction(planet));
@@ -72,14 +87,18 @@ export const fighterBuildTime = (
       backlog.pop();
     }
   }
-  if (output.length === 0) return -1;
+  if (output.length === 0) {
+    return -1;
+  }
   let elapsed = 0,
     last = 0;
   for (let n = 0; n < count; n++) {
     last = backlog.indexOf(Math.min(...backlog));
     const wait = backlog[last];
     elapsed += wait;
-    for (let i = 0; i < backlog.length; i++) backlog[i] -= wait;
+    for (let i = 0; i < backlog.length; i++) {
+      backlog[i] -= wait;
+    }
     backlog[last] += Math.max(1, Math.trunc(capacity / output[last]));
   }
   return backlog[last] + elapsed;

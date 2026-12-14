@@ -12,13 +12,16 @@ const enc1251 = (s: string) =>
   Uint8Array.from(
     [...s].map((c) => {
       const code = c.charCodeAt(0);
-      return code < 128
-        ? code
-        : code === 0x401
-          ? 0xa8
-          : code === 0x451
-            ? 0xb8
-            : code - 0x410 + 0xc0;
+      if (code < 128) {
+        return code;
+      }
+      if (code === 0x401) {
+        return 0xa8;
+      }
+      if (code === 0x451) {
+        return 0xb8;
+      }
+      return code - 0x410 + 0xc0;
     }),
   );
 const ascii = (s: string) => new TextEncoder().encode(s);
@@ -43,20 +46,11 @@ describe("real scenario files", () => {
       technologyScale: 75,
     });
   });
-  it("TRYPTOPH is human + vagal", () =>
-    expect(real("TRYPTOPH.SCN").races).toEqual(["HUMAN", "VAGAL"]));
-  it("SPHERE", () =>
-    expect(real("SPHERE.SCN").races).toEqual(["HUMAN", "SHARA", "ERIAN"]));
+  it("TRYPTOPH is human + vagal", () => expect(real("TRYPTOPH.SCN").races).toEqual(["HUMAN", "VAGAL"]));
+  it("SPHERE", () => expect(real("SPHERE.SCN").races).toEqual(["HUMAN", "SHARA", "ERIAN"]));
   it("2PART has all six races, time and TechnologyScale 60", () => {
     const h = real("2PART.SCN");
-    expect([...h.races].sort()).toEqual([
-      "ERIAN",
-      "GAVAK",
-      "HUMAN",
-      "MAGEL",
-      "SHARA",
-      "VAGAL",
-    ]);
+    expect([...h.races].sort()).toEqual(["ERIAN", "GAVAK", "HUMAN", "MAGEL", "SHARA", "VAGAL"]);
     expect(h.time).toEqual([2269, 18, 10, 9, 0]);
     expect(h.technologyScale).toBe(60);
   });
@@ -78,9 +72,7 @@ describe("real scenario files", () => {
 describe("synthetic headers", () => {
   it("keywords are case-insensitive", () => {
     const h = parseScenario(
-      ascii(
-        '[SCENARIO]\nDESCRIPTION "a" "b"\nTIME 1 2 3 4 5\nALLOW Чуловеки\ntechnologyscale 10\n',
-      ),
+      ascii('[SCENARIO]\nDESCRIPTION "a" "b"\nTIME 1 2 3 4 5\nALLOW Чуловеки\ntechnologyscale 10\n'),
     );
     expect(h).toMatchObject({
       ru: "a",
@@ -90,26 +82,18 @@ describe("synthetic headers", () => {
     });
   });
   it("race names are case-insensitive (cp1251)", () => {
-    const h = parseScenario(
-      enc1251(
-        '[Scenario]\nDescription "x" "y"\nallow ЧУЛОВЕКИ\nallow вагалары\n',
-      ),
-    );
+    const h = parseScenario(enc1251('[Scenario]\nDescription "x" "y"\nallow ЧУЛОВЕКИ\nallow вагалары\n'));
     expect(h.races).toEqual(["HUMAN", "VAGAL"]);
   });
   it("blank lines and CRLF are skipped", () => {
     const h = parseScenario(
-      ascii(
-        '[Scenario]\r\n\r\nDescription "a" "b"\r\n\r\n\r\nTime 0 0 0 0 0\r\n\r\nallow Magellan\r\n',
-      ),
+      ascii('[Scenario]\r\n\r\nDescription "a" "b"\r\n\r\n\r\nTime 0 0 0 0 0\r\n\r\nallow Magellan\r\n'),
     );
     expect(h.ru).toBe("a");
     expect(h.time).toEqual([0, 0, 0, 0, 0]);
   });
   it("decodes cp1251 names", () => {
-    const h = parseScenario(
-      enc1251('[Scenario]\nDescription "Король" "King"\n'),
-    );
+    const h = parseScenario(enc1251('[Scenario]\nDescription "Король" "King"\n'));
     expect(h.ru).toBe("Король");
   });
   it("defaults: technologyScale 75, no time, no races", () => {
@@ -118,17 +102,11 @@ describe("synthetic headers", () => {
     expect(h.time).toBeUndefined();
   });
   it("unknown races and duplicates are dropped", () => {
-    const h = parseScenario(
-      enc1251("[Scenario]\nallow Чуловеки\nallow Чуловеки\nallow Nobody\n"),
-    );
+    const h = parseScenario(enc1251("[Scenario]\nallow Чуловеки\nallow Чуловеки\nallow Nobody\n"));
     expect(h.races).toEqual(["HUMAN"]);
   });
   it("stops at the first non-header line (star data not read)", () => {
-    const h = parseScenario(
-      ascii(
-        '[Scenario]\nDescription "a" "b"\nRename [Stars]\nallow Чуловеки\n',
-      ),
-    );
+    const h = parseScenario(ascii('[Scenario]\nDescription "a" "b"\nRename [Stars]\nallow Чуловеки\n'));
     expect(h.races).toEqual([]);
   });
   it("garbage without [Scenario] yields empty header", () => {

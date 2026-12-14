@@ -65,7 +65,9 @@ function parseShipLine(t: Tokens): NativeShip {
 export function parseFleets(scenario: Uint8Array): NativeFleet[] {
   const text = nativeText(scenario);
   const m = /^\[Fleets\]\s*$/im.exec(text);
-  if (!m) return [];
+  if (!m) {
+    return [];
+  }
   const rest = text.slice(m.index + m[0].length);
   const next = /^\[[^\]]+\]\s*$/m.exec(rest);
   const body = (next ? rest.slice(0, next.index) : rest).replace(/,/g, " ");
@@ -84,26 +86,30 @@ export function parseFleets(scenario: Uint8Array): NativeFleet[] {
       s.colony = t.int();
       t.expect("descent");
       s.descent = t.int();
-      while (t.accept("fighter")) s.fighters.push(parseShipLine(t));
+      while (t.accept("fighter")) {
+        s.fighters.push(parseShipLine(t));
+      }
       t.expect("endship");
       ships.push(s);
     }
     let position: NativeFleet["position"];
-    if (t.accept("orbit")) position = { kind: "orbit", star: t.str() };
-    else if (t.accept("move")) {
+    if (t.accept("orbit")) {
+      position = { kind: "orbit", star: t.str() };
+    } else if (t.accept("move")) {
       const route = [t.str()];
-      while (t.peek()?.startsWith('"')) route.push(t.str());
+      while (t.peek()?.startsWith('"')) {
+        route.push(t.str());
+      }
       position = {
         kind: "move",
         route,
         distance: t.accept("distance") ? t.int() : null,
       };
-    } else if (t.accept("auto"))
+    } else if (t.accept("auto")) {
       position = { kind: "auto", from: t.str(), to: t.str() };
-    else
-      throw new Error(
-        `GALAXY.SCN [Fleets]: fleet ${name}: expected orbit, move or auto, found ${t.peek()}`,
-      );
+    } else {
+      throw new Error(`GALAXY.SCN [Fleets]: fleet ${name}: expected orbit, move or auto, found ${t.peek()}`);
+    }
     t.expect("end");
     fleets.push({ name, race, ships, position });
   }

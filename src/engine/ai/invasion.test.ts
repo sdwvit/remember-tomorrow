@@ -6,11 +6,7 @@ import { MsvcRng } from "../rng";
 import { setDesign } from "./designs";
 import { createFleet } from "./fleetops";
 import { buildGalaxy } from "./galaxy";
-import {
-  invasionModulesTotal,
-  plannedStrength,
-  prepareInvasion,
-} from "./invasion";
+import { invasionModulesTotal, plannedStrength, prepareInvasion } from "./invasion";
 import { addPlan } from "./plans";
 import { unansweredScript } from "./script";
 import type { ShipDesign, ShipGroup } from "./model";
@@ -33,17 +29,20 @@ const mk = (attack: number, defence: number): ShipDesign => ({
 const world = { bodies: [], techFlag: () => true } as never;
 const setup = () => {
   const g = buildGalaxy(
-    parseScenarioFull(
-      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-    ),
+    parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))),
     [],
     6,
   );
-  for (let t = 0; t < 7; t++)
-    for (let s = 0; s < 6; s++) setDesign(g, 0, t, s, mk(100, 100));
+  for (let t = 0; t < 7; t++) {
+    for (let s = 0; s < 6; s++) {
+      setDesign(g, 0, t, s, mk(100, 100));
+    }
+  }
   const target = g.stars[1];
   const start = g.stars[0];
-  for (const s of target.slots) s.owner = 9;
+  for (const s of target.slots) {
+    s.owner = 9;
+  }
   const grp = (kind: number, owner: number, a = 100): ShipGroup => ({
     kind,
     state: 0,
@@ -66,39 +65,16 @@ describe("00499750 prepareInvasion", () => {
     mine.owner = 0;
     mine.groups[0].state = 5;
     mine.groups[0].target = start;
-    expect(
-      prepareInvasion(
-        g,
-        new MsvcRng(1),
-        unansweredScript,
-        world,
-        target,
-        { star: start },
-        0,
-      ),
-    ).toBe(true);
-    expect(
-      g.ai[0].plans.q0.length +
-        g.ai[0].plans.q1.length +
-        g.ai[0].plans.q2.length +
-        g.ai[0].plans.q3.length,
-    ).toBe(0);
+    expect(prepareInvasion(g, new MsvcRng(1), unansweredScript, world, target, { star: start }, 0)).toBe(true);
+    expect(g.ai[0].plans.q0.length + g.ai[0].plans.q1.length + g.ai[0].plans.q2.length + g.ai[0].plans.q3.length).toBe(
+      0,
+    );
   });
   it("queues attackers until the planned strength beats a strong defender, and is not ready", () => {
     const { g, target, start, grp } = setup();
     const enemy = createFleet(g, [grp(4, 1, 500)], target);
     enemy.owner = 1;
-    expect(
-      prepareInvasion(
-        g,
-        new MsvcRng(1),
-        unansweredScript,
-        world,
-        target,
-        { star: start },
-        0,
-      ),
-    ).toBe(false);
+    expect(prepareInvasion(g, new MsvcRng(1), unansweredScript, world, target, { star: start }, 0)).toBe(false);
     const q = g.ai[0].plans;
     const all = [...q.q0, ...q.q1, ...q.q2, ...q.q3].flatMap((b) => b.nodes);
     expect(all.length).toBeGreaterThan(0);

@@ -5,31 +5,29 @@ import type { Design } from "../../game/designs";
 import type { NativeAiState } from "../../game/native/aistate";
 import { combatOfNativeDesign } from "../battle/combat";
 import { BODY_TABLE } from "./bodyTable";
-import {
-  DESIGNS_PER_RACE,
-  DESIGNS_PER_TYPE,
-  DESIGN_TYPES,
-  designIndex,
-} from "./designs";
+import { DESIGNS_PER_RACE, DESIGNS_PER_TYPE, DESIGN_TYPES, designIndex } from "./designs";
 import { EMPIRE_COUNT } from "../races";
 import type { Galaxy, ShipDesign } from "./model";
 
 /** Hull capacity divisor of createDesign.ts (design mode = AISkill: 1, 2, else). */
 const capacityOf = (cargoCost: number, mode: number): number => {
-  const c =
-    mode === 1
-      ? cargoCost / 12
-      : mode === 2
-        ? cargoCost * 0.0625
-        : cargoCost * 0.125;
+  let c;
+  if (mode === 1) {
+    c = cargoCost / 12;
+  } else if (mode === 2) {
+    c = cargoCost * 0.0625;
+  } else {
+    c = cargoCost * 0.125;
+  }
   return Math.trunc(c <= 1 ? 1 : c);
 };
 
 /** One stored design as the AI reads it. Throws when the body id is not in the body table (a corrupt save). */
 export const shipDesignOf = (d: Design, mode: number): ShipDesign => {
   const body = BODY_TABLE.find((b) => b !== null && b.id === d.bodyId);
-  if (!body)
+  if (!body) {
     throw new Error(`native design ${d.name}: unknown body id ${d.bodyId}`);
+  }
   const [id, , health] = d.body;
   return {
     id,
@@ -54,17 +52,11 @@ export const shipDesignOf = (d: Design, mode: number): ShipDesign => {
 };
 
 /** Every stored design by id (fleet groups refer to designs by id). */
-export const shipDesignsById = (
-  designs: readonly Design[],
-  mode: number,
-): Map<number, ShipDesign> =>
+export const shipDesignsById = (designs: readonly Design[], mode: number): Map<number, ShipDesign> =>
   new Map(designs.map((d) => [d.body[0], shipDesignOf(d, mode)]));
 
 /** Ids of aistate.dat that designs.dat has no design for. Native leaves such a slot empty (NULL), so the save still loads; callers report the list. */
-export const danglingDesignIds = (
-  ai: NativeAiState,
-  designs: readonly Design[],
-): { race: number; id: number }[] => {
+export const danglingDesignIds = (ai: NativeAiState, designs: readonly Design[]): { race: number; id: number }[] => {
   const known = new Set(designs.map((d) => d.body[0]));
   return ai.races.flatMap((r) =>
     r.designs
@@ -81,16 +73,18 @@ export const installNativeDesigns = (
   designs: readonly Design[],
 ): Map<number, ShipDesign> => {
   const byId = shipDesignsById(designs, ai.aiSkill);
-  g.designs = Array<ShipDesign | null>(EMPIRE_COUNT * DESIGNS_PER_RACE).fill(
-    null,
-  );
+  g.designs = Array<ShipDesign | null>(EMPIRE_COUNT * DESIGNS_PER_RACE).fill(null);
   for (const r of ai.races) {
     for (let type = 0; type < DESIGN_TYPES; type++) {
       for (let sub = 0; sub < DESIGNS_PER_TYPE; sub++) {
         const id = r.designs[type]?.[sub] ?? -1;
-        if (id === -1) continue;
+        if (id === -1) {
+          continue;
+        }
         const design = byId.get(id);
-        if (!design) continue; // 00495870: the id indexes table DAT_004e3e68 without a check; an id with no design reads NULL = empty slot (see danglingDesignIds)
+        if (!design) {
+          continue;
+        } // 00495870: the id indexes table DAT_004e3e68 without a check; an id with no design reads NULL = empty slot (see danglingDesignIds)
         g.designs[designIndex(r.race, type, sub)] = design;
       }
     }

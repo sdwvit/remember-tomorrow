@@ -15,32 +15,34 @@ import type { LogEvent } from "../ai/model";
 type Advance = Extract<Command, { type: "advanceTick" | "advanceStep" }>;
 
 /** advanceStep = one native step (g_004a0e50); advanceTick = the steps up to the next tick % 10 == 0 (10 from a month start). */
-const stepsToRun = (ctx: EngineCtx, cmd: Advance): number =>
-  cmd.type === "advanceStep" ? 1 : 10 - (ctx.tick % 10);
+const stepsToRun = (ctx: EngineCtx, cmd: Advance): number => (cmd.type === "advanceStep" ? 1 : 10 - (ctx.tick % 10));
 
 /** 0048bf50: research_grow + notify_technology_unlocked, run every RESEARCH_RUN_TICKS ticks. Returns the techs that opened. */
 const runResearch = (ctx: EngineCtx): string[] => {
   const { tables, econ, research } = ctx;
-  if (ctx.tick % RESEARCH_RUN_TICKS !== 0 || !tables || !econ || !research)
+  if (ctx.tick % RESEARCH_RUN_TICKS !== 0 || !tables || !econ || !research) {
     return [];
+  }
   ctx.refreshTotal();
   const opened = monthlyResearch(research, techTree as TechTree);
-  for (const id of opened) announceResearch(ctx.galaxy, id);
+  for (const id of opened) {
+    announceResearch(ctx.galaxy, id);
+  }
   return opened;
 };
 
 /** The monthly economy tick rewrote the scientists of every empire (DAT_005e1340); the AI empires research with them. */
 const shareScientistsWithAi = (ctx: EngineCtx): void => {
-  if (ctx.tables && ctx.aiGalaxy)
+  if (ctx.tables && ctx.aiGalaxy) {
     setScientists(
       ctx.aiGalaxy.science,
       ctx.tables.prov.map((p) => p.total),
     );
+  }
 };
 
 /** Whether the run has to stop after this step: an event with its pause setting on was posted, or a script opened a conversation (the clock waits for the answer). */
-const stopsClock = (ctx: EngineCtx): boolean =>
-  !!ctx.galaxy.messages.pauseEvent || !!ctx.aiScript?.pendingDialog?.();
+const stopsClock = (ctx: EngineCtx): boolean => !!ctx.galaxy.messages.pauseEvent || !!ctx.aiScript?.pendingDialog?.();
 
 export function advance(ctx: EngineCtx, cmd: Advance): CommandResult {
   const { tables, econ } = ctx;
@@ -52,12 +54,20 @@ export function advance(ctx: EngineCtx, cmd: Advance): CommandResult {
     ctx.tick++;
     ctx.galaxy.messages.tick = ctx.tick; // the journal stamps events with it
     const c: StepCtx = { tick: ctx.tick, phase: ctx.tick % 10, rng: ctx.rng };
-    if (tables && econ) ctx.steps.run(c);
-    if (c.phase === 0) economyRan = true;
+    if (tables && econ) {
+      ctx.steps.run(c);
+    }
+    if (c.phase === 0) {
+      economyRan = true;
+    }
     unlocked.push(...runResearch(ctx));
-    if (stopsClock(ctx)) break;
+    if (stopsClock(ctx)) {
+      break;
+    }
   }
-  if (economyRan) shareScientistsWithAi(ctx);
+  if (economyRan) {
+    shareScientistsWithAi(ctx);
+  }
   const paused = takePauseEvent(ctx.galaxy);
   if (paused) {
     ctx.paused = true;
@@ -72,34 +82,27 @@ export function advance(ctx: EngineCtx, cmd: Advance): CommandResult {
   };
 }
 
-const advanceEffects = (
-  ctx: EngineCtx,
-  economyRan: boolean,
-  paused: LogEvent | null,
-  unlocked: string[],
-): Effect[] => {
-  if (!ctx.tables || !ctx.econ)
+const advanceEffects = (ctx: EngineCtx, economyRan: boolean, paused: LogEvent | null, unlocked: string[]): Effect[] => {
+  if (!ctx.tables || !ctx.econ) {
     return [{ type: "economyTick", planetIds: [], date: ctx.dateOf(ctx.tick) }];
+  }
   const effects: Effect[] = [];
-  if (economyRan)
+  if (economyRan) {
     effects.push({
       type: "economyTick",
       planetIds: ctx.nativePlanets.map((p) => p.planetId),
       date: ctx.dateOf(ctx.tick),
-      ...(ctx.bonusPlanet !== undefined
-        ? { bonusPlanet: ctx.bonusPlanet }
-        : {}),
+      ...(ctx.bonusPlanet !== undefined ? { bonusPlanet: ctx.bonusPlanet } : {}),
     });
+  }
   ctx.bonusPlanet = undefined;
-  if (paused)
+  if (paused) {
     effects.push({
       type: "message",
       text: `paused by journal event ${paused.id} (kind ${paused.kind}): ${paused.text}`,
-    }); // the clock is paused (Snapshot.clock.paused); the event is in Snapshot.events
-  return [
-    ...effects,
-    ...unlocked.map((techId) => ({ type: "techAvailable" as const, techId })),
-  ];
+    });
+  } // the clock is paused (Snapshot.clock.paused); the event is in Snapshot.events
+  return [...effects, ...unlocked.map((techId) => ({ type: "techAvailable" as const, techId }))];
 };
 
 /** The host sends it every N months (UI setting); the rule also runs once at creation. */
@@ -108,50 +111,42 @@ export function checkContacts(ctx: EngineCtx, cmd: Command): CommandResult {
   return accepted(ctx, cmd, "contacts");
 }
 
-export function setClock(
-  ctx: EngineCtx,
-  cmd: Extract<Command, { type: "setPaused" | "setSpeed" }>,
-): CommandResult {
-  if (cmd.type === "setPaused") ctx.paused = !!cmd.paused;
-  else if (
-    !Number.isInteger(cmd.step) ||
-    cmd.step < 0 ||
-    cmd.step >= SPEED_FRAMES.length
-  )
+export function setClock(ctx: EngineCtx, cmd: Extract<Command, { type: "setPaused" | "setSpeed" }>): CommandResult {
+  if (cmd.type === "setPaused") {
+    ctx.paused = cmd.paused;
+  } else if (!Number.isInteger(cmd.step) || cmd.step < 0 || cmd.step >= SPEED_FRAMES.length) {
     return fail(ctx, "invalid-command", "speed step must be 0..7");
-  else ctx.speed = cmd.step;
+  } else {
+    ctx.speed = cmd.step;
+  }
   return accepted(ctx, cmd, "clock");
 }
 
 /** The answer to the conversation a script opened. */
-export function answerDialog(
-  ctx: EngineCtx,
-  cmd: Extract<Command, { type: "answerDialog" }>,
-): CommandResult {
+export function answerDialog(ctx: EngineCtx, cmd: Extract<Command, { type: "answerDialog" }>): CommandResult {
   const open = ctx.aiScript?.pendingDialog?.();
-  if (!open) return fail(ctx, "refused", "no conversation is open");
-  if (open.waitForChoice && !open.options.some((o) => o.value === cmd.choice))
+  if (!open) {
+    return fail(ctx, "refused", "no conversation is open");
+  }
+  if (open.waitForChoice && !open.options.some((o) => o.value === cmd.choice)) {
     return fail(ctx, "invalid-command", "not one of the options");
+  }
   ctx.aiScript!.answerDialog!(cmd.choice);
   return accepted(ctx, cmd, "dialog");
 }
 
 /** The player asks a race for an audience: the race script's MainConv opens the talk menu as a conversation (answer it with answerDialog). */
-export function talkTo(
-  ctx: EngineCtx,
-  cmd: Extract<Command, { type: "talkTo" }>,
-): CommandResult {
+export function talkTo(ctx: EngineCtx, cmd: Extract<Command, { type: "talkTo" }>): CommandResult {
   const script = ctx.aiScript;
-  if (!script?.talkTo) return fail(ctx, "refused", "no script is running");
-  if (script.pendingDialog?.())
+  if (!script?.talkTo) {
+    return fail(ctx, "refused", "no script is running");
+  }
+  if (script.pendingDialog?.()) {
     return fail(ctx, "refused", "a conversation is already open");
-  if (
-    !Number.isInteger(cmd.race) ||
-    cmd.race < 0 ||
-    cmd.race >= EMPIRE_COUNT ||
-    cmd.race === ctx.aiGalaxy?.player
-  )
+  }
+  if (!Number.isInteger(cmd.race) || cmd.race < 0 || cmd.race >= EMPIRE_COUNT || cmd.race === ctx.aiGalaxy?.player) {
     return fail(ctx, "invalid-command", "not a race to talk to");
+  }
   script.talkTo(cmd.race);
   return accepted(ctx, cmd, "dialog");
 }

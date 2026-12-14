@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { loadTech } from "../../../game/tech";
 import { journalText } from "../journalText";
 import "./Journal.css";
-import { Text } from "../../../ui";
+import { Text } from "../../../ui/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { useGame, game } from "../../../app/store";
@@ -30,14 +30,19 @@ export const Journal = () => {
   }, [open, tech]);
   // kind 0 (research) carries the tech id, the name is looked up here in the UI language (the game's names are Russian)
   const textOf = (e: { kind: number; args: string[]; text: string }) => {
-    const entry =
-      e.kind === 0 ? tech?.techs.find((x) => x.id === e.args[0]) : undefined;
-    if (e.kind !== 0) return journalText(lang, t, e);
-    if (!entry || !tech) return e.text;
+    const entry = e.kind === 0 ? tech?.techs.find((x) => x.id === e.args[0]) : undefined;
+    if (e.kind !== 0) {
+      return journalText(lang, t, e);
+    }
+    if (!entry || !tech) {
+      return e.text;
+    }
     return `${t("New research")}: ${t(entry.name)}`;
   };
   useEffect(() => {
-    if (pausedBy !== null) game.openJournal();
+    if (pausedBy !== null) {
+      game.openJournal();
+    }
   }, [pausedBy]); // an event of a pause-enabled kind stopped the game
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -52,14 +57,19 @@ export const Journal = () => {
         screen === "starmap" &&
         !useGame.getState().settingsOpen
       ) {
-        if (open) game.closeJournal();
-        else game.openJournal();
+        if (open) {
+          game.closeJournal();
+        } else {
+          game.openJournal();
+        }
       }
     };
     window.addEventListener("keydown", on, true);
     return () => window.removeEventListener("keydown", on, true);
   }, [open, screen]);
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
   const rows = [...events].reverse();
   return (
     <div className="journal" role="dialog" onClick={game.closeJournal}>

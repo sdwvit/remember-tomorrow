@@ -14,8 +14,7 @@ export const PITCH_MAX = (80 * Math.PI) / 180;
 export const DEG_PER_PX = 0.4;
 const EDGE_ON = 1e-3;
 
-export const clampPitch = (p: number) =>
-  Math.max(-PITCH_MAX, Math.min(PITCH_MAX, p));
+export const clampPitch = (p: number) => Math.max(-PITCH_MAX, Math.min(PITCH_MAX, p));
 export const wrapYaw = (y: number) => {
   const t = 2 * Math.PI;
   return ((((y + Math.PI) % t) + t) % t) - Math.PI;
@@ -36,17 +35,14 @@ export const project = (c: Cam, scale: number, x: number, y: number, z = 0) => {
 };
 
 /** Screen offset from the centre to the z = 0 plane point (map units); null when the plane is edge-on at that yaw. */
-export const unproject = (
-  c: Cam,
-  scale: number,
-  sx: number,
-  sy: number,
-): { x: number; y: number } | null => {
+export const unproject = (c: Cam, scale: number, sx: number, sy: number): { x: number; y: number } | null => {
   const cy = Math.cos(c.yaw),
     sy_ = Math.sin(c.yaw),
     cp = Math.cos(c.pitch),
     sp = Math.sin(c.pitch);
-  if (Math.abs(cy) < EDGE_ON || Math.abs(cp) < EDGE_ON) return null;
+  if (Math.abs(cy) < EDGE_ON || Math.abs(cp) < EDGE_ON) {
+    return null;
+  }
   const px = sx / cy;
   const py = (sy - px * sy_ * sp) / cp;
   return { x: c.cx + px / scale, y: c.cy + py / scale };
@@ -63,7 +59,9 @@ export const rotate = (from: Cam, dx: number, dy: number): Cam => ({
 export const pan = (from: Cam, scale: number, dx: number, dy: number): Cam => {
   const a = unproject(from, scale, 0, 0),
     b = unproject(from, scale, -dx, -dy);
-  if (!a || !b) return from;
+  if (!a || !b) {
+    return from;
+  }
   return { ...from, cx: from.cx + (b.x - a.x), cy: from.cy + (b.y - a.y) };
 };
 
@@ -71,18 +69,12 @@ export const ZMIN = 0.5,
   ZMAX = 6; // zoom limits of the star map (the battle field uses the same)
 
 /** Wheel / key zoom by `factor` around the viewport point (mx, my) of a w x h viewport: the z = 0 point under it stays under it. `base` = pixels per map unit at zoom 1. */
-export const zoomAround = (
-  v: Cam,
-  base: number,
-  w: number,
-  h: number,
-  factor: number,
-  mx: number,
-  my: number,
-): Cam => {
+export const zoomAround = (v: Cam, base: number, w: number, h: number, factor: number, mx: number, my: number): Cam => {
   const z = Math.max(ZMIN, Math.min(ZMAX, v.zoom * factor));
   const at = unproject(v, base * v.zoom, mx - w / 2, my - h / 2);
-  if (!at) return { ...v, zoom: z };
+  if (!at) {
+    return { ...v, zoom: z };
+  }
   const after = unproject({ ...v, zoom: z }, base * z, mx - w / 2, my - h / 2)!;
   return {
     ...v,

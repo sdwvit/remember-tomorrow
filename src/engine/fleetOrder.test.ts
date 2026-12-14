@@ -4,10 +4,7 @@ import { resolve } from "node:path";
 import { createEngine } from "./index";
 import { fleetMenuItems } from "./ai/playerorders";
 
-const scenario = () =>
-  new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")),
-  );
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")));
 
 describe("fleetOrder command", () => {
   it("is refused without the AI galaxy", () => {
@@ -22,10 +19,10 @@ describe("fleetOrder command", () => {
   it("routes a player fleet, shows it moving, and cancels it", () => {
     const e = createEngine({ scenario: scenario(), seed: 1, ai: true });
     const g = e.debugGalaxy!()!;
-    const fleet = g.fleets.find(
-      (f) => f.owner === g.player && f.route.length === 0 && f.star,
-    );
-    if (!fleet) return; // KING starts without a player fleet
+    const fleet = g.fleets.find((f) => f.owner === g.player && f.route.length === 0 && f.star);
+    if (!fleet) {
+      return;
+    } // KING starts without a player fleet
     const target = fleet.star!.links[0].star;
     expect(fleetMenuItems(g, fleet)).toContain("route");
     const r = e.dispatch({
@@ -34,11 +31,11 @@ describe("fleetOrder command", () => {
       order: "route",
       starId: target.id,
     });
-    if (!r.ok) return; // out of range of this fleet
+    if (!r.ok) {
+      return;
+    } // out of range of this fleet
     expect(fleet.route.length).toBeGreaterThan(0);
-    expect(e.snapshot().fleets.find((f) => f.id === fleet.id)?.destStarId).toBe(
-      fleet.route[0].id,
-    );
+    expect(e.snapshot().fleets.find((f) => f.id === fleet.id)?.destStarId).toBe(fleet.route[0].id);
     expect(
       e.dispatch({
         type: "fleetOrder",
@@ -68,8 +65,9 @@ describe("fleetOrder command", () => {
     });
     expect(e.snapshot().dialog).toBeNull();
     expect(e.dispatch({ type: "answerDialog", choice: 1 }).ok).toBe(false);
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 3; i++) {
       expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
+    }
     expect(e.snapshot().dialog).toBeNull();
   });
 });

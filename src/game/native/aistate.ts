@@ -45,8 +45,7 @@ export type NativeAiState = {
   aiSkill: number; // DAT_004dd17f
 };
 
-const optStr = (t: Tokens, key: string): string | null =>
-  t.accept(key) ? t.str() : null;
+const optStr = (t: Tokens, key: string): string | null => (t.accept(key) ? t.str() : null);
 
 function parsePlan(t: Tokens): NativeInvasionPlan {
   t.expect("Target");
@@ -91,9 +90,13 @@ export function parseAiState(bytes: Uint8Array): NativeAiState {
       designs.push(t.ints(6));
     }
     const invasionPlans: NativeInvasionPlan[] = [];
-    while (t.accept("InvasionPlan")) invasionPlans.push(parsePlan(t));
+    while (t.accept("InvasionPlan")) {
+      invasionPlans.push(parsePlan(t));
+    }
     const ships: NativeShipNode[] = [];
-    while (t.accept("Ship")) ships.push(parseShip(t));
+    while (t.accept("Ship")) {
+      ships.push(parseShip(t));
+    }
     races.push({ race, designs, invasionPlans, ships });
   }
   t.expect("id_counter");
@@ -102,7 +105,8 @@ export function parseAiState(bytes: Uint8Array): NativeAiState {
   const humansFleetNum = t.int();
   t.expect("AISkill");
   const aiSkill = t.int();
-  if (!t.done)
+  if (!t.done) {
     throw new Error(`aistate.dat: unexpected ${t.peek()} after AISkill`);
+  }
   return { aliveMask, races, idCounter, humansFleetNum, aiSkill };
 }

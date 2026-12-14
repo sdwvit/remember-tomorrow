@@ -14,10 +14,8 @@ const BOX = {
   bottom: 600,
   x: 0,
   y: 0,
-  toJSON: () => ({}),
 };
-const btn = (name: string) =>
-  screen.getByText(name).closest(".button") as HTMLElement;
+const btn = (name: string) => screen.getByText(name).closest(".button") as HTMLElement;
 
 beforeEach(() => {
   vi.stubGlobal("fetch", async () => ({
@@ -64,29 +62,21 @@ describe("battle command panel", () => {
     );
     fireEvent.pointerDown(c, { clientX: q.sx, clientY: q.sy, button: 0 });
     fireEvent.pointerUp(c, { clientX: q.sx, clientY: q.sy, button: 0 });
-    expect(
-      s.view().ships.find((x) => x.id === own[0])!.destination,
-    ).not.toBeNull();
+    expect(s.view().ships.find((x) => x.id === own[0])!.destination).not.toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("battle-panel")).toBeNull();
   });
   it("Space plays and pauses", () => {
     const s = stubBattle();
     render(<BattleScreen session={s} onFinish={() => {}} />);
-    expect(
-      screen.queryByText(
-        "You can position your ships before the battle begins",
-      ),
-    ).toBeNull();
+    expect(screen.queryByText("You can position your ships before the battle begins")).toBeNull();
     fireEvent.keyDown(window, { key: " " });
     expect(s.view().paused).toBe(false);
   });
   it("a deployment phase shows the banner, stays stopped, and Start (button or Space) ends it", () => {
     const s = stubBattle({ deployment: true });
     render(<BattleScreen session={s} onFinish={() => {}} />);
-    expect(
-      screen.getByText("You can position your ships before the battle begins"),
-    ).toBeTruthy();
+    expect(screen.getByText("You can position your ships before the battle begins")).toBeTruthy();
     expect(s.view().paused).toBe(true);
     fireEvent.click(btn("Start"));
     expect(s.view().deployment).toBe(false);
@@ -125,9 +115,7 @@ describe("battle command panel", () => {
     s.view = () => ({
       ...base(),
       ships: base().ships.map((x) =>
-        x.id === v.ships[0].id
-          ? { ...x, weapons: [{ name: "Ion cannon", count: 20 }] }
-          : x,
+        x.id === v.ships[0].id ? { ...x, weapons: [{ name: "Ion cannon", count: 20 }] } : x,
       ),
     });
     render(<BattleScreen session={s} onFinish={() => {}} />);

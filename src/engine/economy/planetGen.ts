@@ -16,22 +16,27 @@ export type PlanetRand = {
 // static rows from Remember.exe .data: DAT_004e1c80 (rows for planet types 0 and 1, 12 ints each) and DAT_004e1ce0 (the row normal planets draw from)
 export type PlanetGenRows = { fixed: number[][]; drawn: number[] };
 
-export function genRand(
-  rng: MsvcRng,
-  type: number,
-  rows: PlanetGenRows,
-): PlanetRand {
+export function genRand(rng: MsvcRng, type: number, rows: PlanetGenRows): PlanetRand {
   const ints = new Array<number>(12).fill(0);
   if (type < 2) {
-    for (let i = 0; i < 12; i++) ints[i] = rows.fixed[type][i];
+    for (let i = 0; i < 12; i++) {
+      ints[i] = rows.fixed[type][i];
+    }
   } else {
     for (let i = 0; i < 12; i++) {
       if (i < 5) {
         if (rng.rand() % 100 < 30) {
-          if (i !== 4 || ints[0] === 0) ints[i] = rows.drawn[i];
-          else ints[4] = 0; // r_ESI[0x23] = 0
-        } else ints[i] = 0;
-      } else ints[i] = rows.drawn[i];
+          if (i !== 4 || ints[0] === 0) {
+            ints[i] = rows.drawn[i];
+          } else {
+            ints[4] = 0;
+          } // r_ESI[0x23] = 0
+        } else {
+          ints[i] = 0;
+        }
+      } else {
+        ints[i] = rows.drawn[i];
+      }
     }
   }
   const m = [1, 1, 1];
@@ -44,15 +49,23 @@ export function genRand(
       [0, a],
       [1, b],
       [2, c],
-    ] as const)
-      if (rng.rand() % 100 < 50) set(k, v);
+    ] as const) {
+      if (rng.rand() % 100 < 50) {
+        set(k, v);
+      }
+    }
   };
-  if (type === 0) hi(1.3, 1.2, 1.2);
-  else if (type === 1) hi(0.7, 0.8, 0.8);
-  else {
+  if (type === 0) {
+    hi(1.3, 1.2, 1.2);
+  } else if (type === 1) {
+    hi(0.7, 0.8, 0.8);
+  } else {
     for (let k = 0; k < 3; k++) {
-      if (rng.rand() % 100 < 30) m[k] = 1.05;
-      else if (rng.rand() % 100 < 50) m[k] = 0.95;
+      if (rng.rand() % 100 < 30) {
+        m[k] = 1.05;
+      } else if (rng.rand() % 100 < 50) {
+        m[k] = 0.95;
+      }
     }
   }
   return { ints, fac: m[0], fb0: m[1], fb4: m[2] };
@@ -84,12 +97,7 @@ export const KIND: Record<number, number> = {
   11: 8,
 };
 
-export function genPlanet(
-  rng: MsvcRng,
-  type: number,
-  empire: number,
-  d: PlanetGenData,
-): EconPlanet {
+export function genPlanet(rng: MsvcRng, type: number, empire: number, d: PlanetGenData): EconPlanet {
   const e = new EconPlanet();
   const r = genRand(rng, type, d.rows);
   e.type = type;

@@ -4,10 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createEngine } from "../index";
 
-const scenario = () =>
-  new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-  );
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
 /** A new game starts every planet with automaton type 1 (the native dump); \`manual\` cancels it like the player's "Отменить Автомат." click. */
 const start = (manual = false) => {
   const e = createEngine({
@@ -20,7 +17,7 @@ const start = (manual = false) => {
   const g = e.debugGalaxy!()!;
   const planet = g.planets.find((p) => p.owner === g.player)!;
   const id = planet.planetId;
-  if (manual)
+  if (manual) {
     expect(
       e.dispatch({
         type: "projectChoose",
@@ -28,17 +25,14 @@ const start = (manual = false) => {
         item: "cancelAutomaton",
       }).ok,
     ).toBe(true);
+  }
   return { e, g, planet, id };
 };
 
 describe("project window rows (native 0042ab90 / 00429fa0)", () => {
   it("a new game's planet is automated: the rows are those of the screenshot", () => {
     const { e, id } = start();
-    expect(e.projectMenu!(id).map((r) => r.label)).toEqual([
-      "Корабль",
-      "Сменить Тип Автомат.",
-      "Отменить Автомат.",
-    ]);
+    expect(e.projectMenu!(id).map((r) => r.label)).toEqual(["Корабль", "Сменить Тип Автомат.", "Отменить Автомат."]);
   });
   it("a manual planet lists the project kinds it can afford, then Корабль and Автоматизировать", () => {
     const { e, id, planet } = start(true);
@@ -64,20 +58,19 @@ describe("project window rows (native 0042ab90 / 00429fa0)", () => {
   it("a project row pays its cost and queues the order item of that kind", () => {
     const { e, id, planet } = start(true);
     const row = e.projectMenu!(id).find((r) => r.id.startsWith("kind:"));
-    if (!row) return; // nothing affordable on this start
+    if (!row) {
+      return;
+    } // nothing affordable on this start
     const kind = Number(row.id.slice(5));
     const before = planet.getF(0x50),
       items = planet.items.length;
-    expect(
-      e.dispatch({ type: "projectChoose", planetId: id, item: row.id }).ok,
-    ).toBe(true);
+    expect(e.dispatch({ type: "projectChoose", planetId: id, item: row.id }).ok).toBe(true);
     expect(planet.items.length).toBe(items + 1);
     expect(planet.items.at(-1)!.type).toBe(0x6f + kind);
     expect(planet.getF(0x50)).toBeLessThan(before);
     expect(
       e.projectMenu!(id).some((r) => r.id === row.id) &&
-        planet.items.filter((i) => i.type === 0x6f + kind || i.type === kind)
-          .length >= planet.getI(0x7c + 4 * kind),
+        planet.items.filter((i) => i.type === 0x6f + kind || i.type === kind).length >= planet.getI(0x7c + 4 * kind),
     ).toBe(false);
   });
   it("a row that is not offered is refused and changes nothing", () => {
@@ -90,9 +83,7 @@ describe("project window rows (native 0042ab90 / 00429fa0)", () => {
         item: "cancelAutomaton",
       }).ok,
     ).toBe(false); // already manual
-    expect(
-      e.dispatch({ type: "projectChoose", planetId: id, item: "kind:99" }).ok,
-    ).toBe(false);
+    expect(e.dispatch({ type: "projectChoose", planetId: id, item: "kind:99" }).ok).toBe(false);
     expect(planet.items.length).toBe(items);
   });
   it("automaton: pick a type, the menu changes, change it, cancel it", () => {
@@ -103,9 +94,7 @@ describe("project window rows (native 0042ab90 / 00429fa0)", () => {
       "Аграрная",
       "Промышленная",
     ]);
-    expect(
-      e.dispatch({ type: "projectChoose", planetId: id, item: "automate" }).ok,
-    ).toBe(false); // no type picked
+    expect(e.dispatch({ type: "projectChoose", planetId: id, item: "automate" }).ok).toBe(false); // no type picked
     expect(
       e.dispatch({
         type: "projectChoose",
@@ -115,11 +104,7 @@ describe("project window rows (native 0042ab90 / 00429fa0)", () => {
       }).ok,
     ).toBe(true);
     expect([planet.getI(0x68), planet.getI(0x6c)]).toEqual([3, 0]);
-    expect(e.projectMenu!(id).map((r) => r.label)).toEqual([
-      "Корабль",
-      "Сменить Тип Автомат.",
-      "Отменить Автомат.",
-    ]); // the screenshot's rows
+    expect(e.projectMenu!(id).map((r) => r.label)).toEqual(["Корабль", "Сменить Тип Автомат.", "Отменить Автомат."]); // the screenshot's rows
     expect(
       e.dispatch({
         type: "projectChoose",
@@ -136,9 +121,7 @@ describe("project window rows (native 0042ab90 / 00429fa0)", () => {
         item: "cancelAutomaton",
       }).ok,
     ).toBe(true);
-    expect([planet.getI(0x68), planet.getI(0x6c), planet.getI(0x70)]).toEqual([
-      0, 0, 0,
-    ]);
+    expect([planet.getI(0x68), planet.getI(0x6c), planet.getI(0x70)]).toEqual([0, 0, 0]);
   });
   it("an automaton plans by itself on the economy tick, a manual planet builds nothing", () => {
     const manual = start(true),
@@ -171,7 +154,9 @@ describe("project window rows (native 0042ab90 / 00429fa0)", () => {
       }).ok,
     ).toBe(false);
     const design = choices[1];
-    if (!design) return; // a new game has no designs of its own yet
+    if (!design) {
+      return;
+    } // a new game has no designs of its own yet
     const before = planet.items.length;
     expect(
       e.dispatch({
@@ -192,24 +177,18 @@ describe("planet buildings and the info panel", () => {
   it("lists built kinds and queued orders; a paid project shows up as a queued order", () => {
     const { e, id, planet } = start(true);
     const before = e.planetBuildings!(id)!;
-    expect(before.buildings.every((b) => b.built + b.queued.length > 0)).toBe(
-      true,
-    );
+    expect(before.buildings.every((b) => b.built + b.queued.length > 0)).toBe(true);
     const row = e.projectMenu!(id).find((r) => r.id.startsWith("kind:"));
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     const kind = Number(row.id.slice(5));
     const info = e.projectInfo!(id, row.id)!;
-    expect(info.name).toBe(
-      e.projectMenu!(id).find((r) => r.id === row.id)!.label,
-    );
+    expect(info.name).toBe(e.projectMenu!(id).find((r) => r.id === row.id)!.label);
     expect(info.costs.every((c) => c.amount > 0)).toBe(true);
     e.dispatch({ type: "projectChoose", planetId: id, item: row.id });
-    const after = e.planetBuildings!(id)!.buildings.find(
-      (b) => b.kind === kind,
-    )!;
-    expect(after.queued.length).toBe(
-      (before.buildings.find((b) => b.kind === kind)?.queued.length ?? 0) + 1,
-    );
+    const after = e.planetBuildings!(id)!.buildings.find((b) => b.kind === kind)!;
+    expect(after.queued.length).toBe((before.buildings.find((b) => b.kind === kind)?.queued.length ?? 0) + 1);
     expect(planet.items.at(-1)!.type).toBe(0x6f + kind);
   });
   it("has no info for rows that are not kinds", () => {
@@ -227,19 +206,14 @@ describe("building floating window (native 0042c760 / 0042c2a0)", () => {
     const kind = builtKinds(planet)[0];
     const count = planet.items.filter((i) => i.type === kind).length;
     const ids = e.buildingMenu!(id, kind).map((r) => r.id);
-    expect(ids).toEqual(
-      count > 1 ? ["info", "destroyOne", "destroyAll"] : ["info", "destroy"],
-    );
+    expect(ids).toEqual(count > 1 ? ["info", "destroyOne", "destroyAll"] : ["info", "destroy"]);
     expect(e.buildingMenu!(id, 5 + 0x100)).toEqual([]);
   });
   it("info is a no-op; the colony complex text is shared by kinds 10 and 11", () => {
     const { e, id, planet } = start();
     const kind = builtKinds(planet)[0];
     const n = planet.items.length;
-    expect(
-      e.dispatch({ type: "buildingAction", planetId: id, kind, action: "info" })
-        .ok,
-    ).toBe(true);
+    expect(e.dispatch({ type: "buildingAction", planetId: id, kind, action: "info" }).ok).toBe(true);
     expect(planet.items.length).toBe(n);
     expect(e.buildingInfo!(10)).toEqual(e.buildingInfo!(11));
     expect(e.buildingInfo!(0).title).toContain("РИИДИУМНЫЙ");
@@ -249,10 +223,7 @@ describe("building floating window (native 0042c760 / 0042c2a0)", () => {
     const yards = planet.items.filter((i) => [8, 9, 11].includes(i.type));
     if (yards.length === 1) {
       const kind = yards[0].type;
-      expect(
-        e.buildingMenu!(id, kind).find((r) => r.id.startsWith("destroy"))!
-          .enabled,
-      ).toBe(false);
+      expect(e.buildingMenu!(id, kind).find((r) => r.id.startsWith("destroy"))!.enabled).toBe(false);
       expect(
         e.dispatch({
           type: "buildingAction",
@@ -263,12 +234,12 @@ describe("building floating window (native 0042c760 / 0042c2a0)", () => {
       ).toBe(false);
     }
     const other = builtKinds(planet).find((k) => ![8, 9, 11].includes(k));
-    if (other === undefined) return;
+    if (other === undefined) {
+      return;
+    }
     const n = planet.items.length,
       stock = planet.getF(0x50);
-    const row = e.buildingMenu!(id, other).find((r) =>
-      r.id.startsWith("destroy"),
-    )!;
+    const row = e.buildingMenu!(id, other).find((r) => r.id.startsWith("destroy"))!;
     expect(
       e.dispatch({
         type: "buildingAction",
@@ -286,72 +257,59 @@ describe("planet queue (native list 004a54a0 / click 00428bd0 / months 00427c70)
   const manualWithProject = () => {
     const x = start(true);
     const row = x.e.projectMenu!(x.id).find((r) => r.id.startsWith("kind:"));
-    if (!row) return null;
-    expect(
-      x.e.dispatch({ type: "projectChoose", planetId: x.id, item: row.id }).ok,
-    ).toBe(true);
+    if (!row) {
+      return null;
+    }
+    expect(x.e.dispatch({ type: "projectChoose", planetId: x.id, item: row.id }).ok).toBe(true);
     return x;
   };
   it("lists project orders first-on-top with the native text", () => {
     const x = manualWithProject();
     expect(x).not.toBeNull();
-    if (!x) return;
+    if (!x) {
+      return;
+    }
     const q = x.e.planetQueue!(x.id)!;
     expect(q.length).toBeGreaterThan(0);
     expect(q[0].label).toMatch(/мес\.$|не хватает ресурсов\)$/);
     expect(
       q.every(
-        (r, i) =>
-          r.index === x.planet.items.indexOf(x.planet.items[r.index]) &&
-          (i === 0 || q[i - 1].index < r.index),
+        (r, i) => r.index === x.planet.items.indexOf(x.planet.items[r.index]) && (i === 0 || q[i - 1].index < r.index),
       ),
     ).toBe(true);
   });
   it("cancelling removes the order and gives a project price back; unknown index is refused", () => {
     const x = manualWithProject();
     expect(x).not.toBeNull();
-    if (!x) return;
+    if (!x) {
+      return;
+    }
     const q = x.e.planetQueue!(x.id)!;
     const stock = x.planet.getF(0x50),
       n = x.planet.items.length;
-    expect(
-      x.e.dispatch({ type: "cancelProject", planetId: x.id, index: q[0].index })
-        .ok,
-    ).toBe(true);
+    expect(x.e.dispatch({ type: "cancelProject", planetId: x.id, index: q[0].index }).ok).toBe(true);
     expect(x.planet.items.length).toBe(n - 1);
     expect(x.planet.getF(0x50)).toBeGreaterThan(stock);
-    expect(
-      x.e.dispatch({ type: "cancelProject", planetId: x.id, index: 9999 }).ok,
-    ).toBe(false);
+    expect(x.e.dispatch({ type: "cancelProject", planetId: x.id, index: 9999 }).ok).toBe(false);
   });
 });
 
 describe("Constructor designs as player designs", () => {
   it("saveDesign adds a design the ship picker lists, replaces by name, deleteDesign removes it", () => {
     const { e, g, id } = start();
-    const body = BODY_TABLE.find(
-      (b) => b && b.race === g.player && b.typeNo <= 3,
-    )!;
+    const body = BODY_TABLE.find((b) => b && b.race === g.player && b.typeNo <= 3)!;
     const draft = {
       name: "Test-1",
       bodyId: body.id,
       layers: Array.from({ length: body.layers }, () => []),
     };
     expect(e.dispatch({ type: "saveDesign", draft }).ok).toBe(true);
-    expect(e.projectChoices!(id, "ship").map((r) => r.label)).toContain(
-      "Test-1",
-    );
+    expect(e.projectChoices!(id, "ship").map((r) => r.label)).toContain("Test-1");
     expect(e.dispatch({ type: "saveDesign", draft }).ok).toBe(true);
     expect(g.playerDesigns!.filter((d) => d.name === "Test-1")).toHaveLength(1);
-    expect(
-      e.dispatch({ type: "saveDesign", draft: { ...draft, bodyId: -5 } }).ok,
-    ).toBe(false);
-    expect(
-      e.dispatch({ type: "saveDesign", draft: { ...draft, name: " " } }).ok,
-    ).toBe(false);
-    const pick = e.projectChoices!(id, "ship").find(
-      (r) => r.label === "Test-1",
-    )!;
+    expect(e.dispatch({ type: "saveDesign", draft: { ...draft, bodyId: -5 } }).ok).toBe(false);
+    expect(e.dispatch({ type: "saveDesign", draft: { ...draft, name: " " } }).ok).toBe(false);
+    const pick = e.projectChoices!(id, "ship").find((r) => r.label === "Test-1")!;
     expect(
       e.dispatch({
         type: "projectChoose",
@@ -360,11 +318,7 @@ describe("Constructor designs as player designs", () => {
         choice: pick.id,
       }).ok,
     ).toBe(true);
-    expect(
-      e.planetQueue!(id)!.some(
-        (r) => r.ship && r.label.startsWith("Корабль Test-1"),
-      ),
-    ).toBe(true);
+    expect(e.planetQueue!(id)!.some((r) => r.ship && r.label.startsWith("Корабль Test-1"))).toBe(true);
     expect(e.dispatch({ type: "deleteDesign", name: "Test-1" }).ok).toBe(true);
     expect(e.dispatch({ type: "deleteDesign", name: "Test-1" }).ok).toBe(false);
   });

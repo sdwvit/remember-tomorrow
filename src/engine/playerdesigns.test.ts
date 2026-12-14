@@ -12,10 +12,7 @@ import {
 } from "./ai/designeditor";
 import { createEngine, restoreEngine } from "./index";
 
-const scenario = () =>
-  new Uint8Array(
-    readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")),
-  );
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")));
 const start = () => {
   const e = createEngine({
     scenario: scenario(),
@@ -37,13 +34,13 @@ const firstSpot = (
   ok: (p: PlacedItem[], x: number, y: number) => boolean,
 ) => {
   const b = hullById(bodyId)!;
-  for (let y = 0; y < b.cliH; y++)
-    for (let x = 0; x < b.cliW; x++)
-      if (
-        placeCheck(bodyId, 0, placed, { tech, forClass }, x, y).ok &&
-        ok(placed, x, y)
-      )
+  for (let y = 0; y < b.cliH; y++) {
+    for (let x = 0; x < b.cliW; x++) {
+      if (placeCheck(bodyId, 0, placed, { tech, forClass }, x, y).ok && ok(placed, x, y)) {
         return { x, y };
+      }
+    }
+  }
   return null;
 };
 
@@ -54,20 +51,23 @@ const smallDesign = (g: ReturnType<typeof start>["g"]) => {
     const items = placeableItems(h.id, avail);
     const engine = items.find((i) => i.class === 2);
     const generator = items.find((i) => i.class === 3);
-    if (!engine || !generator) continue;
+    if (!engine || !generator) {
+      continue;
+    }
     const placed: PlacedItem[] = [];
     for (const it of [generator, engine]) {
       const at = firstSpot(h.id, placed, it.tech, it.forClass, () => true);
-      if (!at) break;
+      if (!at) {
+        break;
+      }
       placed.push({ ...at, tech: it.tech, forClass: it.forClass });
     }
-    if (placed.length === 2)
+    if (placed.length === 2) {
       return {
         hull: h,
-        decks: Array.from({ length: h.layers }, (_, i) =>
-          i === 0 ? placed : [],
-        ),
+        decks: Array.from({ length: h.layers }, (_, i) => (i === 0 ? placed : [])),
       };
+    }
   }
   throw new Error("no small design for the player race");
 };
@@ -108,20 +108,11 @@ describe("the player's Constructor designs in the engine", () => {
     const { hull, decks } = smallDesign(g);
     const save = (layers: PlacedItem[][], bodyId = hull.id, name = "Bad") =>
       e.dispatch({ type: "saveDesign", draft: { name, bodyId, layers } });
-    const overlap: PlacedItem[][] = [
-      [decks[0][0], { ...decks[0][0] }],
-      ...decks.slice(1),
-    ];
+    const overlap: PlacedItem[][] = [[decks[0][0], { ...decks[0][0] }], ...decks.slice(1)];
     expect(save(overlap).ok).toBe(false);
-    expect(save([[{ ...decks[0][0], x: -1 }], ...decks.slice(1)]).ok).toBe(
-      false,
-    ); // outside
-    expect(
-      save([[{ tech: "NOPE", forClass: 1, x: 5, y: 5 }], ...decks.slice(1)]).ok,
-    ).toBe(false);
-    expect(
-      save(decks.slice(1).length === 0 ? [...decks, []] : decks.slice(1)).ok,
-    ).toBe(false); // wrong deck count
+    expect(save([[{ ...decks[0][0], x: -1 }], ...decks.slice(1)]).ok).toBe(false); // outside
+    expect(save([[{ tech: "NOPE", forClass: 1, x: 5, y: 5 }], ...decks.slice(1)]).ok).toBe(false);
+    expect(save(decks.slice(1).length === 0 ? [...decks, []] : decks.slice(1)).ok).toBe(false); // wrong deck count
     const foreign = ownHulls(g.player === 0 ? 1 : 0)[0];
     expect(
       save(
@@ -137,15 +128,13 @@ describe("the player's Constructor designs in the engine", () => {
     const { e, g } = start();
     const avail = availabilityOf(g, g.player);
     for (const h of ownHulls(g.player)) {
-      const locked = placeableItems(h.id).find(
-        (i) => !avail(i) && i.class === 2,
-      );
-      if (!locked) continue;
+      const locked = placeableItems(h.id).find((i) => !avail(i) && i.class === 2);
+      if (!locked) {
+        continue;
+      }
       const at = firstSpot(h.id, [], locked.tech, locked.forClass, () => true)!;
       const layers = Array.from({ length: h.layers }, (_, i) =>
-        i === 0
-          ? [{ ...at, tech: locked.tech, forClass: locked.forClass }]
-          : [],
+        i === 0 ? [{ ...at, tech: locked.tech, forClass: locked.forClass }] : [],
       );
       expect(
         e.dispatch({
@@ -175,16 +164,10 @@ describe("the player's Constructor designs in the engine", () => {
         choice: pick.id,
       }).ok,
     ).toBe(true);
-    expect(
-      e.planetQueue!(id)!.some(
-        (r) => r.ship && r.label.startsWith("Корабль Mk1"),
-      ),
-    ).toBe(true);
+    expect(e.planetQueue!(id)!.some((r) => r.ship && r.label.startsWith("Корабль Mk1"))).toBe(true);
     const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));
     expect(back.snapshot().playerDesigns).toEqual(e.snapshot().playerDesigns);
-    expect(
-      back.projectChoices!(id, "ship").some((r) => r.label === "Mk1"),
-    ).toBe(true);
+    expect(back.projectChoices!(id, "ship").some((r) => r.label === "Mk1")).toBe(true);
     expect(e.dispatch({ type: "deleteDesign", name: "Mk1" }).ok).toBe(true);
     expect(e.snapshot().playerDesigns).toEqual([]);
     expect(itemOf(decks[0][0])).toBeDefined();

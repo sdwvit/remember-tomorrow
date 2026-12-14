@@ -39,14 +39,10 @@ const RACE_LABEL = {
   GAVAK: "Gavaks",
 };
 
-const art = (src: string) =>
-  document.querySelector(`img[src="${src}"]`) as HTMLImageElement;
-const raceButton = (r: keyof typeof RACE_ART) =>
-  art(RACE_ART[r]).closest(".button") as HTMLElement;
-const textButton = (t: string) =>
-  screen.getByText(t).closest(".button") as HTMLElement;
-const slotButton = (n: number) =>
-  art(`/ui/menu/slots/${n}.jpg`).closest(".button") as HTMLElement;
+const art = (src: string) => document.querySelector(`img[src="${src}"]`) as HTMLImageElement;
+const raceButton = (r: keyof typeof RACE_ART) => art(RACE_ART[r]).closest(".button") as HTMLElement;
+const textButton = (t: string) => screen.getByText(t).closest(".button") as HTMLElement;
+const slotButton = (n: number) => art(`/ui/menu/slots/${n}.jpg`).closest(".button") as HTMLElement;
 const isInert = (el: HTMLElement) => el.classList.contains("is-disabled");
 
 const setup = () => {
@@ -152,9 +148,7 @@ describe("MainMenu buttons", () => {
   it("Save game and Terminate game exist only in a game; Terminate ends it and both disappear", async () => {
     const spy = vi
       .spyOn(game, "terminateGame")
-      .mockImplementation(() =>
-        useGame.setState({ screen: "menu", inGame: false }),
-      );
+      .mockImplementation(() => useGame.setState({ screen: "menu", inGame: false }));
     useGame.setState({ inGame: true });
     const user = setup();
     expect(isInert(textButton("Terminate game"))).toBe(false);
@@ -178,9 +172,7 @@ describe("MainMenu buttons", () => {
 
     act(() =>
       useGame.setState((g) => ({
-        slots: g.slots.map((s) =>
-          s.n === 2 ? { ...s, date: "2026-12-02 20:11" } : s,
-        ),
+        slots: g.slots.map((s) => (s.n === 2 ? { ...s, date: "2026-12-02 20:11" } : s)),
       })),
     );
     expect(isInert(textButton("Continue"))).toBe(false);
@@ -198,9 +190,7 @@ describe("MainMenu buttons", () => {
 describe("MainMenu save slots", () => {
   const dated = () =>
     useGame.setState((g) => ({
-      slots: g.slots.map((s) =>
-        s.n === 3 ? { ...s, date: "2026-12-03 10:00" } : s,
-      ),
+      slots: g.slots.map((s) => (s.n === 3 ? { ...s, date: "2026-12-03 10:00" } : s)),
     }));
 
   it("slots are inert until Load game, then only a dated slot loads and the screen switches to the star map", async () => {
@@ -230,23 +220,16 @@ describe("MainMenu save slots", () => {
 describe("MainMenu language", () => {
   it("en / uk change the button copy", () => {
     render(<MainMenu />);
-    const copy = () =>
-      ["Select scenario for new game", "Load game", "Continue"].map((k) =>
-        screen.queryByText(k),
-      );
+    const copy = () => ["Select scenario for new game", "Load game", "Continue"].map((k) => screen.queryByText(k));
     expect(copy().every(Boolean)).toBe(true);
 
     act(() => game.setSetting("language", "uk"));
-    expect(
-      screen.getByText("Оберіть сценарій для нової гри"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Оберіть сценарій для нової гри")).toBeInTheDocument();
     expect(screen.getByText("Завантажити гру")).toBeInTheDocument();
     expect(screen.queryByText("Select scenario for new game")).toBeNull();
 
     act(() => game.setSetting("language", "en"));
-    expect(
-      screen.getByText("Select scenario for new game"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Select scenario for new game")).toBeInTheDocument();
   });
 
   it("scenario names are English in every language, never Russian", () => {
@@ -284,9 +267,7 @@ describe("menu picture scale", () => {
 describe("menu in a game and slot modes", () => {
   const dated = () =>
     useGame.setState((g) => ({
-      slots: g.slots.map((x) =>
-        x.n === 3 ? { ...x, date: "2026-12-03 10:00" } : x,
-      ),
+      slots: g.slots.map((x) => (x.n === 3 ? { ...x, date: "2026-12-03 10:00" } : x)),
     }));
   const inRunning = () => {
     withScenarios();
@@ -310,9 +291,7 @@ describe("menu in a game and slot modes", () => {
   it("Save game: every slot is active with a label (date or Empty); a press saves and the slots go inert", async () => {
     dated();
     useGame.setState({ inGame: true });
-    const spy = vi
-      .spyOn(game, "pressSlot")
-      .mockImplementation(() => useGame.setState({ slotsMode: null }));
+    const spy = vi.spyOn(game, "pressSlot").mockImplementation(() => useGame.setState({ slotsMode: null }));
     const user = setup();
     expect(isInert(slotButton(1))).toBe(true);
     await user.click(textButton("Save game"));
@@ -352,9 +331,7 @@ describe("slot mode exit", () => {
     "%s open: every other menu control is inert, only the slots stay active; Esc leaves",
     async (opener) => {
       useGame.setState((g) => ({
-        slots: g.slots.map((x) =>
-          x.n === 3 ? { ...x, date: "2026-12-03 10:00" } : x,
-        ),
+        slots: g.slots.map((x) => (x.n === 3 ? { ...x, date: "2026-12-03 10:00" } : x)),
       }));
       withScenarios();
       useGame.setState({
@@ -364,8 +341,9 @@ describe("slot mode exit", () => {
       const user = setup();
       await user.click(textButton(opener));
       const other = opener === "Load game" ? "Save game" : "Load game";
-      for (const b of ["Terminate game", "Continue", "Settings", other, opener])
+      for (const b of ["Terminate game", "Continue", "Settings", other, opener]) {
         expect(isInert(textButton(b)), b).toBe(true);
+      }
       expect(isInert(textButton(opener))).toBe(true);
       expect(isInert(slotButton(3))).toBe(false);
       await user.click(textButton(opener));

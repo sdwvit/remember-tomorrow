@@ -9,10 +9,8 @@ import { listDesigns } from "../../../game/designStore";
 import { NATIVE_TEXT } from "../../../lib/nativeText";
 import { mapState } from "../../starmap/mapState";
 import { BUILDING_SPRITES, HUB_VIEW, HUB_VIEW_TOP } from "../../starmap/buildingSprites";
-import type {
-  PlanetListColumn,
-  PlanetListSort,
-} from "../../../engine/economy/planetList";
+import type { PlanetListColumn, PlanetListSort } from "../../../engine";
+import { LACKING, MONTHS_SUFFIX, PLANET_TYPE } from "../../../engine/nativeWords";
 
 // Economy screen of one planet. Responsive CSS grid (no absolute positioning, no transform), frames drawn in CSS and inline SVG (no bitmap frame
 // art): left panel (planet name, date, resource table with gem icons), right column (four stats, three section buttons), the planet-type
@@ -28,13 +26,19 @@ const RES = [
   { name: "Plutonium", i: 4, color: "#69b7b3" },
   { name: "Provisions", i: 5, color: "#ad7756" },
 ];
-const pct = (m: number) =>
-  `${m >= 1 ? "+" : "-"}${Math.abs(Math.round((m - 1) * 100))}%`;
+const pct = (m: number) => `${m >= 1 ? "+" : "-"}${Math.abs(Math.round((m - 1) * 100))}%`;
 const num = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 // PLANTYPE.INI order = native backdrop L<i> (0042b34b picks DAT_0050aa70[planet type index]): Rich 0, Poor 1, then the four "Нормальная" variants 2..5
 // (which variant a planet gets is not in the scenario file: by planet id, as the star panel does for the planet movie)
-const backdrop = (type: string, id: number) =>
-  type === "Богатая" ? 0 : type === "Бедная" ? 1 : 2 + (id % 4);
+const backdrop = (type: string, id: number) => {
+  if (type === PLANET_TYPE.rich) {
+    return 0;
+  }
+  if (type === PLANET_TYPE.poor) {
+    return 1;
+  }
+  return 2 + (id % 4);
+};
 type Win = "projects" | "planets" | "spaceport";
 const WIN_TITLE: Record<Win, string> = {
   projects: "Choose project",
@@ -68,13 +72,9 @@ export const Economy = () => {
   const id = useGame((g) => g.economyPlanetId);
   const systems = useGame((g) => g.systems);
   const [open, setOpen] = useState<Win[]>([]); // the floating windows of the section buttons, one per button, last = on top
-  const toggle = (w: Win) =>
-    setOpen((o) => (o.includes(w) ? o.filter((x) => x !== w) : [...o, w]));
+  const toggle = (w: Win) => setOpen((o) => (o.includes(w) ? o.filter((x) => x !== w) : [...o, w]));
   const close = (w: Win) => setOpen((o) => o.filter((x) => x !== w));
-  const raise = (w: Win) =>
-    setOpen((o) =>
-      o[o.length - 1] === w ? o : [...o.filter((x) => x !== w), w],
-    );
+  const raise = (w: Win) => setOpen((o) => (o[o.length - 1] === w ? o : [...o.filter((x) => x !== w), w]));
   const [sub, setSub] = useState<Sub | null>(null);
   const [chosen, setChosen] = useState<number | null>(null); // queue row selected for removal (index in the planet's items)
   const [bld, setBld] = useState<number | null>(null); // building type whose window is open (a click on its sprite)
@@ -91,24 +91,25 @@ export const Economy = () => {
   }, []);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (
-        e.key === " " &&
-        !e.repeat &&
-        !(e.target instanceof HTMLInputElement)
-      ) {
+      if (e.key === " " && !e.repeat && !(e.target instanceof HTMLInputElement)) {
         e.preventDefault(); // Space pauses and resumes the game clock, as on the star map (not while typing an amount)
         game.setPaused(!useGame.getState().paused);
       }
-      if (e.key === "Escape") escape();
+      if (e.key === "Escape") {
+        escape();
+      }
     };
-    const escape = () =>
-      winOpen.current
-        ? top.current.sub
-          ? setSub(null)
-          : top.current.bld
-            ? setBld(null)
-            : setOpen((o) => o.slice(0, -1))
-        : game.toStarMap();
+    const escape = () => {
+      if (!winOpen.current) {
+        game.toStarMap();
+      } else if (top.current.sub) {
+        setSub(null);
+      } else if (top.current.bld) {
+        setBld(null);
+      } else {
+        setOpen((o) => o.slice(0, -1));
+      }
+    };
     window.addEventListener("keydown", on);
     return () => {
       window.removeEventListener("keydown", on);
@@ -122,60 +123,56 @@ export const Economy = () => {
         star: s.name,
         type: s.planetList?.find((q) => q.id === p.id)?.type ?? "",
         label: `${s.name}-${(s.planetList?.findIndex((q) => q.id === p.id) ?? 0) + 1}`,
-        own:
-          mine !== "" &&
-          s.planetList?.some((q) => q.id === p.id && q.owner === mine) === true,
+        own: mine !== "" && s.planetList?.some((q) => q.id === p.id && q.owner === mine) === true,
       })),
     );
-    return (
-      (id === null ? all.find((p) => p.own) : all.find((p) => p.id === id)) ??
-      null
-    ); // no id (route /economy): the player's first planet; none when the player owns none
+    return (id === null ? all.find((p) => p.own) : all.find((p) => p.id === id)) ?? null; // no id (route /economy): the player's first planet; none when the player owns none
   }, [id, systems, mine]);
   const e = planet?.econ;
   const pid = planet?.id ?? null;
+  const headFor = (w: Win) => {
+    if (w === "planets") {
+      return PLANET_COLS.map(([k, l]) => ({ key: k, label: t(l) }));
+    }
+    if (w === "spaceport") {
+      return game.fleetTableColumns.map((c) => ({
+        key: c,
+        label: t(c[0].toUpperCase() + c.slice(1)),
+      }));
+    }
+    return undefined;
+  };
   const items = (w: Win) => {
     void rev;
     const labelled = (rows: { id: string | number; label: string }[]) =>
       rows.map((r) => ({ key: String(r.id), label: t(r.label) }));
-    if (pid === null) return [];
-    if (w === "projects")
+    if (pid === null) {
+      return [];
+    }
+    if (w === "projects") {
       return labelled(game.projectMenu(pid).filter((r) => r.enabled));
-    if (w === "spaceport")
-      return game
-        .spaceportFleets(pid)
-        .map((f) => ({
-          key: String(f.fleetId),
-          label: f.name,
-          cells: [
-            f.name,
-            String(f.ships),
-            f.model,
-            f.speed === null ? "–" : String(f.speed),
-            f.range === null ? "–" : String(f.range),
-          ],
-        }));
-    return game
-      .planetList(sort)
-      .map((r) => ({
-        key: String(r.planetId),
-        label: r.name,
+    }
+    if (w === "spaceport") {
+      return game.spaceportFleets(pid).map((f) => ({
+        key: String(f.fleetId),
+        label: f.name,
         cells: [
-          r.name,
-          r.type,
-          String(r.population),
-          String(r.research),
-          String(r.production),
-          t(r.task),
+          f.name,
+          String(f.ships),
+          f.model,
+          f.speed === null ? "–" : String(f.speed),
+          f.range === null ? "–" : String(f.range),
         ],
       }));
+    }
+    return game.planetList(sort).map((r) => ({
+      key: String(r.planetId),
+      label: r.name,
+      cells: [r.name, r.type, String(r.population), String(r.research), String(r.production), t(r.task)],
+    }));
   };
-  const buildings = useMemo(
-    () => (pid === null ? null : game.planetBuildings(pid)),
-    [pid, rev, systems],
-  );
-  const built = (kind: number) =>
-    buildings?.buildings.find((b) => b.kind === kind);
+  const buildings = useMemo(() => (pid === null ? null : game.planetBuildings(pid)), [pid, rev, systems]);
+  const built = (kind: number) => buildings?.buildings.find((b) => b.kind === kind);
   const hasBuilt = (kind: number) => (built(kind)?.built ?? 0) > 0; // a sprite is drawn only for a finished building (native 00428290); a queued order has none
   // window of one building (native 0042c760): the rows the game offers, "Информация" first; a disabled row is left out (the native game does nothing on it)
   const buildingItems = (kind: number) =>
@@ -185,25 +182,27 @@ export const Economy = () => {
           .buildingMenu(pid, kind)
           .filter((r) => r.enabled)
           .map((r) => ({ key: r.id, label: t(r.label) }));
-  const buildingPick = (
-    kind: number,
-    action: "info" | "destroy" | "destroyOne" | "destroyAll",
-  ) => {
-    if (pid === null) return;
+  const buildingPick = (kind: number, action: "info" | "destroy" | "destroyOne" | "destroyAll") => {
+    if (pid === null) {
+      return;
+    }
     if (action === "info") {
       const info = game.buildingInfo(kind);
-      if (info)
+      if (info) {
         setSub({
           title: info.title,
           items: [],
           pick: () => {},
           text: t(info.text),
         });
+      }
       return;
     }
     game.buildingAction(pid, kind, action);
     setRev((v) => v + 1);
-    if (game.buildingMenu(pid, kind).length === 0) setBld(null); // the last one is gone
+    if (game.buildingMenu(pid, kind).length === 0) {
+      setBld(null);
+    } // the last one is gone
   };
   // native queue text ("<name> <N>мес.", "Корабль <design> <N>мес.", "<name> (не хватает ресурсов)"): the project name, the word for months and the note are translated
   const queueText = (label: string) => {
@@ -211,11 +210,13 @@ export const Economy = () => {
       .filter((k) => label.startsWith(k))
       .sort((a, b) => b.length - a.length)[0];
     return (name ? t(name) + label.slice(name.length) : label)
-      .replace("мес.", t("mo."))
-      .replace("(не хватает ресурсов)", t("(not enough resources)"));
+      .replace(MONTHS_SUFFIX, t("mo."))
+      .replace(LACKING.trim(), t("(not enough resources)"));
   };
   const pick = (w: Win, key: string) => {
-    if (pid === null) return close(w);
+    if (pid === null) {
+      return close(w);
+    }
     if (w === "planets") {
       game.openPlanet(Number(key));
       return close(w);
@@ -226,9 +227,7 @@ export const Economy = () => {
       return game.toStarMap();
     }
     const choices =
-      key === "ship" || key === "automate" || key === "changeAutomaton"
-        ? game.projectChoices(pid, key)
-        : [];
+      key === "ship" || key === "automate" || key === "changeAutomaton" ? game.projectChoices(pid, key) : [];
     if (choices.length === 0) {
       game.chooseProject(pid, key);
       return setRev((v) => v + 1);
@@ -237,8 +236,9 @@ export const Economy = () => {
       title: key === "ship" ? "Ship" : "Automaton type",
       items: choices.map((c) => ({ key: c.id, label: t(c.label) })),
       pick: (choice) => {
-        if (choice === "newPrototype")
+        if (choice === "newPrototype") {
           return void useGame.setState({ screen: "design" });
+        }
         game.chooseProject(pid, key, choice, 1);
         setSub(null);
         setRev((v) => v + 1);
@@ -248,12 +248,15 @@ export const Economy = () => {
   const st = pid === null ? undefined : game.planetStats(pid);
   const yr = (n: number) => `(${n >= 0 ? "+" : ""}${Math.round(n)}${t("/yr")})`; // growth per year
   // value after the bonus, then in parentheses the value before it and the bonus (the engine gives the value with the modifier applied, so base = value / modifier)
-  const bonus = (v: number | undefined, m: number | undefined) =>
-    v === undefined
-      ? "–"
-      : m === undefined || m <= 0
-        ? String(v)
-        : `${v} (${Math.round(v / m)} ${pct(m)})`;
+  const bonus = (v: number | undefined, m: number | undefined) => {
+    if (v === undefined) {
+      return "–";
+    }
+    if (m === undefined || m <= 0) {
+      return String(v);
+    }
+    return `${v} (${Math.round(v / m)} ${pct(m)})`;
+  };
   const stat = (label: string, value: string) => (
     <div className="eco__stat">
       <span className="eco__statlabel">
@@ -281,23 +284,11 @@ export const Economy = () => {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                <path
-                  d="m49 5 3 3-3 3-3-3zM65 2l2 2-2 2-2-2z"
-                  fill="currentColor"
-                />
+                <path d="m49 5 3 3-3 3-3-3zM65 2l2 2-2 2-2-2z" fill="currentColor" />
               </symbol>
               <symbol id="eco-gem" viewBox="0 0 16 16">
-                <path
-                  d="m8 1 6 4v6l-6 4-6-4V5z"
-                  fill="currentColor"
-                  stroke="#242325"
-                />
-                <path
-                  d="m8 1 1 7 5-3M2 5l7 3-1 7"
-                  fill="none"
-                  stroke="#fff"
-                  strokeOpacity=".35"
-                />
+                <path d="m8 1 6 4v6l-6 4-6-4V5z" fill="currentColor" stroke="#242325" />
+                <path d="m8 1 1 7 5-3M2 5l7 3-1 7" fill="none" stroke="#fff" strokeOpacity=".35" />
               </symbol>
             </defs>
           </svg>
@@ -336,10 +327,7 @@ export const Economy = () => {
         <div className="eco__stats">
           {stat("Workers", st ? `${st.workers} ${yr(st.workersPerYear)}` : "–")}
           {stat("Research", st ? bonus(st.science, e?.sciMod) : "")}
-          {stat(
-            "Population",
-            st ? `${st.population} ${yr(st.populationPerYear)}` : "–",
-          )}
+          {stat("Population", st ? `${st.population} ${yr(st.populationPerYear)}` : "–")}
           {stat("Production", st ? bonus(st.production, e?.prodMod) : "")}
         </div>
         <nav className="eco__nav">
@@ -358,16 +346,11 @@ export const Economy = () => {
         className="eco__view"
         style={
           {
-            "--backdrop": planet
-              ? `url(/ui/economy/backdrop/L${backdrop(planet.type, planet.id)}.png)`
-              : "none",
+            "--backdrop": planet ? `url(/ui/economy/backdrop/L${backdrop(planet.type, planet.id)}.png)` : "none",
           } as React.CSSProperties
         }
       >
-        <div
-          className={`eco__scene${planet ? " eco__content" : ""}`}
-          aria-label={t("Planet surface")}
-        >
+        <div className={`eco__scene${planet ? " eco__content" : ""}`} aria-label={t("Planet surface")}>
           {BUILDING_SPRITES.filter((s) => hasBuilt(s.kind))
             .sort((a, b) => a.order - b.order)
             .map((s) => (
@@ -384,9 +367,7 @@ export const Economy = () => {
                 }}
                 onClick={() => setBld(s.kind)}
               >
-                {(built(s.kind)?.built ?? 0) > 1 && (
-                  <span className="eco__count">{built(s.kind)?.built}</span>
-                )}
+                {(built(s.kind)?.built ?? 0) > 1 && <span className="eco__count">{built(s.kind)?.built}</span>}
               </button>
             ))}
         </div>
@@ -398,8 +379,12 @@ export const Economy = () => {
                 type="button"
                 className={`eco__queue${chosen === q.index ? " is-chosen" : ""}`}
                 onClick={() => {
-                  if (chosen !== q.index) return setChosen(q.index); // first click selects, the second removes the order
-                  if (pid !== null) game.cancelProject(pid, q.index);
+                  if (chosen !== q.index) {
+                    return setChosen(q.index);
+                  } // first click selects, the second removes the order
+                  if (pid !== null) {
+                    game.cancelProject(pid, q.index);
+                  }
                   setChosen(null);
                   setRev((v) => v + 1);
                 }}
@@ -412,10 +397,7 @@ export const Economy = () => {
               </button>
               {q.lacking &&
                 q.missing.map((m) => (
-                  <span
-                    key={m.label}
-                    className="eco__missing"
-                  >{`${t(m.label)}: ${m.amount}`}</span>
+                  <span key={m.label} className="eco__missing">{`${t(m.label)}: ${m.amount}`}</span>
                 ))}
             </li>
           ))}
@@ -431,20 +413,8 @@ export const Economy = () => {
                 title={t(WIN_TITLE[w])}
                 closeLabel={t("Close")}
                 items={items(w)}
-                head={
-                  w === "planets"
-                    ? PLANET_COLS.map(([k, l]) => ({ key: k, label: t(l) }))
-                    : w === "spaceport"
-                      ? game.fleetTableColumns.map((c) => ({
-                          key: c,
-                          label: t(c[0].toUpperCase() + c.slice(1)),
-                        }))
-                      : undefined
-                } // the header is drawn even when there are no rows
-                onHead={(k) =>
-                  w === "planets" &&
-                  setSort(game.nextPlanetSort(sort, k as PlanetListColumn))
-                }
+                head={headFor(w)} // the header is drawn even when there are no rows
+                onHead={(k) => w === "planets" && setSort(game.nextPlanetSort(sort, k as PlanetListColumn))}
                 initial={WIN_START[w]}
                 layer={open.indexOf(w) + 1}
                 onFocus={() => raise(w)}
@@ -461,12 +431,7 @@ export const Economy = () => {
               items={buildingItems(bld)}
               initial={{ x: -60, y: 40 }}
               layer={9}
-              onPick={(k) =>
-                buildingPick(
-                  bld,
-                  k as "info" | "destroy" | "destroyOne" | "destroyAll",
-                )
-              }
+              onPick={(k) => buildingPick(bld, k as "info" | "destroy" | "destroyOne" | "destroyAll")}
               onClose={() => setBld(null)}
             />
           )}
@@ -491,7 +456,9 @@ export const Economy = () => {
                       onSubmit={(ev) => {
                         ev.preventDefault();
                         const n = Number(amount);
-                        if (n > 0) sub.amount?.ok(n);
+                        if (n > 0) {
+                          sub.amount?.ok(n);
+                        }
                       }}
                     >
                       <input

@@ -4,14 +4,7 @@ import { handleArrival } from "./arrival";
 import { runBriefBattle, type BattleHost } from "./battle";
 import { addFleetToStar } from "./fleetops";
 import { cleanInvasions, deleteInvasionByTarget } from "./invasionlist";
-import {
-  NO_EMPIRE,
-  type Empire,
-  type Fleet,
-  type Galaxy,
-  type Star,
-  type StarLink,
-} from "./model";
+import { NO_EMPIRE, type Empire, type Fleet, type Galaxy, type Star, type StarLink } from "./model";
 import { cancelOrdersToStar, orderAttackersToHoldStar } from "./ordercancel";
 import type { MsvcRng } from "../rng";
 import { GroupKind as K } from "./model";
@@ -36,23 +29,30 @@ export function enterOrbit(
   fleet.dest = null;
   if (fleet.star !== null) {
     const i = fleet.star.transit.indexOf(fleet);
-    if (i >= 0) fleet.star.transit.splice(i, 1);
+    if (i >= 0) {
+      fleet.star.transit.splice(i, 1);
+    }
   }
   fleet.star = star;
   const before = occupants(star); // local_54
   const head = fleet.groups[0];
   const isWar = head.kind === K.Attacker || head.kind === K.BigAttacker; // local_85
   addFleetToStar(star, fleet);
-  if (fleet.owner !== g.player)
-    for (const grp of fleet.groups) grp.range = grp.design.range!;
-  if (g.loading) return;
-  if (
-    fleet.owner !== NO_EMPIRE &&
-    !handleArrival(g, rng, tick, world, host, fleet)
-  )
+  if (fleet.owner !== g.player) {
+    for (const grp of fleet.groups) {
+      grp.range = grp.design.range!;
+    }
+  }
+  if (g.loading) {
     return;
+  }
+  if (fleet.owner !== NO_EMPIRE && !handleArrival(g, rng, tick, world, host, fleet)) {
+    return;
+  }
   const owner: Empire = fleet.owner;
-  if (owner === NO_EMPIRE) return;
+  if (owner === NO_EMPIRE) {
+    return;
+  }
   host.scriptEvent(g, `FLEET ${owner} ENTERED ORBIT`, [
     { kind: 1, value: star },
     { kind: 0, value: fleet },
@@ -64,17 +64,20 @@ export function enterOrbit(
   if (!intersects(owners, playerEnemies) || !owners.has(g.player)) {
     if (intersects(ownerEnemies, owners)) {
       runBriefBattle(g, rng, host, star, owner);
-      if (isWar) deleteInvasionByTarget(g, owner, star);
+      if (isWar) {
+        deleteInvasionByTarget(g, owner, star);
+      }
     }
   } else if (intersects(ownerEnemies, owners)) {
     // the player is at the star: pick the opponent of the player and the retreat links of both sides
     let opponent = owner;
     if (!playerEnemies.has(owner)) {
-      for (const s of star.slots)
+      for (const s of star.slots) {
         if (playerEnemies.has(s.owner)) {
           opponent = s.owner;
           break;
         }
+      }
       if (!playerEnemies.has(opponent)) {
         for (const f of star.fleets) {
           if (playerEnemies.has(f.owner)) {
@@ -93,18 +96,18 @@ export function enterOrbit(
         !intersects(playerEnemies, adj) &&
         (playerRetreat === null ||
           adj.has(g.player) ||
-          (link.dist >>> 0 < playerRetreat.dist >>> 0 &&
-            !occupants(playerRetreat.star).has(g.player)))
-      )
+          (link.dist >>> 0 < playerRetreat.dist >>> 0 && !occupants(playerRetreat.star).has(g.player)))
+      ) {
         playerRetreat = link;
+      }
       if (
         !intersects(opponentEnemies, adj) &&
         (opponentRetreat === null ||
           adj.has(opponent) ||
-          (link.dist >>> 0 < opponentRetreat.dist >>> 0 &&
-            !occupants(opponentRetreat.star).has(opponent)))
-      )
+          (link.dist >>> 0 < opponentRetreat.dist >>> 0 && !occupants(opponentRetreat.star).has(opponent)))
+      ) {
         opponentRetreat = link;
+      }
     }
     host.interactiveBattle(g, {
       star,
@@ -113,7 +116,9 @@ export function enterOrbit(
       playerRetreat,
       opponentRetreat,
     });
-    if (isWar) deleteInvasionByTarget(g, opponent, star);
+    if (isWar) {
+      deleteInvasionByTarget(g, opponent, star);
+    }
   }
 
   cleanInvasions(g, rng, tick);
@@ -123,7 +128,9 @@ export function enterOrbit(
     !intersects(star.fleetOwners, ownerEnemies) &&
     star.fleetOwners.has(owner)
   ) {
-    if (enemiesNear) orderAttackersToHoldStar(star, owner);
+    if (enemiesNear) {
+      orderAttackersToHoldStar(star, owner);
+    }
     cancelOrdersToStar(g, rng, tick, star, owner);
   }
 }

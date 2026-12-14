@@ -173,14 +173,6 @@ function ensureTunnels(stars) {
 }
 
 /**
- * @param {number | Star} v
- * @returns {boolean}
- */
-function isAStar(v) {
-  return (v || 0).isStar;
-}
-
-/**
  * @param {Star[]} stars
  */
 function pickRacesStar(stars) {

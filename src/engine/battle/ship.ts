@@ -10,32 +10,35 @@ export type BattleRng = () => number;
 export const ARENA = { width: 768, height: 576 } as const; // the native field 0x6000 x 0x4800 in 1/64 units
 
 /** The hull classes by the design's hull class number (ShipDesign.shipClass) and size index. */
-export const hullClassOf = (
-  shipClass: number,
-  sizeIndex: number,
-  hasHangars: boolean,
-): BattleHullClass => {
-  if (hasHangars) return "carrier";
-  if (sizeIndex === 0) return "fighter";
-  if (sizeIndex < 3) return "frigate";
-  if (shipClass === 3 || sizeIndex >= 9) return "base";
+export const hullClassOf = (shipClass: number, sizeIndex: number, hasHangars: boolean): BattleHullClass => {
+  if (hasHangars) {
+    return "carrier";
+  }
+  if (sizeIndex === 0) {
+    return "fighter";
+  }
+  if (sizeIndex < 3) {
+    return "frigate";
+  }
+  if (shipClass === 3 || sizeIndex >= 9) {
+    return "base";
+  }
   return "cruiser";
 };
 
 /** The weapons of a design grouped by name; a turret's `count` barrels all count. */
-export const weaponsOf = (
-  combat: DesignCombat,
-): { name: string; count: number }[] => {
+export const weaponsOf = (combat: DesignCombat): { name: string; count: number }[] => {
   const totals = new Map<string, number>();
-  for (const m of combat.mounts)
-    if (m.weaponName)
+  for (const m of combat.mounts) {
+    if (m.weaponName) {
       totals.set(m.weaponName, (totals.get(m.weaponName) ?? 0) + m.count);
+    }
+  }
   return [...totals].map(([name, count]) => ({ name, count }));
 };
 
 /** Top speed in world units per tick: the native +0x2c, design +0x44 / 10 (0045bcc0). */
-export const topSpeedOf = (combat: DesignCombat): number =>
-  combat.hullPoints / 10;
+export const topSpeedOf = (combat: DesignCombat): number => combat.hullPoints / 10;
 
 const EMPTY_COMBAT: DesignCombat = {
   hullPoints: 100,
@@ -72,11 +75,7 @@ export const createShip = (
     name: entry.design.name,
     bodyId: entry.design.bodyId,
     weapons: weaponsOf(combat),
-    hullClass: hullClassOf(
-      entry.design.shipClass,
-      entry.design.sizeIndex,
-      entry.group.children.length > 0,
-    ),
+    hullClass: hullClassOf(entry.design.shipClass, entry.design.sizeIndex, entry.group.children.length > 0),
     pos: spawnPosition(side, rng),
     facing: side === "player" ? 0 : Math.PI,
     speed: 0,

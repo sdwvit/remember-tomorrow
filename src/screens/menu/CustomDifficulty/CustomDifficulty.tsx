@@ -1,31 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
 import "./CustomDifficulty.css";
-import { Checkbox, Text } from "../../../ui";
+import { Checkbox } from "../../../ui/Checkbox";
+import { Text } from "../../../ui/Text";
 import { Constructor, type DesignEdit } from "../../constructor/Constructor/Constructor";
 import { designStats } from "../../../engine/ai/designeditor";
-import type { AiDesigns } from "../../../engine/ai/racedesigns";
-import type { RaceDesignRow } from "../../../engine/ai/racedesigns";
+import type { AiDesigns } from "../../../engine";
+import type { RaceDesignRow } from "../../../engine";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { game } from "../../../app/store";
 import type { AiSetupPreview } from "../../../engine/preview";
-import type { AiTuning } from "../../../engine/ai/tuning";
-import type { AiTuningKey, AiTuningValues } from "../../../engine/ai/tuning";
+import type { AiTuning } from "../../../engine";
+import type { AiTuningKey, AiTuningValues } from "../../../engine";
 
 // Custom difficulty (Shift+click on a difficulty in the main menu): the AI parameters of each race and the designs the races start with, edited before the new game.
 // The values start from the chosen difficulty; only the ones the player changed are sent to the engine (aiTuning), so the rest keep the native defaults.
 type DesignDraft = NonNullable<RaceDesignRow["draft"]>;
-const slotKey = (d: { race: string; type: number; sub: number }) =>
-  `${d.race}/${d.type}/${d.sub}`;
+const slotKey = (d: { race: string; type: number; sub: number }) => `${d.race}/${d.type}/${d.sub}`;
 type Start = { scenario: string; race: string; level: string };
 
-export const CustomDifficulty = ({
-  start,
-  onCancel,
-}: {
-  start: Start;
-  onCancel: () => void;
-}) => {
+export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: () => void }) => {
   const t = useT();
   const [preview, setPreview] = useState<AiSetupPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +36,9 @@ export const CustomDifficulty = ({
         }
       },
       (e) => {
-        if (live) setError(String(e?.message ?? e));
+        if (live) {
+          setError(String(e?.message ?? e));
+        }
       },
     );
     return () => {
@@ -58,20 +54,27 @@ export const CustomDifficulty = ({
   const set = (race: string, key: AiTuningKey, v: number) =>
     setValues((all) => ({ ...all, [race]: { ...all[race], [key]: v } }));
   const begin = () => {
-    if (!preview) return;
+    if (!preview) {
+      return;
+    }
     const changed: AiTuning = {}; // only what differs from the defaults of the difficulty
     for (const [race, row] of Object.entries(values)) {
       const diff: Partial<AiTuningValues> = {};
-      for (const p of preview.params)
-        if (row[p.key] !== preview.tuning[race][p.key])
+      for (const p of preview.params) {
+        if (row[p.key] !== preview.tuning[race][p.key]) {
           diff[p.key] = row[p.key];
-      if (Object.keys(diff).length) changed[race] = diff;
+        }
+      }
+      if (Object.keys(diff).length) {
+        changed[race] = diff;
+      }
     }
     const aiDesigns: AiDesigns = {};
     for (const d of preview.designs) {
       const draft = edits[slotKey(d)];
-      if (draft)
+      if (draft) {
         (aiDesigns[d.race] ??= []).push({ type: d.type, sub: d.sub, draft });
+      }
     }
     game.newGame({
       ...start,
@@ -103,11 +106,7 @@ export const CustomDifficulty = ({
   ); // eslint-disable-line react-hooks/exhaustive-deps
   const races = preview ? Object.keys(preview.tuning) : [];
   return (
-    <div
-      className="custom-difficulty"
-      role="dialog"
-      aria-label={t("Custom difficulty")}
-    >
+    <div className="custom-difficulty" role="dialog" aria-label={t("Custom difficulty")}>
       <div className="custom-difficulty__panel">
         <Text size={22}>{t("Custom difficulty")}</Text>
         {error && (
@@ -127,11 +126,7 @@ export const CustomDifficulty = ({
                 <div className="custom-difficulty__params">
                   {preview.params.map((p) =>
                     p.min === 0 && p.max === 1 ? (
-                      <label
-                        key={p.key}
-                        title={p.help}
-                        className="custom-difficulty__flag"
-                      >
+                      <label key={p.key} title={p.help} className="custom-difficulty__flag">
                         <Checkbox
                           label={t(p.label)}
                           checked={(values[race]?.[p.key] ?? p.default) === 1}
@@ -150,12 +145,9 @@ export const CustomDifficulty = ({
                           value={values[race]?.[p.key] ?? p.default}
                           onChange={(e) => {
                             const n = Number(e.target.value);
-                            if (Number.isFinite(n))
-                              set(
-                                race,
-                                p.key,
-                                Math.min(p.max, Math.max(p.min, n)),
-                              );
+                            if (Number.isFinite(n)) {
+                              set(race, p.key, Math.min(p.max, Math.max(p.min, n)));
+                            }
                           }}
                         />
                       </label>
@@ -168,25 +160,17 @@ export const CustomDifficulty = ({
                       .filter((d) => d.race === race)
                       .map((d) => {
                         const mine = edits[slotKey(d)];
-                        const st = mine
-                          ? designStats(mine.bodyId, mine.layers)
-                          : null;
+                        const st = mine ? designStats(mine.bodyId, mine.layers) : null;
                         return (
                           <tr
                             key={`${d.type}-${d.sub}`}
                             className={`custom-difficulty__design${mine ? " is-edited" : ""}${d.draft ? " is-editable" : ""}`}
                             onClick={() => d.draft && setEditing(d)}
-                            title={
-                              d.draft
-                                ? t("Edit in the Constructor")
-                                : t("This design cannot be edited")
-                            }
+                            title={d.draft ? t("Edit in the Constructor") : t("This design cannot be edited")}
                           >
                             <td>{mine?.name ?? d.name}</td>
                             <td>
-                              {st
-                                ? `${st.attack}/${st.defence}/${st.health}`
-                                : `${d.attack}/${d.defence}/${d.health}`}
+                              {st ? `${st.attack}/${st.defence}/${st.health}` : `${d.attack}/${d.defence}/${d.health}`}
                             </td>
                             <td>{(st ? st.speed : d.speed) ?? "-"}</td>
                             <td>{d.range ?? "-"}</td>

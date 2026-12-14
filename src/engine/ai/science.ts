@@ -77,9 +77,7 @@ const CORE_TECHS = ["MATHEMATICS", "PHYSICS", "BIOLOGY", "CHEMISTRY"];
  * The science state of a new game: every tech of the tree closed, no points, no scientists, except the four core sciences that are open for all empires
  * (checked against the native tick 0 dump, fixtures/king_techflags.json). The scientists come with the first economy tick (`setScientists`).
  */
-export function newGameScienceModel(
-  tree: TreeJson = techTree as TreeJson,
-): ScienceModel {
+export function newGameScienceModel(tree: TreeJson = techTree as TreeJson): ScienceModel {
   const blank: ScienceState = {
     scientists: Array.from({ length: EMPIRE_COUNT }, () => ({
       count: 0,
@@ -103,10 +101,7 @@ export function newGameScienceModel(
 }
 
 /** The economy's scientist count of every empire (native DAT_005e1340, rewritten by the monthly economy tick). */
-export function setScientists(
-  m: ScienceModel,
-  counts: readonly number[],
-): void {
+export function setScientists(m: ScienceModel, counts: readonly number[]): void {
   m.scientists = counts.slice(0, EMPIRE_COUNT);
 }
 
@@ -114,10 +109,7 @@ export function setScientists(
  * Builds the model from a loaded science.dat. The tech blocks of the file match the tech tree (engine/data/tech_tree.json, TECH.ALL order)
  * by position, as the native loader matches them.
  */
-export function buildScienceModel(
-  state: ScienceState,
-  tree: TreeJson = techTree as TreeJson,
-): ScienceModel {
+export function buildScienceModel(state: ScienceState, tree: TreeJson = techTree as TreeJson): ScienceModel {
   const byId = new Map<string, ScienceNode>();
   const techs: ScienceNode[] = tree.techs.map(([id], i) => {
     const s = state.techs[i];
@@ -137,16 +129,15 @@ export function buildScienceModel(
   tree.techs.forEach(([, parents], i) => {
     for (const [p, required] of parents) {
       const parent = byId.get(p);
-      if (!parent) continue;
+      if (!parent) {
+        continue;
+      }
       techs[i].needs.push({ parent, required });
       parent.dependents.push({ tech: techs[i], required });
     }
   });
   const core =
-    byId.get("MATHEMATICS") &&
-    byId.get("PHYSICS") &&
-    byId.get("BIOLOGY") &&
-    byId.get("CHEMISTRY")
+    byId.get("MATHEMATICS") && byId.get("PHYSICS") && byId.get("BIOLOGY") && byId.get("CHEMISTRY")
       ? {
           mathematics: byId.get("MATHEMATICS")!,
           physics: byId.get("PHYSICS")!,
@@ -158,14 +149,11 @@ export function buildScienceModel(
     techs,
     core,
     scientists: state.scientists.map((s) => s.count),
-    target: state.scientists.map((s) =>
-      s.target ? (byId.get(s.target) ?? null) : null,
-    ),
+    target: state.scientists.map((s) => (s.target ? (byId.get(s.target) ?? null) : null)),
     pause: state.designToCreate?.map((d) => d.extra) ?? perRace(0), // a hand-built state may leave the design fields out
     newTechCount: state.races?.map((r) => r.availCount.extra) ?? perRace(0),
     respread: state.races?.map((r) => r.availCount.flag) ?? perRace(false),
-    pendingDesignType:
-      state.designToCreate?.map((d) => d.design) ?? perRace(-1),
+    pendingDesignType: state.designToCreate?.map((d) => d.design) ?? perRace(-1),
     designRace: state.designRace ?? 0,
     forceSpread: false,
   };
@@ -183,26 +171,36 @@ const BODY_TECH_IDS = new Set([
   "BATTLEPLATFORM",
 ]);
 const ITEM_TECH_IDS = new Set(EQUIPMENT.map((i) => i.tech));
-const hasItem = (t: ScienceNode): boolean =>
-  BODY_TECH_IDS.has(t.id) || ITEM_TECH_IDS.has(t.id);
+const hasItem = (t: ScienceNode): boolean => BODY_TECH_IDS.has(t.id) || ITEM_TECH_IDS.has(t.id);
 
 /** 0048a0f0: the research value of a tech grows by its scientists while the tech is open for the race and the race is not paused. */
 const growPoints = (m: ScienceModel, t: ScienceNode, race: number): void => {
-  if (!t.open[race] || m.pause[race] !== 0) return;
+  if (!t.open[race] || m.pause[race] !== 0) {
+    return;
+  }
   t.points[race] = Math.min(POINTS_MAX, t.points[race] + t.scientists[race]);
 };
 
 /** 0048a150 for one tech and race: the tech opens when every parent has the points it asks for. Returns whether it opened. */
 const unlockTech = (g: Galaxy, t: ScienceNode, race: number): boolean => {
   const m = g.science;
-  if (t.open[race] || !g.races[race].present) return false;
-  if (!t.needs.every((n) => n.parent.points[race] >= n.required)) return false;
+  if (t.open[race] || !g.races[race].present) {
+    return false;
+  }
+  if (!t.needs.every((n) => n.parent.points[race] >= n.required)) {
+    return false;
+  }
   t.open[race] = true;
-  if (sciencePauseOf(g, race) || race === g.player) m.pause[race] = 7;
+  if (sciencePauseOf(g, race) || race === g.player) {
+    m.pause[race] = 7;
+  }
   if (!hasItem(t)) {
-    if (t.kind === 0 && !isCore(m, t)) m.respread[race] = true;
-  } else if (race !== g.player)
+    if (t.kind === 0 && !isCore(m, t)) {
+      m.respread[race] = true;
+    }
+  } else if (race !== g.player) {
     m.newTechCount[race] += BODY_TECH_IDS.has(t.id) ? 4 : 1;
+  }
   return true;
 };
 
@@ -221,9 +219,13 @@ export function openStartingTechs(g: Galaxy): void {
   let opened = true;
   while (opened) {
     opened = false;
-    for (const t of m.techs)
-      for (let race = 0; race < EMPIRE_COUNT; race++)
-        if (unlockTech(g, t, race)) opened = true;
+    for (const t of m.techs) {
+      for (let race = 0; race < EMPIRE_COUNT; race++) {
+        if (unlockTech(g, t, race)) {
+          opened = true;
+        }
+      }
+    }
   }
   m.pause = keep.pause;
   m.newTechCount = keep.newTechCount;
@@ -239,14 +241,16 @@ function respreadScientists(ctx: AiCtx): void {
   const m = g.science;
   for (let race = 0; race < EMPIRE_COUNT; race++) {
     m.pause[race] = Math.max(0, m.pause[race] - 1);
-    if (!g.races[race].present || race === g.player) continue;
+    if (!g.races[race].present || race === g.player) {
+      continue;
+    }
     const due = m.forceSpread || m.respread[race] || rng.rand() % 50 === 0x11; // the chance is only drawn when neither flag is set
-    if (!due) continue;
+    if (!due) {
+      continue;
+    }
     m.respread[race] = false;
     m.forceSpread = false;
-    spreadScientists(m, race, effectiveScientists(m, g, race), () =>
-      rng.rand(),
-    );
+    spreadScientists(m, race, effectiveScientists(m, g, race), () => rng.rand());
   }
 }
 
@@ -256,9 +260,13 @@ export function researchQueue(ctx: AiCtx): [number, string][] {
   const opened: [number, string][] = [];
   for (const t of g.science.techs) {
     for (let race = 0; race < EMPIRE_COUNT; race++) {
-      if (race === g.player) continue;
+      if (race === g.player) {
+        continue;
+      }
       growPoints(g.science, t, race);
-      if (unlockTech(g, t, race)) opened.push([race, t.id]);
+      if (unlockTech(g, t, race)) {
+        opened.push([race, t.id]);
+      }
     }
   }
   respreadScientists(ctx);
@@ -278,11 +286,7 @@ const rollBelow = (rand: number, n: number): number => {
 };
 
 const isCore = (m: ScienceModel, t: ScienceNode): boolean =>
-  !!m.core &&
-  (t === m.core.biology ||
-    t === m.core.physics ||
-    t === m.core.chemistry ||
-    t === m.core.mathematics);
+  !!m.core && (t === m.core.biology || t === m.core.physics || t === m.core.chemistry || t === m.core.mathematics);
 
 /** 0048a560: the most points any tech asks for of `tech`. */
 const largestRequirementOn = (tech: ScienceNode): number =>
@@ -292,17 +296,23 @@ const largestRequirementOn = (tech: ScienceNode): number =>
  * 0048a610(tech, race): true when the tech is not open for the race, or some tech still asks for more of its points; the core techs also
  * count as needed while they are below the largest requirement on any tech that needs them. (Callers test `open` first, so for them it reads "still needed".)
  */
-export function techStillNeeded(
-  m: ScienceModel,
-  tech: ScienceNode,
-  race: number,
-): boolean {
-  if (!tech.open[race]) return true;
+export function techStillNeeded(m: ScienceModel, tech: ScienceNode, race: number): boolean {
+  if (!tech.open[race]) {
+    return true;
+  }
   const points = tech.points[race];
-  for (const d of tech.dependents) if (points < d.required) return true;
-  if (isCore(m, tech))
-    for (const d of tech.dependents)
-      if (points < largestRequirementOn(d.tech)) return true;
+  for (const d of tech.dependents) {
+    if (points < d.required) {
+      return true;
+    }
+  }
+  if (isCore(m, tech)) {
+    for (const d of tech.dependents) {
+      if (points < largestRequirementOn(d.tech)) {
+        return true;
+      }
+    }
+  }
   return false;
 }
 
@@ -311,21 +321,13 @@ const spreadable = (m: ScienceModel, t: ScienceNode, race: number): boolean =>
   t.kind === 0 && !isCore(m, t) && t.open[race] && techStillNeeded(m, t, race);
 
 /** 0048dcf0: the scientists a race really has: its own count plus a quarter of the biggest count among present empires that share research with it. */
-export function effectiveScientists(
-  m: ScienceModel,
-  g: Galaxy,
-  race: number,
-): number {
+export function effectiveScientists(m: ScienceModel, g: Galaxy, race: number): number {
   let best = 0;
   for (let i = 0; i < EMPIRE_COUNT; i++) {
     const row = g.races[i];
-    if (
-      i !== race &&
-      row.present &&
-      row.scientific.has(race) &&
-      best < m.scientists[i]
-    )
+    if (i !== race && row.present && row.scientific.has(race) && best < m.scientists[i]) {
       best = m.scientists[i];
+    }
   }
   return (best >> 2) + m.scientists[race];
 }
@@ -335,25 +337,26 @@ function weighNeeds(race: number, tech: ScienceNode): void {
   for (const need of tech.needs) {
     const lack = need.required - need.parent.points[race];
     if (lack > 0) {
-      if (need.parent.weight === 0) weighNeeds(race, need.parent);
-      if (need.parent.weight < lack) need.parent.weight = lack;
+      if (need.parent.weight === 0) {
+        weighNeeds(race, need.parent);
+      }
+      if (need.parent.weight < lack) {
+        need.parent.weight = lack;
+      }
     }
   }
 }
 
 /** 0048a850(tech, race): clears all weights, then weighs what `tech` needs. */
 function weighTarget(m: ScienceModel, tech: ScienceNode, race: number): void {
-  for (const t of m.techs) t.weight = 0;
+  for (const t of m.techs) {
+    t.weight = 0;
+  }
   weighNeeds(race, tech);
 }
 
 type CoreTechs = NonNullable<ScienceModel["core"]>;
-const coreList = (c: CoreTechs): ScienceNode[] => [
-  c.mathematics,
-  c.physics,
-  c.chemistry,
-  c.biology,
-];
+const coreList = (c: CoreTechs): ScienceNode[] => [c.mathematics, c.physics, c.chemistry, c.biology];
 
 /** Marks which techs the target wants (weights), then drops weights of techs that cannot take scientists; returns how many can and how many are wanted. */
 function weighCandidates(
@@ -369,9 +372,13 @@ function weighCandidates(
   for (const t of m.techs) {
     t.scientists[race] = 0;
     if (t.kind === 0) {
-      if (t === core.biology) continue; // native quirk: biology is skipped here (not counted, weight kept)
+      if (t === core.biology) {
+        continue;
+      } // native quirk: biology is skipped here (not counted, weight kept)
       if (isCore(m, t) || !t.open[race] || !techStillNeeded(m, t, race)) {
-        if (!isCore(m, t)) t.weight = 0;
+        if (!isCore(m, t)) {
+          t.weight = 0;
+        }
       } else {
         candidates++;
         if (t.weight > 0) {
@@ -379,34 +386,29 @@ function weighCandidates(
           wanted++;
         }
       }
-    } else if (!isCore(m, t)) t.weight = 0;
+    } else if (!isCore(m, t)) {
+      t.weight = 0;
+    }
   }
   if (candidates > 0 && wanted > 0) {
-    for (const t of m.techs)
-      if (t.weight > 0)
+    for (const t of m.techs) {
+      if (t.weight > 0) {
         t.weight = idiv(idiv(t.weight * candidates * 100, weightSum), wanted);
+      }
+    }
   }
   return { candidates, wanted };
 }
 
 /** Turns the core weights into shares of `base` (the portion of scientists meant for the core); returns the new base. */
-function shareBaseByCoreWeight(
-  core: CoreTechs,
-  base: number,
-  wanted: number,
-): number {
-  const coreWeight = coreList(core).reduce(
-    (sum, t) => sum + (t.weight > 0 ? t.weight : 0),
-    0,
-  );
-  if (coreWeight < 1) return wanted > 0 ? div4(base) : base;
-  for (const t of [
-    core.biology,
-    core.mathematics,
-    core.chemistry,
-    core.physics,
-  ])
+function shareBaseByCoreWeight(core: CoreTechs, base: number, wanted: number): number {
+  const coreWeight = coreList(core).reduce((sum, t) => sum + (t.weight > 0 ? t.weight : 0), 0);
+  if (coreWeight < 1) {
+    return wanted > 0 ? div4(base) : base;
+  }
+  for (const t of [core.biology, core.mathematics, core.chemistry, core.physics]) {
     t.weight = div4(idiv(t.weight * base * 3, coreWeight));
+  }
   return div4(base);
 }
 
@@ -436,31 +438,22 @@ function assignCore(
   mathematics.scientists[race] = mathematics.weight + (share - rollMath);
   physics.scientists[race] = physics.weight + (share - rollPhys);
   chemistry.scientists[race] = chemistry.weight + (share - rollChem);
-  biology.scientists[race] =
-    biology.weight -
-    (share - rollChem) -
-    (share - rollPhys) -
-    (share - rollMath) +
-    rest;
+  biology.scientists[race] = biology.weight - (share - rollChem) - (share - rollPhys) - (share - rollMath) + rest;
   let remaining = scientists;
   for (const t of [mathematics, physics, chemistry, biology]) {
     const v = t.scientists[race];
     if (remaining < v) {
       t.scientists[race] = remaining;
       remaining = 0;
-    } else remaining -= v;
+    } else {
+      remaining -= v;
+    }
   }
   return remaining;
 }
 
 /** The scientists left after the core go to the spreadable techs in proportion to a weight (100 minus a roll below 75); the rest goes to mathematics. */
-function assignRest(
-  m: ScienceModel,
-  core: CoreTechs,
-  race: number,
-  remaining: number,
-  rand: () => number,
-): void {
+function assignRest(m: ScienceModel, core: CoreTechs, race: number, remaining: number, rand: () => number): void {
   const targets = m.techs.filter((t) => spreadable(m, t, race));
   let weightTotal = 0;
   for (const t of targets) {
@@ -470,29 +463,24 @@ function assignRest(
   let left = remaining;
   if (targets.length > 0 && remaining > 0) {
     for (const t of targets) {
-      const v = Math.floor(
-        (t.weight * remaining) /
-          (weightTotal / targets.length) /
-          targets.length,
-      );
+      const v = Math.floor((t.weight * remaining) / (weightTotal / targets.length) / targets.length);
       t.scientists[race] = Math.min(v, left);
       left = Math.max(left - v, 0);
     }
   }
-  if (left > 0) core.mathematics.scientists[race] += left;
+  if (left > 0) {
+    core.mathematics.scientists[race] += left;
+  }
 }
 
 /**
  * Spreads `scientists` over the techs of a race. native 0048b310. Rolls, in order: one for the base, three for the core split, one per spreadable tech.
  */
-export function spreadScientists(
-  m: ScienceModel,
-  race: number,
-  scientists: number,
-  rand: () => number,
-): void {
+export function spreadScientists(m: ScienceModel, race: number, scientists: number, rand: () => number): void {
   const core = m.core;
-  if (!core) return;
+  if (!core) {
+    return;
+  }
   const half = idiv(scientists, 2);
   let base = div4(scientists) - rollBelow(rand(), half) + half;
   const target = m.target[race];
@@ -510,13 +498,7 @@ export function spreadScientists(
 }
 
 /** Scales the scientists of a race that do not add up to `real` (native 0048bb80 branch "Test science model"; the debug log line is not ported). */
-function rescale(
-  m: ScienceModel,
-  core: CoreTechs,
-  race: number,
-  real: number,
-  sum: number,
-): void {
+function rescale(m: ScienceModel, core: CoreTechs, race: number, real: number, sum: number): void {
   const scaled = (t: ScienceNode) => idiv(t.scientists[race] * real, sum);
   const physics = scaled(core.physics),
     biology = scaled(core.biology),
@@ -528,15 +510,20 @@ function rescale(
   core.mathematics.scientists[race] = mathematics;
   let leftover = real - mathematics - chemistry - biology - physics;
   for (const t of m.techs) {
-    if (!spreadable(m, t, race)) continue;
-    if (leftover < 1) t.scientists[race] = 0;
-    else {
+    if (!spreadable(m, t, race)) {
+      continue;
+    }
+    if (leftover < 1) {
+      t.scientists[race] = 0;
+    } else {
       const v = scaled(t);
       t.scientists[race] = v;
       leftover -= v;
     }
   }
-  if (leftover > 0) core.mathematics.scientists[race] += leftover;
+  if (leftover > 0) {
+    core.mathematics.scientists[race] += leftover;
+  }
 }
 
 /** Once per step: brings the scientists of every non-player race in line with its effective scientist count. native 0048bb80 */
@@ -544,19 +531,29 @@ export function stepScience(ctx: AiCtx): void {
   const { g } = ctx;
   const m = g.science;
   const core = m.core;
-  if (!core) return;
+  if (!core) {
+    return;
+  }
   const rand = () => ctx.rng.rand();
   for (let race = 0; race < EMPIRE_COUNT; race++) {
-    if (race === g.player) continue;
+    if (race === g.player) {
+      continue;
+    }
     const real = effectiveScientists(m, g, race);
     if (real < 1) {
       spreadScientists(m, race, real, rand);
       continue;
     }
     let sum = coreList(core).reduce((s, t) => s + t.scientists[race], 0);
-    for (const t of m.techs)
-      if (spreadable(m, t, race)) sum += t.scientists[race];
-    if (sum < 1) spreadScientists(m, race, real, rand);
-    else if (sum !== real) rescale(m, core, race, real, sum);
+    for (const t of m.techs) {
+      if (spreadable(m, t, race)) {
+        sum += t.scientists[race];
+      }
+    }
+    if (sum < 1) {
+      spreadScientists(m, race, real, rand);
+    } else if (sum !== real) {
+      rescale(m, core, race, real, sum);
+    }
   }
 }

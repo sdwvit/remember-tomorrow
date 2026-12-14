@@ -12,6 +12,8 @@ export class MsvcRng {
     return (this.state >>> 16) & 0x7fff;
   }
   skip(n: number): void {
-    for (let i = 0; i < n; i++) this.rand();
+    for (let i = 0; i < n; i++) {
+      this.rand();
+    }
   }
 }

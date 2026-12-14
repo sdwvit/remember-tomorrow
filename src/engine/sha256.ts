@@ -25,7 +25,9 @@ export function sha256Hex(data: Uint8Array): string {
   const w = new Uint32Array(64);
   const rr = (x: number, n: number) => (x >>> n) | (x << (32 - n));
   for (let o = 0; o < padded.length; o += 64) {
-    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for (let i = 0; i < 16; i++) {
+      w[i] = dv.getUint32(o + i * 4);
+    }
     for (let i = 16; i < 64; i++) {
       const s0 = rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
       const s1 = rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
@@ -33,16 +35,8 @@ export function sha256Hex(data: Uint8Array): string {
     }
     let [a, b, c, d, e, f, g, hh] = h;
     for (let i = 0; i < 64; i++) {
-      const t1 =
-        (hh +
-          (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) +
-          ((e & f) ^ (~e & g)) +
-          K[i] +
-          w[i]) |
-        0;
-      const t2 =
-        ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) |
-        0;
+      const t1 = (hh + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
       hh = g;
       g = f;
       f = e;

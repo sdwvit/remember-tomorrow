@@ -8,35 +8,24 @@ import { runAiDriver, resetAiState } from "./driver";
 import type { AiCtx } from "./aictx";
 
 const galaxy = () =>
-  buildGalaxy(
-    parseScenarioFull(
-      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-    ),
-    [],
-    6,
-  );
+  buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
 
 describe("AI driver (0049ffa0) and AI state reset (004a01d0)", () => {
   it("runs the turn of every empire with presence except the player, kills the others", () => {
     const g = galaxy();
-    const present = Array.from({ length: 9 }, (_, e) =>
-      g.stars.some((s) => s.presence.has(e)),
-    );
+    const present = Array.from({ length: 9 }, (_, e) => g.stars.some((s) => s.presence.has(e)));
     const turns: number[] = [],
       killed: number[] = [];
     const result = runAiDriver({ g } as unknown as AiCtx, {
       empireTurn: (_c, e) => turns.push(e),
       killRace: (e) => killed.push(e),
     });
-    expect(turns).toEqual(
-      present.flatMap((p, e) => (p && e !== g.player ? [e] : [])),
-    );
-    if (!present[g.player]) expect(result.playerEliminated).toBe(true);
-    else {
+    expect(turns).toEqual(present.flatMap((p, e) => (p && e !== g.player ? [e] : [])));
+    if (!present[g.player]) {
+      expect(result.playerEliminated).toBe(true);
+    } else {
       expect(killed).toEqual(present.flatMap((p, e) => (p ? [] : [e])));
-      expect(result.lastEmpireStanding).toBe(
-        present.filter(Boolean).length === 1,
-      );
+      expect(result.lastEmpireStanding).toBe(present.filter(Boolean).length === 1);
     }
     expect(g.starList).toBeNull();
   });

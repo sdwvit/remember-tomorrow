@@ -5,9 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createEngine, restoreEngine } from "../index";
 import type { AiSkill } from "../types";
 
-const king = new Uint8Array(
-  readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-);
+const king = new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
 const make = (aiSkill?: AiSkill) =>
   createEngine({
     scenario: king,
@@ -27,7 +25,9 @@ describe("AI difficulty of a new game", () => {
   });
   it("a saved game restores with the AI on and the same skill", () => {
     const e = make(2);
-    for (let i = 0; i < 5; i++) e.dispatch({ type: "advanceTick" });
+    for (let i = 0; i < 5; i++) {
+      e.dispatch({ type: "advanceTick" });
+    }
     const saved = JSON.parse(JSON.stringify(e.save()));
     expect(saved.ai).toBe(true);
     const back = restoreEngine(saved);

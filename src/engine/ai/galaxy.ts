@@ -22,6 +22,7 @@ import {
   type Star,
   type StarLink,
 } from "./model";
+import { PLANET_TYPE } from "../nativeWords";
 
 /** x87 fistp with the default rounding mode: round half to even. */
 export const roundEven = (v: number): number => {
@@ -31,17 +32,16 @@ export const roundEven = (v: number): number => {
 
 /** g_00492910: one directed link with the raw file cost (rescaled later by normalizeStars). */
 export const insertLink = (a: Star, b: Star, cost: number): void => {
-  if (a.links.some((l) => l.star === b)) return; // the loop over +0x80 comparing node+4 with the other star
+  if (a.links.some((l) => l.star === b)) {
+    return;
+  } // the loop over +0x80 comparing node+4 with the other star
   const link: StarLink = { star: b, dist: cost >>> 0 };
   a.links.unshift(link); // *node = star[0x80]; star[0x80] = node
 };
 
 /** g_004941c0 Star::Normalize = g_00493d40 (link lengths and centring) then g_00494130 (radius 5000). Returns the link statistics (DAT_005a9510 mean, DAT_005a727c min, DAT_005a950c max).
  *  The design coordinate table shifted by the same centre (DAT_005e19c0.., c17 ship designs) is not part of this model. */
-export const normalizeStars = (
-  stars: Star[],
-  fixMin: number,
-): { mean: number; min: number; max: number } => {
+export const normalizeStars = (stars: Star[], fixMin: number): { mean: number; min: number; max: number } => {
   let sum = 0,
     count = 0,
     max = 0,
@@ -51,14 +51,22 @@ export const normalizeStars = (
   for (const s of stars) {
     for (const l of s.links) {
       sum += l.dist;
-      if (max < l.dist) max = l.dist;
-      if (l.dist < min && l.dist !== 0) min = l.dist;
+      if (max < l.dist) {
+        max = l.dist;
+      }
+      if (l.dist < min && l.dist !== 0) {
+        min = l.dist;
+      }
       count++;
     }
     const c = [s.x, s.y, s.z];
     for (let i = 0; i < 3; i++) {
-      if (c[i] < lo[i]) lo[i] = c[i];
-      if (hi[i] < c[i]) hi[i] = c[i];
+      if (c[i] < lo[i]) {
+        lo[i] = c[i];
+      }
+      if (hi[i] < c[i]) {
+        hi[i] = c[i];
+      }
     }
   }
   let mean = 0,
@@ -75,14 +83,18 @@ export const normalizeStars = (
       s.x -= cx;
       s.y -= cy;
       s.z -= cz;
-      for (const l of s.links) l.dist = Math.trunc(l.dist * f) >>> 0;
+      for (const l of s.links) {
+        l.dist = Math.trunc(l.dist * f) >>> 0;
+      }
     }
   }
   // g_00494130: scale so the farthest star is at radius 5000
   let r2 = 0;
   for (const s of stars) {
     const v = s.z * s.z + s.x * s.x + s.y * s.y;
-    if (r2 < v) r2 = v;
+    if (r2 < v) {
+      r2 = v;
+    }
   }
   if (r2 > 0) {
     const k = 5000 / Math.sqrt(r2);
@@ -96,15 +108,19 @@ export const normalizeStars = (
 };
 
 /** +0xac of a slot: the quality class of the planet type (game/PLANTYPE.INI: VeryGood Богатая, VeryBad Бедная, Normal Нормальная / Нормальная1..3). */
-const planetQuality = (type: string): number =>
-  type === "Богатая" ? 0 : type === "Бедная" ? 4 : 2;
+const planetQuality = (type: string): number => {
+  if (type === PLANET_TYPE.rich) {
+    return 0;
+  }
+  if (type === PLANET_TYPE.poor) {
+    return 4;
+  }
+  return 2;
+};
 
 const emptyStar = (id: number, s: ScnFull["stars"][number]): Star => {
   const slots = s.planets.map((p) => ({
-    owner:
-      EMPIRE_RACES.indexOf(p.owner) < 0
-        ? NO_EMPIRE
-        : EMPIRE_RACES.indexOf(p.owner),
+    owner: EMPIRE_RACES.indexOf(p.owner) < 0 ? NO_EMPIRE : EMPIRE_RACES.indexOf(p.owner),
     quality: planetQuality(p.type),
     value: 0,
   }));
@@ -120,9 +136,7 @@ const emptyStar = (id: number, s: ScnFull["stars"][number]): Star => {
     defence: 0,
     sortNode: null,
     links: [],
-    knownBy: new Set(
-      slots.filter((x) => x.owner !== NO_EMPIRE).map((x) => x.owner),
-    ),
+    knownBy: new Set(slots.filter((x) => x.owner !== NO_EMPIRE).map((x) => x.owner)),
     fleets: [],
     transit: [],
     fleetOwners: new Set(),
@@ -136,8 +150,7 @@ const emptyStar = (id: number, s: ScnFull["stars"][number]): Star => {
 };
 
 /** Race table rows of a scenario (see scenarioRaceRows). */
-export const raceRows = (scn: ScnFull): RaceRow[] =>
-  scenarioRaceRows(scn.races);
+export const raceRows = (scn: ScnFull): RaceRow[] => scenarioRaceRows(scn.races);
 
 const emptyAi = (): AiEmpire => ({
   cooldown: 0,
@@ -155,8 +168,7 @@ export const installFleetGroups = (
   designOf: (designId: number, designName?: string) => ShipDesign | undefined,
 ): GroupInit[] => {
   const dropped: GroupInit[] = [];
-  const starOf = (id: number | null): Star | null =>
-    id === null ? null : g.stars[id];
+  const starOf = (id: number | null): Star | null => (id === null ? null : g.stars[id]);
   const groupOf = (init: GroupInit, owner: number): ShipGroup | null => {
     // 004b02e0 finds the design by its name first, then lets the id override it; an id with no design is only logged there ("Wrong designId (%d)") and
     // leaves a group without a design. We take the design by name instead, and drop a group that has neither (reported to the caller, never silent).
@@ -192,28 +204,25 @@ export const installFleetGroups = (
       .map((x) => groupOf(x, init.owner))
       .filter((x): x is ShipGroup => x !== null);
     fleet.owners = new Set(fleet.groups.map((x) => x.owner as number));
-    if (fleet.route.length === 0 && fleet.star !== null)
+    if (fleet.route.length === 0 && fleet.star !== null) {
       fleet.star.fleetOwners.add(fleet.owner);
+    }
   });
   return dropped;
 };
 
 /** The galaxy of a scenario at game start. Fleets come from the engine's init fleets (native dump order = list order). */
 /** The fleets of a scenario, placed at their stars (a moving fleet keeps its destination as a one-star route); groups come later from installFleetGroups. */
-const placeFleets = (
-  fleetInit: readonly FleetInit[],
-  byFile: Star[],
-): Fleet[] => {
+const placeFleets = (fleetInit: readonly FleetInit[], byFile: Star[]): Fleet[] => {
   const inTransit = new Set<number>(); // fleet indexes the dump lists with no star (starId null): they have left their star (fromStarId) and sit in its transit list
   const fleets: Fleet[] = fleetInit.map((f, i) => {
-    if (f.starId == null) inTransit.add(i);
+    if (f.starId == null) {
+      inTransit.add(i);
+    }
     const moving = f.destStarId != null;
     const at = byFile[(f.starId ?? f.fromStarId) as number] ?? null;
     const dest = moving ? (byFile[f.destStarId as number] ?? null) : null;
-    const hop =
-      at !== null && dest !== null
-        ? (at.links.find((l) => l.star === dest)?.dist ?? 0)
-        : 0; // length of the first hop; the init progress is a fraction of it
+    const hop = at !== null && dest !== null ? (at.links.find((l) => l.star === dest)?.dist ?? 0) : 0; // length of the first hop; the init progress is a fraction of it
     return {
       id: f.id ?? i,
       name: f.name ?? "",
@@ -228,11 +237,10 @@ const placeFleets = (
     };
   });
   fleets.forEach((f, i) => {
-    if (f.star === null) return;
-    (f.route.length === 0 && !inTransit.has(i)
-      ? f.star.fleets
-      : f.star.transit
-    ).push(f);
+    if (f.star === null) {
+      return;
+    }
+    (f.route.length === 0 && !inTransit.has(i) ? f.star.fleets : f.star.transit).push(f);
   });
   return fleets;
 };
@@ -263,10 +271,7 @@ export const buildGalaxy = (
     insertLink(byFile[t.a], byFile[t.b], t.cost);
     insertLink(byFile[t.b], byFile[t.a], t.cost);
   }
-  const linkStats = normalizeStars(
-    byFile,
-    Number(scn.settings["FixMin"] ?? 0) || 0,
-  ); // g_004941c0 (in file order; the order of the star list does not change the sums)
+  const linkStats = normalizeStars(byFile, Number(scn.settings["FixMin"] ?? 0) || 0); // g_004941c0 (in file order; the order of the star list does not change the sums)
   return {
     stars: [...byFile], // VERIFIED against the native dump (king_galaxy.json): the list DAT_005b456c is in FILE order (not reversed)
     fleets: placeFleets(fleetInit, byFile),

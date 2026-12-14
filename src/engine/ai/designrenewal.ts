@@ -3,12 +3,7 @@
 // emptied, so designFor / 00494df0 creates fresh designs from the new techs the next time the AI needs one.
 // With AISkill 2 (00496250) the idle fleets of the race are switched to the new designs right away.
 import type { AiCtx } from "./aictx";
-import {
-  DESIGNS_PER_TYPE,
-  DESIGN_TYPES,
-  designFor,
-  designIndex,
-} from "./designs";
+import { DESIGNS_PER_TYPE, DESIGN_TYPES, designFor, designIndex } from "./designs";
 import {} from "./model";
 import type { Empire, Galaxy, ShipDesign, ShipGroup } from "./model";
 import { EMPIRE_COUNT } from "../races";
@@ -21,11 +16,12 @@ const RENEWAL_THRESHOLD = 6;
 const raceDueForRenewal = (counts: readonly number[]): number | null => {
   let best = 0;
   let race = 0;
-  for (let r = 0; r < EMPIRE_COUNT; r++)
+  for (let r = 0; r < EMPIRE_COUNT; r++) {
     if (counts[r] > best) {
       best = counts[r];
       race = r;
     }
+  }
   return best > RENEWAL_THRESHOLD ? race : null;
 };
 
@@ -37,38 +33,38 @@ export function renewDesigns(ctx: AiCtx): void {
   if (m.pendingDesignType[m.designRace] < 0) {
     const due = raceDueForRenewal(m.newTechCount);
     m.designRace = due ?? 0; // the native scan leaves DAT_005b4517 at the race it ended on, also when nobody is due
-    if (due === null && m.pendingDesignType[m.designRace] < 0) return;
+    if (due === null && m.pendingDesignType[m.designRace] < 0) {
+      return;
+    }
     started = due !== null;
   }
   const race = m.designRace;
-  if (!g.races[race].present)
+  if (!g.races[race].present) {
     throw new Error("Cannot create design for dead race!");
+  }
   if (started) {
     m.pendingDesignType[race] = DESIGN_TYPES - 1;
     m.newTechCount[race] = 0;
   }
   const type = m.pendingDesignType[race];
   g.designGeneration[race * 11 + type]++;
-  const old = Array.from(
-    { length: DESIGNS_PER_TYPE },
-    (_, sub) => g.designs[designIndex(race, type, sub)],
-  );
-  for (let sub = 0; sub < DESIGNS_PER_TYPE; sub++)
+  const old = Array.from({ length: DESIGNS_PER_TYPE }, (_, sub) => g.designs[designIndex(race, type, sub)]);
+  for (let sub = 0; sub < DESIGNS_PER_TYPE; sub++) {
     g.designs[designIndex(race, type, sub)] = null;
-  if (skillOf(g, race) === 2) switchFleetsToNewDesigns(g, race, type, old);
+  }
+  if (skillOf(g, race) === 2) {
+    switchFleetsToNewDesigns(g, race, type, old);
+  }
   m.pendingDesignType[race]--;
 }
 
 /** The group takes the new design: the reference counts move, the health is the new design's, the loaded fighters fit its hangar (native 00496250 for a top-level group). */
-const takeDesign = (
-  group: ShipGroup,
-  design: ShipDesign,
-  child: boolean,
-): void => {
+const takeDesign = (group: ShipGroup, design: ShipDesign, child: boolean): void => {
   group.design.refs = group.design.refs! - 1;
   group.count = child ? Math.min(group.count, design.health) : design.health;
-  if ((design.hangarLimit ?? 0) < group.loaded)
+  if ((design.hangarLimit ?? 0) < group.loaded) {
     group.loaded = design.hangarLimit ?? 0;
+  }
   design.refs = (design.refs ?? 0) + 1;
   group.design = design;
 };
@@ -83,18 +79,18 @@ export function switchFleetsToNewDesigns(
   type: number,
   old: readonly (ShipDesign | null)[],
 ): void {
-  if (race === g.player) return;
+  if (race === g.player) {
+    return;
+  }
   for (const fleet of g.fleets) {
-    if (
-      fleet.owner !== race ||
-      fleet.route.length > 0 ||
-      fleet.owners.has(g.player)
-    )
+    if (fleet.owner !== race || fleet.route.length > 0 || fleet.owners.has(g.player)) {
       continue;
+    }
     for (const group of fleet.groups) {
       switchGroup(g, race, type, old, group, false);
-      for (const child of group.children)
+      for (const child of group.children) {
         switchGroup(g, race, type, old, child, true);
+      }
     }
   }
 }
@@ -107,9 +103,15 @@ const switchGroup = (
   group: ShipGroup,
   child: boolean,
 ): void => {
-  if (group.kind !== type) return;
+  if (group.kind !== type) {
+    return;
+  }
   const sub = old.indexOf(group.design);
-  if (sub < 0) return;
+  if (sub < 0) {
+    return;
+  }
   const design = designFor(g, race, sub, type);
-  if (design !== null) takeDesign(group, design, child);
+  if (design !== null) {
+    takeDesign(group, design, child);
+  }
 };

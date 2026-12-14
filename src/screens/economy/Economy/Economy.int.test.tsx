@@ -60,23 +60,20 @@ const stack = () =>
     .getAllByRole("dialog")
     .sort((a, b) => Number(a.style.zIndex) - Number(b.style.zIndex))
     .map((d) => d.getAttribute("aria-label"));
-const nav = (label: string) =>
-  within(document.querySelector(".eco__nav") as HTMLElement).getByText(label);
+const nav = (label: string) => within(document.querySelector(".eco__nav") as HTMLElement).getByText(label);
 
 describe("Economy screen", () => {
   // the stats come from the engine (planetStats); the test has no engine, so stub it with numbers derived from the planet
   beforeEach(
     () =>
-      void vi
-        .spyOn(game, "planetStats")
-        .mockImplementation((id) => ({
-          workers: 100 + id,
-          workersPerYear: 8.4,
-          population: 4567,
-          populationPerYear: 8.4,
-          production: id === 7 ? 29 : 50,
-          science: 12,
-        })),
+      void vi.spyOn(game, "planetStats").mockImplementation((id) => ({
+        workers: 100 + id,
+        workersPerYear: 8.4,
+        population: 4567,
+        populationPerYear: 8.4,
+        production: id === 7 ? 29 : 50,
+        science: 12,
+      })),
   );
   it("shows the chosen planet: name, date, stock, research and production plates", () => {
     render(<Economy />);
@@ -87,15 +84,9 @@ describe("Economy screen", () => {
     expect(screen.getByText("4567 (+8/yr)")).toBeTruthy();
     expect(screen.getByText("29 (22 +29%)")).toBeTruthy(); // production per month
     expect(screen.getByText("12 (13 -10%)")).toBeTruthy(); // science points
-    for (const n of [
-      "Burmiton",
-      "Riidium",
-      "Metal",
-      "Organics",
-      "Plutonium",
-      "Provisions",
-    ])
+    for (const n of ["Burmiton", "Riidium", "Metal", "Organics", "Plutonium", "Provisions"]) {
       expect(screen.getByText(n)).toBeTruthy();
+    }
   });
   it("follows the planet id, refreshes with the tick, and shows the first planet when none is chosen", () => {
     render(<Economy />);
@@ -183,15 +174,11 @@ describe("Economy screen", () => {
         ship: false,
       },
     ] as never);
-    const cancel = vi
-      .spyOn(game, "cancelProject")
-      .mockReturnValue(undefined as never);
+    const cancel = vi.spyOn(game, "cancelProject").mockReturnValue(undefined as never);
     render(<Economy />);
     const u = userEvent.setup();
     const row = screen.getByText("Planetary Factory 23mo.");
-    expect(screen.getAllByRole("listitem")[0].textContent).toContain(
-      "Planetary Factory",
-    ); // first item on top
+    expect(screen.getAllByRole("listitem")[0].textContent).toContain("Planetary Factory"); // first item on top
     await u.click(row);
     expect(row.className).toContain("is-chosen");
     await u.pointer({ target: row, keys: "[MouseRight]" });
@@ -202,9 +189,7 @@ describe("Economy screen", () => {
   });
   it("a building sprite opens its window with the engine's rows; Information shows the text, Destroy runs the action", async () => {
     vi.spyOn(game, "planetBuildings").mockReturnValue({
-      buildings: [
-        { kind: 8, label: "Планетарный Завод", built: 2, queued: [] },
-      ],
+      buildings: [{ kind: 8, label: "Планетарный Завод", built: 2, queued: [] }],
       shipOrders: [],
     } as never);
     const menu = vi.spyOn(game, "buildingMenu").mockReturnValue([
@@ -216,20 +201,13 @@ describe("Economy screen", () => {
       title: "ПЛАНЕТАРНЫЕ ЗАВОДЫ",
       text: "Заводы для сборки",
     });
-    const act2 = vi
-      .spyOn(game, "buildingAction")
-      .mockReturnValue(undefined as never);
+    const act2 = vi.spyOn(game, "buildingAction").mockReturnValue(undefined as never);
     render(<Economy />);
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "Planetary Factory" }));
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "Information",
-      "Destroy one",
-    ]);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Information", "Destroy one"]);
     await u.click(screen.getByText("Information"));
-    expect(
-      screen.getByRole("dialog", { name: "PLANETARY FACTORIES" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "PLANETARY FACTORIES" })).toBeTruthy();
     await u.click(screen.getByText("Destroy one"));
     expect(act2).toHaveBeenCalledWith(7, 8, "destroyOne");
     expect(menu).toHaveBeenCalled();

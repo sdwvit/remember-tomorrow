@@ -5,52 +5,33 @@ import { createEngine, restoreEngine } from "../index";
 import { StepTable, STEP_ORDER, stepWhen } from "./step";
 import { MsvcRng } from "../rng";
 
-const king = new Uint8Array(
-  readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-);
+const king = new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
 
 describe("per-step clock (g_004a0e50)", () => {
   it("runs the native calls in native order with their native conditions", () => {
     const t = new StepTable(),
       seen: string[] = [];
-    for (const a of STEP_ORDER) t.register(a, () => seen.push(a));
+    for (const a of STEP_ORDER) {
+      t.register(a, () => seen.push(a));
+    }
     t.run({ tick: 0x2b, phase: 1, rng: new MsvcRng(1) }); // 0x2b & 0xf == 0xb
-    expect(seen).toEqual([
-      "004a0d20",
-      "0042ccf0",
-      "0048bb80",
-      "004adb10",
-      "0049ffa0",
-    ]);
+    expect(seen).toEqual(["004a0d20", "0042ccf0", "0048bb80", "004adb10", "0049ffa0"]);
     seen.length = 0;
     t.run({ tick: 0x30, phase: 0, rng: new MsvcRng(1) }); // 0x30 % 0x30 == 0
-    expect(seen).toEqual([
-      "0042ccf0",
-      "0048bf50",
-      "0048bb80",
-      "004adb10",
-      "0049ffa0",
-    ]);
+    expect(seen).toEqual(["0042ccf0", "0048bf50", "0048bb80", "004adb10", "0049ffa0"]);
     seen.length = 0;
     t.run({ tick: 13, phase: 3, rng: new MsvcRng(1) });
-    expect(seen).toEqual([
-      "0042ccf0",
-      "0048bb80",
-      "0044bbc0",
-      "004adb10",
-      "0049ffa0",
-    ]);
-    expect(
-      stepWhen["0048bf50"]({ tick: 47, phase: 7, rng: new MsvcRng(1) }),
-    ).toBe(false);
+    expect(seen).toEqual(["0042ccf0", "0048bb80", "0044bbc0", "004adb10", "0049ffa0"]);
+    expect(stepWhen["0048bf50"]({ tick: 47, phase: 7, rng: new MsvcRng(1) })).toBe(false);
   });
   it("10 advanceStep == one advanceTick (same snapshot, same rand() count), and replay keeps working", () => {
     const a = createEngine({ scenario: king, seed: 1 }),
       b = createEngine({ scenario: king, seed: 1 });
     for (let m = 0; m < 3; m++) {
       expect(a.dispatch({ type: "advanceTick" }).ok).toBe(true);
-      for (let i = 0; i < 10; i++)
+      for (let i = 0; i < 10; i++) {
         expect(b.dispatch({ type: "advanceStep" }).ok).toBe(true);
+      }
       expect(b.snapshot().date).toEqual(a.snapshot().date);
       expect(b.debugDump!().rngDraws).toBe(a.debugDump!().rngDraws);
       expect(b.debugDump!().planets).toEqual(a.debugDump!().planets);
@@ -61,7 +42,9 @@ describe("per-step clock (g_004a0e50)", () => {
   });
   it("a partial month: advanceTick finishes the month", () => {
     const e = createEngine({ scenario: king, seed: 1 });
-    for (let i = 0; i < 4; i++) e.dispatch({ type: "advanceStep" });
+    for (let i = 0; i < 4; i++) {
+      e.dispatch({ type: "advanceStep" });
+    }
     e.dispatch({ type: "advanceTick" });
     expect(e.snapshot().date.tick % 10).toBe(0);
   });

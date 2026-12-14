@@ -3,12 +3,7 @@
 import { describe, expect, it } from "vitest";
 import oracle from "../fixtures/science_oracle_save8.json";
 import techTree from "../data/tech_tree.json";
-import {
-  emptyScienceModel,
-  buildScienceModel,
-  effectiveScientists,
-  stepScience,
-} from "./science";
+import { emptyScienceModel, buildScienceModel, effectiveScientists, stepScience } from "./science";
 import type { ScienceState } from "../../game/native/science";
 import type { AiCtx } from "./aictx";
 import type { Galaxy } from "./model";
@@ -45,8 +40,7 @@ const galaxyOf = (m: ReturnType<typeof modelOf>): Galaxy =>
       scientific: new Set(i === PLAYER ? SHARING_WITH_PLAYER : []),
     })),
   }) as unknown as Galaxy;
-const sumOf = (m: ReturnType<typeof modelOf>, race: number) =>
-  m.techs.reduce((s, t) => s + t.scientists[race], 0);
+const sumOf = (m: ReturnType<typeof modelOf>, race: number) => m.techs.reduce((s, t) => s + t.scientists[race], 0);
 
 describe("science vs native dumps (native_save8)", () => {
   it("dumps exist and the empty model is usable", () => {
@@ -57,15 +51,17 @@ describe("science vs native dumps (native_save8)", () => {
     for (const d of dumps) {
       const m = modelOf(d);
       const g = galaxyOf(m);
-      for (let race = 0; race < 9; race++)
-        if (race !== PLAYER)
-          expect(sumOf(m, race), `tick ${d.tick} race ${race}`).toBe(
-            effectiveScientists(m, g, race),
-          );
+      for (let race = 0; race < 9; race++) {
+        if (race !== PLAYER) {
+          expect(sumOf(m, race), `tick ${d.tick} race ${race}`).toBe(effectiveScientists(m, g, race));
+        }
+      }
     }
   });
   it("no tech opened and no pause was set during the 200 ticks", () => {
-    for (const d of dumps) expect(d.pause.every((p) => p === 0)).toBe(true);
+    for (const d of dumps) {
+      expect(d.pause.every((p) => p === 0)).toBe(true);
+    }
     expect(dumps[5].open).toEqual(dumps[0].open);
   });
   it("a consistent state is left alone by the science step", () => {
@@ -80,8 +76,10 @@ describe("science vs native dumps (native_save8)", () => {
     const g = galaxyOf(m);
     stepScience({ g, rng: { rand: () => 12345 } } as unknown as AiCtx);
     const want = modelOf(dumps[5]);
-    for (let race = 0; race < 9; race++)
-      if (race !== PLAYER)
+    for (let race = 0; race < 9; race++) {
+      if (race !== PLAYER) {
         expect(sumOf(m, race), `race ${race}`).toBe(sumOf(want, race));
+      }
+    }
   });
 });

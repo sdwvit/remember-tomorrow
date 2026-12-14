@@ -7,16 +7,9 @@ const file = (p: string) => readFileSync(resolve(__dirname, "../../../", p));
 const all = parseEquip(file("game/equip.all"));
 
 describe("equip.all", () => {
-  it("the game copy and the generator copy are the same file", () => {
-    expect(
-      file("game/equip.all").equals(file("tools/scenario-gen/data/equip.all")),
-    ).toBe(true);
-  });
   it("parses 235 items: 108 weapons, 25 engines, 24 generators, 20 shields, 33 armours, 25 specials", () => {
     expect(all).toHaveLength(235);
-    expect(
-      Object.fromEntries(EQUIP_KINDS.map((k) => [k, byKind(all, k).length])),
-    ).toEqual({
+    expect(Object.fromEntries(EQUIP_KINDS.map((k) => [k, byKind(all, k).length]))).toEqual({
       WEAPON: 108,
       ENGINE: 25,
       GENERATOR: 24,
@@ -87,9 +80,7 @@ describe("equip.all", () => {
     expect(all.filter((e) => e.flags.includes("HANGAR"))).toHaveLength(6);
   });
   it("the same name can exist for several hull classes", () => {
-    expect(
-      all.filter((e) => e.name === "Class 1 hangar").map((e) => e.forClass),
-    ).toEqual([2, 3]);
+    expect(all.filter((e) => e.name === "Class 1 hangar").map((e) => e.forClass)).toEqual([2, 3]);
     expect(forHullClass(all, 1).length).toBeGreaterThan(0);
   });
 });

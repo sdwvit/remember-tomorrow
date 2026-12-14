@@ -32,14 +32,15 @@ const env: DefenseEnv = {
 };
 const setup = () => {
   const g = buildGalaxy(
-    parseScenarioFull(
-      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-    ),
+    parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))),
     [],
     6,
   );
-  for (let t = 0; t < 7; t++)
-    for (let s = 0; s < 6; s++) setDesign(g, 0, t, s, mk(100, 50));
+  for (let t = 0; t < 7; t++) {
+    for (let s = 0; s < 6; s++) {
+      setDesign(g, 0, t, s, mk(100, 50));
+    }
+  }
   const star = g.stars[0];
   star.force.fill(0);
   return { g, star };

@@ -4,17 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
   HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {} })) as never;
-  for (const k of ["clientWidth", "clientHeight"] as const)
+  for (const k of ["clientWidth", "clientHeight"] as const) {
     Object.defineProperty(HTMLElement.prototype, k, {
       configurable: true,
       get: () => (k === "clientWidth" ? 900 : 600),
     });
+  }
   globalThis.ResizeObserver = class {
     constructor(private cb: () => void) {}
     observe() {
       this.cb();
     }
-    unobserve() {}
+
     disconnect() {}
   } as never;
 });
@@ -27,9 +28,7 @@ import { Screen } from "../components/Screen/Screen";
 import { useGame, game } from "../app/store";
 import * as realPersist from "../app/persist";
 
-const bytes = readFileSync(
-  resolve(__dirname, "../../../game/SCENARIO/KING.SCN"),
-);
+const bytes = readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"));
 
 beforeEach(async () => {
   await realPersist.closeDb();
@@ -57,19 +56,14 @@ describe("load a slot (real engine, KING.SCN)", () => {
     expect(s.startStarId).toBe(before.startStarId);
     expect(s.playerRace).toBe(before.playerRace);
     expect(s.systems.some((x) => x.explored)).toBe(true);
-    b.terminate();
+    await b.terminate();
   });
 });
 
 const sol = () => useGame.getState().systems.find((x) => x.name === "Солнце")!;
 const fx = (f: string) => {
-  const b = readFileSync(
-    resolve(__dirname, "../game/fixtures/native_save1", f),
-  );
-  return b.buffer.slice(
-    b.byteOffset,
-    b.byteOffset + b.byteLength,
-  ) as ArrayBuffer;
+  const b = readFileSync(resolve(__dirname, "../game/fixtures/native_save1", f));
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 };
 
 describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras keeps them", () => {
@@ -79,8 +73,7 @@ describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras 
     expect(sol().planetList).toHaveLength(3);
     await a.saveToSlot(2);
     const rec = (await realPersist.loadSlotRecord(2))!;
-    delete (rec.payload as { engine: { extraPlanets?: unknown } }).engine
-      .extraPlanets; // what an old save looks like
+    delete (rec.payload as { engine: { extraPlanets?: unknown } }).engine.extraPlanets; // what an old save looks like
     await realPersist.saveSlot(2, rec.payload);
     await a.terminate();
     const b = createHost({ fetchScenario: async () => bytes });
@@ -95,9 +88,7 @@ describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras 
     expect(sol().planetList).toHaveLength(3);
     // a slot that carries extras (a save made while the web game had 6 Sol planets) keeps them
     const rec3 = (await realPersist.loadSlotRecord(3))!;
-    (
-      rec3.payload as { engine: { extraPlanets?: unknown } }
-    ).engine.extraPlanets = [0, 1, 2].map(() => ({
+    (rec3.payload as { engine: { extraPlanets?: unknown } }).engine.extraPlanets = [0, 1, 2].map(() => ({
       star: "Солнце",
       type: "Нормальная",
       n: 2,
@@ -114,9 +105,7 @@ describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras 
 describe("a slot of the original game", () => {
   it("is read (every file), the notice only says the seed is new, has 3 Sol planets", async () => {
     const native = Object.fromEntries(
-      readdirSync(resolve(__dirname, "../game/fixtures/native_save1")).map(
-        (f) => [f, fx(f)],
-      ),
+      readdirSync(resolve(__dirname, "../game/fixtures/native_save1")).map((f) => [f, fx(f)]),
     );
     await realPersist.saveSlot(4, { native });
     const h = createHost({ fetchScenario: async () => bytes });
@@ -125,7 +114,7 @@ describe("a slot of the original game", () => {
     expect(s.engineError).toBeNull();
     expect(s.systems.length).toBeGreaterThan(10);
     expect(sol().planetList).toHaveLength(3);
-    h.terminate();
+    await h.terminate();
   });
   it("a broken native slot is reported and the screen stays where it was", async () => {
     await realPersist.saveSlot(4, { native: { "A.DAT": new ArrayBuffer(4) } });
@@ -182,16 +171,12 @@ describe("the play button", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     try {
       vi.stubGlobal("fetch", async (url: string) =>
-        String(url).startsWith("/api/scenario/")
-          ? new Response(bytes)
-          : new Response("[]"),
+        String(url).startsWith("/api/scenario/") ? new Response(bytes) : new Response("[]"),
       );
       useGame.setState({ screen: "menu" });
       render(<Screen />);
       game.newGame({ scenario: "KING.SCN", race: "HUMAN", level: "NORM" });
-      await vi.waitFor(() =>
-        expect(useGame.getState().revision).not.toBeNull(),
-      );
+      await vi.waitFor(() => expect(useGame.getState().revision).not.toBeNull());
       useGame.setState({ screen: "starmap" });
       const before = useGame.getState().date;
       fireEvent.click(await screen.findByText("PAUSED"));
@@ -208,9 +193,7 @@ describe("the play button", () => {
 describe("star map state across the economy screen", () => {
   it("select a star, open a planet's economy, go back: same selection and same view; a new game starts fresh", async () => {
     vi.stubGlobal("fetch", async (url: string) =>
-      String(url).startsWith("/api/scenario/")
-        ? new Response(bytes)
-        : new Response("[]"),
+      String(url).startsWith("/api/scenario/") ? new Response(bytes) : new Response("[]"),
     );
     useGame.setState({ screen: "menu" });
     const { container, unmount } = render(<Screen />);
@@ -218,9 +201,7 @@ describe("star map state across the economy screen", () => {
     await vi.waitFor(() => expect(useGame.getState().revision).not.toBeNull());
     useGame.setState({ screen: "starmap" });
     const vpEl = () => container.querySelector(".starmap__viewport")!;
-    await vi.waitFor(() =>
-      expect(container.querySelector(".starmap__system--home")).not.toBeNull(),
-    );
+    await vi.waitFor(() => expect(container.querySelector(".starmap__system--home")).not.toBeNull());
     fireEvent.wheel(vpEl(), { deltaY: -300, clientX: 100, clientY: 100 });
     const zoom = container.textContent!.match(/zoom (\d+)%/)![1];
     expect(zoom).not.toBe("100");
@@ -237,31 +218,17 @@ describe("star map state across the economy screen", () => {
       clientY: 300,
       pointerId: 1,
     });
-    expect(
-      container.querySelector(".starmap__system--selected"),
-    ).not.toBeNull();
-    const sel = container
-      .querySelector(".starmap__system--selected")!
-      .getAttribute("class");
+    expect(container.querySelector(".starmap__system--selected")).not.toBeNull();
+    const sel = container.querySelector(".starmap__system--selected")!.getAttribute("class");
     useGame.setState({ screen: "economy", economyPlanetId: 0 });
-    await vi.waitFor(() =>
-      expect(container.querySelector(".starmap__viewport")).toBeNull(),
-    );
+    await vi.waitFor(() => expect(container.querySelector(".starmap__viewport")).toBeNull());
     useGame.setState({ screen: "starmap" });
-    await vi.waitFor(() =>
-      expect(container.querySelector(".starmap__viewport")).not.toBeNull(),
-    );
+    await vi.waitFor(() => expect(container.querySelector(".starmap__viewport")).not.toBeNull());
     expect(container.textContent).toContain(`zoom ${zoom}%`);
-    expect(
-      container
-        .querySelector(".starmap__system--selected")
-        ?.getAttribute("class"),
-    ).toBe(sel);
+    expect(container.querySelector(".starmap__system--selected")?.getAttribute("class")).toBe(sel);
     // a new game (started from the menu) starts fresh
     useGame.setState({ screen: "menu" });
-    await vi.waitFor(() =>
-      expect(container.querySelector(".starmap__viewport")).toBeNull(),
-    );
+    await vi.waitFor(() => expect(container.querySelector(".starmap__viewport")).toBeNull());
     const { host } = await import("./host");
     expect(
       await host.newGame({
@@ -271,9 +238,7 @@ describe("star map state across the economy screen", () => {
       }),
     ).toBe(true);
     useGame.setState({ screen: "starmap" });
-    await vi.waitFor(() =>
-      expect(container.querySelector(".starmap__viewport")).not.toBeNull(),
-    );
+    await vi.waitFor(() => expect(container.querySelector(".starmap__viewport")).not.toBeNull());
     expect(container.querySelector(".starmap__system--selected")).toBeNull();
     expect(container.textContent).toContain("zoom 100%");
     unmount();

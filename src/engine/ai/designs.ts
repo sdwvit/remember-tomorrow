@@ -12,19 +12,9 @@ import {
   type DesignWorld,
 } from "./bodies";
 import { combatOfRecord } from "../battle/combat";
-import {
-  createDesign,
-  type CreateEnv,
-  type DesignRecord,
-} from "./createDesign";
+import { createDesign, type CreateEnv, type DesignRecord } from "./createDesign";
 import { designTraits, type DesignTraits } from "./designFlags";
-import {
-  hangarDivisor,
-  type Empire,
-  type Galaxy,
-  type ShipDesign,
-  type Star,
-} from "./model";
+import { hangarDivisor, type Empire, type Galaxy, type ShipDesign, type Star } from "./model";
 import { GroupKind as K, GroupState as S } from "./model";
 
 export const DESIGNS_PER_RACE = 0x2a;
@@ -47,10 +37,11 @@ export const designContext: { current: DesignContext | null } = {
 };
 const context = (): DesignContext => {
   const c = designContext.current;
-  if (c === null)
+  if (c === null) {
     throw new Error(
       "designContext is not set: the AI step must install the rng / body world / CreateEnv before designs are created",
     );
+  }
   return c;
 };
 
@@ -85,18 +76,8 @@ export type DirectDesignArgs = {
   race: Empire;
   sum: number;
 };
-export const createDesignDirect = (
-  _g: Galaxy,
-  a: DirectDesignArgs,
-): ShipDesign | null => {
-  const rec = createDesign(
-    context().env,
-    a.type,
-    a.traits,
-    a.body,
-    a.race,
-    a.sum,
-  );
+export const createDesignDirect = (_g: Galaxy, a: DirectDesignArgs): ShipDesign | null => {
+  const rec = createDesign(context().env, a.type, a.traits, a.body, a.race, a.sum);
   return rec === null ? null : toShipDesign(rec);
 };
 
@@ -104,19 +85,9 @@ const T_ROCKET = designTraits("rocket");
 const T_ENGINES_FIRST = designTraits("enginesFirst");
 const T_TURRETS_FIRST = designTraits("turretsFirst");
 const T_FIGHTER_BASE = designTraits("turretsFirst", "enginesFirst");
-const T_FIGHTER_DAMAGE2_RELOAD = designTraits(
-  "turretsFirst",
-  "enginesFirst",
-  "damage2",
-  "reload",
-);
+const T_FIGHTER_DAMAGE2_RELOAD = designTraits("turretsFirst", "enginesFirst", "damage2", "reload");
 const T_DEFENDER_FIGHTER = designTraits("bigBudget", "damage2", "shield");
-const T_SMALL_BUDGET_RELOAD = designTraits(
-  "bigBudget",
-  "reload",
-  "turretsFirst",
-  "shield",
-);
+const T_SMALL_BUDGET_RELOAD = designTraits("bigBudget", "reload", "turretsFirst", "shield");
 const T_SCANNER_PIERCE_RELOAD = designTraits("scanner", "pierce", "reload");
 
 /** 00494df0 (race, sub, type) -> the arguments of its 00406240 call; null for the types it does not fill (>= 7). Type 3 uses DAT_005b4517 (context.scienceRace). */
@@ -130,36 +101,41 @@ export const lazyDesignArgs = (
   const player = c.scienceRace();
   switch (type) {
     case 0: {
-      if (sub >= 6)
+      if (sub >= 6) {
         return {
           type: 0,
           traits: T_TURRETS_FIRST,
           body: randomBodyOf4(world, rng, race),
-        }; // slot race*0x2a + sub (past the 6 subtypes, native layout)
-      if (sub === 2)
+        };
+      } // slot race*0x2a + sub (past the 6 subtypes, native layout)
+      if (sub === 2) {
         return {
           type: 0,
           traits: T_DEFENDER_FIGHTER,
           body: highestSmallBody(world, race),
         };
-      if (sub === 3)
+      }
+      if (sub === 3) {
         return {
           type: 0,
           traits: T_SMALL_BUDGET_RELOAD,
           body: randomBodyOf3(world, rng, race),
         };
-      if (sub === 4)
+      }
+      if (sub === 4) {
         return {
           type: 0,
           traits: T_ROCKET,
           body: randomBodyOf3(world, rng, race),
         };
-      if (sub === 5)
+      }
+      if (sub === 5) {
         return {
           type: 0,
           traits: T_ENGINES_FIRST,
           body: randomBodyOf3(world, rng, race),
         };
+      }
       return {
         type: 0,
         traits: sub === 1 ? T_FIGHTER_DAMAGE2_RELOAD : T_FIGHTER_BASE,
@@ -167,34 +143,28 @@ export const lazyDesignArgs = (
       };
     }
     case 3: {
-      const body = isBodyAvailable(world, player, bodyOf(world, player, 10)!)
-        ? 10
-        : 9;
-      if (sub === 2)
+      const body = isBodyAvailable(world, player, bodyOf(world, player, 10)!) ? 10 : 9;
+      if (sub === 2) {
         return {
           type: 3,
           traits:
-            body === 9
-              ? designTraits("shield", "damage2", "turretsFirst")
-              : designTraits("shield", "turretsFirst"),
+            body === 9 ? designTraits("shield", "damage2", "turretsFirst") : designTraits("shield", "turretsFirst"),
           body,
         };
-      if (sub === 3)
+      }
+      if (sub === 3) {
         return {
           type: 3,
           traits:
             body === 9
-              ? designTraits(
-                  "bigBudget",
-                  "scanner",
-                  "shield",
-                  "damage2",
-                  "turretsFirst",
-                )
+              ? designTraits("bigBudget", "scanner", "shield", "damage2", "turretsFirst")
               : designTraits("bigBudget", "scanner", "shield", "turretsFirst"),
           body,
         };
-      if (sub === 4) return { type: 3, traits: designTraits(), body };
+      }
+      if (sub === 4) {
+        return { type: 3, traits: designTraits(), body };
+      }
       return {
         type: 3,
         traits: designTraits("scanner", "pierce", "reload", "shield"),
@@ -202,36 +172,34 @@ export const lazyDesignArgs = (
       };
     }
     case 4: {
-      if (sub === 2)
+      if (sub === 2) {
         return {
           type: 4,
           traits: designTraits("bigBudget", "scanner", "shield"),
           body: highestLargeBody(world, race),
         };
-      if (sub === 3)
+      }
+      if (sub === 3) {
         return {
           type: 4,
-          traits: designTraits(
-            "bigBudget",
-            "scanner",
-            "pierce",
-            "reload",
-            "shield",
-          ),
+          traits: designTraits("bigBudget", "scanner", "pierce", "reload", "shield"),
           body: highestLargeBody(world, race),
         };
-      if (sub === 4)
+      }
+      if (sub === 4) {
         return {
           type: 4,
           traits: designTraits("scanner", "rocket"),
           body: selectLargeBody(world, rng, race),
         };
-      if (sub === 5)
+      }
+      if (sub === 5) {
         return {
           type: 4,
           traits: designTraits("scanner", "enginesFirst"),
           body: selectLargeBody(world, rng, race),
         };
+      }
       return {
         type: 4,
         traits: T_SCANNER_PIERCE_RELOAD,
@@ -239,42 +207,41 @@ export const lazyDesignArgs = (
       };
     }
     case 5: {
-      if (sub >= 6)
+      if (sub >= 6) {
         return {
           type: 5,
           traits: designTraits("scanner", "turretsFirst"),
           body: selectLargeBody(world, rng, race),
         };
-      if (sub === 0)
+      }
+      if (sub === 0) {
         return {
           type: 5,
           traits: designTraits("scanner", "turretsFirst", "shield"),
           body: selectLargeBody(world, rng, race),
         };
-      if (sub === 1)
+      }
+      if (sub === 1) {
         return {
           type: 5,
-          traits: designTraits(
-            "scanner",
-            "turretsFirst",
-            "shield",
-            "pierce",
-            "reload",
-          ),
+          traits: designTraits("scanner", "turretsFirst", "shield", "pierce", "reload"),
           body: selectLargeBody(world, rng, race),
         };
-      if (sub === 4)
+      }
+      if (sub === 4) {
         return {
           type: 5,
           traits: T_ROCKET,
           body: selectLargeBody(world, rng, race),
         };
-      if (sub === 5)
+      }
+      if (sub === 5) {
         return {
           type: 5,
           traits: designTraits("scanner", "turretsFirst", "enginesFirst"),
           body: selectLargeBody(world, rng, race),
         };
+      }
       return {
         type: 5,
         traits: designTraits("bigBudget", "scanner", "turretsFirst", "shield"),
@@ -291,29 +258,22 @@ export const lazyDesignArgs = (
 };
 
 /** Store a design into the table (loading a saved game / a native dump / tests). */
-export const setDesign = (
-  g: Galaxy,
-  race: Empire,
-  type: number,
-  sub: number,
-  design: ShipDesign | null,
-): void => {
+export const setDesign = (g: Galaxy, race: Empire, type: number, sub: number, design: ShipDesign | null): void => {
   g.designs[designIndex(race, type, sub)] = design;
 };
 
 /** 00494df0 (race, sub, type): the entry of the race design table, created lazily when it is still empty. Returns null when 00406240 finds no body for it (native returns 0; the slot stays empty and is retried). */
-export const designFor = (
-  g: Galaxy,
-  race: Empire,
-  sub: number,
-  type: number,
-): ShipDesign | null => {
+export const designFor = (g: Galaxy, race: Empire, sub: number, type: number): ShipDesign | null => {
   const i = designIndex(race, type, sub);
   const have = g.designs[i];
-  if (have) return have;
+  if (have) {
+    return have;
+  }
   const c = context();
   const args = lazyDesignArgs(c, race, sub, type);
-  if (args === null) return null;
+  if (args === null) {
+    return null;
+  }
   const made = createDesignDirect(g, {
     ...args,
     race,
@@ -324,13 +284,12 @@ export const designFor = (
 };
 
 /** 00498790 (fleet, design): the number of `design` hangar units the fleet's loaded fighters fill: sum over the groups of fleet +0x34 of group.loaded (+0x2c) / DAT_004e21f0[size index of `design`] (C int division). */
-export const loadedFighterUnits = (
-  fleet: { groups: { loaded: number }[] },
-  design: ShipDesign,
-): number => {
+export const loadedFighterUnits = (fleet: { groups: { loaded: number }[] }, design: ShipDesign): number => {
   const divisor = hangarDivisor(design);
   let total = 0;
-  for (const g of fleet.groups) total += Math.trunc(g.loaded / divisor);
+  for (const g of fleet.groups) {
+    total += Math.trunc(g.loaded / divisor);
+  }
   return total;
 };
 
@@ -339,26 +298,22 @@ export const loadedFighterUnits = (
  * Each ship group of such a fleet uses up its hull's hangar divisor; the answer is yes as soon as the limit is used up. native 004987d0
  * NATIVE BUG FIXED: 004987d0 reads the design's hangar limit through a null slot when the player race has no such design; we answer false.
  */
-export const idleFleetsFillHangarLimit = (
-  g: Galaxy,
-  race: Empire,
-  star: Star,
-): boolean => {
+export const idleFleetsFillHangarLimit = (g: Galaxy, race: Empire, star: Star): boolean => {
   const design = designFor(g, race, 0, 4);
-  if (!design) return false;
+  if (!design) {
+    return false;
+  }
   let left = Math.min(design.hangarLimit ?? 0, 300);
   for (const fleet of star.fleets) {
     const head = fleet.groups[0];
-    if (
-      fleet.owner !== race ||
-      !head ||
-      head.kind !== K.Fighter ||
-      head.state !== S.Free
-    )
+    if (fleet.owner !== race || !head || head.kind !== K.Fighter || head.state !== S.Free) {
       continue;
+    }
     for (const group of fleet.groups) {
       left -= hangarDivisor(group.design);
-      if (left < 1) return true;
+      if (left < 1) {
+        return true;
+      }
     }
   }
   return false;

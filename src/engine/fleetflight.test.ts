@@ -5,20 +5,15 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { createEngine } from "./index";
 import { loadNativeSave } from "../game/nativeSave";
-import { parseEquip } from "../game/equip";
+import type { Equip } from "../game/equip";
 
-const equip = parseEquip(
-  new Uint8Array(readFileSync(resolve(__dirname, "../../../game/equip.all"))),
-);
+const equip = JSON.parse(readFileSync(resolve(__dirname, "../../public/json/design/equip.json"), "utf8")) as Equip[];
 const nativeSave = (name: string) => {
   const base = resolve(__dirname, "../game/fixtures", name);
   const files: Record<string, ArrayBuffer> = {};
   for (const f of readdirSync(base)) {
     const b = readFileSync(resolve(base, f));
-    files[f] = b.buffer.slice(
-      b.byteOffset,
-      b.byteOffset + b.byteLength,
-    ) as ArrayBuffer;
+    files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
   }
   return loadNativeSave(files, 7, equip).init;
 };
@@ -26,15 +21,16 @@ const nativeSave = (name: string) => {
 it("a player fleet flies to the next star and arrives", () => {
   const e = createEngine({ ...nativeSave("native_save8"), ai: true });
   const g = e.debugGalaxy!()!;
-  const mine = g.fleets.find(
-    (f) => f.owner === g.player && f.star && f.groups.length > 0,
-  );
+  const mine = g.fleets.find((f) => f.owner === g.player && f.star && f.groups.length > 0);
   expect(mine, "the save has a player fleet").toBeTruthy();
-  for (let i = 0; i < 400 && mine!.route.length > 0; i++)
-    expect(e.dispatch({ type: "advanceStep" }).ok).toBe(true); // the save's fleet is mid-flight: let it land first
+  for (let i = 0; i < 400 && mine!.route.length > 0; i++) {
+    expect(e.dispatch({ type: "advanceStep" }).ok).toBe(true);
+  } // the save's fleet is mid-flight: let it land first
   const fleet = mine!.route.length === 0 ? mine : undefined;
   expect(fleet, "the save has a resting player fleet").toBeTruthy();
-  for (const grp of fleet!.groups) grp.range = grp.design.range; // the fleet used its fuel on the way: refuel it (the star is not a friendly port)
+  for (const grp of fleet!.groups) {
+    grp.range = grp.design.range;
+  } // the fleet used its fuel on the way: refuel it (the star is not a friendly port)
   const target = fleet!
     .star!.links.map((l) => l.star)
     .find(
@@ -58,9 +54,12 @@ it("a player fleet flies to the next star and arrives", () => {
     expect(e.dispatch({ type: "advanceStep" }).ok).toBe(true);
     steps++;
     const v = view();
-    if (v.moving && v.fromStarId === v0.fromStarId)
+    if (v.moving && v.fromStarId === v0.fromStarId) {
       expect(v.progress).toBeGreaterThanOrEqual(last);
-    if (v.moving) last = v.progress;
+    }
+    if (v.moving) {
+      last = v.progress;
+    }
   }
   const v = view();
   console.log("FLIGHT", {
@@ -76,9 +75,7 @@ it("a player fleet flies to the next star and arrives", () => {
 
 it("new game: a built player ship appears as a fleet, can be routed, flies and arrives", () => {
   const e = createEngine({
-    scenario: new Uint8Array(
-      readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")),
-    ),
+    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"))),
     seed: 3,
     newGameTick: true,
     ai: true,
@@ -87,13 +84,8 @@ it("new game: a built player ship appears as a fleet, can be routed, flies and a
   const g = e.debugGalaxy!()!;
   const planet = g.planets.find((p) => p.owner === g.player)!;
   const id = planet.planetId;
-  expect(
-    e.dispatch({ type: "projectChoose", planetId: id, item: "cancelAutomaton" })
-      .ok,
-  ).toBe(true);
-  const body = BODY_TABLE.find(
-    (b) => b && b.race === g.player && b.class >= 2 && b.typeNo <= 8,
-  )!;
+  expect(e.dispatch({ type: "projectChoose", planetId: id, item: "cancelAutomaton" }).ok).toBe(true);
+  const body = BODY_TABLE.find((b) => b && b.race === g.player && b.class >= 2 && b.typeNo <= 8)!;
   expect(
     e.dispatch({
       type: "saveDesign",
@@ -170,14 +162,13 @@ it("AI fleets fly too: in a native save the moving fleets of other empires chang
   const before = at();
   const movingBefore = [...before.values()].filter((f) => f.moving);
   expect(movingBefore.length).toBeGreaterThan(0);
-  for (let i = 0; i < 30; i++)
+  for (let i = 0; i < 30; i++) {
     expect(e.dispatch({ type: "advanceStep" }).ok).toBe(true);
+  }
   const after = at();
   const changed = movingBefore.filter((f) => {
     const a = after.get(f.id);
-    return (
-      !a || a.x !== f.x || a.y !== f.y || a.z !== f.z || a.starId !== f.starId
-    );
+    return !a || a.x !== f.x || a.y !== f.y || a.z !== f.z || a.starId !== f.starId;
   });
   expect(changed.length).toBeGreaterThan(0);
   expect(movingBefore.some((f) => after.get(f.id)?.starId != null)).toBe(true); // at least one landed

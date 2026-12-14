@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
-  for (const k of ["clientWidth", "clientHeight"] as const)
+  for (const k of ["clientWidth", "clientHeight"] as const) {
     Object.defineProperty(HTMLElement.prototype, k, {
       configurable: true,
       get: () => (k === "clientWidth" ? 900 : 600),
     });
+  }
   HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {} })) as never;
 });
 import { readFileSync } from "node:fs";
@@ -20,14 +21,7 @@ import { tr } from "../lib/i18n";
 import { Screen } from "../components/Screen/Screen";
 import { useGame, game } from "../app/store";
 import * as realPersist from "../app/persist";
-import type {
-  Command,
-  CommandResult,
-  Engine,
-  EngineInit,
-  SavedState,
-  Snapshot,
-} from "../engine/types";
+import type { Command, CommandResult, Engine, EngineInit, SavedState, Snapshot } from "../engine";
 
 // A small engine with real-looking data, so the host is tested against the API shape (src/engine/types.ts), not against the stub.
 const STARS = [
@@ -56,12 +50,13 @@ const fake = {
             ],
           };
         }
-        if (cmd.type !== "tickOutput")
+        if (cmd.type !== "tickOutput") {
           return {
             ok: false,
             revision: committed.length,
             error: { code: "invalid-command", message: "fake" },
           };
+        }
         committed.push(cmd);
         return {
           ok: true,
@@ -123,14 +118,13 @@ const fake = {
         commands: [...committed],
       }),
     };
-    for (const c of replay) e.dispatch(c);
+    for (const c of replay) {
+      e.dispatch(c);
+    }
     return e;
   },
   restoreEngine(s: SavedState) {
-    return fake.createEngine(
-      { scenario: new Uint8Array(), seed: s.seed },
-      s.commands,
-    );
+    return fake.createEngine({ scenario: new Uint8Array(), seed: s.seed }, s.commands);
   },
 };
 const mk = (over = {}) =>
@@ -164,31 +158,28 @@ describe("host: New game -> star map shows engine systems", () => {
     const h = mk({
       engine: {
         ...fake,
-        createEngine: (i: EngineInit) => (
-          seen.push(i.scenario),
-          fake.createEngine(i)
-        ),
+        createEngine: (i: EngineInit) => (seen.push(i.scenario), fake.createEngine(i)),
       },
       persist: { ...realPersist },
     });
     expect(await h.newGame({ scenario: "KING.SCN" })).toBe(true);
     expect(seen[0]).toEqual(new Uint8Array([1, 2, 3]));
     render(<Screen />);
-    for (const n of ["Alpha", "Beta", "Gamma"])
+    for (const n of ["Alpha", "Beta", "Gamma"]) {
       expect(screen.getAllByText(n).length).toBeGreaterThan(0);
+    }
     expect(useGame.getState().revision).toBe(0);
   });
 
   it("star coordinates are normalised into 0..1 with the shape kept", () => {
     const sys = toSystems({ stars: STARS } as Snapshot);
-    for (const s of sys)
+    for (const s of sys) {
       for (const v of [s.x, s.y]) {
         expect(v).toBeGreaterThanOrEqual(0);
         expect(v).toBeLessThanOrEqual(1);
       }
-    expect((sys[1].x - sys[0].x) / (sys[2].y - sys[0].y)).toBeCloseTo(
-      (300 - 100) / (400 - 100),
-    );
+    }
+    expect((sys[1].x - sys[0].x) / (sys[2].y - sys[0].y)).toBeCloseTo((300 - 100) / (400 - 100));
   });
 
   it("a scenario that cannot be loaded is reported, no engine is made", async () => {
@@ -227,12 +218,8 @@ describe("no-economy scenarios", () => {
       revision: 0,
     });
     expect(useGame.getState().revision).toBe(0);
-    expect(tr("en", NO_ECONOMY)).toBe(
-      "Economy is not implemented for this scenario yet",
-    );
-    expect(tr("uk", NO_ECONOMY)).toBe(
-      "Для цього сценарію економіка ще не реалізована",
-    );
+    expect(tr("en", NO_ECONOMY)).toBe("Economy is not implemented for this scenario yet");
+    expect(tr("uk", NO_ECONOMY)).toBe("Для цього сценарію економіка ще не реалізована");
   });
 });
 
@@ -244,14 +231,16 @@ describe("advanceTick on the map", () => {
     expect(screen.queryByText("Advance tick")).toBeNull();
     expect(screen.queryByText(/Revision/)).toBeNull();
     expect(fake.lastInit?.newGameTick).toBe(true); // New game asks for the true start state
-    for (const part of ["1", "January", "2030"])
-      expect(screen.getByText(part)).toBeInTheDocument(); // the TIME box shows the engine's date
+    for (const part of ["1", "January", "2030"]) {
+      expect(screen.getByText(part)).toBeInTheDocument();
+    } // the TIME box shows the engine's date
     expect(screen.queryByText("Tick output")).toBeNull();
     await userEvent.setup().click(screen.getAllByText("Alpha")[0]);
     act(() => void h.dispatch({ type: "advanceTick" }));
     expect(useGame.getState().revision).toBe(1);
-    for (const part of ["1", "February", "2030"])
-      expect(screen.getByText(part)).toBeInTheDocument(); // one month later
+    for (const part of ["1", "February", "2030"]) {
+      expect(screen.getByText(part)).toBeInTheDocument();
+    } // one month later
     expect(useGame.getState().lastCommand?.text).toBe("tick: 3 planets");
   });
 
@@ -292,11 +281,7 @@ describe("reload restore", () => {
     expect(b.hasEngine()).toBe(false);
     expect(await b.restore()).toBe(true);
     expect(useGame.getState().revision).toBe(2);
-    expect(useGame.getState().systems.map((s) => s.name)).toEqual([
-      "Alpha",
-      "Beta",
-      "Gamma",
-    ]);
+    expect(useGame.getState().systems.map((s) => s.name)).toEqual(["Alpha", "Beta", "Gamma"]);
     b.dispatch({ type: "tickOutput", planetId: 0 });
     expect(useGame.getState().revision).toBe(3); // the replayed engine goes on where it was
   });
@@ -351,10 +336,7 @@ describe("failed write", () => {
     let fail = false;
     const persist: Persistence = {
       ...realPersist,
-      saveAuto: (p, m, w) =>
-        fail
-          ? Promise.reject(new Error("quota exceeded"))
-          : realPersist.saveAuto(p, m, w),
+      saveAuto: (p, m, w) => (fail ? Promise.reject(new Error("quota exceeded")) : realPersist.saveAuto(p, m, w)),
     };
     const h = mk({ persist });
     await h.newGame({ scenario: "KING.SCN" });
@@ -373,9 +355,7 @@ describe("failed write", () => {
 
   it("the real store really keeps the old record when put throws (unclonable payload)", async () => {
     await realPersist.saveAuto({ ok: 1 }, { revision: 1 });
-    await expect(
-      realPersist.saveAuto({ bad() {} }, { revision: 2 }),
-    ).rejects.toBeTruthy();
+    await expect(realPersist.saveAuto({ bad() {} }, { revision: 2 })).rejects.toBeTruthy();
     expect((await realPersist.loadAuto())?.payload).toEqual({ ok: 1 });
     await realPersist.saveSlot(3, { ok: 3 });
     await expect(realPersist.saveSlot(3, { bad() {} })).rejects.toBeTruthy();
@@ -386,13 +366,9 @@ describe("failed write", () => {
 describe("real engine, real scenario bytes", () => {
   it("game.newGame fetches the .SCN, the engine reads it and the star map shows the engine's revision", async () => {
     const file = "KING.SCN";
-    const bytes = readFileSync(
-      resolve(__dirname, "../../../game/SCENARIO", file),
-    );
+    const bytes = readFileSync(resolve(__dirname, "../../../game/SCENARIO", file));
     vi.stubGlobal("fetch", async (url: string) =>
-      String(url).startsWith("/api/scenario/")
-        ? new Response(bytes)
-        : new Response("[]"),
+      String(url).startsWith("/api/scenario/") ? new Response(bytes) : new Response("[]"),
     );
     useGame.setState({ screen: "menu" });
     render(<Screen />);
@@ -553,15 +529,15 @@ describe("host: the game clock", () => {
         await h.newGame({ scenario: "KING.SCN" });
         const seen: number[] = [];
         const off = useGame.subscribe((g) => {
-          if (g.revision != null && seen[seen.length - 1] !== g.revision)
+          if (g.revision != null && seen[seen.length - 1] !== g.revision) {
             seen.push(g.revision);
+          }
         });
         vi.advanceTimersByTime(1000);
         off();
-        expect(
-          Math.abs(seen.length - shown),
-          `step ${speed + 1}: ${seen.length} screen updates`,
-        ).toBeLessThanOrEqual(1); // 30 steps / 1 (a wake each), 5, 10 steps per update
+        expect(Math.abs(seen.length - shown), `step ${speed + 1}: ${seen.length} screen updates`).toBeLessThanOrEqual(
+          1,
+        ); // 30 steps / 1 (a wake each), 5, 10 steps per update
         await h.terminate();
       }
     } finally {
@@ -583,8 +559,7 @@ describe("host: the game clock", () => {
         return e;
       },
     };
-    const order = () =>
-      log.filter((t) => t === "advanceStep" || t === "checkContacts");
+    const order = () => log.filter((t) => t === "advanceStep" || t === "checkContacts");
     try {
       useGame.setState((g) => ({
         settings: { ...g.settings, contactCheckEvery: 2 },
@@ -593,10 +568,7 @@ describe("host: the game clock", () => {
       await h.newGame({ scenario: "KING.SCN" });
       vi.advanceTimersByTime(1000);
       const first = order();
-      expect(first.slice(0, 21)).toEqual([
-        ...Array(20).fill("advanceStep"),
-        "checkContacts",
-      ]); // every 2 months = 20 steps
+      expect(first.slice(0, 21)).toEqual([...Array(20).fill("advanceStep"), "checkContacts"]); // every 2 months = 20 steps
       expect(first.filter((t) => t === "checkContacts").length).toBe(
         Math.floor(first.filter((t) => t === "advanceStep").length / 20),
       );
@@ -606,9 +578,7 @@ describe("host: the game clock", () => {
       log.length = 0;
       vi.advanceTimersByTime(1000);
       const ticks = order().filter((t) => t === "advanceStep").length;
-      expect(
-        order().filter((t) => t === "checkContacts").length,
-      ).toBeLessThanOrEqual(1);
+      expect(order().filter((t) => t === "checkContacts").length).toBeLessThanOrEqual(1);
       expect(ticks).toBeGreaterThanOrEqual(50);
       await h.terminate();
     } finally {
@@ -630,9 +600,7 @@ describe("host: research slider commands are cheap", () => {
         return {
           ...e,
           dispatch: (c: Command) =>
-            c.type === "setScientistShare"
-              ? { ok: true as const, revision: ++n + 100, effects: [] }
-              : e.dispatch(c),
+            c.type === "setScientistShare" ? { ok: true as const, revision: ++n + 100, effects: [] } : e.dispatch(c),
         } as Engine;
       },
     };
@@ -642,8 +610,9 @@ describe("host: research slider commands are cheap", () => {
     await h.flush();
     const base = saveAuto.mock.calls.length;
     const systems = useGame.getState().systems;
-    for (const share of [0.1, 0.2, 0.3, 0.4])
+    for (const share of [0.1, 0.2, 0.3, 0.4]) {
       expect(h.dispatch({ type: "setScientistShare", share })?.ok).toBe(true);
+    }
     expect(useGame.getState().systems).toBe(systems); // no systems / fleets rebuild per move
     expect(saveAuto.mock.calls.length).toBe(base); // nothing written yet
     await h.flush();

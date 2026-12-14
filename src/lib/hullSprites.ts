@@ -32,8 +32,7 @@ const load = () =>
     .then((r) => r.json())
     .then(
       (m: Manifest) => {
-        manifest =
-          m && m.bodies ? m : { bodies: {}, sets: {}, zoomOfColumn: [] };
+        manifest = m && m.bodies ? m : { bodies: {}, sets: {}, zoomOfColumn: [] };
       },
       () => {
         manifest = { bodies: {}, sets: {}, zoomOfColumn: [] };
@@ -50,22 +49,24 @@ const GUESS_TYPE: Record<BattleHullClass, number> = {
   base: 8,
 };
 /** The body to draw: the design's own, else race * 16 + a guessed type. Type numbers 9 and 10 have no sprites in the game files: NOT NATIVE, they borrow the same race's type 4 and 7. */
-export const bodyOf = (
-  s: Pick<BattleShip, "race" | "hullClass" | "bodyId">,
-): number => {
+export const bodyOf = (s: Pick<BattleShip, "race" | "hullClass" | "bodyId">): number => {
   const id = s.bodyId ?? s.race * 16 + GUESS_TYPE[s.hullClass];
   const type = id % 16;
-  return type === 9 ? id - 9 + 4 : type === 10 ? id - 10 + 7 : id;
+  if (type === 9) {
+    return id - 9 + 4;
+  }
+  if (type === 10) {
+    return id - 10 + 7;
+  }
+  return id;
 };
 
 /** The set of a body for a screen scale (pixels per world unit): the column whose battle zoom is nearest on a log scale among the ones that exist. */
-export const setFor = (
-  m: Pick<Manifest, "bodies" | "zoomOfColumn">,
-  body: number,
-  scale: number,
-): string | null => {
+export const setFor = (m: Pick<Manifest, "bodies" | "zoomOfColumn">, body: number, scale: number): string | null => {
   const cols = m.bodies[String(body)];
-  if (!cols) return null;
+  if (!cols) {
+    return null;
+  }
   let best: string | null = null,
     bestD = Infinity;
   for (const c of Object.keys(cols)) {
@@ -88,18 +89,26 @@ export const spriteOf = (s: BattleShip, scale: number): Sprite | null => {
   }
   const name = setFor(manifest, bodyOf(s), scale);
   const set = name ? manifest.sets[name] : undefined;
-  if (!name || !set) return null;
+  if (!name || !set) {
+    return null;
+  }
   const hit = wrapped.get(name);
-  if (hit) return hit;
+  if (hit) {
+    return hit;
+  }
   let img = images.get(name);
   if (!img) {
-    if (typeof Image === "undefined") return null;
+    if (typeof Image === "undefined") {
+      return null;
+    }
     img = new Image();
     img.src = assetUrl(`/ui/battle/ships/${set.file}`);
     images.set(name, img);
     return null;
   }
-  if (!img.complete || img.naturalWidth <= 0) return null;
+  if (!img.complete || img.naturalWidth <= 0) {
+    return null;
+  }
   const sp = {
     img,
     w: set.w,
@@ -115,10 +124,5 @@ export const spriteOf = (s: BattleShip, scale: number): Sprite | null => {
 // Native ship widths by body type number (00464470): fighter, interceptor, heavy fighter, assault shuttle, corvette, light cruiser, heavy cruiser, battlecruiser, dreadnought, combat satellite (= corvette), orbital platform (= dreadnought).
 const WIDTH_OF_TYPE = [32, 35, 38, 50, 640, 800, 960, 1200, 1760, 640, 1760];
 /** A ship's radius in field units: the engine's own when it sends one, else the native 2 + width / 64 of its body type (so the drawn size always keeps the class order). */
-export const radiusOf = (
-  s: Pick<BattleShip, "race" | "hullClass" | "bodyId" | "radius">,
-): number =>
-  s.radius ??
-  2 +
-    WIDTH_OF_TYPE[(s.bodyId ?? s.race * 16 + GUESS_TYPE[s.hullClass]) % 16] /
-      64;
+export const radiusOf = (s: Pick<BattleShip, "race" | "hullClass" | "bodyId" | "radius">): number =>
+  s.radius ?? 2 + WIDTH_OF_TYPE[(s.bodyId ?? s.race * 16 + GUESS_TYPE[s.hullClass]) % 16] / 64;

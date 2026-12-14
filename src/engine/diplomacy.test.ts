@@ -3,9 +3,7 @@ import { readFileSync } from "node:fs";
 import { createEngine, restoreEngine } from "./index";
 import { attitudeBand } from "./diplomacy";
 
-const king = new Uint8Array(
-  readFileSync(new URL("../../../game/SCENARIO/KING.SCN", import.meta.url)),
-);
+const king = new Uint8Array(readFileSync(new URL("../../../game/SCENARIO/KING.SCN", import.meta.url)));
 const mk = () => createEngine({ scenario: king, seed: 1 });
 
 describe("diplomacy", () => {
@@ -26,7 +24,7 @@ describe("diplomacy", () => {
     expect(d.me).toBe("Чуловеки");
     expect(d.entries).toHaveLength(8);
     expect(d.entries.map((x) => x.race)).not.toContain("Чуловеки");
-    for (const x of d.entries)
+    for (const x of d.entries) {
       expect(x).toMatchObject({
         met: false,
         attitude: 5,
@@ -36,13 +34,10 @@ describe("diplomacy", () => {
         partner: false,
         sharedScience: false,
       });
+    }
   });
   it("the chosen race is the local empire for a generated economy", () => {
-    const pep = new Uint8Array(
-      readFileSync(
-        new URL("../../../game/SCENARIO/PEPTIDE.SCN", import.meta.url),
-      ),
-    );
+    const pep = new Uint8Array(readFileSync(new URL("../../../game/SCENARIO/PEPTIDE.SCN", import.meta.url)));
     expect(
       createEngine({
         scenario: pep,
@@ -53,68 +48,50 @@ describe("diplomacy", () => {
   });
   it("alliance needs contact; then allied 9/9 with partner and joint research; break and stop work; refusals keep the revision", () => {
     const e = mk();
-    expect(
-      e.dispatch({ type: "proposeAlliance", race: "Вагалары" }),
-    ).toMatchObject({
+    expect(e.dispatch({ type: "proposeAlliance", race: "Вагалары" })).toMatchObject({
       ok: false,
       error: { code: "refused", message: "not met" },
       revision: 0,
     });
-    expect(
-      e.dispatch({ type: "proposeAlliance", race: "Чуловеки" }),
-    ).toMatchObject({ ok: false, error: { code: "unknown-entity" } });
+    expect(e.dispatch({ type: "proposeAlliance", race: "Чуловеки" })).toMatchObject({
+      ok: false,
+      error: { code: "unknown-entity" },
+    });
     expect(e.dispatch({ type: "meetRace", race: "Вагалары" })).toMatchObject({
       ok: true,
     });
-    expect(
-      e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары")!.met,
-    ).toBe(true);
-    expect(
-      e.dispatch({ type: "proposeAlliance", race: "Вагалары" }),
-    ).toMatchObject({ ok: true });
-    expect(
-      e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары"),
-    ).toMatchObject({
+    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары")!.met).toBe(true);
+    expect(e.dispatch({ type: "proposeAlliance", race: "Вагалары" })).toMatchObject({ ok: true });
+    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары")).toMatchObject({
       attitude: 9,
       band: "allied",
       status: "allied",
       partner: true,
       sharedScience: true,
     });
-    expect(
-      e.dispatch({ type: "proposeAlliance", race: "Вагалары" }),
-    ).toMatchObject({ ok: false, error: { message: "already allied" } });
-    expect(
-      e.dispatch({ type: "stopJointResearch", race: "Вагалары" }),
-    ).toMatchObject({ ok: true });
-    expect(
-      e.dispatch({ type: "stopJointResearch", race: "Вагалары" }),
-    ).toMatchObject({ ok: false });
-    expect(
-      e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары"),
-    ).toMatchObject({ status: "allied", partner: true, sharedScience: false });
-    expect(
-      e.dispatch({ type: "breakAgreement", race: "Вагалары" }),
-    ).toMatchObject({ ok: true });
-    expect(
-      e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары"),
-    ).toMatchObject({
+    expect(e.dispatch({ type: "proposeAlliance", race: "Вагалары" })).toMatchObject({
+      ok: false,
+      error: { message: "already allied" },
+    });
+    expect(e.dispatch({ type: "stopJointResearch", race: "Вагалары" })).toMatchObject({ ok: true });
+    expect(e.dispatch({ type: "stopJointResearch", race: "Вагалары" })).toMatchObject({ ok: false });
+    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары")).toMatchObject({
+      status: "allied",
+      partner: true,
+      sharedScience: false,
+    });
+    expect(e.dispatch({ type: "breakAgreement", race: "Вагалары" })).toMatchObject({ ok: true });
+    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары")).toMatchObject({
       attitude: 5,
       status: "neutral",
       partner: false,
       sharedScience: false,
     });
-    expect(
-      e.dispatch({ type: "breakAgreement", race: "Вагалары" }),
-    ).toMatchObject({ ok: false });
+    expect(e.dispatch({ type: "breakAgreement", race: "Вагалары" })).toMatchObject({ ok: false });
     expect(e.snapshot().revision).toBe(4);
   });
   it("first contact: a race with a planet or fleet in a star where the local empire has one has met it, at start and after ticks", () => {
-    const sph = new Uint8Array(
-      readFileSync(
-        new URL("../../../game/SCENARIO/SPHERE.SCN", import.meta.url),
-      ),
-    );
+    const sph = new Uint8Array(readFileSync(new URL("../../../game/SCENARIO/SPHERE.SCN", import.meta.url)));
     // KING: one planet per empire, each in its own star: nobody has met anybody
     expect(
       mk()
@@ -140,22 +117,20 @@ describe("diplomacy", () => {
     const t = createEngine({
       scenario: king,
       seed: 1,
-      fleets: [
-        { owner: 3, starId: null, fromStarId: home, destStarId: 0, ships: [] },
-      ],
+      fleets: [{ owner: 3, starId: null, fromStarId: home, destStarId: 0, ships: [] }],
     });
     t.dispatch({ type: "advanceTick" });
     expect(met(t)).toEqual([]);
     expect(sph.length).toBeGreaterThan(0);
-    expect(
-      restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot(),
-    ).toEqual(e.snapshot());
+    expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot()).toEqual(e.snapshot());
   });
   it("the contact rule runs at creation and only on checkContacts, recorded in the log", () => {
     const e = mk();
     const checks = () => e.debugDump!().contactChecks;
     expect(checks()).toBe(1);
-    for (let i = 0; i < 5; i++) e.dispatch({ type: "advanceTick" });
+    for (let i = 0; i < 5; i++) {
+      e.dispatch({ type: "advanceTick" });
+    }
     expect(checks()).toBe(1);
     expect(e.dispatch({ type: "checkContacts" })).toMatchObject({
       ok: true,
@@ -174,8 +149,6 @@ describe("diplomacy", () => {
     e.dispatch({ type: "advanceTick" });
     const r = restoreEngine(JSON.parse(JSON.stringify(e.save())));
     expect(r.snapshot()).toEqual(e.snapshot());
-    expect(
-      r.snapshot().diplomacy!.entries.find((x) => x.race === "Урганы")!.status,
-    ).toBe("allied");
+    expect(r.snapshot().diplomacy!.entries.find((x) => x.race === "Урганы")!.status).toBe("allied");
   });
 });

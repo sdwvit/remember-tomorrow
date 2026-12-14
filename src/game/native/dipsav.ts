@@ -25,28 +25,18 @@ export const tokenize = (plain: Uint8Array): Token[] => {
     const c = text[i];
     if (c === "`") {
       const j = text.indexOf("`", i + 1);
-      if (j < 0) throw new Error("dipsav.11: unterminated string");
+      if (j < 0) {
+        throw new Error("dipsav.11: unterminated string");
+      }
       out.push(text.slice(i + 1, j));
       i = j + 1;
-    } else if (
-      c === " " ||
-      c === "\r" ||
-      c === "\n" ||
-      c === "\t" ||
-      c === "\0"
-    ) {
+    } else if (c === " " || c === "\r" || c === "\n" || c === "\t" || c === "\0") {
       i++;
     } else {
       let j = i;
-      while (
-        j < n &&
-        text[j] !== " " &&
-        text[j] !== "\r" &&
-        text[j] !== "\n" &&
-        text[j] !== "\t" &&
-        text[j] !== "`"
-      )
+      while (j < n && text[j] !== " " && text[j] !== "\r" && text[j] !== "\n" && text[j] !== "\t" && text[j] !== "`") {
         j++;
+      }
       const word = text.slice(i, j);
       out.push(/^-?\d+$/.test(word) ? Number(word) : word); // a bare word is a symbol (Ticks, TickTasks)
       i = j;
@@ -139,18 +129,16 @@ class Reader {
   }
   int(): number {
     const v = this.t[this.i++];
-    if (typeof v !== "number")
-      throw new Error(
-        `dipsav.11: expected an integer at token ${this.i - 1}, found ${JSON.stringify(v)}`,
-      );
+    if (typeof v !== "number") {
+      throw new Error(`dipsav.11: expected an integer at token ${this.i - 1}, found ${JSON.stringify(v)}`);
+    }
     return v;
   }
   str(): string {
     const v = this.t[this.i++];
-    if (typeof v !== "string")
-      throw new Error(
-        `dipsav.11: expected a string at token ${this.i - 1}, found ${JSON.stringify(v)}`,
-      );
+    if (typeof v !== "string") {
+      throw new Error(`dipsav.11: expected a string at token ${this.i - 1}, found ${JSON.stringify(v)}`);
+    }
     return v;
   }
 }
@@ -160,11 +148,15 @@ const readNodes = (r: Reader): ScriptNode[] => {
   const out: ScriptNode[] = [];
   for (;;) {
     const type = r.int();
-    if (type === -1) return out;
+    if (type === -1) {
+      return out;
+    }
     const value = r.int();
     const has = r.int();
     const node: ScriptNode = { type, value, children: [] };
-    if (has !== 0) node.text = r.str();
+    if (has !== 0) {
+      node.text = r.str();
+    }
     node.children = readNodes(r);
     out.push(node);
   }
@@ -173,7 +165,9 @@ const readNodes = (r: Reader): ScriptNode[] => {
 /** 00437e30. A leading count of -1 means "no table": nothing else is written for it (the native loader returns null). */
 const readClass = (r: Reader): ClassTable | null => {
   const attrCount = r.int();
-  if (attrCount === -1) return null;
+  if (attrCount === -1) {
+    return null;
+  }
   const attrs: ClassAttr[] = [];
   for (let n = attrCount; n > 0; n--) {
     const name = r.str();
@@ -183,24 +177,31 @@ const readClass = (r: Reader): ClassTable | null => {
     attrs.push({ name, kind, a, b, value: kind === 0 ? r.int() : r.str() });
   }
   const methods: ClassMethod[] = [];
-  for (let n = r.int(); n > 0; n--)
+  for (let n = r.int(); n > 0; n--) {
     methods.push({ name: r.str(), id: r.int(), kind: r.int() });
+  }
   return { attrs, methods, tail: r.int() };
 };
 
 /** 004386c0 */
 const readObject = (r: Reader): ScriptObject | null => {
   const head = r.int();
-  if (head === -111) return null;
+  if (head === -111) {
+    return null;
+  }
   const entries: ObjectEntry[] = [];
   for (let n = r.int(); n > 0; n--) {
     const p0 = r.int();
     const p1 = r.int();
     const a = r.int();
     const b = r.int();
-    if (p0 !== 0) entries.push({ kind: "ref", p0, p1, a, b });
-    else if (p1 === 0) entries.push({ kind: "int", value: r.int() });
-    else entries.push({ kind: "string", value: r.str() });
+    if (p0 !== 0) {
+      entries.push({ kind: "ref", p0, p1, a, b });
+    } else if (p1 === 0) {
+      entries.push({ kind: "int", value: r.int() });
+    } else {
+      entries.push({ kind: "string", value: r.str() });
+    }
   }
   return { head, entries };
 };
@@ -236,14 +237,17 @@ const readTickTasks = (r: Reader): TickTask[][] => {
     }
     const sub = r.int();
     const label = r.str();
-    if (label.toLowerCase() !== "ticks")
+    if (label.toLowerCase() !== "ticks") {
       throw new Error(`dipsav.11: expected Ticks, found ${label}`);
+    }
     const counters = Array.from({ length: 20 }, () => r.int());
     const flag = r.int();
     const trees = [readNodes(r), readNodes(r), readNodes(r), readNodes(r)];
     const end = r.int();
     const task: TickTask = { slot, sub, counters, flag, trees, end };
-    if (lists.length > 1) task.more = r.int();
+    if (lists.length > 1) {
+      task.more = r.int();
+    }
     lists[lists.length - 1].push(task);
   }
   return lists;
@@ -258,19 +262,24 @@ export const parseDipsavPlain = (plain: Uint8Array): Dipsav => {
     name: r.str(),
     version: r.str(),
   }));
-  if (rooms.length !== 1)
+  if (rooms.length !== 1) {
     throw new Error(`dipsav.11: ${rooms.length} rooms (the game writes one)`);
+  }
   const globals: [number, number, number] = [r.int(), r.int(), r.int()];
   const world = readWorld(r);
   const pairs: [number, number][] = [];
-  for (let a = r.int(); a !== -1; a = r.int()) pairs.push([a, r.int()]);
+  for (let a = r.int(); a !== -1; a = r.int()) {
+    pairs.push([a, r.int()]);
+  }
   const ints: number[] = [];
-  for (let a = r.int(); a !== -1; a = r.int()) ints.push(a);
+  for (let a = r.int(); a !== -1; a = r.int()) {
+    ints.push(a);
+  }
   const tickLists = readTickTasks(r);
-  if (!r.done)
+  if (!r.done) {
     throw new Error(`dipsav.11: ${r.t.length - r.i} trailing tokens`);
+  }
   return { rooms, globals, world, pairs, ints, tickLists };
 };
 
-export const parseDipsav = (bytes: Uint8Array): Dipsav =>
-  parseDipsavPlain(decryptNative(bytes));
+export const parseDipsav = (bytes: Uint8Array): Dipsav => parseDipsavPlain(decryptNative(bytes));

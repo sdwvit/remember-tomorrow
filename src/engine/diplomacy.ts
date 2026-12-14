@@ -11,8 +11,7 @@ import type { RaceRow } from "./ai/model";
 import { empireSet, unionOf, without, type EmpireSet } from "./ai/empireSet";
 import type { ScnRace } from "../game/scenarioFull";
 
-export type RelationBand =
-  "war" | "hostile" | "neutral" | "friendly" | "allied";
+export type RelationBand = "war" | "hostile" | "neutral" | "friendly" | "allied";
 export type RelationStatus = "war" | "neutral" | "allied";
 export type DiplomacyEntry = {
   race: string; // scenario (Russian) race name, as in EMPIRE_RACES
@@ -29,16 +28,21 @@ export type DiplomacyView = { me: string; entries: DiplomacyEntry[] };
 export const ATTITUDE_MAX = 9;
 export const ATTITUDE_NEUTRAL = 5;
 /** rt_attitude_word (modules/diplomacy/rt_attitude.h): <=1 war, <=4 hostile, 5 neutral, <=8 friendly, 9 allied. */
-export const attitudeBand = (v: number): RelationBand =>
-  v <= 1
-    ? "war"
-    : v <= 4
-      ? "hostile"
-      : v === 5
-        ? "neutral"
-        : v <= 8
-          ? "friendly"
-          : "allied";
+export const attitudeBand = (v: number): RelationBand => {
+  if (v <= 1) {
+    return "war";
+  }
+  if (v <= 4) {
+    return "hostile";
+  }
+  if (v === 5) {
+    return "neutral";
+  }
+  if (v <= 8) {
+    return "friendly";
+  }
+  return "allied";
+};
 
 type RaceRecord = {
   enemies: EmpireSet;
@@ -50,15 +54,10 @@ type RaceRecord = {
 
 /** The race table row of one race as parse_race_design_file 004b1760 builds it from its [Relations] block: enemies without the own bit, allies with it, partner levels (an ally is at least level 3),
  *  knownby = listed | allies | enemies | own (every save of version >= 0x67 lists it; older / shipped files do not, then it is only the OR), scientific = listed. */
-export const nativeRaceRecord = (
-  r: ScnRace | undefined,
-  name: string,
-): RaceRecord => {
+export const nativeRaceRecord = (r: ScnRace | undefined, name: string): RaceRecord => {
   const own = EMPIRE_RACES.indexOf(name);
   const empiresOf = (names: readonly string[] | undefined): EmpireSet =>
-    new Set(
-      (names ?? []).map((n) => EMPIRE_RACES.indexOf(n)).filter((e) => e >= 0),
-    );
+    new Set((names ?? []).map((n) => EMPIRE_RACES.indexOf(n)).filter((e) => e >= 0));
   const enemies = without(empiresOf(r?.enemies), own);
   const allies = unionOf(empiresOf(r?.allies), empireSet(own));
   const partners = EMPIRE_RACES.map((p, i) => {
@@ -95,10 +94,7 @@ export class Diplomacy {
   attitudeSource?: (empire: number) => number | undefined;
   private readonly changed = new Set<number>(); // empires whose value a diplomacy action here set (the actions are not scripts yet), shown instead of the script's value
   private shown(e: number): number {
-    return (
-      (!this.changed.has(e) ? this.attitudeSource?.(e) : undefined) ??
-      this.attitude[e]
-    );
+    return (!this.changed.has(e) ? this.attitudeSource?.(e) : undefined) ?? this.attitude[e];
   }
 
   /** `rows` = the galaxy's table (g.races), so both read and write the same relations; without it the scenario's own rows are built (tests). */
@@ -113,18 +109,18 @@ export class Diplomacy {
 
   // 0044f0e0 for a pair without the player: allied 9, enemy 1, else 5
   private derived(other: number): number {
-    return this.rec[other].allies.has(this.local)
-      ? ATTITUDE_MAX
-      : this.rec[other].enemies.has(this.local)
-        ? 1
-        : ATTITUDE_NEUTRAL;
+    if (this.rec[other].allies.has(this.local)) {
+      return ATTITUDE_MAX;
+    }
+    if (this.rec[other].enemies.has(this.local)) {
+      return 1;
+    }
+    return ATTITUDE_NEUTRAL;
   }
 
   /** Empires whose race record lists `empire` as an ally (the rule of FUN_0048dcf0 for shared scientists); the empire itself is excluded. */
   alliesOf(empire: number): number[] {
-    return EMPIRE_RACES.flatMap((_, e) =>
-      e !== empire && this.rec[e].allies.has(empire) ? [e] : [],
-    );
+    return EMPIRE_RACES.flatMap((_, e) => (e !== empire && this.rec[e].allies.has(empire) ? [e] : []));
   }
 
   index(race: string): number {
@@ -132,11 +128,20 @@ export class Diplomacy {
     return e === this.local ? -1 : e;
   }
 
+  private statusOf(r: RaceRecord): RelationStatus {
+    if (r.enemies.has(this.local)) {
+      return "war";
+    }
+    return r.allies.has(this.local) ? "allied" : "neutral";
+  }
+
   view(): DiplomacyView {
     return {
       me: EMPIRE_RACES[this.local],
       entries: EMPIRE_RACES.flatMap((race, e): DiplomacyEntry[] => {
-        if (e === this.local) return [];
+        if (e === this.local) {
+          return [];
+        }
         const r = this.rec[e];
         return [
           {
@@ -145,11 +150,7 @@ export class Diplomacy {
             attitude: this.shown(e),
             attitudeMax: ATTITUDE_MAX,
             band: attitudeBand(this.shown(e)),
-            status: r.enemies.has(this.local)
-              ? "war"
-              : r.allies.has(this.local)
-                ? "allied"
-                : "neutral",
+            status: this.statusOf(r),
             partner: (r.partners[this.local] ?? 0) > 0,
             sharedScience: r.scientific.has(this.local),
           },
@@ -168,10 +169,18 @@ export class Diplomacy {
   /** Native create_alliance (0044f3f0) refuses a pair that is already allied or enemies. The AI's own answer is script data; the rule here: met, not at war, attitude >= neutral. Returns an error text or null. */
   proposeAlliance(e: number): string | null {
     const r = this.rec[e];
-    if (r.allies.has(this.local)) return "already allied";
-    if (r.enemies.has(this.local)) return "at war";
-    if (!this.rec[this.local].knownBy.has(e)) return "not met";
-    if (this.shown(e) < ATTITUDE_NEUTRAL) return "refused";
+    if (r.allies.has(this.local)) {
+      return "already allied";
+    }
+    if (r.enemies.has(this.local)) {
+      return "at war";
+    }
+    if (!this.rec[this.local].knownBy.has(e)) {
+      return "not met";
+    }
+    if (this.shown(e) < ATTITUDE_NEUTRAL) {
+      return "refused";
+    }
     r.allies.add(this.local);
     this.rec[this.local].allies.add(e);
     r.partners[this.local] = 3;
@@ -186,8 +195,9 @@ export class Diplomacy {
   /** [Break the military agreement]: allies, partners and joint research go; the attitude falls back to neutral (the script's value is not decoded). */
   breakAgreement(e: number): string | null {
     const r = this.rec[e];
-    if (!r.allies.has(this.local) && !((r.partners[this.local] ?? 0) > 0))
+    if (!r.allies.has(this.local) && !((r.partners[this.local] ?? 0) > 0)) {
       return "no agreement";
+    }
     r.allies.delete(this.local);
     this.rec[this.local].allies.delete(e);
     r.partners[this.local] = 0;
@@ -202,7 +212,9 @@ export class Diplomacy {
   /** [Stop joint scientific research]: clears the scientific bit both ways. */
   stopJointResearch(e: number): string | null {
     const r = this.rec[e];
-    if (!r.scientific.has(this.local)) return "no joint research";
+    if (!r.scientific.has(this.local)) {
+      return "no joint research";
+    }
     r.scientific.delete(this.local);
     this.rec[this.local].scientific.delete(e);
     return null;

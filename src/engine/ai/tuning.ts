@@ -103,8 +103,15 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
 ];
 
 /** The native pay multiplier of a difficulty (tickBalance mult): 2 easy, 3 normal, 5 hard. */
-export const nativePayMultiplier = (skill: number): number =>
-  skill === 1 ? 3 : skill === 2 ? 5 : 2;
+export const nativePayMultiplier = (skill: number): number => {
+  if (skill === 1) {
+    return 3;
+  }
+  if (skill === 2) {
+    return 5;
+  }
+  return 2;
+};
 
 /** The value a parameter takes under a difficulty when the form leaves it alone (the native behaviour of that difficulty). */
 const nativeValue = (key: AiTuningKey, skill: number): number => {
@@ -129,30 +136,27 @@ export const defaultAiTuning = (skill = 1): Record<string, AiTuningValues> =>
   Object.fromEntries(
     RACES.map((r) => [
       r.nativeName,
-      Object.fromEntries(
-        AI_TUNING_PARAMS.map((p) => [p.key, nativeValue(p.key, skill)]),
-      ) as AiTuningValues,
+      Object.fromEntries(AI_TUNING_PARAMS.map((p) => [p.key, nativeValue(p.key, skill)])) as AiTuningValues,
     ]),
   );
 
 /** A tuning clamped to the parameter ranges, unknown races and keys dropped (null when a race name is unknown). */
-export const validateAiTuning = (
-  t: AiTuning,
-): { ok: true; tuning: AiTuning } | { ok: false; error: string } => {
+export const validateAiTuning = (t: AiTuning): { ok: true; tuning: AiTuning } | { ok: false; error: string } => {
   const out: AiTuning = {};
   for (const [race, values] of Object.entries(t)) {
-    if (!RACES.some((r) => r.nativeName === race))
+    if (!RACES.some((r) => r.nativeName === race)) {
       return { ok: false, error: `unknown race ${race}` };
+    }
     const row: Partial<AiTuningValues> = {};
     for (const [key, v] of Object.entries(values)) {
       const p = AI_TUNING_PARAMS.find((x) => x.key === key);
-      if (!p) return { ok: false, error: `unknown parameter ${key}` };
-      if (typeof v !== "number" || !Number.isFinite(v))
+      if (!p) {
+        return { ok: false, error: `unknown parameter ${key}` };
+      }
+      if (typeof v !== "number" || !Number.isFinite(v)) {
         return { ok: false, error: `${race}.${key} is not a number` };
-      row[p.key] = Math.min(
-        p.max,
-        Math.max(p.min, Math.round(v / p.step) * p.step),
-      );
+      }
+      row[p.key] = Math.min(p.max, Math.max(p.min, Math.round(v / p.step) * p.step));
     }
     out[race] = row;
   }
@@ -165,17 +169,12 @@ export const applyAiTuning = (g: Galaxy, t: AiTuning): void => {
 };
 
 /** The difficulty the AI uses for empire `e`: its own skill, else the game's. */
-export const skillOf = (g: Galaxy, e: number): number =>
-  g.tuning?.[e]?.skill ?? g.aiSkill;
+export const skillOf = (g: Galaxy, e: number): number => g.tuning?.[e]?.skill ?? g.aiSkill;
 
 /** The value of a knob for empire `e`: the race's own, else the native behaviour of the race's skill. */
 const knob = (g: Galaxy, e: number, key: AiTuningKey): number =>
   g.tuning?.[e]?.[key] ?? nativeValue(key, skillOf(g, e));
-export const freePaymentOf = (g: Galaxy, e: number): boolean =>
-  knob(g, e, "freePayment") !== 0;
-export const sciencePauseOf = (g: Galaxy, e: number): boolean =>
-  knob(g, e, "sciencePause") !== 0;
-export const secondaryAttackOf = (g: Galaxy, e: number): boolean =>
-  knob(g, e, "secondaryAttack") !== 0;
-export const designModeOf = (g: Galaxy, e: number): number =>
-  knob(g, e, "designMode");
+export const freePaymentOf = (g: Galaxy, e: number): boolean => knob(g, e, "freePayment") !== 0;
+export const sciencePauseOf = (g: Galaxy, e: number): boolean => knob(g, e, "sciencePause") !== 0;
+export const secondaryAttackOf = (g: Galaxy, e: number): boolean => knob(g, e, "secondaryAttack") !== 0;
+export const designModeOf = (g: Galaxy, e: number): number => knob(g, e, "designMode");

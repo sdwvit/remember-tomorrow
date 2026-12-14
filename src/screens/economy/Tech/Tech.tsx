@@ -1,16 +1,15 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import "./Tech.css";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { Text, ProgressSlider, Checkbox, Starfield, ScrollBox } from "../../../ui";
+import { Text } from "../../../ui/Text";
+import { ProgressSlider } from "../../../ui/ProgressSlider";
+import { Checkbox } from "../../../ui/Checkbox";
+import { Starfield } from "../../../ui/Starfield";
+import { ScrollBox } from "../../../ui/ScrollBox";
 import { useT } from "../../../lib/i18n";
 import { game, useGame } from "../../../app/store";
-import {
-  loadTech,
-  requires,
-  unlocks,
-  type Tech as TechEntry,
-} from "../../../game/tech";
-import type { Discipline, ResearchView } from "../../../engine/types";
+import { loadTech, requires, unlocks, type Tech as TechEntry } from "../../../game/tech";
+import type { Discipline, ResearchView } from "../../../engine";
 
 type Data = Awaited<ReturnType<typeof loadTech>>;
 // the native order of the four disciplines in the left window (row pitch 60)
@@ -48,11 +47,14 @@ const AppRow = memo(
     onPick: (id: string) => void;
   }) => {
     const shown = muted ? 0 : weight; // a row waiting for a core science always reads 0
-    const lamp = !known ? "unknown" : shown > 0 ? "on" : "off";
+    let lamp = "off";
+    if (!known) {
+      lamp = "unknown";
+    } else if (shown > 0) {
+      lamp = "on";
+    }
     return (
-      <div
-        className={`tech__row${selected ? " is-selected" : ""}${muted ? " is-muted" : ""}`}
-      >
+      <div className={`tech__row${selected ? " is-selected" : ""}${muted ? " is-muted" : ""}`}>
         <button
           className={`tech__lamp is-${lamp}`}
           role="switch"
@@ -109,9 +111,7 @@ const DisciplineGrid = ({
   const t = useT();
   const sci = DISC.map((d) => research?.disciplines[d.id]?.scientists ?? 0);
   const sum = sci.reduce((a, b) => a + b, 0);
-  const shares = DISC.map(
-    (_, i) => research?.disciplineShares?.[i] ?? (sum > 0 ? sci[i] / sum : 0),
-  );
+  const shares = DISC.map((_, i) => research?.disciplineShares?.[i] ?? (sum > 0 ? sci[i] / sum : 0));
   const locked = DISC.map((_, i) => !!(locks[i] || research?.locks?.[i])); // the checkbox state, or the engine's
   return (
     <div className="tech__grid">
@@ -122,8 +122,7 @@ const DisciplineGrid = ({
       {DISC.map((d, i) => {
         const v = research?.disciplines[d.id];
         const dn = dname(d);
-        const cap =
-          1 - shares.reduce((a, s, k) => (k !== i && locked[k] ? a + s : a), 0); // the locked others keep theirs: the bar cannot pass what they leave
+        const cap = 1 - shares.reduce((a, s, k) => (k !== i && locked[k] ? a + s : a), 0); // the locked others keep theirs: the bar cannot pass what they leave
         return (
           <div key={d.id} className="tech__disc-row">
             <Text bold className="tech__disc-name">
@@ -144,28 +143,18 @@ const DisciplineGrid = ({
               disabled={locked[i] || !research}
               onChange={(s) => game.setDisciplineShare(i, s)}
             />
-            <span className="tech__stat tech__stat-sci">
-              {v ? v.scientists : ""}
-            </span>
-            <span className="tech__stat tech__stat-pts">
-              {v ? v.points : ""}
-            </span>
+            <span className="tech__stat tech__stat-sci">{v ? v.scientists : ""}</span>
+            <span className="tech__stat tech__stat-pts">{v ? v.points : ""}</span>
           </div>
         );
       })}
       <Text className="tech__hd tech__total-label">{t("Total")}</Text>
       <span className="tech__stat tech__total-sci">
-        {research
-          ? (research.totals?.scientists ?? sci.reduce((a, b) => a + b, 0))
-          : ""}
+        {research ? (research.totals?.scientists ?? sci.reduce((a, b) => a + b, 0)) : ""}
       </span>
       <span className="tech__stat tech__total-pts">
         {research
-          ? (research.totals?.points ??
-            DISC.reduce(
-              (a, d) => a + (research.disciplines[d.id]?.points ?? 0),
-              0,
-            ))
+          ? (research.totals?.points ?? DISC.reduce((a, d) => a + (research.disciplines[d.id]?.points ?? 0), 0))
           : ""}
       </span>
     </div>
@@ -177,14 +166,12 @@ const DisciplineGrid = ({
 // Layout and rows follow rtui/screens/research.ui and rtui/binds/research.txt.
 export const Tech = () => {
   const t = useT();
-  const lang = useGame((g) => g.settings.language);
+  useGame((g) => g.settings.language);
   const research = useGame((g) => g.research);
   const share = useGame((g) => g.techAllocation);
   const locks = useGame((g) => g.techLocks);
   const [data, setData] = useState<Data>();
-  const [pics, setPics] = useState<
-    Record<string, { w: number; h: number; frames: number }>
-  >({});
+  const [pics, setPics] = useState<Record<string, { w: number; h: number; frames: number }>>({});
   const [needId, setNeedId] = useState<string>(); // the greyed field whose needs panel is open
   const needRef = useRef<string | undefined>(undefined);
   needRef.current = needId;
@@ -193,10 +180,15 @@ export const Tech = () => {
     let live = true;
     loadTech().then((d) => live && setData(d));
     const on = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (needRef.current)
-        setNeedId(undefined); // Esc first closes the needs panel, then leaves the screen
-      else game.toStarMap();
+      if (e.key !== "Escape") {
+        return;
+      }
+      if (needRef.current) {
+        setNeedId(undefined);
+      } // Esc first closes the needs panel, then leaves the screen
+      else {
+        game.toStarMap();
+      }
     };
     fetch(assetUrl("/json/research/techpics.json"))
       .then((r) => r.json())
@@ -209,21 +201,12 @@ export const Tech = () => {
     };
   }, []);
   const name = (e: { name: string } | undefined) => (e ? t(e.name) : "");
-  const byId = useMemo(
-    () => new Map(data?.techs.map((x) => [x.id, x])),
-    [data],
-  );
-  const applied = useMemo(
-    () => (data?.techs ?? []).filter((x) => x.category === "applied"),
-    [data],
-  );
+  const byId = useMemo(() => new Map(data?.techs.map((x) => [x.id, x])), [data]);
+  const applied = useMemo(() => (data?.techs ?? []).filter((x) => x.category === "applied"), [data]);
   const st = (id: string) => research?.techs[id];
   const cur = sel ? byId.get(sel) : undefined;
   // the bottom list: the fields the selected applied tech opens; a field that is not open yet explains what it still needs
-  const fieldList = useMemo(
-    () => (sel && data ? unlocks(data.techs, sel) : []),
-    [sel, data],
-  );
+  const fieldList = useMemo(() => (sel && data ? unlocks(data.techs, sel) : []), [sel, data]);
   const [picked, setPicked] = useState<string>(); // the available field last clicked: its spinning model is in the slot
   const isOpen = (id: string) => !research || st(id)?.open === true;
   const pickField = (id: string) => {
@@ -244,20 +227,20 @@ export const Tech = () => {
   // muted: a core science this applied tech asks for has not reached the required points yet
   const coreUnmet = (id: string) =>
     !!research &&
-    requires(data?.techs ?? [], id).some(
-      (p) =>
-        DISC.some((d) => d.id === p.id) && (st(p.id)?.points ?? 0) < p.points,
-    );
+    requires(data?.techs ?? [], id).some((p) => DISC.some((d) => d.id === p.id) && (st(p.id)?.points ?? 0) < p.points);
+  const lampState = (id: string) => {
+    if (!research) {
+      return "unknown";
+    }
+    return !coreUnmet(id) && (st(id)?.weight ?? 0) > 0 ? "on" : "off";
+  };
+  const hasPic = !!(picked && pics[picOf(picked)]);
   // a row is greyed while the tech is not open yet (every applied tech is listed) or while a core science it asks for is short of points
-  const rowMuted = (id: string) =>
-    !!research && (st(id)?.open !== true || coreUnmet(id));
+  const rowMuted = (id: string) => !!research && (st(id)?.open !== true || coreUnmet(id));
   // the needs panel: a greyed field's, or (no field picked) the selected applied tech's own when it is muted
-  const needFor =
-    needId ?? (!picked && sel && coreUnmet(sel) ? sel : undefined);
+  const needFor = needId ?? (!picked && sel && coreUnmet(sel) ? sel : undefined);
   const needs = needFor
-    ? requires(data?.techs ?? [], needFor).filter(
-        (p) => !research || (st(p.id)?.points ?? 0) < p.points,
-      )
+    ? requires(data?.techs ?? [], needFor).filter((p) => !research || (st(p.id)?.points ?? 0) < p.points)
     : [];
   const pick = (id: string) => {
     setSel(id === sel ? undefined : id); // a second click on the selected row unselects it
@@ -266,14 +249,10 @@ export const Tech = () => {
   };
   // opened techs first, then alphabetical by the shown name (applied list and field list alike)
   const byOpenThenName = (a: TechEntry, b: TechEntry) =>
-    Number(st(b.id)?.open === true) - Number(st(a.id)?.open === true) ||
-    name(a).localeCompare(name(b));
+    Number(st(b.id)?.open === true) - Number(st(a.id)?.open === true) || name(a).localeCompare(name(b));
   // points still missing over all unmet needs of a tech (the sum of the numbers in its needs panel)
   const needsSum = (id: string) =>
-    requires(data?.techs ?? [], id).reduce(
-      (s, p) => s + Math.max(0, p.points - (st(p.id)?.points ?? 0)),
-      0,
-    );
+    requires(data?.techs ?? [], id).reduce((s, p) => s + Math.max(0, p.points - (st(p.id)?.points ?? 0)), 0);
   // the field list: open fields by name, then the closed ones, the nearest to unlocking (fewest missing points) on top
   const fields = [...fieldList].sort(
     (a, b) =>
@@ -290,8 +269,7 @@ export const Tech = () => {
   );
   // the quota bars of the open applied techs sum to 100%: a row's bar is its weight / the sum of the open applied weights (the engine keeps them that way, setTechShare)
   const openSum = Object.entries(research?.techs ?? {}).reduce(
-    (a, [id, x]) =>
-      x.open === true && !DISC.some((d) => d.id === id) ? a + x.weight : a,
+    (a, [id, x]) => (x.open && !DISC.some((d) => d.id === id) ? a + x.weight : a),
     0,
   );
   const appliedPoints = Object.entries(research?.techs ?? {}).reduce(
@@ -300,7 +278,7 @@ export const Tech = () => {
   ); // the applied window's knowledge total, like the core window's
   const shareOf = (id: string) => {
     const x = st(id);
-    return x && x.open === true && openSum > 0 ? x.weight / openSum : 0;
+    return x && x.open && openSum > 0 ? x.weight / openSum : 0;
   };
   const row = (e: TechEntry) => (
     <AppRow
@@ -324,11 +302,7 @@ export const Tech = () => {
           <Allocation share={share} />
         </div>
         <section className="tech__disc">
-          <DisciplineGrid
-            research={research}
-            locks={locks}
-            dname={(d) => name(byId.get(d.id) ?? d)}
-          />
+          <DisciplineGrid research={research} locks={locks} dname={(d) => name(byId.get(d.id) ?? d)} />
         </section>
         <aside className="tech__details">
           <div className="tech__area-head">
@@ -338,14 +312,10 @@ export const Tech = () => {
             {cur && (
               <>
                 <span
-                  className={`tech__lamp tech__area-lamp is-${!research ? "unknown" : !coreUnmet(cur.id) && (st(cur.id)?.weight ?? 0) > 0 ? "on" : "off"}${coreUnmet(cur.id) ? " is-muted" : ""}`}
+                  className={`tech__lamp tech__area-lamp is-${lampState(cur.id)}${coreUnmet(cur.id) ? " is-muted" : ""}`}
                   aria-hidden
                 />
-                <Text
-                  className={`tech__area-name${coreUnmet(cur.id) ? " is-muted" : ""}`}
-                >
-                  {name(cur)}
-                </Text>
+                <Text className={`tech__area-name${coreUnmet(cur.id) ? " is-muted" : ""}`}>{name(cur)}</Text>
               </>
             )}
           </div>
@@ -380,46 +350,31 @@ export const Tech = () => {
             <div className="tech__others-row">
               <span className="tech__app-gap" />
               <Text className="tech__hd tech__others-label">{t("Total")}</Text>
-              <span
-                className="tech__stat tech__others-sci"
-                title={t("Scientists")}
-              >
+              <span className="tech__stat tech__others-sci" title={t("Scientists")}>
                 {research.totals.others}
               </span>
-              <span
-                className="tech__stat tech__others-pts"
-                title={t("Knowledge")}
-              >
+              <span className="tech__stat tech__others-pts" title={t("Knowledge")}>
                 {appliedPoints}
               </span>
             </div>
           )}
         </ScrollBox>
         <div className="tech__slot">
-          {needFor ? (
+          {needFor && (
             <ul className="tech__needs" role="status" data-needs>
               <li>
-                <Text className="tech__needs-title">
-                  {t("Progress is required in the following areas:")}
-                </Text>
+                <Text className="tech__needs-title">{t("Progress is required in the following areas:")}</Text>
               </li>
               {needs.map((p) => (
-                <li
-                  key={p.id}
-                  className={
-                    st(p.id)?.open && (st(p.id)?.scientists ?? 0) > 0
-                      ? "is-open"
-                      : "is-off"
-                  }
-                >
+                <li key={p.id} className={st(p.id)?.open && (st(p.id)?.scientists ?? 0) > 0 ? "is-open" : "is-off"}>
                   <Text className="tech__needs-line">
-                    {name(byId.get(p.id) ?? { name: p.id })} (
-                    {p.points - (research ? (st(p.id)?.points ?? 0) : 0)})
+                    {name(byId.get(p.id) ?? { name: p.id })} ({p.points - (research ? (st(p.id)?.points ?? 0) : 0)})
                   </Text>
                 </li>
               ))}
             </ul>
-          ) : picked && pics[picOf(picked)] ? (
+          )}
+          {!needFor && hasPic && picked && (
             <div className="tech__picture">
               <div
                 className="tech__anim"
@@ -438,15 +393,9 @@ export const Tech = () => {
                 />
               </div>
             </div>
-          ) : (
-            <div className="tech__picture is-empty" />
           )}
-          <PlateButton
-            className="tech__exit"
-            w={145.5}
-            h={42}
-            onPress={game.toStarMap}
-          >
+          {!needFor && !hasPic && <div className="tech__picture is-empty" />}
+          <PlateButton className="tech__exit" w={145.5} h={42} onPress={game.toStarMap}>
             {t("Back")}
           </PlateButton>
         </div>

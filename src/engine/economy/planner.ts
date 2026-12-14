@@ -6,8 +6,7 @@
 import type { EconPlanet, Item, SubNode } from "./tickOutput";
 import { PROJECT_ORDER_TYPE } from "./itemTypes";
 
-const unhex = (h: string) =>
-  Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
+const unhex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
 
 // the native tables as a memory image addressed by virtual address (state.ts tables: base 0x5099d4 ..)
 export class Img {
@@ -42,12 +41,7 @@ export type PlannerData = {
   aiShipToBuild?: (p: EconPlanet) => boolean; // g_004230e0 + the order item (004234c0) for non-local empires: true when the planet took a planned ship
 };
 
-export function loadPlanner(
-  tablesBase: number,
-  tablesHex: string,
-  j: PlannerJson,
-  localEmpire: number,
-): PlannerData {
+export function loadPlanner(tablesBase: number, tablesHex: string, j: PlannerJson, localEmpire: number): PlannerData {
   const consts = new Float32Array(unhex(j.consts).buffer); // decoded from the native image; held as plain numbers below
   return {
     img: new Img(tablesBase, unhex(tablesHex)),
@@ -65,55 +59,71 @@ export class NeedTables {
   valid = false; // DAT_00509d9c cache bytes (cleared at the start of each tick)
 }
 
-export function computeNeed(
-  n: NeedTables,
-  planets: EconPlanet[],
-  d: PlannerData,
-): void {
+export function computeNeed(n: NeedTables, planets: EconPlanet[], d: PlannerData): void {
   n.rows.fill(0);
   for (const p of planets) {
     const e = p.empire;
     n.rows[e * 9 + 5] = n.rows[e * 9 + 5] - p.population * 1.2;
     for (const it of p.items) {
-      if (it.type >= 0x6f || !it.costs) continue;
-      for (const c of it.costs)
-        if (c.kind >= 0)
+      if (it.type >= 0x6f || !it.costs) {
+        continue;
+      }
+      for (const c of it.costs) {
+        if (c.kind >= 0) {
           n.rows[e * 9 + c.kind] = c.amt + n.rows[e * 9 + c.kind];
+        }
+      }
     }
   }
   (d.ships ?? []).forEach((count, e) => {
-    for (let s = 0; s < count; s++)
-      for (let k = 0; k < 5; k++)
+    for (let s = 0; s < count; s++) {
+      for (let k = 0; k < 5; k++) {
         n.rows[e * 9 + k] = n.rows[e * 9 + k] - d.consts[k];
+      }
+    }
   });
   n.flags.fill(0);
-  for (let e = 0; e < 10; e++)
-    for (let k = 0; k < 6; k++)
-      if (n.rows[e * 9 + k] <= 0) n.flags[e * 9 + k] = 1;
+  for (let e = 0; e < 10; e++) {
+    for (let k = 0; k < 6; k++) {
+      if (n.rows[e * 9 + k] <= 0) {
+        n.flags[e * 9 + k] = 1;
+      }
+    }
+  }
   n.valid = true;
 }
 
 // returns the kind the empire needs most (7 = food, 6 = too few planets..., -1 = none), see the priority below
-export function needKind(
-  n: NeedTables,
-  planets: EconPlanet[],
-  d: PlannerData,
-  e: number,
-): number {
-  if (!n.valid) computeNeed(n, planets, d);
-  if (n.flags[e * 9 + 5]) return 7;
+export function needKind(n: NeedTables, planets: EconPlanet[], d: PlannerData, e: number): number {
+  if (!n.valid) {
+    computeNeed(n, planets, d);
+  }
+  if (n.flags[e * 9 + 5]) {
+    return 7;
+  }
   // DAT_005097d0 (provision ids per empire) are all 0 after New game: the "behind the player" test needs them
   if (
     (d.skillOf?.(e) ?? d.difficulty) !== 0 &&
     (d.provIds?.[e] ?? 0) < (d.provIds?.[d.localEmpire] ?? 0) &&
     planets.filter((q) => q.empire === e).length > 2
-  )
+  ) {
     return 6;
-  if (n.flags[e * 9]) return 4;
-  if (n.flags[e * 9 + 1]) return 0;
-  if (n.flags[e * 9 + 2]) return 2;
-  if (n.flags[e * 9 + 3]) return 3;
-  if (n.flags[e * 9 + 4]) return 1;
+  }
+  if (n.flags[e * 9]) {
+    return 4;
+  }
+  if (n.flags[e * 9 + 1]) {
+    return 0;
+  }
+  if (n.flags[e * 9 + 2]) {
+    return 2;
+  }
+  if (n.flags[e * 9 + 3]) {
+    return 3;
+  }
+  if (n.flags[e * 9 + 4]) {
+    return 1;
+  }
   return -1;
 }
 
@@ -124,14 +134,13 @@ export function newShipItem(p: EconPlanet, k: number, d: PlannerData): Item {
   const m = d.img,
     e = p.empire;
   const li = m.i(0x509b90 + 4 * (k + e * 12));
-  const sub: SubNode[] = [
-    { kind: 0, amt: m.f(0x509e50 + 4 * (li * 0x6c + k)) },
-  ];
-  for (let kind = 1; kind < 7; kind++)
+  const sub: SubNode[] = [{ kind: 0, amt: m.f(0x509e50 + 4 * (li * 0x6c + k)) }];
+  for (let kind = 1; kind < 7; kind++) {
     sub.unshift({
       kind,
       amt: m.f(0x509e50 + 4 * (kind * 0xc + li * 0x6c + k)),
     });
+  }
   sub.unshift({ kind: 8, amt: m.f(0x509fd0 + 4 * (li * 0x6c + k)) });
   return { type: k + 0x6f, costs: null, w8: li, sub, mark: 0 };
 }
@@ -139,20 +148,12 @@ export const loVal = (m: Img, k: number, e: number) =>
   m.f(0x509fa0 + 4 * (m.i(0x509b90 + 4 * (k + e * 12)) * 0x6c + k));
 
 const itemsOfKind = (p: EconPlanet, kind: number): number =>
-  p.items.filter(
-    (it) => it.type === kind || it.type === kind + PROJECT_ORDER_TYPE,
-  ).length;
+  p.items.filter((it) => it.type === kind || it.type === kind + PROJECT_ORDER_TYPE).length;
 /** The planet still has room for another item of the kind (planet ints[0x7c + 4k] is the cap). */
-const underCap = (p: EconPlanet, kind: number): boolean =>
-  itemsOfKind(p, kind) < p.kindCap(kind);
+const underCap = (p: EconPlanet, kind: number): boolean => itemsOfKind(p, kind) < p.kindCap(kind);
 
 /** Pays `cost` from the stock and queues the kind as a project order; the planner state 1 = "something was started". */
-const payAndQueue = (
-  p: EconPlanet,
-  d: PlannerData,
-  kind: number,
-  cost: number,
-): number => {
+const payAndQueue = (p: EconPlanet, d: PlannerData, kind: number, cost: number): number => {
   p.freeStock = p.freeStock - cost;
   p.items.push(newShipItem(p, kind, d));
   p.plannerState = "queued";
@@ -163,8 +164,12 @@ const payAndQueue = (
 const retryWaitingKind = (p: EconPlanet, d: PlannerData): number => {
   const kind = p.plannerKind;
   const cost = trunc(loVal(d.img, kind, p.empire));
-  if (p.freeStock - 10 < cost) return 0;
-  if (underCap(p, kind)) return payAndQueue(p, d, kind, cost);
+  if (p.freeStock - 10 < cost) {
+    return 0;
+  }
+  if (underCap(p, kind)) {
+    return payAndQueue(p, d, kind, cost);
+  }
   p.plannerState = "idle";
   return 0;
 };
@@ -190,10 +195,15 @@ const holdingsOf = (p: EconPlanet): Holdings => {
   const yields = new Float64Array(9),
     count = new Int32Array(13);
   for (const it of p.items) {
-    if (it.type >= PROJECT_ORDER_TYPE) continue;
+    if (it.type >= PROJECT_ORDER_TYPE) {
+      continue;
+    }
     count[it.type]++;
-    for (const c of it.costs ?? [])
-      if (c.kind >= 0) yields[c.kind] = c.amt + yields[c.kind];
+    for (const c of it.costs ?? []) {
+      if (c.kind >= 0) {
+        yields[c.kind] = c.amt + yields[c.kind];
+      }
+    }
   }
   return { yields, count };
 };
@@ -202,45 +212,39 @@ const holdingsOf = (p: EconPlanet): Holdings => {
 const automatonLimit = (p: EconPlanet, count: Int32Array): number => {
   const type = p.automatonMode;
   const limit = p.population;
-  const customised =
-    p.automatonStep - 1 + (type !== 0 ? 1 : 0) === 0 && (type - 1) >>> 0 < 4;
-  if (!customised) return limit;
-  if (type === 1) return limit * 1.2;
+  const customised = p.automatonStep - 1 + (type !== 0 ? 1 : 0) === 0 && (type - 1) >>> 0 < 4;
+  if (!customised) {
+    return limit;
+  }
+  if (type === 1) {
+    return limit * 1.2;
+  }
   if (type === 2) {
     count[6] = trunc(count[6] / 3);
     return limit * 0.5;
   }
-  if (type === 3) return limit * 4 + 2000;
+  if (type === 3) {
+    return limit * 4 + 2000;
+  }
   count[6] = trunc(limit);
   return limit * 0.5;
 };
 
 /** LAB_00423f3b: the factory (kind 8) is picked instead of `kind` when its payback beats waiting. */
-const factoryPaysBack = (
-  p: EconPlanet,
-  all: EconPlanet[],
-  d: PlannerData,
-  kind: number,
-  q64: number,
-): boolean => {
+const factoryPaysBack = (p: EconPlanet, all: EconPlanet[], d: PlannerData, kind: number, q64: number): boolean => {
   const m = d.img,
     e = p.empire;
   const factoryIndex = m.i(0x509b90 + 4 * (8 + e * 12));
-  const work = m.f(
-    0x509fd0 + 4 * (m.i(0x509b90 + 4 * (kind + e * 12)) * 0x6c + kind),
-  );
+  const work = m.f(0x509fd0 + 4 * (m.i(0x509b90 + 4 * (kind + e * 12)) * 0x6c + kind));
   const rate = p.production;
   const selected = d.selectedPlanet?.() ?? all[0];
   let wait = 0;
   if (selected) {
-    const cost = trunc(
-      m.f(
-        0x509fa0 +
-          4 * (m.i(0x509b90 + 4 * (8 + selected.empire * 12)) * 0x6c + 8),
-      ),
-    );
+    const cost = trunc(m.f(0x509fa0 + 4 * (m.i(0x509b90 + 4 * (8 + selected.empire * 12)) * 0x6c + 8)));
     const stock = selected.freeStock - 10;
-    if (!(cost <= stock)) wait = (cost - stock) / (selected.population / 600);
+    if (!(cost <= stock)) {
+      wait = (cost - stock) / (selected.population / 600);
+    }
   }
   const a = m.f(0x509fa0 + 4 * (factoryIndex * 0x6c + 20)) / rate;
   const b = (work * q64) / (trunc(m.f(0x50aaa8 + factoryIndex * 0x30)) + rate);
@@ -248,12 +252,7 @@ const factoryPaysBack = (
 };
 
 /** The resource kind (0..4, then 9) the planet builds next when nothing is needed, or null: kinds with the fewest items first, then the cheapest; the kind's type table gates it by what the planet already yields. */
-const pickResourceKind = (
-  p: EconPlanet,
-  d: PlannerData,
-  { yields, count }: Holdings,
-  labs: number,
-): number | null => {
+const pickResourceKind = (p: EconPlanet, d: PlannerData, { yields, count }: Holdings, labs: number): number | null => {
   const I = p.getI;
   const m = d.img,
     e = p.empire;
@@ -268,22 +267,24 @@ const pickResourceKind = (
     bestCost = cost(kind);
   };
   // kinds 1..3: take when the need is not met, the type allows it and it beats the current best
-  const consider = (
-    kind: number,
-    capOff: number,
-    tOff: number,
-    yieldIdx: number,
-  ) => {
-    if (!(count[kind] < I(capOff))) return;
-    if (tf(tOff) < yields[yieldIdx]) return;
+  const consider = (kind: number, capOff: number, tOff: number, yieldIdx: number) => {
+    if (!(count[kind] < I(capOff))) {
+      return;
+    }
+    if (tf(tOff) < yields[yieldIdx]) {
+      return;
+    }
     if (best !== -1) {
       const v = count[best];
-      if (v <= count[kind] && !(v === count[kind] && cost(kind) < bestCost))
+      if (v <= count[kind] && !(v === count[kind] && cost(kind) < bestCost)) {
         return;
+      }
     }
     take(kind);
   };
-  if (count[0] < I(0x7c) && !(tf(0x2c) < yields[1])) take(0);
+  if (count[0] < I(0x7c) && !(tf(0x2c) < yields[1])) {
+    take(0);
+  }
   consider(1, 0x80, 0x38, 4);
   consider(2, 0x84, 0x30, 2);
   consider(3, 0x88, 0x34, 3);
@@ -291,8 +292,7 @@ const pickResourceKind = (
   if (count[4] < I(0x8c)) {
     const typeBlocks = tf(0x28) < yields[0];
     const skip =
-      (typeBlocks && (countOf(best) !== count[4] || bestCost <= cost(4))) ||
-      (best !== -1 && countOf(best) <= count[4]);
+      (typeBlocks && (countOf(best) !== count[4] || bestCost <= cost(4))) || (best !== -1 && countOf(best) <= count[4]);
     if (!skip) {
       best = 4;
       skipKind4 = false;
@@ -302,13 +302,15 @@ const pickResourceKind = (
   const orbitalWanted = I(0xa0) > count[9]; // LAB_00423efe: kind 9 when the orbital cap is not met
   let chosen: boolean;
   if (!skipKind4 || best !== -1) {
-    if (!(2 < count[best]) || !orbitalWanted) chosen = settled();
-    else {
+    if (!(2 < count[best]) || !orbitalWanted) {
+      chosen = settled();
+    } else {
       best = 9;
       chosen = settled();
     }
-  } else if (!orbitalWanted) chosen = false;
-  else {
+  } else if (!orbitalWanted) {
+    chosen = false;
+  } else {
     best = 9;
     chosen = settled();
   }
@@ -316,21 +318,24 @@ const pickResourceKind = (
 };
 
 /** The automaton's per-tick decision for a planet (g_00423800): returns 1 when something was started (or an AI ship was taken), else 0. */
-export function planetIdle(
-  p: EconPlanet,
-  n: NeedTables,
-  all: EconPlanet[],
-  d: PlannerData,
-): number {
+export function planetIdle(p: EconPlanet, n: NeedTables, all: EconPlanet[], d: PlannerData): number {
   const m = d.img,
     e = p.empire;
   const I = p.getI,
     F = p.getF;
-  if (I(0x68) === 0 && I(0x6c) === 0) return 0;
+  if (I(0x68) === 0 && I(0x6c) === 0) {
+    return 0;
+  }
   const mode = I(0x70);
-  if (mode === 1) return 1;
-  if (e === 9) return mode;
-  if (mode === 2) return retryWaitingKind(p, d);
+  if (mode === 1) {
+    return 1;
+  }
+  if (e === 9) {
+    return mode;
+  }
+  if (mode === 2) {
+    return retryWaitingKind(p, d);
+  }
 
   const holdings = holdingsOf(p);
   const { yields, count } = holdings;
@@ -339,44 +344,37 @@ export function planetIdle(
   let kind = 6; // local_60
   let q64 = 2;
   let needed = -2;
-  if (count[5] === 0) kind = 5;
-  else {
+  if (count[5] === 0) {
+    kind = 5;
+  } else {
     needed = needKind(n, all, d, e);
     if (needed === -1 || I(0x7c + needed * 4) <= count[needed]) {
       if (I(0x98) <= count[7] || limit <= yields[5]) {
-        if (0 < count[8] && e !== d.localEmpire && d.aiShipToBuild?.(p))
-          return 1; // g_004230e0: the AI planet takes a planned ship (native also requires star.fleetOwners & enemies == 0: tested inside aiShipToBuild)
-        if (I(0) !== 0) return 0;
-        const picked =
-          I(0x94) <= labs || F(0x5c) / 400 <= labs
-            ? pickResourceKind(p, d, holdings, labs)
-            : null;
+        if (0 < count[8] && e !== d.localEmpire && d.aiShipToBuild?.(p)) {
+          return 1;
+        } // g_004230e0: the AI planet takes a planned ship (native also requires star.fleetOwners & enemies == 0: tested inside aiShipToBuild)
+        if (I(0) !== 0) {
+          return 0;
+        }
+        const picked = I(0x94) <= labs || F(0x5c) / 400 <= labs ? pickResourceKind(p, d, holdings, labs) : null;
         kind = picked ?? 6;
       } else {
         if (
-          trunc(m.f(0x50aaa4 + m.i(0x509b90 + 4 * (7 + e * 12)) * 0x30)) +
-            yields[5] <=
+          trunc(m.f(0x50aaa4 + m.i(0x509b90 + 4 * (7 + e * 12)) * 0x30)) + yields[5] <=
           d.types[I(8)].getFloat32(0x3c, true)
-        )
+        ) {
           kind = 7;
+        }
         const li = m.i(0x509b90 + 4 * (kind + e * 12));
-        q64 = Math.max(
-          2,
-          trunc(
-            (limit - yields[5]) / trunc(m.f(0x50aa88 + 4 * (kind + li * 0xc))),
-          ),
-        );
+        q64 = Math.max(2, trunc((limit - yields[5]) / trunc(m.f(0x50aa88 + 4 * (kind + li * 0xc)))));
       }
     } else {
       n.flags[needed + e * 9] = 0;
       kind = needed;
     }
   }
-  if (
-    needed !== 7 &&
-    count[8] < I(0x9c) &&
-    factoryPaysBack(p, all, d, kind, q64)
-  )
+  if (needed !== 7 && count[8] < I(0x9c) && factoryPaysBack(p, all, d, kind, q64)) {
     kind = 8;
+  }
   return startKind(p, d, kind);
 }

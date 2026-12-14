@@ -3,8 +3,12 @@
 // Only the design reader uses it: parse_race_design_file.c switches on `version < 0x67` (103).
 export const DEFAULT_VERSION = 0x66;
 export const parseVersion = (bytes: Uint8Array | undefined): number => {
-  if (!bytes) return DEFAULT_VERSION;
+  if (!bytes) {
+    return DEFAULT_VERSION;
+  }
   const n = parseInt(new TextDecoder("latin1").decode(bytes).trim(), 10);
-  if (!Number.isFinite(n)) throw new Error("version.num: not a number");
+  if (!Number.isFinite(n)) {
+    throw new Error("version.num: not a number");
+  }
   return n;
 };

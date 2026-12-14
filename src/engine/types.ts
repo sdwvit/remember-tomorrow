@@ -101,22 +101,14 @@ export type Command =
   | { type: "battleResult"; result: BattleResult };
 // Later (not part of Stage 0): setSpeed, pause, issueOrder, advanceDays ...
 
-export type CommandType = Command["type"];
-
 export type CommandError = {
-  code:
-    | "unknown-entity"
-    | "refused"
-    | "invalid-command"
-    | "not-implemented"
-    | "no-economy";
+  code: "unknown-entity" | "refused" | "invalid-command" | "not-implemented" | "no-economy";
   message: string;
 };
 
 // One committed command = one revision. A rejected command changes nothing and keeps the revision.
 export type CommandResult =
-  | { ok: true; revision: number; effects: Effect[] }
-  | { ok: false; revision: number; error: CommandError };
+  { ok: true; revision: number; effects: Effect[] } | { ok: false; revision: number; error: CommandError };
 
 // ---- effects (ordered, emitted by a committed step) -------------------------------------------------------------
 export type Effect =
@@ -238,8 +230,7 @@ export type GameDate = {
 export const SPEED_FRAMES = [40, 30, 20, 10, 7, 5, 3, 1] as const;
 export const NATIVE_COUNTER_HZ = 180;
 /** Native steps (3 days each) per second at a speed step. */
-export const stepsPerSecond = (step: number): number =>
-  NATIVE_COUNTER_HZ / (SPEED_FRAMES[step] + 1);
+export const stepsPerSecond = (step: number): number => NATIVE_COUNTER_HZ / (SPEED_FRAMES[step] + 1);
 export interface ClockView {
   paused: boolean;
   speed: number;
@@ -359,11 +350,7 @@ import type {
   QueueRow,
 } from "./economy/projects";
 import type { FleetMenuItem } from "./ai/playerorders";
-export type {
-  PlanetListColumn,
-  PlanetListSort,
-  PlanetListRow,
-} from "./economy/planetList";
+export type { PlanetListColumn, PlanetListSort, PlanetListRow } from "./economy/planetList";
 import type { PlanetListRow, PlanetListSort } from "./economy/planetList";
 export { FLEET_TABLE_COLUMNS } from "./ai/fleettable";
 export type { FleetTableColumn, FleetTableRow } from "./ai/fleettable";
@@ -407,10 +394,7 @@ export interface Engine {
   buildingMenu?(planetId: PlanetId, kind: number): BuildingMenuRow[];
   /** The "Информация" text of a building kind (native EINFOW2 window of 0042c2a0). */
   buildingInfo?(kind: number): BuildingInfo;
-  fleetSlots?(
-    fleetId: number,
-    order: "colonize" | "landColonists" | "landTroops",
-  ): number[];
+  fleetSlots?(fleetId: number, order: "colonize" | "landColonists" | "landTroops"): number[];
   save(): SavedState;
   // test/debug only: raw native planet records (first 0xb8 bytes, hex) by native index, queue item types and the number of rand() calls made so far
   debugGalaxy?(): import("./ai/model").Galaxy | undefined; // test/debug only: the AI's galaxy (only with `ai` on)
@@ -429,7 +413,7 @@ export type AiSkill = 0 | 1 | 2;
 
 export type ExtraPlanet = {
   star: string;
-  type?: "Богатая" | "Нормальная" | "Бедная";
+  type?: PlanetTypeWord;
   n?: number;
 };
 
@@ -459,16 +443,8 @@ import type { WinCondition } from "./winConditions";
 export type { WinCondition } from "./winConditions";
 export { WIN_CONDITIONS } from "./winConditions";
 import type { AiTuning } from "./ai/tuning";
-export type {
-  AiTuning,
-  AiTuningKey,
-  AiTuningValues,
-  AiTuningParam,
-} from "./ai/tuning";
+export type { AiTuning, AiTuningKey, AiTuningValues, AiTuningParam } from "./ai/tuning";
 export { AI_TUNING_PARAMS, defaultAiTuning } from "./ai/tuning";
 import type { AiDesigns } from "./ai/racedesigns";
-export type {
-  AiDesigns,
-  AiDesignOverride,
-  RaceDesignRow,
-} from "./ai/racedesigns";
+export type { AiDesigns, AiDesignOverride, RaceDesignRow } from "./ai/racedesigns";
+import type { PlanetTypeWord } from "./nativeWords";

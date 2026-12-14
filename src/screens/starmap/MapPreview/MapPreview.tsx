@@ -3,7 +3,7 @@ import { StarMap } from "../StarMap/StarMap";
 import { useGame, type Tunnel } from "../../../app/store";
 import { toSystems } from "../../../host/host";
 import { parseScenarioFull } from "../../../game/scenarioFull";
-import type { Snapshot } from "../../../engine/types";
+import type { Snapshot } from "../../../engine";
 import { assetUrl } from "../../../lib/assetUrl";
 
 // Backdrop of the Settings dialog on its Map category, so depthShade / mapContrast / background / star names show at once.
@@ -22,7 +22,9 @@ const load = (file: string): Promise<Sample> => {
   if (!p) {
     p = fetch(assetUrl(`/api/scenario/${encodeURIComponent(file)}`))
       .then((r) => {
-        if (!r.ok) throw new Error(`scenario ${file}: HTTP ${r.status}`);
+        if (!r.ok) {
+          throw new Error(`scenario ${file}: HTTP ${r.status}`);
+        }
         return r.arrayBuffer();
       })
       .then((b) => {
@@ -59,14 +61,7 @@ const Sample = () => {
       live = false;
     };
   }, [first]);
-  return data ? (
-    <StarMap
-      preview
-      systems={data.systems}
-      tunnels={data.tunnels}
-      scenarioFile={data.file}
-    />
-  ) : null;
+  return data ? <StarMap preview systems={data.systems} tunnels={data.tunnels} scenarioFile={data.file} /> : null;
 };
 
 export const MapPreview = () => {

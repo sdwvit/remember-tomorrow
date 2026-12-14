@@ -6,14 +6,7 @@
 import { BODY_TABLE, type BodyData } from "./bodyTable";
 import { buildRecord, type DesignRecord } from "./createDesign";
 import type { DesignList, Node } from "./designList";
-import {
-  EQUIPMENT,
-  EQUIP_ARMOUR,
-  EQUIP_ENGINE,
-  EQUIP_WEAPON,
-  WEAPON_TURRET,
-  type EquipItem,
-} from "./equip";
+import { EQUIPMENT, EQUIP_ARMOUR, EQUIP_ENGINE, EQUIP_WEAPON, WEAPON_TURRET, type EquipItem } from "./equip";
 import { cellKind } from "./fitmap";
 import { isTechResearched } from "./designworld";
 import type { Empire, Galaxy } from "./model";
@@ -54,11 +47,7 @@ const MAX_WEAPONS_PER_MOUNT = 5; // 00403c90 caps the weapon count of a mount at
 
 let hullIndex: Map<number, BodyData> | undefined;
 export const hullById = (bodyId: number): BodyData | undefined => {
-  hullIndex ??= new Map(
-    BODY_TABLE.flatMap((b): [number, BodyData][] =>
-      b === null ? [] : [[b.id, b]],
-    ),
-  );
+  hullIndex ??= new Map(BODY_TABLE.flatMap((b): [number, BodyData][] => (b === null ? [] : [[b.id, b]])));
   return hullIndex.get(bodyId);
 };
 let itemIndex: Map<string, EquipItem> | undefined;
@@ -88,8 +77,7 @@ export const availabilityOf =
   (item) =>
     isTechResearched(g, item.tech, race);
 
-const isTurretMount = (it: EquipItem): boolean =>
-  it.class === EQUIP_WEAPON && it.kind === WEAPON_TURRET;
+const isTurretMount = (it: EquipItem): boolean => it.class === EQUIP_WEAPON && it.kind === WEAPON_TURRET;
 const isArmour = (it: EquipItem): boolean => it.class === EQUIP_ARMOUR;
 /** Does the item go on the hull grid by its footprint (everything but armour)? */
 export const isGridItem = (it: EquipItem): boolean => !isArmour(it);
@@ -98,14 +86,9 @@ const isMountWeapon = (it: EquipItem, cls: number): boolean =>
   it.class === EQUIP_WEAPON && !isTurretMount(it) && it.forClass === cls;
 
 /** The items a hull can carry (class of the hull) that pass the availability filter, in catalogue order. Turret weapons are listed too: they go into a mount, see `isMountWeapon`. */
-export const placeableItems = (
-  bodyId: number,
-  available: Availability = () => true,
-): EquipItem[] => {
+export const placeableItems = (bodyId: number, available: Availability = () => true): EquipItem[] => {
   const b = hullById(bodyId);
-  return b === undefined
-    ? []
-    : EQUIPMENT.filter((e) => e.forClass === b.class && available(e));
+  return b === undefined ? [] : EQUIPMENT.filter((e) => e.forClass === b.class && available(e));
 };
 /** The same list split by use: free-standing items, mounts, the weapons for the mounts. */
 export const itemRoles = (
@@ -122,26 +105,19 @@ export const itemRoles = (
   armour: items.filter(isArmour),
 });
 
-/** The cell kind (0 outside the hull, 1 standard, 2 engine area, 3..6 turret areas) of a cell of a deck. */
-export const cellKindAt = (
-  body: BodyData,
-  layer: number,
-  x: number,
-  y: number,
-): number => cellKind(body, x, y, layer);
-
 /** Cells of the deck taken by the placed grid items. */
-const occupied = (
-  body: BodyData,
-  placed: readonly PlacedItem[],
-): Set<number> => {
+const occupied = (body: BodyData, placed: readonly PlacedItem[]): Set<number> => {
   const cells = new Set<number>();
   for (const p of placed) {
     const it = itemOf(p);
-    if (it === undefined || !isGridItem(it)) continue;
-    for (let dy = 0; dy < it.cellsWH[1]; dy++)
-      for (let dx = 0; dx < it.cellsWH[0]; dx++)
+    if (it === undefined || !isGridItem(it)) {
+      continue;
+    }
+    for (let dy = 0; dy < it.cellsWH[1]; dy++) {
+      for (let dx = 0; dx < it.cellsWH[0]; dx++) {
         cells.add((p.y + dy) * body.cliW + p.x + dx);
+      }
+    }
   }
   return cells;
 };
@@ -157,16 +133,26 @@ export const placeCheck = (
   available: Availability = () => true,
 ): PlaceResult => {
   const body = hullById(bodyId);
-  if (body === undefined) return { ok: false, reason: "unknown-hull" };
+  if (body === undefined) {
+    return { ok: false, reason: "unknown-hull" };
+  }
   const it = itemOf(item);
-  if (it === undefined) return { ok: false, reason: "unknown-item" };
-  if (layer < 0 || layer >= body.layers)
+  if (it === undefined) {
+    return { ok: false, reason: "unknown-item" };
+  }
+  if (layer < 0 || layer >= body.layers) {
     return { ok: false, reason: "wrong-layer" };
-  if (it.forClass !== body.class) return { ok: false, reason: "wrong-class" };
-  if (!available(it)) return { ok: false, reason: "not-available" };
+  }
+  if (it.forClass !== body.class) {
+    return { ok: false, reason: "wrong-class" };
+  }
+  if (!available(it)) {
+    return { ok: false, reason: "not-available" };
+  }
   const [w, h] = it.cellsWH;
-  if (x < 0 || y < 0 || x + w > body.cliW || y + h > body.cliH)
+  if (x < 0 || y < 0 || x + w > body.cliW || y + h > body.cliH) {
     return { ok: false, reason: "outside" };
+  }
   return footprintFits(body, layer, occupied(body, placed), it, x, y);
 };
 
@@ -183,10 +169,12 @@ const footprintFits = (
   for (let cy = y; cy < y + h; cy++) {
     for (let cx = x; cx < x + w; cx++) {
       const kind = cellKind(body, cx, cy, layer);
-      if (kind === 0 || kind < it.cellsType)
-        return { ok: false, reason: "wrong-cell" }; // 00408330: the cell kind must reach the item's kind and be inside the hull
-      if (taken.has(cy * body.cliW + cx))
+      if (kind === 0 || kind < it.cellsType) {
+        return { ok: false, reason: "wrong-cell" };
+      } // 00408330: the cell kind must reach the item's kind and be inside the hull
+      if (taken.has(cy * body.cliW + cx)) {
         return { ok: false, reason: "overlap" };
+      }
     }
   }
   return { ok: true };
@@ -201,40 +189,35 @@ export const mountCheck = (
   available: Availability = () => true,
 ): PlaceResult => {
   const m = itemOf(mount);
-  if (m === undefined || !isTurretMount(m))
+  if (m === undefined || !isTurretMount(m)) {
     return { ok: false, reason: "unknown-item" };
-  const at = placeCheck(
-    bodyId,
-    layer,
-    placed,
-    mount,
-    mount.x,
-    mount.y,
-    available,
-  );
-  if (!at.ok) return at;
-  const w =
-    mount.turret === undefined ? undefined : itemOf(mount.turret.weapon);
+  }
+  const at = placeCheck(bodyId, layer, placed, mount, mount.x, mount.y, available);
+  if (!at.ok) {
+    return at;
+  }
+  const w = mount.turret === undefined ? undefined : itemOf(mount.turret.weapon);
   if (
     w === undefined ||
     !isMountWeapon(w, m.forClass) ||
     !available(w) ||
     mount.turret!.count < 1 ||
     mount.turret!.count > MAX_WEAPONS_PER_MOUNT
-  )
+  ) {
     return { ok: false, reason: "bad-weapon" };
+  }
   return { ok: true };
 };
 
 /** Armour has no cell: only its hull class and availability count. */
-const armourCheck = (
-  body: BodyData,
-  ref: ItemRef,
-  available: Availability,
-): PlaceResult => {
+const armourCheck = (body: BodyData, ref: ItemRef, available: Availability): PlaceResult => {
   const it = itemOf(ref);
-  if (it === undefined) return { ok: false, reason: "unknown-item" };
-  if (it.forClass !== body.class) return { ok: false, reason: "wrong-class" };
+  if (it === undefined) {
+    return { ok: false, reason: "unknown-item" };
+  }
+  if (it.forClass !== body.class) {
+    return { ok: false, reason: "wrong-class" };
+  }
   return available(it) ? { ok: true } : { ok: false, reason: "not-available" };
 };
 
@@ -243,25 +226,29 @@ export const validateDecks = (
   bodyId: number,
   decks: readonly (readonly PlacedItem[])[],
   available: Availability = () => true,
-):
-  | { ok: true }
-  | { ok: false; layer: number; index: number; reason: PlaceFailure } => {
+): { ok: true } | { ok: false; layer: number; index: number; reason: PlaceFailure } => {
   const body = hullById(bodyId);
-  if (body === undefined)
+  if (body === undefined) {
     return { ok: false, layer: 0, index: 0, reason: "unknown-hull" };
-  if (decks.length !== body.layers)
+  }
+  if (decks.length !== body.layers) {
     return { ok: false, layer: 0, index: 0, reason: "wrong-layer" };
+  }
   for (const [layer, deck] of decks.entries()) {
     for (const [index, p] of deck.entries()) {
       const it = itemOf(p);
       const others = deck.filter((_, j) => j !== index);
-      const r =
-        it !== undefined && isArmour(it)
-          ? armourCheck(body, p, available)
-          : it !== undefined && isTurretMount(it)
-            ? mountCheck(bodyId, layer, others, p, available)
-            : placeCheck(bodyId, layer, others, p, p.x, p.y, available);
-      if (!r.ok) return { ok: false, layer, index, reason: r.reason };
+      let r;
+      if (it !== undefined && isArmour(it)) {
+        r = armourCheck(body, p, available);
+      } else if (it !== undefined && isTurretMount(it)) {
+        r = mountCheck(bodyId, layer, others, p, available);
+      } else {
+        r = placeCheck(bodyId, layer, others, p, p.x, p.y, available);
+      }
+      if (!r.ok) {
+        return { ok: false, layer, index, reason: r.reason };
+      }
     }
   }
   return { ok: true };
@@ -286,8 +273,7 @@ export type DesignStats = {
   /** Why the design is not buildable yet, in the order of the native status line. */
   problems: DesignProblem[];
 };
-export type DesignProblem =
-  "empty" | "no-engine" | "not-enough-power" | "bad-item";
+export type DesignProblem = "empty" | "no-engine" | "not-enough-power" | "bad-item";
 
 /** Items of all decks in the order the record build reads them: mounts first (deck order), each followed by its weapons, then the rest. */
 const buildList = (
@@ -309,22 +295,27 @@ const buildList = (
   for (const [layer, deck] of decks.entries()) {
     for (const p of deck) {
       const it = itemOf(p);
-      if (it === undefined) return null;
+      if (it === undefined) {
+        return null;
+      }
       if (isTurretMount(it)) {
         const w = p.turret === undefined ? undefined : itemOf(p.turret.weapon);
-        if (w === undefined) return null;
+        if (w === undefined) {
+          return null;
+        }
         spots.push({ x: p.x, y: p.y, a: layer });
         mounts.push([
           node(it),
-          ...Array.from(
-            { length: Math.min(p.turret!.count, MAX_WEAPONS_PER_MOUNT) },
-            () => node(w),
-          ),
+          ...Array.from({ length: Math.min(p.turret!.count, MAX_WEAPONS_PER_MOUNT) }, () => node(w)),
         ]);
-      } else rest.push(node(it));
+      } else {
+        rest.push(node(it));
+      }
     }
   }
-  for (const m of mounts) nodes.push(...m);
+  for (const m of mounts) {
+    nodes.push(...m);
+  }
   nodes.push(...rest);
   nodes.forEach((n, i) => (n.next = nodes[i + 1] ?? null));
   return { L: { head: nodes[0] ?? null }, spots };
@@ -341,7 +332,9 @@ export const recordOfDecks = (
 ): { rec: DesignRecord; items: EquipItem[] } | null => {
   const body = hullById(bodyId);
   const built = body === undefined ? null : buildList(decks);
-  if (body === undefined || built === null) return null;
+  if (body === undefined || built === null) {
+    return null;
+  }
   const { L, spots } = built;
   const rec = buildRecord(
     { mode },
@@ -363,7 +356,9 @@ export const recordOfDecks = (
     },
   );
   const items: EquipItem[] = [];
-  for (let n = L.head; n !== null; n = n.next) items.push(n.item);
+  for (let n = L.head; n !== null; n = n.next) {
+    items.push(n.item);
+  }
   return { rec, items };
 };
 
@@ -375,25 +370,28 @@ export const designStats = (
   range = 0,
 ): DesignStats | null => {
   const body = hullById(bodyId);
-  if (body === undefined) return null;
+  if (body === undefined) {
+    return null;
+  }
   const made = recordOfDecks(bodyId, decks, mode, range, 0, "");
-  if (made === null) return { ...zeroStats(), problems: ["bad-item"] };
+  if (made === null) {
+    return { ...zeroStats(), problems: ["bad-item"] };
+  }
   const { rec, items } = made;
-  const power = items.reduce(
-    (sum, it) =>
-      sum + (isArmour(it) ? body.tallies[0] * it.powerCons : it.powerCons),
-    0,
-  );
+  const power = items.reduce((sum, it) => sum + (isArmour(it) ? body.tallies[0] * it.powerCons : it.powerCons), 0);
   const engines = items.filter((it) => it.class === EQUIP_ENGINE).length;
-  const weapons = items.filter(
-    (it) => it.class === EQUIP_WEAPON && !isTurretMount(it),
-  ).length;
+  const weapons = items.filter((it) => it.class === EQUIP_WEAPON && !isTurretMount(it)).length;
   const problems: DesignProblem[] = [];
   const empty = decks.every((d) => d.length === 0);
-  if (empty) problems.push("empty");
-  else {
-    if (engines === 0) problems.push("no-engine");
-    if (power < 0) problems.push("not-enough-power");
+  if (empty) {
+    problems.push("empty");
+  } else {
+    if (engines === 0) {
+      problems.push("no-engine");
+    }
+    if (power < 0) {
+      problems.push("not-enough-power");
+    }
   }
   const d = toShipDesign(rec);
   return {
@@ -434,12 +432,11 @@ const zeroStats = (): Omit<DesignStats, "problems"> => ({
 });
 
 /** A legal layout for a flat item list (an AI design has no cell positions): picky items first (higher cell kind, bigger), each at the first free cell of the first deck it fits. A mount takes the weapons that follow it in the list as its load. Armour has no cell. Null when something does not fit. */
-export const autoLayout = (
-  bodyId: number,
-  items: readonly ItemRef[],
-): PlacedItem[][] | null => {
+export const autoLayout = (bodyId: number, items: readonly ItemRef[]): PlacedItem[][] | null => {
   const body = hullById(bodyId);
-  if (body === undefined) return null;
+  if (body === undefined) {
+    return null;
+  }
   type Job = {
     ref: ItemRef;
     it: EquipItem;
@@ -448,7 +445,9 @@ export const autoLayout = (
   const jobs: Job[] = [];
   for (let i = 0; i < items.length; i++) {
     const it = itemOf(items[i]);
-    if (it === undefined) return null;
+    if (it === undefined) {
+      return null;
+    }
     if (isMountWeapon(it, body.class) && !isTurretMount(it)) {
       // a weapon that follows a mount belongs to it (handled below); a free weapon is a plain grid item
       const prev = jobs[jobs.length - 1];
@@ -456,8 +455,7 @@ export const autoLayout = (
         prev !== undefined &&
         isTurretMount(prev.it) &&
         (prev.turret === undefined ||
-          (prev.turret.weapon.tech === items[i].tech &&
-            prev.turret.count < MAX_WEAPONS_PER_MOUNT))
+          (prev.turret.weapon.tech === items[i].tech && prev.turret.count < MAX_WEAPONS_PER_MOUNT))
       ) {
         prev.turret = {
           weapon: items[i],
@@ -474,22 +472,28 @@ export const autoLayout = (
     .filter((j) => isGridItem(j.it))
     .sort(
       (a, b) =>
-        b.it.cellsType - a.it.cellsType ||
-        b.it.cellsWH[0] * b.it.cellsWH[1] - a.it.cellsWH[0] * a.it.cellsWH[1],
+        b.it.cellsType - a.it.cellsType || b.it.cellsWH[0] * b.it.cellsWH[1] - a.it.cellsWH[0] * a.it.cellsWH[1],
     );
   for (const j of order) {
     const [w, h] = j.it.cellsWH;
     let at: { layer: number; x: number; y: number } | null = null;
     for (let layer = 0; layer < body.layers && at === null; layer++) {
-      for (let y = 0; y + h <= body.cliH && at === null; y++)
-        for (let x = 0; x + w <= body.cliW && at === null; x++)
-          if (footprintFits(body, layer, taken[layer], j.it, x, y).ok)
+      for (let y = 0; y + h <= body.cliH && at === null; y++) {
+        for (let x = 0; x + w <= body.cliW && at === null; x++) {
+          if (footprintFits(body, layer, taken[layer], j.it, x, y).ok) {
             at = { layer, x, y };
+          }
+        }
+      }
     }
-    if (at === null) return null;
-    for (let dy = 0; dy < h; dy++)
-      for (let dx = 0; dx < w; dx++)
+    if (at === null) {
+      return null;
+    }
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
         taken[at.layer].add((at.y + dy) * body.cliW + at.x + dx);
+      }
+    }
     decks[at.layer].push({
       tech: j.ref.tech,
       forClass: j.ref.forClass,
@@ -498,8 +502,10 @@ export const autoLayout = (
       ...(j.turret ? { turret: j.turret } : {}),
     });
   }
-  for (const j of jobs)
-    if (!isGridItem(j.it))
+  for (const j of jobs) {
+    if (!isGridItem(j.it)) {
       decks[0].push({ tech: j.ref.tech, forClass: j.ref.forClass, x: 0, y: 0 });
+    }
+  }
   return decks;
 };

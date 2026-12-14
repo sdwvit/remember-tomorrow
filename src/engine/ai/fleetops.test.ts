@@ -5,23 +5,11 @@ import { parseScenarioFull } from "../../game/scenarioFull";
 import { buildGalaxy } from "./galaxy";
 import {} from "./model";
 import type { ShipDesign, ShipGroup } from "./model";
-import {
-  addFleetToStar,
-  createFleet,
-  moveToTransit,
-  removeFleet,
-  setFleetRoute,
-} from "./fleetops";
+import { addFleetToStar, createFleet, moveToTransit, removeFleet, setFleetRoute } from "./fleetops";
 import { logMessage } from "./messages";
 
 const g0 = () =>
-  buildGalaxy(
-    parseScenarioFull(
-      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
-    ),
-    [],
-    6,
-  );
+  buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
 const design = (range: number): ShipDesign => ({
   id: 1,
   invasionModules: 0,
@@ -108,7 +96,9 @@ describe("fleet ops", () => {
   it("message ring compacts the texts at 0x3ff entries", () => {
     const g = g0();
     g.messages.notifyKinds = new Set([8]); // only kind 8 raises the flag (the native default of a loaded save); a new game shows every kind
-    for (let i = 0; i < 0x3ff; i++) logMessage(g, 1, null, `m${i}`);
+    for (let i = 0; i < 0x3ff; i++) {
+      logMessage(g, 1, null, `m${i}`);
+    }
     expect(g.messages.count).toBe(0x3ff);
     logMessage(g, 1, null, "new");
     expect(g.messages.count).toBe(0x201);
