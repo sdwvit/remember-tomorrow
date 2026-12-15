@@ -22,6 +22,11 @@ const BODY_TECH_NAME: Readonly<Record<number, string>> = {
   0x5868dc: "BATTLEPLATFORM",
 };
 
+/** The tech that unlocks each body type number (types without one, 0, 4 and 9, are always available). */
+export const BODY_TYPE_TECH: Readonly<Record<number, string>> = Object.fromEntries(
+  Object.entries(BODY_TECH_GLOBAL).map(([type, global]) => [type, BODY_TECH_NAME[global]]),
+);
+
 /** What the engine's economy provides to the design creator. */
 export type DesignHooks = {
   /** 00431620(1000, ...): the { min, max } time for the planets of the race to produce 1000 units. */

@@ -4,11 +4,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
-  HTMLCanvasElement.prototype.getContext = (() => ({
-    fillRect() {},
-    clearRect() {},
-    strokeRect() {},
-  })) as never;
+  HTMLCanvasElement.prototype.getContext = (() =>
+    new Proxy(
+      {},
+      { get: (_t, k) => (k === "measureText" ? () => ({ width: 0 }) : () => {}), set: () => true },
+    )) as never;
 });
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -67,6 +67,8 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
 
   vi.spyOn(game, "runCommand").mockImplementation((c) => a.dispatch(c));
   const first = render(<Constructor />);
+  await user.click(await screen.findByRole("option", { name: "Fighter" })); // the Fighter class folder
+  await user.click(await screen.findByRole("option", { name: "Fighter" })); // its stock prototype
   const name = await screen.findByPlaceholderText("Design name");
   // a real item: the first researched, placeable one of the open hull that fits a free cell (the engine's own rule picks it)
   const data = await loadDesignData();
@@ -109,7 +111,7 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
     clientX: spot!.x * 10 + 5,
     clientY: spot!.y * 10 + 5,
   });
-  expect(document.querySelectorAll(".constructor__part")).toHaveLength(1);
+  expect(JSON.parse(cvs.getAttribute("data-parts")!)).toHaveLength(1);
   await user.clear(name);
   await user.type(name, "Round trip");
   await user.click(screen.getByText("Save"));

@@ -19,9 +19,7 @@
 }
 .constructor__desk {
   --f: calc(100cqw / 1671);
-  --u: calc(
-    var(--f) * 1.75
-  ); /* --u = one native pixel of the ship picture (the old designer drew 10 px per cell) */
+  --u: calc(var(--f) * 1.75); /* --u = one native pixel of the ship picture (the old designer drew 10 px per cell) */
   position: relative;
   container-type: inline-size;
   flex: none;
@@ -64,20 +62,17 @@
     0 0 0 calc(var(--f) * 2) #05080a;
 }
 .constructor__panel.is-top {
-  border-radius: calc(var(--f) * 14) calc(var(--f) * 14) calc(var(--f) * 90)
-    calc(var(--f) * 14);
+  border-radius: calc(var(--f) * 14) calc(var(--f) * 14) calc(var(--f) * 90) calc(var(--f) * 14);
 }
 .constructor__panel.is-left {
-  border-radius: calc(var(--f) * 14) calc(var(--f) * 60) calc(var(--f) * 14)
-    calc(var(--f) * 14);
+  border-radius: calc(var(--f) * 14) calc(var(--f) * 60) calc(var(--f) * 14) calc(var(--f) * 14);
 }
 .constructor__panel.is-dials {
   clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%, 0 85%, 15% 47%);
   border-radius: 0 calc(var(--f) * 14) calc(var(--f) * 14) 0;
 }
 .constructor__panel.is-bottom {
-  border-radius: calc(var(--f) * 70) calc(var(--f) * 14) calc(var(--f) * 14)
-    calc(var(--f) * 14);
+  border-radius: calc(var(--f) * 70) calc(var(--f) * 14) calc(var(--f) * 14) calc(var(--f) * 14);
 }
 .constructor__panel.is-star {
   /* the four-point compass ornaments */
@@ -85,16 +80,7 @@
   box-shadow: none;
   border-radius: 0;
   opacity: 0.8;
-  clip-path: polygon(
-    50% 0,
-    58% 42%,
-    100% 50%,
-    58% 58%,
-    50% 100%,
-    42% 58%,
-    0 50%,
-    42% 42%
-  );
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
 }
 /* the bezel round every opening: a dark groove inside a lit steel ring */
 .constructor__space,
@@ -128,7 +114,8 @@
 }
 
 .constructor__space {
-  background: #05030c url(/ui/starmap/bg/1.jpg) center / cover;
+  background: #05030c; /* the star map's plain star sky (Starfield), no nebula picture */
+  overflow: hidden;
 }
 .constructor__slot {
   display: flex;
@@ -176,8 +163,30 @@
   height: 100%;
   width: calc(100% * var(--frames, 1));
   filter: none;
-  animation: tech-spin calc(var(--frames, 1) * 1s / 24) steps(var(--frames, 1))
-    infinite;
+  animation: tech-spin calc(var(--frames, 1) * 1s / 24) steps(var(--frames, 1)) infinite;
+}
+.constructor__info {
+  /* the item's facts, over the 3D */
+  position: absolute;
+  left: calc(var(--f) * 10);
+  top: calc(var(--f) * 8);
+  right: calc(var(--f) * 10);
+  margin: 0;
+  font-size: calc(var(--f) * 13);
+  line-height: 1.3;
+  color: #bfeaff;
+  text-shadow:
+    0 0 calc(var(--f) * 3) #000,
+    0 0 calc(var(--f) * 6) #000;
+  pointer-events: none;
+}
+.constructor__info dd {
+  margin: 0;
+}
+.constructor__info-name {
+  font-size: calc(var(--f) * 16);
+  font-weight: bold;
+  color: #fff;
 }
 .constructor__items {
   background: #000;
@@ -211,6 +220,7 @@
   color: #fff;
 }
 .constructor__view {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -223,65 +233,12 @@
   width: calc(var(--cw) * 10 * var(--u));
   height: calc(var(--ch) * 10 * var(--u));
 }
-.constructor__hull,
 .constructor__cells {
   position: absolute;
   left: 0;
   top: 0;
   width: 100%;
   height: 100%;
-}
-.constructor__part,
-.constructor__ghost {
-  position: absolute;
-  left: calc(var(--px) * 10 * var(--u));
-  top: calc(var(--py) * 10 * var(--u));
-  width: calc(var(--pw) * 10 * var(--u));
-  height: calc(var(--ph) * 10 * var(--u));
-  box-sizing: border-box;
-}
-.constructor__part img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-.constructor__part.is-loaded {
-  background: #c8962866;
-  outline: 1px solid #ffd36a;
-} /* a mount with its weapons */
-.constructor__part.is-empty {
-  outline: 1px dashed #ff7f7f;
-} /* a mount with no weapon yet */
-.constructor__load {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  font-size: calc(var(--f) * 14);
-  font-weight: 700;
-  color: #ffe9a0;
-  background: #000c;
-  padding: 0 2px;
-  white-space: nowrap;
-  transform: translate(40%, 40%);
-}
-.constructor__load img {
-  height: calc(var(--f) * 16);
-  width: auto;
-}
-.constructor__ghost {
-  pointer-events: none;
-  border: 2px solid;
-}
-.constructor__ghost.is-ok {
-  background: #3c8c4a66;
-  border-color: #7fe08a;
-}
-.constructor__ghost.is-bad {
-  background: #a03c3c66;
-  border-color: #ff7f7f;
 }
 .constructor__clock {
   position: absolute;
@@ -369,4 +326,29 @@
   font-size: 88%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.constructor__zoom {
+  position: absolute;
+  right: calc(var(--u) * 8);
+  top: calc(var(--u) * 8);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 4);
+}
+.constructor__zoom button {
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  font-size: calc(var(--u) * 20);
+  line-height: 1;
+  background: #1b2226cc;
+  border: 1px solid #8a979c;
+  color: #cfe3ea;
+}
+.constructor__zoom button:hover {
+  background: #3a444a;
+}
+
+.constructor__space .starfield {
+  z-index: 0;
 }
