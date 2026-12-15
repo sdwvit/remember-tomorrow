@@ -300,8 +300,9 @@
   /* the hull cells, by type: a wash over the hull picture, and the colour of the corner marks */
   --cell-standard-tint: transparent;
   --cell-standard-grid: #78ff69;
-  --cell-engine-tint: transparent;
+  --cell-engine-tint: #4afff20f;
   --cell-engine-grid: #63d9ff;
+  --cell-engine-occupied-tint: #4afff20f; /* the wash over an engine cell under a fitted module instead of the occupied one */
   --cell-weapons-tint: transparent;
   --cell-weapons-grid: #df0000;
   --cell-occupied-tint: #00000030; /* the wash over the cells under a fitted module */
@@ -428,4 +429,7 @@
 }
 .constructor__facts .is-bad {
   color: #e02020;
+}
+.constructor__facts .is-warn {
+  color: #b8a45a;
 }

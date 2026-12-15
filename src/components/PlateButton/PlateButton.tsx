@@ -12,6 +12,7 @@ export const PlateButton = ({
   w,
   h = 52,
   className,
+  hint,
 }: {
   onPress: () => void;
   children: string;
@@ -21,6 +22,7 @@ export const PlateButton = ({
   w?: number;
   h?: number;
   className?: string;
+  hint?: string; // a short explanation, shown by the screen's info line while the pointer is over the button (also when disabled)
 }) => (
   <Button
     className={className}
@@ -43,7 +45,7 @@ export const PlateButton = ({
       // The corner width scales with the button's height (cqh = 1% of it), so a shrunk button keeps its proportions: --bw is set in plate.css.
       return (
         // The outer div is the size container the cqh units refer to; the button is as wide as its column (at least `w`).
-        <div className="plate" data-toggle={selected !== undefined ? "" : undefined}>
+        <div className="plate" data-hint={hint} data-toggle={selected !== undefined ? "" : undefined}>
           <div className={`plate__face ${state}${selected || s.hover ? " is-lit" : ""}`}>
             <Text className="plate__label">{children}</Text>
           </div>

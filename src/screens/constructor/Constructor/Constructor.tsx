@@ -36,6 +36,15 @@ const KIND_LABEL: Record<EquipKind, string> = {
   SHIELD: "Shields",
   SPECIAL: "Special equipment",
 };
+// the short explanation of each category tab, shown in the info line on hover
+const KIND_HINT: Record<EquipKind, string> = {
+  WEAPON: "Turret mounts and the weapons loaded into them",
+  ENGINE: "Engines: speed and fuel use",
+  GENERATOR: "Generators: the power for the other modules",
+  ARMOUR: "Armour: protects the hull",
+  SHIELD: "Shields: absorb damage",
+  SPECIAL: "Fuel tanks, scanners and other equipment",
+};
 // the native order of the six category buttons (rtui/binds/designer.txt: weapons, engines, generators, armour, shields, special)
 const TABS: EquipKind[] = ["WEAPON", "ENGINE", "GENERATOR", "ARMOUR", "SHIELD", "SPECIAL"];
 const pic = (n: string) => assetUrl(`/ui/design/pic/${n}.png`);
@@ -153,7 +162,17 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [zoom, setZoom] = useState({ s: 0, x: 0, y: 0 }); // the hull view: whole device pixels per native pixel (0 = the fitted size) and the pan offset (px) from the centred position
   const viewRef = useRef<HTMLDivElement>(null);
   const lastWheel = useRef(0);
+  const panned = useRef(false); // the middle button moved the view: that release is not a click
   const [grid, setGrid] = useState(true);
+  const [hint, setHint] = useState<string>(); // the explanation of the button under the pointer
+  const [resetArmed, setResetArmed] = useState(false); // the first press on Reset only asks (label gets a "?"); the second one resets
+  useEffect(() => {
+    if (!resetArmed) {
+      return;
+    }
+    const id = setTimeout(() => setResetArmed(false), 2000); // an unconfirmed ask lapses after 2 s
+    return () => clearTimeout(id);
+  }, [resetArmed]);
   const [hover, setHover] = useState<{ x: number; y: number }>();
   const [spins, setSpins] = useState<TechPics>({}); // frame counts of the spin strips, as the research screen loads them
   const playerRace = useGame((g) => g.playerRace);
@@ -336,7 +355,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     if (hullImg) {
       g.drawImage(hullImg, 0, 0, cw * CELL, ch * CELL);
     }
-    // cells under a fitted module take --cell-occupied-tint and --cell-occupied-grid instead of their type's colours
+    // cells under a fitted module take --cell-occupied-tint and --cell-occupied-grid instead of their type's colours (engine cells use --cell-engine-occupied-tint for the tint)
     const taken = new Set<string>();
     for (const it of draft?.layers[layer] ?? []) {
       const size = engineItem(it)?.cellsWH;
@@ -349,7 +368,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       }
     }
     eachCell((x, y, v) => {
-      g.fillStyle = taken.has(`${x},${y}`) ? colour("--cell-occupied-tint") : cellColour(v, "tint");
+      const occupied = taken.has(`${x},${y}`);
+      // an occupied engine cell takes --cell-engine-occupied-tint instead of the occupied wash
+      g.fillStyle = !occupied
+        ? cellColour(v, "tint")
+        : colour(CELL_KIND[Math.min(v, 3)] === "engine" ? "--cell-engine-occupied-tint" : "--cell-occupied-tint");
       g.fillRect(x * CELL, y * CELL, CELL, CELL);
     });
     if (grid) {
@@ -474,9 +497,10 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         layers: d.layers,
       }))
     : mine;
+  // a saved design replaces the stock one of the same name and hull
   const all = [
-    ...data.stock,
-    ...stored.filter((m) => !data.stock.some((s) => s.name === m.name && s.bodyId === m.bodyId)),
+    ...data.stock.filter((s) => !stored.some((m) => s.name === m.name && s.bodyId === m.bodyId)),
+    ...stored,
   ].filter((d) => hullIds.has(d.bodyId));
   const cur = (d: Draft) => d.bodyId === draft?.bodyId && d.name === draft?.name;
   // the shipyard list: the ship classes; a class opens like a folder whose first entry ".." goes back and the rest are its prototypes
@@ -544,7 +568,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     bar?: React.ReactNode;
     buttons: React.ReactNode;
   }) => (
-    <div className="constructor">
+    <div
+      className="constructor"
+      onPointerOver={(e) => setHint((e.target as HTMLElement).closest<HTMLElement>("[data-hint]")?.dataset.hint)}
+      onPointerLeave={() => setHint(undefined)}
+    >
       <div className="constructor__desk">
         <header className="constructor__panel is-top constructor__topbar">
           <div className="constructor__clock">
@@ -574,7 +602,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     return desk({
       tabs: TABS.map((k) => (
         <div key={k} className="constructor__slot constructor__tab">
-          <PlateButton className="constructor__btn" h={30} disabled onPress={() => {}}>
+          <PlateButton className="constructor__btn" h={30} disabled hint={t(KIND_HINT[k])} onPress={() => {}}>
             {t(KIND_LABEL[k])}
           </PlateButton>
         </div>
@@ -592,7 +620,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       ),
       buttons: (
         <div className="constructor__slot">
-          <PlateButton className="constructor__btn" h={32} onPress={game.toStarMap}>
+          <PlateButton className="constructor__btn" h={32} hint={t("Back to the star map")} onPress={game.toStarMap}>
             {t("Back")}
           </PlateButton>
         </div>
@@ -640,8 +668,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     }
     e.preventDefault();
     const from = { px: e.clientX, py: e.clientY, ...zoom };
-    const move = (m: PointerEvent) =>
+    panned.current = false;
+    const move = (m: PointerEvent) => {
+      panned.current ||= Math.hypot(m.clientX - from.px, m.clientY - from.py) > 4;
       setZoom((v) => ({ ...v, x: from.x + m.clientX - from.px, y: from.y + m.clientY - from.py }));
+    };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
@@ -718,6 +749,20 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     }
     place(e);
   };
+  // middle click (without a drag) selects the module under the cursor for placing, whatever the list shows
+  const shipPick = (e: React.MouseEvent) => {
+    if (e.button !== 1 || panned.current) {
+      return;
+    }
+    const { x, y } = cellAt(e);
+    const it = placed(layer)[hitPart(placed(layer), x, y)];
+    const ed = it && itemOf(data.equip, it);
+    if (it && ed) {
+      setPick(it.tech);
+      setTab(ed.kind);
+      setLoadouts(false);
+    }
+  };
   // right click removes the module under the cursor; with nothing under it, it drops the picked module
   const shipMenu = (e: React.MouseEvent) => {
     const { x, y } = cellAt(e);
@@ -764,6 +809,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     .flat()
     .map((it) => engineItem(it))
     .find((e) => e?.class === 4);
+  const closeDesign = () => {
+    // back to the shipyard list, in the open class folder
+    setDraft(undefined);
+    setPick(undefined);
+  };
   const save = async () => {
     const name = draft.name.trim();
     if (!name) {
@@ -777,10 +827,14 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     if (inGame) {
       const r = game.runCommand({ type: "saveDesign", draft: d });
       setProblem(r && !r.ok ? r.error.message : undefined);
+      if (!r || r.ok) {
+        closeDesign();
+      }
       return;
     }
     await saveDesign(d);
     setMine(await listDesigns());
+    closeDesign();
   };
   const del = async () => {
     if (inGame) {
@@ -825,11 +879,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     if (months.length) {
       row(fact("Construction {n}/{n} mo.", Math.min(...months), Math.max(...months)));
     }
-    row(fact("Energy : {n}", stats.power));
+    row(fact("Energy : {n}", stats.power), stats.power < 0 ? "is-bad" : undefined);
     row(fact("Weight : {n}", stats.weight));
-    row(fact("Speed : {n}", stats.speed));
+    row(fact("Speed : {n}", stats.speed), stats.speed === 0 ? "is-warn" : undefined);
     row(fact("Armor : {n}", stats.health));
-    row(fact("Shields : {n}", stats.shields));
+    row(fact("Shields : {n}", stats.shields), stats.shields === 0 ? "is-warn" : undefined);
     row(fact("Detection : {n}", stats.scannerRange));
     row(fact("Range : {n}", range), range > 0 ? undefined : "is-bad");
     if (armour) {
@@ -859,6 +913,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         <PlateButton
           className="constructor__btn"
           h={30}
+          hint={t(KIND_HINT[k])}
           selected={k === tab}
           onPress={() => {
             setLoadouts(k === "WEAPON" && tab === "WEAPON" && !loadouts);
@@ -955,6 +1010,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
               } as React.CSSProperties
             }
             onClick={shipClick}
+            onAuxClick={shipPick}
             onContextMenu={shipMenu}
             onMouseMove={(e) => setHover(cellAt(e))}
             onMouseLeave={() => setHover(undefined)}
@@ -992,22 +1048,35 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         <PlateButton
           className="constructor__dialcell"
           h={36}
+          hint={t("Switch to the next deck")}
           disabled={hull.layers < 2}
           onPress={() => setDeck((layer + 1) % hull.layers)}
         >{`${t("Decks")} ${layer + 1}/${hull.layers}`}</PlateButton>
         <PlateButton
           className="constructor__dialcell"
           h={36}
-          selected={grid}
-          disabled={folder === undefined}
+          hint={t("Build a prototype to test the design")}
+          disabled
           onPress={() => setGrid(!grid)}
         >
           {t("Prototype")}
         </PlateButton>
-        <PlateButton className="constructor__dialcell" h={36} onPress={() => reload(emptyDraft(hull, draft.name))}>
-          {t("Reset")}
+        <PlateButton
+          className="constructor__dialcell"
+          h={36}
+          hint={t("Remove every module from the design")}
+          onPress={() => {
+            if (!resetArmed) {
+              setResetArmed(true);
+              return;
+            }
+            setResetArmed(false);
+            reload(emptyDraft(hull, draft.name));
+          }}
+        >
+          {resetArmed ? `${t("Reset")}?` : t("Reset")}
         </PlateButton>
-        <PlateButton className="constructor__dialcell" h={36} disabled={!!edit} onPress={del}>
+        <PlateButton className="constructor__dialcell" h={36} hint={t("Delete the saved design")} disabled onPress={del}>
           {t("Delete")}
         </PlateButton>
       </>
@@ -1020,7 +1089,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           placeholder={t("Design name")}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
-        <span className="constructor__stats">{problem || statusText || "changeme info"}</span>
+        <span className="constructor__stats">{resetArmed ? t("Confirm?") : hint || problem || statusText || "changeme info"}</span>
       </div>
     ),
     buttons: (
@@ -1029,6 +1098,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           <PlateButton
             className="constructor__btn"
             h={32}
+            hint={t(edit ? "Close without saving" : "Back to the shipyard list")}
             onPress={
               edit
                 ? edit.onCancel
@@ -1043,7 +1113,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           </PlateButton>
         </div>
         <div className="constructor__slot">
-          <PlateButton className="constructor__btn" h={32} onPress={save}>
+          <PlateButton className="constructor__btn" h={32} hint={t("Save the design")} onPress={save}>
             {t("Save")}
           </PlateButton>
         </div>
