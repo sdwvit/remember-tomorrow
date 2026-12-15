@@ -33,8 +33,8 @@ const sys = (econOver = {}) =>
       pop: "",
       note: "",
       planetList: [
-        { id: 7, type: "Нормальная", n: 1, owner: "Humans", home: true },
-        { id: 8, type: "Нормальная", n: 1, owner: "Vagals", home: false },
+        { id: 7, type: "Normal", n: 1, owner: "Humans", home: true },
+        { id: 8, type: "Normal", n: 1, owner: "Vagals", home: false },
       ],
       planetEcon: [
         { id: 7, name: "Terra", econ: econ(econOver) },

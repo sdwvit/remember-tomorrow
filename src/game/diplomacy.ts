@@ -1,12 +1,11 @@
 // The diplomacy screen's adapter over the engine's view (engine/diplomacy.ts, snapshot.diplomacy): per-empire display data and the words the screen shows.
-import { parseUkTable } from "./tech";
+import { parseLang } from "./tech";
 import { withParagraphs } from "./raceBreaks";
 import type { RelationBand, RelationStatus } from "../engine/diplomacy";
 
-import { RACE_HEADING } from "../engine/nativeWords";
 import { assetUrl } from "../lib/assetUrl";
-import { raceByNativeName, type RaceCode } from "../engine/races";
-export const empireOf = raceByNativeName; // native slot order: engine/races.ts
+import { raceByName, type RaceCode } from "../engine/races";
+export const empireOf = raceByName; // native slot order: engine/races.ts
 
 // English UI keys (translated through the D table)
 export const BAND_LABEL: Record<RelationBand, string> = {
@@ -22,17 +21,17 @@ export const STATUS_LABEL: Record<RelationStatus, string> = {
   allied: "Allied",
 };
 
-// The native race descriptions: game/lang/{en,uk}.tsv rows "NAME \n text" (the \n is two characters), one per empire.
+// The native race descriptions: json/lang/{en,uk}.json entries "race.<CODE>" = "NAME \n text" (the \n is two characters), one per empire.
 
 export type RaceTexts = { en: Map<string, string>; uk: Map<string, string> };
 let texts: Promise<RaceTexts> | undefined;
 /** The en and uk tables from the dev server; a failure is not cached. */
 export const loadRaceTexts = (): Promise<RaceTexts> => {
   texts ??= Promise.all([
-    fetch(assetUrl("/api/lang/en")).then((r) => r.text()),
-    fetch(assetUrl("/api/lang/uk")).then((r) => r.text()),
+    fetch(assetUrl("/json/lang/en.json")).then((r) => r.text()),
+    fetch(assetUrl("/json/lang/uk.json")).then((r) => r.text()),
   ])
-    .then(([en, uk]) => ({ en: parseUkTable(en), uk: parseUkTable(uk) }))
+    .then(([en, uk]) => ({ en: parseLang(en), uk: parseLang(uk) }))
     .catch((err) => {
       texts = undefined;
       throw err;
@@ -41,12 +40,8 @@ export const loadRaceTexts = (): Promise<RaceTexts> => {
 };
 /** The description of one empire (scenario name) in a language, without its heading line; "" when the game has none. */
 export const raceDescription = (tx: RaceTexts, ru: string, lang: "en" | "uk"): string => {
-  const code = raceByNativeName(ru)?.code;
-  const head = code && RACE_HEADING[code];
-  if (!head) {
-    return "";
-  }
-  const key = [...tx.en.keys()].find((k) => k.startsWith(head) && /^\s*\\n/.test(k.slice(head.length)));
+  const code = raceByName(ru)?.code;
+  const key = code && `race.${code}`;
   const text = key && (tx[lang].get(key) ?? tx.en.get(key));
   return text
     ? text

@@ -9,7 +9,7 @@
 // +0x90[race] scientists, +0xb4[race] points, +0xd8[race] open, +0xf0 scratch weight.
 import type { AiCtx } from "./aictx";
 import type { Galaxy } from "./model";
-import type { ScienceState } from "../../game/native/science";
+import type { ScienceState } from "../nativeTypes";
 import techTree from "../data/tech_tree.json";
 import { EMPIRE_COUNT } from "../races";
 import { EQUIPMENT } from "./equip";

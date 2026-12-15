@@ -6,8 +6,7 @@ export type RaceCode = "SHARA" | "ERIAN" | "DRIL" | "GAVAK" | "LOGAN" | "MAGEL" 
 
 export interface Race {
   readonly slot: number;
-  readonly nativeName: string; // identifier scenario and save files write (cp1251 text); never shown to the player
-  readonly name: string; // i18n key (shown only through t() / the D table, which carries the translations)
+  readonly name: string; // the race word scenarios and saves write ("Sharatars"); also the i18n key (shown through t() / the D table)
   readonly code: RaceCode;
   readonly photo: string;
   readonly track: "shara" | "erian" | "drill" | "gavak" | "logan" | "magel" | "earth" | "vagal" | "urgan"; // diplomacy theme (0x4e1558)
@@ -17,7 +16,6 @@ export interface Race {
 
 const row = (
   slot: number,
-  nativeName: string,
   name: string,
   code: RaceCode,
   ext: string,
@@ -26,7 +24,6 @@ const row = (
   playable: boolean,
 ): Race => ({
   slot,
-  nativeName,
   name,
   code,
   photo: assetUrl(`/ui/races/${code}.${ext}`),
@@ -36,24 +33,23 @@ const row = (
 });
 
 export const RACES: readonly Race[] = [
-  row(0, "Шаратары", "Sharatars", "SHARA", "jpg", "shara", "#ff6a6a", true),
-  row(1, "Эрианцы", "Erians", "ERIAN", "jpg", "erian", "#6ab0ff", true),
-  row(2, "Дрилы", "Drils", "DRIL", "jpg", "drill", "#c58bff", false),
-  row(3, "Гавакены", "Gavakens", "GAVAK", "jpg", "gavak", "#ffd24a", true),
-  row(4, "Логане", "Loganes", "LOGAN", "jpg", "logan", "#ff9a4a", false),
-  row(5, "Магеланцы", "Magellanians", "MAGEL", "png", "magel", "#5ee0d0", true),
-  row(6, "Чуловеки", "Humans", "HUMAN", "jpg", "earth", "#7dff7d", true),
-  row(7, "Вагалары", "Vagalars", "VAGAL", "jpg", "vagal", "#ff7ad9", true),
-  row(8, "Урганы", "Urgans", "URGAN", "jpg", "urgan", "#b0e060", false),
+  row(0, "Sharatars", "SHARA", "jpg", "shara", "#ff6a6a", true),
+  row(1, "Erians", "ERIAN", "jpg", "erian", "#6ab0ff", true),
+  row(2, "Drils", "DRIL", "jpg", "drill", "#c58bff", false),
+  row(3, "Gavakens", "GAVAK", "jpg", "gavak", "#ffd24a", true),
+  row(4, "Loganes", "LOGAN", "jpg", "logan", "#ff9a4a", false),
+  row(5, "Magellanians", "MAGEL", "png", "magel", "#5ee0d0", true),
+  row(6, "Humans", "HUMAN", "jpg", "earth", "#7dff7d", true),
+  row(7, "Vagalars", "VAGAL", "jpg", "vagal", "#ff7ad9", true),
+  row(8, "Urgans", "URGAN", "jpg", "urgan", "#b0e060", false),
 ];
 
 /** Number of native empire slots (DAT_00608c80 rows, per-empire arrays). */
 export const EMPIRE_COUNT = RACES.length;
-/** Native names in slot order. */
-export const EMPIRE_RACES: readonly string[] = RACES.map((r) => r.nativeName);
+/** Race names in slot order. */
+export const EMPIRE_RACES: readonly string[] = RACES.map((r) => r.name);
 
-export const raceByNativeName = (nativeName: string): Race | undefined =>
-  RACES.find((r) => r.nativeName === nativeName);
+export const raceByName = (name: string): Race | undefined => RACES.find((r) => r.name === name);
 
-/** Native slot of a scenario race name, -1 when it names no empire (e.g. the neutral owner). */
-export const slotOfNativeName = (nativeName: string): number => EMPIRE_RACES.indexOf(nativeName);
+/** Slot of a scenario race name, -1 when it names no empire (e.g. the neutral owner). */
+export const slotOfName = (name: string): number => EMPIRE_RACES.indexOf(name);

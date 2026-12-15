@@ -18,7 +18,7 @@ const newEngine = () =>
     seed: 5,
     newGameTick: true,
     ai: true,
-    playerRace: "Люди",
+    playerRace: "Humans",
   });
 const stock = (g: Galaxy, race: number, resource = BURMITON) =>
   g.planets.filter((p) => p.owner === race).reduce((s, p) => s + p.getF(RESOURCE_BASE + 4 * resource), 0);

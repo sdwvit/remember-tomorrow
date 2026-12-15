@@ -3,7 +3,7 @@
 //   (writes X.scn.json next to each X.SCN; a directory converts every .scn in it; an X.scn.json with Russian words is rewritten in place)
 //
 // JSON shape (the same one generator.js emits; races and planet/star types are English keys, see the tables below;
-// star names and the description are { en, uk }; the .SCN Description gives ru and en, uk is taken from game/lang/uk.tsv):
+// star names and the description are { en, uk }; the .SCN Description gives ru and en, uk is taken from json/lang/uk.json):
 //   { description: {en, uk}, time: [5 ints], allow: [race], technologyScale?,
 //     stars: [{ name, type, coord: [x, y, z], visited: [race], planets: [{ type, n, owner }] }],
 //     tunnels: [{ a: starName.en, b: starName.en, cost }],
@@ -14,7 +14,7 @@
 import fs from "fs";
 import path from "path";
 
-// ---- Russian word -> English key (game/lang/en.tsv words) ----
+// ---- Russian word -> English key (json/lang/en.json words) ----
 const RACE_KEYS = {
   "Шаратары": "Sharatars",
   "Эрианцы": "Erians",
@@ -42,7 +42,7 @@ const COLOUR_KEYS = {
 };
 const SIZE_KEYS = { "карлик": "dwarf", "гигант": "giant", "супергигант": "supergiant" };
 
-/** Greek letters and constellation genitives of the stock names (game/lang/en.tsv). */
+/** Greek letters and constellation genitives of the stock names (json/lang/en.json). */
 const STAR_WORDS = {
   "Альфа": "Alpha",
   "Бета": "Beta",
@@ -101,7 +101,7 @@ const starTypeKey = (ru) => {
   const [c, s] = ru.split(" ");
   return `${word(COLOUR_KEYS, c, "star colour")} ${word(SIZE_KEYS, s, "star size")}`;
 };
-/** The same words in Ukrainian (game/lang/uk.tsv). */
+/** The same words in Ukrainian (json/lang/uk.json). */
 const STAR_WORDS_UK = {
   "Альфа": "Альфа", "Бета": "Бета", "Гамма": "Гамма", "Дельта": "Дельта", "Эпсилон": "Епсилон", "Дзета": "Дзета", "Эта": "Ета",
   "Тета": "Тета", "Каппа": "Каппа", "Мю": "Мю", "Ню": "Ню", "Кси": "Ксі", "Омикрон": "Омікрон", "Пси": "Псі", "Фи": "Фі", "Хи": "Хі", "Омега": "Омега",
@@ -239,7 +239,7 @@ export function scnTextToJson(text) {
   return out;
 }
 
-const uk = new Map(fs.readFileSync(new URL("../../public/game/lang/uk.tsv", import.meta.url), "utf8").split("\n").map((l) => l.split("\t")));
+const uk = new Map(Object.entries(JSON.parse(fs.readFileSync(new URL("../../public/json/lang/uk.json", import.meta.url), "utf8"))));
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const files = process.argv.slice(2).flatMap((p) =>
@@ -256,7 +256,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(`${f}: already English keys`);
       continue;
     }
-    const json = toKeys(ru, ru.description.uk ?? uk.get(ru.description.ru));
+    const json = toKeys(ru, ru.description.uk ?? uk.get(ru.description.en));
     const dest = isJson ? f : f.replace(/\.scn$/i, ".scn.json");
     fs.writeFileSync(dest, JSON.stringify(json, null, 1) + "\n", "utf-8");
     console.log(`${f} -> ${dest}`);

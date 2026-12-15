@@ -43,7 +43,7 @@ const SYSTEMS = [
     planetList: [
       { id: 11, type: "Earth", n: 1, owner: "Earth", home: true },
       { id: 12, type: "Mars", n: 1, owner: "Earth", home: true },
-      { id: 13, type: "Venus", n: 1, owner: "Ничья", home: false },
+      { id: 13, type: "Venus", n: 1, owner: "Neutral", home: false },
     ],
   },
   {
@@ -314,7 +314,7 @@ describe("star labels never move the node", () => {
 describe("fleets", () => {
   const F = (id: number, starId: number | null, n: number, x: number) => ({
     id,
-    owner: "Чуловеки",
+    owner: "Humans",
     starId,
     destStarId: starId == null ? 1 : null,
     name: `Fleet ${id}`,
@@ -326,7 +326,7 @@ describe("fleets", () => {
   });
   it("draws a marker per fleet with a tooltip, and a click shows it in the panel", async () => {
     useGame.setState({
-      playerRace: "Чуловеки",
+      playerRace: "Humans",
       fleets: [F(1, 0, 3, 0.4), F(2, 0, 5, 0.4), F(3, null, 7, 0.6)],
     });
     const u = userEvent.setup();
@@ -344,7 +344,7 @@ describe("fleets", () => {
   });
   it("opens with the requested fleet selected (spaceport row click)", () => {
     useGame.setState({
-      playerRace: "Чуловеки",
+      playerRace: "Humans",
       fleets: [F(1, 0, 3, 0.4), F(2, 0, 5, 0.4), F(3, null, 7, 0.6)],
     });
     mapState.focusFleet = 3;
@@ -357,8 +357,8 @@ describe("fleets", () => {
   });
   it("a drag box takes the fleets inside it and no stars; the player's fleets win over others; right click then opens the menu anywhere", () => {
     useGame.setState({
-      playerRace: "Чуловеки",
-      fleets: [F(1, 0, 3, 0.4), { ...F(2, 0, 5, 0.4), owner: "Эрианцы" }, F(3, null, 7, 0.6)],
+      playerRace: "Humans",
+      fleets: [F(1, 0, 3, 0.4), { ...F(2, 0, 5, 0.4), owner: "Erians" }, F(3, null, 7, 0.6)],
     });
     render(<Screen />);
     const vp = document.querySelector(".starmap__viewport")!;
@@ -374,7 +374,7 @@ describe("fleets", () => {
     expect(document.querySelectorAll(".starmap__fleet--selected")).toHaveLength(2);
   });
   it("a drag box with no fleet in it selects stars", () => {
-    useGame.setState({ playerRace: "Чуловеки", fleets: [] });
+    useGame.setState({ playerRace: "Humans", fleets: [] });
     render(<Screen />);
     const vp = document.querySelector(".starmap__viewport")!;
     press(vp, 0, 1, 1);
@@ -396,10 +396,10 @@ describe("what the player may know", () => {
     name: `E${id}`,
     x: 0.3 + id * 0.2,
     y: 0.5,
-    owner: "Вагалары",
+    owner: "Vagalars",
     explored,
     home: true,
-    planetList: [{ id: 9, type: "Земля", n: 3, owner: "Вагалары", home: true }],
+    planetList: [{ id: 9, type: "Земля", n: 3, owner: "Vagalars", home: true }],
   });
   const f = (id: number, owner: string, starId: number | null) => ({
     id,
@@ -415,7 +415,7 @@ describe("what the player may know", () => {
   });
   it("an unexplored enemy star is grey, no owner in tip, panel or status, no home mark; an explored one shows them", async () => {
     useGame.setState({
-      playerRace: "Чуловеки",
+      playerRace: "Humans",
       systems: [E(0, true), E(1, false)],
     });
     const u = userEvent.setup();
@@ -433,9 +433,9 @@ describe("what the player may know", () => {
 
   it("other races' fleets show only parked at an explored star; own fleets always", () => {
     useGame.setState({
-      playerRace: "Чуловеки",
+      playerRace: "Humans",
       systems: [E(0, true), E(1, false)],
-      fleets: [f(1, "Вагалары", 0), f(2, "Вагалары", 1), f(3, "Вагалары", null), f(4, "Чуловеки", null)],
+      fleets: [f(1, "Vagalars", 0), f(2, "Vagalars", 1), f(3, "Vagalars", null), f(4, "Humans", null)],
     });
     render(<Screen />);
     expect([...document.querySelectorAll("[data-fleet]")].map((e) => e.getAttribute("data-fleet"))).toEqual(["1", "4"]);
@@ -807,7 +807,7 @@ describe("right column scale", () => {
     const u = userEvent.setup();
     act(() =>
       useGame.setState({
-        systems: SYSTEMS.map((x) => (x.id === 3 ? { ...x, owner: "Шаратары" } : x)),
+        systems: SYSTEMS.map((x) => (x.id === 3 ? { ...x, owner: "Sharatars" } : x)),
       }),
     );
     render(<Screen />);
@@ -815,6 +815,6 @@ describe("right column scale", () => {
     expect(screen.getByText(/Sirius - Sharatars/)).toBeTruthy();
     act(() => setLang("uk"));
     expect(screen.getByText(/Sirius - Шаратари/)).toBeTruthy();
-    expect(document.body.textContent).not.toContain("Шаратары");
+    expect(document.body.textContent).not.toContain("Sharatars");
   });
 });

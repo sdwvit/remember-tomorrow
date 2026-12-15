@@ -9,42 +9,8 @@
 import { nativeText, Tokens } from "./tokens";
 
 /** One InvasionPlan block (native record, list DAT_005a2cd4[race], 0x1c bytes). */
-export type NativeInvasionPlan = {
-  target: string; // +0: the target star
-  startStar: string | null; // +4: "StartStar" (absent = none)
-  value: number; // +8
-  primary: boolean; // +0xc "Primary"
-  plannedEnemiesMask: number; // +0x10 "PlannedEnemiesMask" (absent = 0)
-  executing: boolean; // +0x14 "Executing"
-};
-
-/** One queued ship node (native node of 0x1c bytes, see plans.ts PlanNode): `Ship kind` / `Role n DPN n Order n id n` / optional Target, BuildStar, Build. */
-export type NativeShipNode = {
-  kind: number; // `Ship` value, node +1
-  role: number; // node +2
-  dpn: number; // node +8
-  order: number; // node +9 (3 puts the node in the race's first queue)
-  id: number; // node +0x18 (the serial; the loader first draws a fresh serial from id_counter, then overwrites it with this id)
-  target: string | null; // +4: a star name
-  buildStar: string | null; // +0x14: a star name
-  build: string | null; // +0x10: the name of a design
-};
-
-export type NativeAiRace = {
-  race: number; // the `Race n` value
-  designs: number[][]; // 7 types x 6 slots of design ids (-1 = no design); native table DAT_005e13a0 + (race*7 + type)*6
-  invasionPlans: NativeInvasionPlan[]; // file order = list order for the loader's rule: primary plans first (pushed at the head), the others appended
-  ships: NativeShipNode[];
-};
-
-export type NativeAiState = {
-  aliveMask: number; // AliveBitscale: bit r = race r alive
-  races: NativeAiRace[];
-  idCounter: number; // DAT_005b4588: next node serial
-  humansFleetNum: number; // DAT_004dd5c4
-  aiSkill: number; // DAT_004dd17f
-};
-
+import type { NativeInvasionPlan, NativeShipNode, NativeAiRace, NativeAiState } from "../../../src/engine/nativeTypes";
+export type { NativeInvasionPlan, NativeShipNode, NativeAiRace, NativeAiState } from "../../../src/engine/nativeTypes";
 const optStr = (t: Tokens, key: string): string | null => (t.accept(key) ? t.str() : null);
 
 function parsePlan(t: Tokens): NativeInvasionPlan {

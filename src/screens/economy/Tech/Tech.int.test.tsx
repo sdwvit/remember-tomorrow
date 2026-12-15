@@ -8,8 +8,8 @@ import { game, useGame } from "../../../app/store";
 import { host } from "../../../host/host";
 
 const techJson = readFileSync(resolve(__dirname, "../../../../public/json/TECH.json"), "utf8");
-const en = readFileSync(resolve(__dirname, "../../../../public/game/lang/en.tsv"), "utf8");
-const tsv = readFileSync(resolve(__dirname, "../../../../public/game/lang/uk.tsv"), "utf8");
+const en = readFileSync(resolve(__dirname, "../../../../public/json/lang/en.json"), "utf8");
+const tsv = readFileSync(resolve(__dirname, "../../../../public/json/lang/uk.json"), "utf8");
 
 beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string) => {
@@ -28,7 +28,7 @@ beforeEach(() => {
     if (url === "/json/TECH.json") {
       return { text: async () => techJson };
     }
-    return { text: async () => (url === "/api/lang/en" ? en : tsv) };
+    return { text: async () => (url === "/json/lang/en.json" ? en : tsv) };
   });
   useGame.setState((g) => ({ settings: { ...g.settings, language: "en" } }));
 });

@@ -19,15 +19,15 @@ describe("parseScenarioFull", () => {
   it("first star and globals", () => {
     expect(k.stars[0]).toMatchObject({
       name: "Epsilon Leonis",
-      type: "Желтый карлик",
-      visited: ["Урганы"],
+      type: "Yellow dwarf",
+      visited: ["Urgans"],
     });
     expect(k.stars[0].x).toBeCloseTo(-1529.094196, 6);
     expect(k.stars[0].planets).toEqual([
-      { type: "Богатая", n: 2, owner: "Урганы" },
+      { type: "Rich", n: 2, owner: "Urgans" },
     ]);
     expect(k.tunnels[0]).toEqual({ a: 0, b: 1, cost: 2347 });
-    expect(k.playerRace).toBe("Чуловеки");
+    expect(k.playerRace).toBe("Humans");
     expect(k.settings.Scale).toBe("0.039573");
   });
   it("parses every shipped scenario without warnings", () => {

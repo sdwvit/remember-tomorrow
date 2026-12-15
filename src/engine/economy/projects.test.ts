@@ -12,7 +12,7 @@ const start = (manual = false) => {
     seed: 3,
     newGameTick: true,
     ai: true,
-    playerRace: "Люди",
+    playerRace: "Humans",
   });
   const g = e.debugGalaxy!()!;
   const planet = g.planets.find((p) => p.owner === g.player)!;

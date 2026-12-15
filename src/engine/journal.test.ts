@@ -12,7 +12,7 @@ const newEngine = () =>
     seed: 5,
     newGameTick: true,
     ai: true,
-    playerRace: "Люди",
+    playerRace: "Humans",
   });
 
 describe("message journal", () => {

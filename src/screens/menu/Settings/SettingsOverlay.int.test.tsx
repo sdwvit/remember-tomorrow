@@ -31,7 +31,7 @@ const S = (id: number) => ({
   x: 0.3 + id * 0.1,
   y: 0.5,
   z: 0,
-  owner: "Чуловеки",
+  owner: "Humans",
   planets: 1,
   pop: "0",
   note: "",

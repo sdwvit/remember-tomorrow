@@ -2,7 +2,7 @@
 // The file stores each design's record only in part: the stats that the design creator computes (capacity, attack, defence, speed) come from the
 // stored fields the same way createDesign.ts derives them (capacity = resource cost 5 / mode divisor, speed / range = tail words), the hull class and size from the body table.
 import type { Design } from "../../game/designs";
-import type { NativeAiState } from "../../game/native/aistate";
+import type { NativeAiState } from "../nativeTypes";
 import { combatOfNativeDesign } from "../battle/combat";
 import { BODY_TABLE } from "./bodyTable";
 import { DESIGNS_PER_RACE, DESIGNS_PER_TYPE, DESIGN_TYPES, designIndex } from "./designs";

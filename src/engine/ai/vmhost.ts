@@ -5,7 +5,7 @@ import { type Galaxy } from "./model";
 import { FIRST_RACE_SCOPE, raceOfScript } from "../views/dialogView";
 import { Handles, makeGalaxyScriptState, type ScriptStateEnv } from "./scriptbind";
 import { unansweredScript, type ScriptArg, type ScriptDialog, type ScriptHost } from "./script";
-import type { Dipsav } from "../../game/native/dipsav";
+import type { Dipsav } from "../nativeTypes";
 import { Interpreter } from "./vm/interp";
 import { loadSavedWorld, racesWithRules } from "./vm/loadworld";
 import { parseRtqText } from "./vm/rtqtext";

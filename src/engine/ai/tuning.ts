@@ -1,4 +1,4 @@
-// Per-race AI tuning of a new game (custom difficulty): the knobs the ported AI really reads per empire. The key of a race is its nativeName (engine/races.ts), as playerRace.
+// Per-race AI tuning of a new game (custom difficulty): the knobs the ported AI really reads per empire. The key of a race is its name (engine/races.ts), as playerRace.
 // Native has one global difficulty byte (DAT_004dd17f, "AISkill"); every place that reads it for a given empire reads `skillOf(g, e)` here instead, so a race can be easier or
 // harder than the game. Defaults (the native constants) apply to every value that is not set.
 import { RACES } from "../races";
@@ -14,7 +14,7 @@ export type AiTuningKey =
   | "turnDelayMin"
   | "turnDelaySpread";
 export type AiTuningValues = Record<AiTuningKey, number>;
-/** Race nativeName -> the values to change; unset values keep the native default. */
+/** Race name -> the values to change; unset values keep the native default. */
 export type AiTuning = Record<string, Partial<AiTuningValues>>;
 
 export interface AiTuningParam {
@@ -135,7 +135,7 @@ const nativeValue = (key: AiTuningKey, skill: number): number => {
 export const defaultAiTuning = (skill = 1): Record<string, AiTuningValues> =>
   Object.fromEntries(
     RACES.map((r) => [
-      r.nativeName,
+      r.name,
       Object.fromEntries(AI_TUNING_PARAMS.map((p) => [p.key, nativeValue(p.key, skill)])) as AiTuningValues,
     ]),
   );
@@ -144,7 +144,7 @@ export const defaultAiTuning = (skill = 1): Record<string, AiTuningValues> =>
 export const validateAiTuning = (t: AiTuning): { ok: true; tuning: AiTuning } | { ok: false; error: string } => {
   const out: AiTuning = {};
   for (const [race, values] of Object.entries(t)) {
-    if (!RACES.some((r) => r.nativeName === race)) {
+    if (!RACES.some((r) => r.name === race)) {
       return { ok: false, error: `unknown race ${race}` };
     }
     const row: Partial<AiTuningValues> = {};
@@ -165,7 +165,7 @@ export const validateAiTuning = (t: AiTuning): { ok: true; tuning: AiTuning } | 
 
 /** Install the tuning on the galaxy: by empire index (the race slot). */
 export const applyAiTuning = (g: Galaxy, t: AiTuning): void => {
-  g.tuning = RACES.map((r) => t[r.nativeName]);
+  g.tuning = RACES.map((r) => t[r.name]);
 };
 
 /** The difficulty the AI uses for empire `e`: its own skill, else the game's. */

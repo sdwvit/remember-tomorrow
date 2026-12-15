@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import techTree from "../data/tech_tree.json";
-import type { ScienceState } from "../../game/native/science";
+import type { ScienceState } from "../../../tools/native-save/native/science";
 import { buildGalaxy } from "./galaxy";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

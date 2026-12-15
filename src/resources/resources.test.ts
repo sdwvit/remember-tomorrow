@@ -66,9 +66,9 @@ describe("resource folder", () => {
       reason: "bad-manifest",
     });
   });
-  it("types the api data without an extension", () => {
+  it("types the api data without an extension and the json files", () => {
     expect(mimeOf("api/scenarios")).toBe("application/json");
-    expect(mimeOf("api/lang/uk")).toContain("text/plain");
+    expect(mimeOf("json/lang/uk.json")).toBe("application/json");
     expect(mimeOf("TECH.ALL")).toBe("application/octet-stream");
     expect(mimeOf("audio/music/a.ogg")).toBe("audio/ogg");
     expect(mimeOf("plates/a.PNG")).toBe("image/png");

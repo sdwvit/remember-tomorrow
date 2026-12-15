@@ -43,7 +43,7 @@ export const trackUrl = (key: TrackKey): string =>
 
 // race name as the scenarios write it (cp1251 names, store.playerRace) -> its theme; Humans play the Earth theme
 export const RACE_TRACK: Record<string, TrackKey> = Object.fromEntries(
-  RACES.map((r) => [r.nativeName, r.track]),
+  RACES.map((r) => [r.name, r.track]),
 );
 
 /** Silence after a list track that ended by itself (user request; native has none). */

@@ -1,3 +1,5 @@
+import { upgradeRecord } from "./migrateSave";
+
 // IndexedDB persistence: settings (one record) and 8 save slots (date + opaque payload).
 export type SlotInfo = { n: number; date: string | null };
 export const SLOT_COUNT = 8;
@@ -6,7 +8,7 @@ const DB_NAME = "remember-tomorrow";
 const KV = "kv"; // key "settings" -> object
 const SLOTS = "slots"; // key n -> { n, date, version, meta, payload }
 const AUTO = "auto"; // key "current" -> { date, version, meta, payload }: the game as it was after the last committed command
-export const SAVE_VERSION = 1; // version of the record format around the engine's own save (which carries its own version)
+export const SAVE_VERSION = 2; // version of the record format around the engine's own save (which carries its own version); 1 kept the Russian words, upgradeRecord reads it
 export type SaveMeta = { scenario?: string; revision?: number };
 export type SaveRecord = {
   date: string;
@@ -106,15 +108,15 @@ export const loadSlotRecord = async (n: number): Promise<SaveRecord | null> => {
   if (!inRange(n)) {
     return null;
   }
-  return (await run<SaveRecord | undefined>(SLOTS, "readonly", (s) => s.get(n))) ?? null;
+  const r = await run<SaveRecord | undefined>(SLOTS, "readonly", (s) => s.get(n));
+  return r ? upgradeRecord(r, SAVE_VERSION) : null;
 };
 
 export const loadSlot = async (n: number): Promise<unknown | null> => {
   if (!inRange(n)) {
     return null;
   }
-  const r = await run<{ payload: unknown } | undefined>(SLOTS, "readonly", (s) => s.get(n));
-  return r ? r.payload : null;
+  return (await loadSlotRecord(n))?.payload ?? null;
 };
 
 export const listSlots = async (): Promise<SlotInfo[]> => {
@@ -129,5 +131,7 @@ export const listSlots = async (): Promise<SlotInfo[]> => {
 export const saveAuto = (payload: unknown, meta: SaveMeta = {}, when?: Date) =>
   putAtomic(AUTO, { date: stamp(when), version: SAVE_VERSION, meta, payload }, "current");
 export const clearAuto = async (): Promise<void> => void (await run(AUTO, "readwrite", (s) => s.delete("current")));
-export const loadAuto = async (): Promise<SaveRecord | null> =>
-  (await run<SaveRecord | undefined>(AUTO, "readonly", (s) => s.get("current"))) ?? null;
+export const loadAuto = async (): Promise<SaveRecord | null> => {
+  const r = await run<SaveRecord | undefined>(AUTO, "readonly", (s) => s.get("current"));
+  return r ? upgradeRecord(r, SAVE_VERSION) : null;
+};

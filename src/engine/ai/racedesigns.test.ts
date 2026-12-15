@@ -13,7 +13,7 @@ const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../
 
 describe("race designs (custom difficulty)", () => {
   it("the preview gives defaults for every race and the starting designs as editable drafts", () => {
-    const p = previewAiSetup(scenario(), { playerRace: "Люди" });
+    const p = previewAiSetup(scenario(), { playerRace: "Humans" });
     expect(Object.keys(p.tuning)).toHaveLength(RACES.length);
     expect(p.params.map((x) => x.key)).toContain("skill");
     expect(p.designs.length).toBeGreaterThan(0);
@@ -24,12 +24,12 @@ describe("race designs (custom difficulty)", () => {
     }
     expect(
       p.designs.every(
-        (d) => RACES.some((r) => r.nativeName === d.race) && d.type >= 0 && d.type < 7 && d.sub >= 0 && d.sub < 6,
+        (d) => RACES.some((r) => r.name === d.race) && d.type >= 0 && d.type < 7 && d.sub >= 0 && d.sub < 6,
       ),
     ).toBe(true);
   });
   it("an override replaces the slot of the race table and survives save / restore", () => {
-    const row = previewAiSetup(scenario(), { playerRace: "Люди" }).designs.find((d) => d.draft && d.race !== "Люди")!;
+    const row = previewAiSetup(scenario(), { playerRace: "Humans" }).designs.find((d) => d.draft && d.race !== "Humans")!;
     const draft = { ...row.draft!, name: "Custom-Hull" };
     const aiDesigns = { [row.race]: [{ type: row.type, sub: row.sub, draft }] };
     const e = createEngine({
@@ -37,18 +37,18 @@ describe("race designs (custom difficulty)", () => {
       seed: 1,
       newGameTick: true,
       ai: true,
-      playerRace: "Люди",
+      playerRace: "Humans",
       aiDesigns,
     });
     const g = e.debugGalaxy!()!;
-    const race = RACES.findIndex((r) => r.nativeName === row.race);
+    const race = RACES.findIndex((r) => r.name === row.race);
     expect(g.designs[designIndex(race, row.type, row.sub)]?.name).toBe("Custom-Hull");
     const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));
     expect(back.debugGalaxy!()!.designs[designIndex(race, row.type, row.sub)]?.name).toBe("Custom-Hull");
   });
   it("another race's hull is allowed for the AI; a bad slot, race or deck count is refused", () => {
     expect(validateAiDesigns({ nobody: [] })).toMatch(/unknown race/);
-    const race = RACES[1].nativeName;
+    const race = RACES[1].name;
     const body = BODY_TABLE.find((b) => b && b.race === 0)!;
     const draft = {
       name: "X",
@@ -63,7 +63,7 @@ describe("race designs (custom difficulty)", () => {
         seed: 1,
         newGameTick: true,
         ai: true,
-        playerRace: "Люди",
+        playerRace: "Humans",
         aiDesigns: { [race]: [{ type: 0, sub: 0, draft: d }] },
       });
     expect(make(draft)).not.toThrow(); // a hull of another race
@@ -74,7 +74,7 @@ describe("race designs (custom difficulty)", () => {
 
 describe("editable drafts of the AI's designs", () => {
   it("every start design that has a draft is a legal layout that builds again", () => {
-    const rows = previewAiSetup(scenario(), { playerRace: "Люди" }).designs;
+    const rows = previewAiSetup(scenario(), { playerRace: "Humans" }).designs;
     const drafts = rows.filter((d) => d.draft);
     const unplaced = rows.filter((d) => d.bodyId !== undefined && !d.draft);
     expect(drafts.length).toBeGreaterThan(0);
@@ -84,7 +84,7 @@ describe("editable drafts of the AI's designs", () => {
     }
   });
   it("an override with overlapping items is refused", () => {
-    const row = previewAiSetup(scenario(), { playerRace: "Люди" }).designs.find(
+    const row = previewAiSetup(scenario(), { playerRace: "Humans" }).designs.find(
       (d) => d.draft && d.draft.layers[0].length > 0,
     )!;
     const first = row.draft!.layers[0][0];
@@ -95,7 +95,7 @@ describe("editable drafts of the AI's designs", () => {
         seed: 1,
         newGameTick: true,
         ai: true,
-        playerRace: "Люди",
+        playerRace: "Humans",
         aiDesigns: {
           [row.race]: [{ type: row.type, sub: row.sub, draft: { ...row.draft!, layers } }],
         },

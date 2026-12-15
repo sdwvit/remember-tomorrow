@@ -11,7 +11,7 @@
 // World (0043a280): counts nVars nStrings nLists nInts nObjects, then nVars int64, nStrings strings, nLists class tables (00437e30),
 //   nInts ints, nObjects object token lists (004386c0). The counts are the rtq.gen header + 1.
 // Script node trees (00438b50) are written as: type, value, hasText, [text], children..., -1.
-import { decryptNative } from "../designs";
+import { decryptNative } from "../../../src/game/designs";
 
 type Token = number | string;
 
@@ -45,78 +45,8 @@ export const tokenize = (plain: Uint8Array): Token[] => {
   return out;
 };
 
-/** A node of a serialised script tree (the rtq.gen node, 00436680 / 00438b50). `text` is set when the node carries a string. */
-export interface ScriptNode {
-  type: number;
-  value: number;
-  text?: string;
-  children: ScriptNode[];
-}
-
-/** One attribute of a class table: 00437e30 first section. `kind` 0 = int64 default, else a string default. */
-export interface ClassAttr {
-  name: string;
-  kind: number;
-  a: number;
-  b: number;
-  value: number | string;
-}
-/** One method of a class table: 00437e30 second section (name, method id, 9 = method symbol kind). */
-export interface ClassMethod {
-  name: string;
-  id: number;
-  kind: number;
-}
-export interface ClassTable {
-  attrs: ClassAttr[];
-  methods: ClassMethod[];
-  /** ScriptSymTable.field_100 */
-  tail: number;
-}
-
-/** An entry of an object token list (004386c0): an integer, a string, or a reference (p0, p1 = symbol kind and index; a, b = flags). */
-export type ObjectEntry =
-  | { kind: "int"; value: number }
-  | { kind: "string"; value: string }
-  | { kind: "ref"; p0: number; p1: number; a: number; b: number };
-/** `head` is the first token (-111 would be a null object; the game then drops the object). */
-export interface ScriptObject {
-  head: number;
-  entries: ObjectEntry[];
-}
-
-export interface WorldSnapshot {
-  /** int64 cells (one per script variable, 8 bytes each in the world) */
-  vars: number[];
-  strings: string[];
-  /** null where the save has no table for that class */
-  classes: (ClassTable | null)[];
-  ints: number[];
-  objects: (ScriptObject | null)[];
-}
-
-/** A scheduled script task (TickTask, 0x84 bytes native). Field meaning follows the native record: `slot` is the bucket id,
- *  `counters` the 10 int64 + 10 token fields (-1 when unused), `trees` the four node lists (g_00438b50 x4). */
-export interface TickTask {
-  slot: number;
-  sub: number;
-  counters: number[];
-  flag: number;
-  trees: ScriptNode[][];
-  end: number;
-  /** present only in records of the second list (the one after the first TickTasks marker) */
-  more?: number;
-}
-
-export interface Dipsav {
-  rooms: { a: number; b: number; name: string; version: string }[];
-  globals: [number, number, number];
-  world: WorldSnapshot;
-  pairs: [number, number][];
-  ints: number[];
-  /** record lists separated by the "TickTasks" markers (the first list is keyed by time bucket) */
-  tickLists: TickTask[][];
-}
+import type { ScriptNode, ClassAttr, ClassMethod, ClassTable, ObjectEntry, ScriptObject, WorldSnapshot, TickTask, Dipsav } from "../../../src/engine/nativeTypes";
+export type { ScriptNode, ClassAttr, ClassMethod, ClassTable, ObjectEntry, ScriptObject, WorldSnapshot, TickTask, Dipsav } from "../../../src/engine/nativeTypes";
 
 class Reader {
   i = 0;

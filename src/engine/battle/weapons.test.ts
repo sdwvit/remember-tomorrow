@@ -3,12 +3,12 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decryptNative } from "../../game/designs";
 import type { Equip } from "../../game/equip";
-import { parseAiState } from "../../game/native/aistate";
-import { parseNativeDesigns } from "../../game/native/designs";
+import { parseAiState } from "../../../tools/native-save/native/aistate";
+import { parseNativeDesigns } from "../../../tools/native-save/native/designs";
 import { shipDesignOf } from "../ai/nativeDesigns";
 import { weaponsOf } from "./ship";
 
-const fx = (f: string) => new Uint8Array(readFileSync(resolve(__dirname, "../../game/fixtures/native_save8", f)));
+const fx = (f: string) => new Uint8Array(readFileSync(resolve(__dirname, "../../../tools/native-save/fixtures/native_save8", f)));
 const equip = JSON.parse(readFileSync(resolve(__dirname, "../../../public/json/design/equip.json"), "utf8")) as Equip[];
 
 describe("fleet info weapons", () => {

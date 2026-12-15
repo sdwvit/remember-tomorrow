@@ -19,7 +19,7 @@ const start = () => {
     seed: 3,
     newGameTick: true,
     ai: true,
-    playerRace: "Люди",
+    playerRace: "Humans",
   });
   const g = e.debugGalaxy!()!;
   return { e, g, planet: g.planets.find((p) => p.owner === g.player)! };

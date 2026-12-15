@@ -10,20 +10,20 @@ import { Diplomacy as DiplomacyEngine } from "../../../engine/diplomacy";
 import { AudioHost, resetPlayer } from "../../../audio";
 import { trackUrl } from "../../../audio/tracks";
 
-const en = readFileSync(resolve(__dirname, "../../../../public/game/lang/en.tsv"), "utf8");
-const tsv = readFileSync(resolve(__dirname, "../../../../public/game/lang/uk.tsv"), "utf8");
+const en = readFileSync(resolve(__dirname, "../../../../public/json/lang/en.json"), "utf8");
+const tsv = readFileSync(resolve(__dirname, "../../../../public/json/lang/uk.json"), "utf8");
 
 // The real engine relations (engine/diplomacy.ts) behind a stubbed host.dispatch: the store gets the view after every command, as the host's publish does.
 let eng: DiplomacyEngine;
 beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string) => ({
-    text: async () => (url === "/api/lang/en" ? en : tsv),
+    text: async () => (url === "/json/lang/en.json" ? en : tsv),
   }));
   eng = new DiplomacyEngine(
     [
       {
-        name: "Шаратары",
-        enemies: ["Чуловеки"],
+        name: "Sharatars",
+        enemies: ["Humans"],
         allies: [],
         partners: [],
         partnerLevel: {},
@@ -95,7 +95,7 @@ describe("Diplomacy screen", () => {
     expect(screen.queryByRole("region", { name: "Audience" })).toBeNull();
     expect(document.querySelector(".dip__cell.is-selected")).toBe(document.querySelector(".dip__cell.is-own")); // entering the screen selects our own empire
     expect(off("Start conversation")).toBe(true); // our own empire: the summary is shown, talking is off
-    meet("Эрианцы");
+    meet("Erians");
     expect(screen.getByRole("button", { name: /Erians/ }).textContent).toContain("Neutral");
   });
 
@@ -125,7 +125,7 @@ describe("Diplomacy screen", () => {
   it("Start conversation opens the audience, End conversation goes back to the summary with the cell still selected", async () => {
     const u = userEvent.setup();
     render(<Diplomacy />);
-    meet("Эрианцы");
+    meet("Erians");
     const cell = screen.getByRole("button", { name: /Erians/ });
     await u.click(cell);
     expect(screen.queryByRole("region", { name: "Audience" })).toBeNull();
@@ -149,7 +149,7 @@ describe("Diplomacy screen", () => {
     expect((unmet as HTMLButtonElement).disabled).toBe(true); // not met: the cell cannot be picked
     await u.click(unmet);
     expect(screen.queryByRole("button", { name: "Start conversation" })).toBeNull(); // nothing got selected
-    meet("Шаратары");
+    meet("Sharatars");
     await u.click(screen.getByRole("button", { name: /Sharatars/ }));
     expect(off("Start conversation")).toBe(false);
     await u.click(btn("Start conversation"));
@@ -160,7 +160,7 @@ describe("Diplomacy screen", () => {
   it("proposes an alliance, then stops joint research and breaks the agreement", async () => {
     const u = userEvent.setup();
     render(<Diplomacy />);
-    meet("Эрианцы");
+    meet("Erians");
     await u.click(screen.getByRole("button", { name: /Erians/ }));
     await u.click(btn("Start conversation"));
     expect(screen.getByRole("region", { name: "Audience" }).textContent).toContain("5/9");
@@ -182,7 +182,7 @@ describe("Diplomacy screen", () => {
   it("shows an engine refusal with its reason", async () => {
     const u = userEvent.setup();
     render(<Diplomacy />);
-    meet("Эрианцы");
+    meet("Erians");
     await u.click(screen.getByRole("button", { name: /Erians/ }));
     await u.click(btn("Start conversation"));
     act(() => {
@@ -194,7 +194,7 @@ describe("Diplomacy screen", () => {
   it("Esc ends the conversation first and then leaves the screen; Exit leaves at once", async () => {
     const u = userEvent.setup();
     render(<Diplomacy />);
-    meet("Эрианцы");
+    meet("Erians");
     await u.click(screen.getByRole("button", { name: /Erians/ }));
     await u.click(btn("Start conversation"));
     await u.keyboard("{Escape}");
@@ -213,7 +213,7 @@ describe("Diplomacy screen", () => {
     await u.click(document.querySelector(".dip__cell.is-own") as HTMLElement); // our own empire has its description too
     await waitFor(() => expect(side().querySelector(".dip__about")!.textContent).toMatch(/^A young race/));
     expect(side().querySelector(".dip__about")!.textContent).not.toContain("\\n"); // no raw escapes, no heading line
-    meet("Шаратары");
+    meet("Sharatars");
     await u.click(screen.getByRole("button", { name: /Sharatars/ }));
     expect(side().querySelector(".dip__about")!.textContent).toMatch(/^Cat people/);
     act(() => {
@@ -250,7 +250,7 @@ describe("Diplomacy screen", () => {
     const tx = await loadRaceTexts();
     for (const e of EMPIRES) {
       for (const l of ["en", "uk"] as const) {
-        expect(raceDescription(tx, e.nativeName, l).length, `${e.nativeName} ${l}`).toBeGreaterThan(40);
+        expect(raceDescription(tx, e.name, l).length, `${e.name} ${l}`).toBeGreaterThan(40);
       }
     }
   });
@@ -299,7 +299,7 @@ describe("Diplomacy music", () => {
       },
       () => 0,
     );
-    useGame.setState({ playerRace: "Чуловеки" });
+    useGame.setState({ playerRace: "Humans" });
     render(
       <>
         <AudioHost />
@@ -308,7 +308,7 @@ describe("Diplomacy music", () => {
     );
     p.unlock();
     await waitFor(() => expect(p.nowPlaying()).toBe(trackUrl("rif11")));
-    meet("Шаратары");
+    meet("Sharatars");
     await u.click(screen.getByRole("button", { name: /Sharatars/ })); // our own race leads the list; the Sharatars follow
     await act(async () => {});
     expect(p.nowPlaying()).toBe(trackUrl("rif11")); // a mere selection keeps the screen music

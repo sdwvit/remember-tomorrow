@@ -136,7 +136,6 @@ it("accepts the original game folder, one level up, and installs its data as /ap
   picked.source = new PreparedFolderSource(
     new Map<string, Blob>([
       ["game/TECH.ALL", new Blob(["tech"])],
-      ["game/lang/en.tsv", new Blob(["en"])],
       ["game/PTN77F.ttf", new Blob(["font"])],
       ["game/SCENARIO/TheKingOnAHill.SCN", new Blob(["Name King"])],
     ]),
@@ -144,7 +143,6 @@ it("accepts the original game folder, one level up, and installs its data as /ap
   await userEvent.setup().click(screen.getByText("Choose folder"));
   await waitFor(() => expect(reload).toHaveBeenCalled());
   expect([...store.keys()].sort()).toEqual([
-    "/api/lang/en",
     "/api/scenario/TheKingOnAHill.SCN",
     "/api/scenarios",
     "/fonts/PTN77F.ttf",

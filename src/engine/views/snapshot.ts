@@ -60,7 +60,6 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
     revision: ctx.revision,
     seed: ctx.init.seed >>> 0,
     scenario: {
-      ru: ctx.header.ru,
       en: ctx.header.en,
       races: ctx.header.races,
       technologyScale: ctx.header.technologyScale,

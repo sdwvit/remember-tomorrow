@@ -12,7 +12,6 @@ const notFound = (res: ServerResponse) => {
 };
 
 // The game folder: public/game (git-ignored copy of SCENARIO and lang).
-const GAME_DIR = resolve(__dirname, "public/game");
 
 // Scenario list: lists public/json/scenarios/*.scn.json (ids are <NAME>.SCN) and hands each file's bytes to the TS parser (src/game/scenario.ts).
 const SCENARIO_DIR = resolve(__dirname, "public/json/scenarios");
@@ -55,27 +54,8 @@ const scenarios = (): Plugin => ({
   },
 });
 
-// Language tables: /api/lang/<en|uk> = game/lang/*.tsv. (TECH.json is a plain static file, public/json/TECH.json, git-ignored.)
-const techData = (): Plugin => ({
-  name: "rt-tech",
-  configureServer(server) {
-    server.middlewares.use("/api/lang/", (req, res) => {
-      const code = (req.url ?? "").split("?")[0].replace(/^\//, "");
-      if (!/^(en|uk)$/.test(code)) {
-        res.statusCode = 404;
-        res.end("no such language");
-        return;
-      }
-      if (!existsSync(resolve(GAME_DIR, `lang/${code}.tsv`)))
-        return notFound(res);
-      res.setHeader("content-type", "text/plain; charset=utf-8");
-      res.end(readFileSync(resolve(GAME_DIR, `lang/${code}.tsv`)));
-    });
-  },
-});
-
 // GitHub Pages serves the site from a sub-path (https://<user>.github.io/<repo>/): the workflow sets VITE_BASE=/<repo>/. Vite moves the CSS / HTML
-// urls by itself; the asset urls written as string literals in the source ("/planets/x.png", fetch("/api/lang/en")) are moved here at build time.
+// urls by itself; the asset urls written as string literals in the source ("/planets/x.png", fetch("/api/scenarios")) are moved here at build time.
 // Only a root directory followed by a slash is touched, so the route paths ("/starmap", "/economy/7") stay as they are.
 const ASSET_ROOTS = "ui|audio|videos|design|fonts|script|api";
 const assetUrlBase = (base: string): Plugin => {
@@ -101,6 +81,5 @@ export default defineConfig({
     react(),
     assetUrlBase(base),
     scenarios(),
-    techData(),
   ],
 });

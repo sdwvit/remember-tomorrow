@@ -28,7 +28,7 @@ const RES = [
 ];
 const pct = (m: number) => `${m >= 1 ? "+" : "-"}${Math.abs(Math.round((m - 1) * 100))}%`;
 const num = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
-// PLANTYPE.INI order = native backdrop L<i> (0042b34b picks DAT_0050aa70[planet type index]): Rich 0, Poor 1, then the four "Нормальная" variants 2..5
+// PLANTYPE.INI order = native backdrop L<i> (0042b34b picks DAT_0050aa70[planet type index]): Rich 0, Poor 1, then the four "Normal" variants 2..5
 // (which variant a planet gets is not in the scenario file: by planet id, as the star panel does for the planet movie)
 const backdrop = (type: string, id: number) => {
   if (type === PLANET_TYPE.rich) {

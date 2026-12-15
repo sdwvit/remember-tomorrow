@@ -2,12 +2,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { createEngine } from "./index";
-import { loadNativeSave } from "../game/nativeSave";
+import { loadNativeSave } from "../../tools/native-save/nativeSave";
 import type { Equip } from "../game/equip";
 
 const equip = JSON.parse(readFileSync(resolve(__dirname, "../../public/json/design/equip.json"), "utf8")) as Equip[];
 it("fleet marks of a native save come from the hull classes of the groups", () => {
-  const base = resolve(__dirname, "../game/fixtures/native_save8");
+  const base = resolve(__dirname, "../../tools/native-save/fixtures/native_save8");
   const files: Record<string, ArrayBuffer> = {};
   for (const f of readdirSync(base)) {
     const b = readFileSync(resolve(base, f));

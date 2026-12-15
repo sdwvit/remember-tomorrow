@@ -24,7 +24,7 @@ import { Screen } from "../../components/Screen/Screen";
 import { useGame, game } from "../../app/store";
 import { bgDim, depthIndex, dimFactor, laneWidth, liftColor, shadeColor } from "../starmap/mapStyle";
 
-const S = (id: number, z: number, owner = "Чуловеки") => ({
+const S = (id: number, z: number, owner = "Humans") => ({
   id,
   name: `S${id}`,
   x: 0.3 + id * 0.1,

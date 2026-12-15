@@ -10,7 +10,7 @@ import { game, useGame } from "../../../app/store";
 import { tr } from "../../../lib/i18n";
 import { useMusic } from "../../../audio";
 import { raceTrack } from "../../../audio/tracks";
-import { slotOfNativeName, RACES } from "../../../engine/races";
+import { slotOfName, RACES } from "../../../engine/races";
 import type { DialogView } from "../../../engine";
 import {
   BAND_LABEL,
@@ -132,7 +132,7 @@ const Audience = ({
   const dialogKey = script ? `${script.text}|${script.options.map((o) => o.value).join(",")}` : "";
   useEffect(() => setPicked(null), [dialogKey]);
   const info = empireOf(e.race);
-  const raceColor = (race?: string) => RACES.find((x) => x.nativeName === race)?.color;
+  const raceColor = (race?: string) => RACES.find((x) => x.name === race)?.color;
   let replyBlock = null;
   if (script) {
     replyBlock = (
@@ -304,7 +304,7 @@ export const Diplomacy = () => {
   const [sel, setSel] = useState<string>();
   const [talkingSelf, setTalking] = useState(false);
   const dialog = useGame((g) => g.dialog);
-  const scriptRace = dialog && dialog.speakerRace != null ? RACES[dialog.speakerRace]?.nativeName : undefined; // a script conversation: the audience with its speaker, opened by the game itself
+  const scriptRace = dialog && dialog.speakerRace != null ? RACES[dialog.speakerRace]?.name : undefined; // a script conversation: the audience with its speaker, opened by the game itself
   const talking = talkingSelf || scriptRace !== undefined;
   const lang = useGame((g) => g.settings.language);
   const [raceTexts, setRaceTexts] = useState<RaceTexts>();
@@ -328,7 +328,7 @@ export const Diplomacy = () => {
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   }, []);
-  const slot = (race: string) => slotOfNativeName(race);
+  const slot = (race: string) => slotOfName(race);
   const base: Row[] = view
     ? [ownRow(view.me), ...view.entries.map((e) => (e.race === scriptRace && !e.met ? { ...e, met: true } : e))]
     : []; // the conversation itself is the meeting
@@ -380,7 +380,7 @@ export const Diplomacy = () => {
             script={scriptRace === chosen.race ? (dialog ?? undefined) : undefined}
             onStart={() => {
               game.diplomacyClear();
-              if (!game.talkTo(RACES.findIndex((r) => r.nativeName === chosen.race))) {
+              if (!game.talkTo(RACES.findIndex((r) => r.name === chosen.race))) {
                 setTalking(true);
               }
             }}

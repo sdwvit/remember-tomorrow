@@ -4,12 +4,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { createEngine } from "./index";
-import { loadNativeSave } from "../game/nativeSave";
+import { loadNativeSave } from "../../tools/native-save/nativeSave";
 import type { Equip } from "../game/equip";
 
 const equip = JSON.parse(readFileSync(resolve(__dirname, "../../public/json/design/equip.json"), "utf8")) as Equip[];
 const nativeSave = (name: string) => {
-  const base = resolve(__dirname, "../game/fixtures", name);
+  const base = resolve(__dirname, "../../tools/native-save/fixtures", name);
   const files: Record<string, ArrayBuffer> = {};
   for (const f of readdirSync(base)) {
     const b = readFileSync(resolve(base, f));
@@ -79,7 +79,7 @@ it("new game: a built player ship appears as a fleet, can be routed, flies and a
     seed: 3,
     newGameTick: true,
     ai: true,
-    playerRace: "Люди",
+    playerRace: "Humans",
   });
   const g = e.debugGalaxy!()!;
   const planet = g.planets.find((p) => p.owner === g.player)!;

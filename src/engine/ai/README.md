@@ -2,7 +2,7 @@
 
 Files: `createDesign.ts` (00406240), `designList.ts` (design list nodes, pickers, 00404a80/00404be0/004058c0 ...), `fitmap.ts` (fit value 004047d0),
 `bodies.ts` (body selectors 00404570/00494b00/..), `bodyTable.ts` (+ `data/bodies.json`), `designs.ts` (race design table + lazy filler 00494df0),
-`../../game/native/designs.ts` (designs.dat loader 004035b0 / writer 004094d0, cipher 00487910).
+`../../../tools/native-save/native/designs.ts` (designs.dat loader 004035b0 / writer 004094d0, cipher 00487910).
 
 ## State
 

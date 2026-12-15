@@ -12,7 +12,7 @@ const make = (aiSkill?: AiSkill) =>
     seed: 5,
     newGameTick: true,
     ai: true,
-    playerRace: "Люди",
+    playerRace: "Humans",
     ...(aiSkill === undefined ? {} : { aiSkill }),
   });
 
@@ -46,7 +46,7 @@ describe("AI difficulty of a new game", () => {
       scenario: king,
       seed: 5,
       newGameTick: true,
-      playerRace: "Люди",
+      playerRace: "Humans",
     });
     const saved = JSON.parse(JSON.stringify(e.save()));
     expect(saved.ai).toBe(false);

@@ -2,7 +2,7 @@
 // Native: load 00438e80, node reader 00436680. Port of tools/assets/decode_rtq.py (which produced the pretty dump).
 import { fixLoanReserveCheck } from "./scriptfixes";
 import { decryptNative } from "../../../game/designs";
-import type { ScriptNode } from "../../../game/native/dipsav";
+import type { ScriptNode } from "../../nativeTypes";
 
 export type { ScriptNode };
 

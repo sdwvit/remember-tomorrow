@@ -1,5 +1,5 @@
 // Reads a save of the original game (a SAVE1..8 slot folder) into engine input. All files but version.num are stream-ciphered (seed 0x82549171, see decryptNative).
-// Every file is decoded (decoders in game/native/, one per file):
+// Every file is decoded (decoders in native/, one per file):
 //   GALAXY.SCN  scenario text (stars, owners, visited, tunnels, header Time, PlayerRace) and the [Fleets] section -> init.fleets, state.fleets
 //   ecosav.11   planet economy records (text written by native FUN_004300b0) -> init.economy.planets
 //   science.dat research of all nine races -> init.economy.research (the player's race) and state.science (all races)
@@ -10,24 +10,26 @@
 // The one thing a native save does not hold is the random seed: native srand() is only ever called with DAT_005a9f28, a 64-bit frame
 // counter that starts at 0 when the program starts and grows by 1 per frame (set at 0x4bc6ad, incremented at 0x4bc88b; srand callers: start_new_game
 // 004bebb0 and the UI rebuilds 004a26f0 / 004a27d0 / 004a28b0), and no save file contains it. So a load draws a fresh seed from the host.
-import { economyBase } from "../engine/economy/economyBase";
-import type { EconItemJson, EconPlanetJson, EconSnapshot } from "../engine/economy/state";
-import type { EngineInit, FleetInit, GroupInit, ResearchView } from "../engine";
-import { buildGalaxy } from "../engine/ai/galaxy";
-import techTree from "../engine/data/tech_tree.json";
-import { decryptNative } from "./designs";
+import { economyBase } from "../../src/engine/economy/economyBase";
+import type { EconItemJson, EconPlanetJson, EconSnapshot } from "../../src/engine/economy/state";
+import type { EngineInit, FleetInit, GroupInit, ResearchView } from "../../src/engine";
+import { buildGalaxy } from "../../src/engine/ai/galaxy";
+import techTree from "../../src/engine/data/tech_tree.json";
+import { decryptNative } from "../../src/game/designs";
 import { parseAiState, type NativeAiState } from "./native/aistate";
 import { parseFleets, type NativeFleet, type NativeShip } from "./native/fleets";
 import { parseNativeDesigns } from "./native/designs";
-import type { Design } from "./designs";
-import type { Equip } from "./equip";
+import type { Design } from "../../src/game/designs";
+import type { Equip } from "../../src/game/equip";
 import { parseDipsav, type Dipsav } from "./native/dipsav";
 import { parseMonitor, type MonitorState } from "./native/monitor";
 import { parseScience, type ScienceState } from "./native/science";
 import { parseVersion } from "./native/version";
-import { parseScenarioFull, type ScnFull } from "./scenarioFull";
+import type { ScnFull } from "../../src/game/scenarioFull";
+import { parseNativeScenario, scnToJson } from "./legacyScn";
+import { englishDeep } from "./russian";
 
-import { EMPIRE_RACES } from "../engine/races";
+import { EMPIRE_RACES } from "../../src/engine/races";
 
 type Files = Record<string, ArrayBuffer | Uint8Array>;
 const bytesOf = (f: ArrayBuffer | Uint8Array) => (f instanceof Uint8Array ? f : new Uint8Array(f));
@@ -249,7 +251,7 @@ export function fleetInits(fleets: NativeFleet[], scn: ScnFull): FleetInit[] {
 export function loadNativeSave(files: Files, seed: number = Date.now() >>> 0, equip?: Equip[]): NativeLoad {
   const scenario = decryptNative(find(files, "GALAXY.SCN"));
   const eco = new TextDecoder("windows-1251").decode(decryptNative(find(files, "ecosav.11")));
-  const scn = parseScenarioFull(scenario);
+  const scn = parseNativeScenario(scenario);
   if (!scn.stars.length) {
     throw new Error("native save: GALAXY.SCN has no stars");
   }
@@ -281,7 +283,7 @@ export function loadNativeSave(files: Files, seed: number = Date.now() >>> 0, eq
   const ai = parseAiState(decryptNative(find(files, "aistate.dat")));
   const monitor = parseMonitor(decryptNative(find(files, "monitor.st")));
   const dipsav = parseDipsav(find(files, "dipsav.11")); // raw bytes: the parser deciphers itself
-  const nativeFleets = parseFleets(scenario);
+  const nativeFleets = englishDeep(parseFleets(scenario));
   const designFile = findOpt(files, "designs.dat");
   const designs = equip && designFile ? parseNativeDesigns(designFile, equip).designs : []; // the equipment catalogue says which items are turret mounts
   if (local < 0) {
@@ -297,7 +299,7 @@ export function loadNativeSave(files: Files, seed: number = Date.now() >>> 0, eq
     provTotals: science.scientists.map((x) => x.count),
   };
   const init: EngineInit = {
-    scenario,
+    scenario: scnToJson(scn),
     seed,
     economy,
     newGameTick: false,

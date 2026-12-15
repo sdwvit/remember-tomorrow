@@ -30,13 +30,10 @@ const MIME: Record<string, string> = {
   txt: "text/plain; charset=utf-8",
 };
 
-/** Content type of a resource path. The /api data has no extension: the scenario list is JSON, the language files are text, the rest is bytes. */
+/** Content type of a resource path. The /api data has no extension: the scenario list is JSON, the the rest is bytes. */
 export const mimeOf = (path: string): string => {
   if (path === "api/scenarios") {
     return "application/json";
-  }
-  if (path.startsWith("api/lang/")) {
-    return "text/plain; charset=utf-8";
   }
   return MIME[path.split(".").pop()!.toLowerCase()] ?? "application/octet-stream";
 };

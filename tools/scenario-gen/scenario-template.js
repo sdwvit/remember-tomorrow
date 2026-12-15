@@ -23,10 +23,7 @@ const namesUsed = new Set();
  * @returns {number[]}
  */
 export function scaleCoords([y, x]) {
-  return [
-    SCALING_FACTOR * y - (SCALING_FACTOR * HEIGHT) / 2,
-    SCALING_FACTOR * x - (SCALING_FACTOR * WIDTH) / 2,
-  ];
+  return [SCALING_FACTOR * y - (SCALING_FACTOR * HEIGHT) / 2, SCALING_FACTOR * x - (SCALING_FACTOR * WIDTH) / 2];
 }
 
 /**
@@ -70,12 +67,7 @@ export const Tonnels = (stars) =>
     [...star.tunnels].map((otherStar) => ({
       a: star.name.en,
       b: otherStar.name.en,
-      cost: Number(
-        distance(
-          scaleCoords([star.y, star.x]),
-          scaleCoords([otherStar.y, otherStar.x]),
-        ).toFixed(0),
-      ),
+      cost: Number(distance(scaleCoords([star.y, star.x]), scaleCoords([otherStar.y, otherStar.x])).toFixed(0)),
     })),
   );
 
@@ -96,9 +88,7 @@ export function getStarName() {
   const p = namesUsed.size % PREFIXES.length;
   const s = Math.floor(namesUsed.size / PREFIXES.length);
   if (s >= SUFFIXES.length) {
-    throw new Error(
-      "Too many stars. Try reducing density, map size, increase RADIUS, or add more names to PREFIXES.",
-    );
+    throw new Error("Too many stars. Try reducing density, map size, increase RADIUS, or add more names to PREFIXES.");
   }
   do {
     const prefix = PREFIXES[p];

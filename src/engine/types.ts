@@ -1,7 +1,7 @@
 import type { DesignDraft } from "./ai/playerdesign";
 import type { DesignStats, PlacedItem } from "./ai/designeditor";
-import type { ScienceState } from "../game/native/science";
-import type { NativeAiState } from "../game/native/aistate";
+import type { ScienceState } from "./nativeTypes";
+import type { NativeAiState } from "./nativeTypes";
 import type { Design } from "../game/designs";
 import type { EconSnapshot } from "./economy/state";
 import type { DiplomacyView } from "./diplomacy";
@@ -292,7 +292,6 @@ export type Snapshot = {
   seed: number;
   scenario: {
     file?: string;
-    ru: string;
     en: string;
     races: string[];
     technologyScale: number;
@@ -441,7 +440,7 @@ export type EngineInit = {
     science: ScienceState;
     ai: NativeAiState;
     designs: Design[];
-    dipsav?: import("../game/native/dipsav").Dipsav;
+    dipsav?: import("./nativeTypes").Dipsav;
   }; // what a native save holds for the AI: science.dat, aistate.dat, designs.dat, and the script world dipsav.11 (installed when `ai` runs)
   seed: number; // 32-bit unsigned; drives the (MSVCR100-compatible) RNG once rules draw from it
 };

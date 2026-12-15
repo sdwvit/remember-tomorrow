@@ -500,7 +500,7 @@ describe("AudioHost", () => {
   it("useMusic (a diplomatic audience) plays that empire's theme looped while mounted; the game list goes on afterwards", async () => {
     const f = makeFake();
     const p = resetPlayer(f.deps, () => 0);
-    useGame.setState({ screen: "diplomacy", playerRace: "Чуловеки" });
+    useGame.setState({ screen: "diplomacy", playerRace: "Humans" });
     const Talk = () => {
       useMusic("vagal");
       return null;

@@ -3,8 +3,8 @@
 // (0x6f = ordinary ship) and the record (00409900); the writer is 004094d0 (save_designs_file.c). The file is passed through the 00487910 stream cipher
 // (decryptNative, seed 0x82549171), like science.dat / monitor.st. Record layout and the equipment references: game/designs.ts (readDesign).
 // The design id is the dword read to +0x40 (Design.body[0]); aistate.dat refers to designs by it (7 types x 6 ids per race, -1 = none).
-import type { Equip } from "../equip";
-import { decryptNative, parseDesigns, type Design } from "../designs";
+import type { Equip } from "../../../src/game/equip";
+import { decryptNative, parseDesigns, type Design } from "../../../src/game/designs";
 
 export interface NativeDesigns {
   /** the designs in file order */

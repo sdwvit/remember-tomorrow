@@ -22,24 +22,24 @@ const mk = (extra = {}) =>
     seed: 3,
     newGameTick: true,
     ai: true,
-    playerRace: "Люди",
+    playerRace: "Humans",
     ...extra,
   });
 
 describe("AI tuning (custom difficulty)", () => {
   it("defaults list every race and every parameter inside its range", () => {
     const d = defaultAiTuning();
-    expect(Object.keys(d)).toEqual(RACES.map((r) => r.nativeName));
+    expect(Object.keys(d)).toEqual(RACES.map((r) => r.name));
     for (const row of Object.values(d)) {
       for (const p of AI_TUNING_PARAMS) {
         expect(row[p.key]).toBeGreaterThanOrEqual(p.min);
         expect(row[p.key]).toBeLessThanOrEqual(p.max);
       }
     }
-    expect(defaultAiTuning(2)[RACES[0].nativeName].payMultiplier).toBe(nativePayMultiplier(2));
+    expect(defaultAiTuning(2)[RACES[0].name].payMultiplier).toBe(nativePayMultiplier(2));
   });
   it("validation clamps and refuses unknown races, keys and non-numbers", () => {
-    const r = RACES[1].nativeName;
+    const r = RACES[1].name;
     expect(validateAiTuning({ [r]: { skill: 7, turnDelayMin: -4 } })).toEqual({
       ok: true,
       tuning: { [r]: { skill: 2, turnDelayMin: 1 } },
@@ -50,14 +50,14 @@ describe("AI tuning (custom difficulty)", () => {
     expect(() => mk({ aiTuning: { nobody: {} } })).toThrow(/aiTuning/);
   });
   it("a race's skill overrides the game's; the others keep it", () => {
-    const hard = RACES[1].nativeName;
+    const hard = RACES[1].name;
     const e = mk({ aiSkill: 0, aiTuning: { [hard]: { skill: 2 } } });
     const g = e.debugGalaxy!()!;
     expect(skillOf(g, 1)).toBe(2);
     expect(skillOf(g, 2)).toBe(0);
   });
   it("the four skill-driven knobs default from the race's skill and can be set one by one", () => {
-    const [easy, hard, mid] = [RACES[1].nativeName, RACES[2].nativeName, RACES[3].nativeName];
+    const [easy, hard, mid] = [RACES[1].name, RACES[2].name, RACES[3].name];
     const g = mk({
       aiSkill: 1,
       aiTuning: {
@@ -99,7 +99,7 @@ describe("AI tuning (custom difficulty)", () => {
   });
   it("the defaults of a difficulty are its native behaviour", () => {
     for (const skill of [0, 1, 2] as const) {
-      const row = defaultAiTuning(skill)[RACES[0].nativeName];
+      const row = defaultAiTuning(skill)[RACES[0].name];
       expect(row).toMatchObject({
         skill,
         designMode: skill,
@@ -110,7 +110,7 @@ describe("AI tuning (custom difficulty)", () => {
     }
   });
   it("turn delay changes how long an AI race sleeps", () => {
-    const slow = RACES[1].nativeName;
+    const slow = RACES[1].name;
     const run = (tuning?: object) => {
       const e = mk(tuning ? { aiTuning: tuning } : {});
       const g = e.debugGalaxy!()!;
@@ -122,13 +122,13 @@ describe("AI tuning (custom difficulty)", () => {
     const plain = run(),
       delayed = run({
         [slow]: { turnDelayMin: 200, turnDelaySpread: 1 },
-        ...Object.fromEntries(RACES.map((r) => [r.nativeName, { turnDelayMin: 200, turnDelaySpread: 1 }])),
+        ...Object.fromEntries(RACES.map((r) => [r.name, { turnDelayMin: 200, turnDelaySpread: 1 }])),
       });
     expect(delayed).toBeGreaterThan(plain);
   });
   it("is saved and restored", () => {
     const tuning = {
-      [RACES[3].nativeName]: { skill: 2 as const, payMultiplier: 9 },
+      [RACES[3].name]: { skill: 2 as const, payMultiplier: 9 },
     };
     const e = mk({ aiTuning: tuning });
     for (let i = 0; i < 3; i++) {

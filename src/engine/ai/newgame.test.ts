@@ -10,7 +10,7 @@ describe("a new game with the AI", () => {
       seed: 5,
       newGameTick: true,
       ai: true,
-      playerRace: "Люди",
+      playerRace: "Humans",
     });
     const g = e.debugGalaxy!()!;
     for (let i = 0; i < 480; i++) {

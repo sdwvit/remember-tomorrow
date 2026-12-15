@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseUkTable, requires, unlocks, type Tech } from "./tech";
+import { parseLang, requires, unlocks, type Tech } from "./tech";
 
 const all = JSON.parse(readFileSync(resolve(__dirname, "../../public/json/TECH.json"), "utf8")) as Tech[];
-const uk = parseUkTable(readFileSync(resolve(__dirname, "../../public/game/lang/uk.tsv"), "utf8"));
+const uk = parseLang(readFileSync(resolve(__dirname, "../../public/json/lang/uk.json"), "utf8"));
 
 describe("TECH.json", () => {
   it("parses all 122 entries with unique ids and names", () => {
@@ -59,5 +59,5 @@ describe("TECH.json", () => {
     expect(requires(all, "CONSTENG")).toEqual([{ id: "MATHEMATICS", points: 10 }]);
     expect(unlocks(all, "MATHEMATICS").map((t) => t.id)).toContain("CONSTENG");
   });
-  it("Ukrainian table maps fundamentals", () => expect(uk.get("Физика")).toBe("Фізика"));
+  it("Ukrainian table maps fundamentals", () => expect(uk.get("tech.PHYSICS")).toBe("Фізика"));
 });

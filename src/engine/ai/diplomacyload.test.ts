@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createEngine } from "../index";
-import { loadNativeSave } from "../../game/nativeSave";
+import { loadNativeSave } from "../../../tools/native-save/nativeSave";
 import type { Equip } from "../../game/equip";
 import { EMPIRE_RACES } from "../races";
 import { installScriptData } from "./vmhost";
@@ -11,7 +11,7 @@ import { readScriptText } from "./vm/scriptFile";
 
 const equip = JSON.parse(readFileSync(resolve(__dirname, "../../../public/json/design/equip.json"), "utf8")) as Equip[];
 const slot = (dir: string) => {
-  const base = resolve(__dirname, "../../game/fixtures", dir);
+  const base = resolve(__dirname, "../../../tools/native-save/fixtures", dir);
   const files: Record<string, ArrayBuffer> = {};
   for (const f of readdirSync(base)) {
     const b = readFileSync(resolve(base, f));

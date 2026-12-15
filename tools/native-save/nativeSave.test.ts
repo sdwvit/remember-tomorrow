@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createEngine } from "../engine";
+import { createEngine } from "../../src/engine";
 import { loadNativeSave } from "./nativeSave";
 
 const slot = (dir: string) => {
@@ -42,7 +42,7 @@ describe("loadNativeSave (SAVE8: a game in progress)", () => {
   it("keeps the research of the file (not the KING start values)", () => {
     const r = snap.research!;
     expect(r.share).toBeCloseTo(0.4751, 6);
-    expect(r.scientistsTotal).toBe(37); // the player's race (Чуловеки, slot 6)
+    expect(r.scientistsTotal).toBe(37); // the player's race (Humans, slot 6)
     expect(r.techs.THERMONUC).toMatchObject({ open: true });
     expect(Object.values(r.techs).filter((t) => t.open).length).toBeGreaterThan(
       5,
@@ -66,13 +66,13 @@ describe("loadNativeSave (SAVE8: a game in progress)", () => {
   });
   it("restores who has met whom, the alliances, partnerships and joint research from the saved [Relations]", () => {
     const d = createEngine(n.init).snapshot().diplomacy!;
-    expect(d.me).toBe("Чуловеки");
+    expect(d.me).toBe("Humans");
     expect(d.entries).toHaveLength(8);
     // the saved human block lists knownby for all 8 others (the Eryans included, GALAXY.SCN [Relations])
     expect(d.entries.filter((x) => !x.met).map((x) => x.race)).toEqual([]);
     const by = Object.fromEntries(d.entries.map((x) => [x.race, x]));
-    expect(by["Дрилы"].sharedScience).toBe(true); // "scientific "Чуловеки"" in the Drills' block
-    expect(by["Дрилы"].partner).toBe(false); // Drills' partners list names Urgans only; the human's own list partners nobody else but itself
+    expect(by["Drils"].sharedScience).toBe(true); // "scientific "Чуловеки"" in the Drills' block
+    expect(by["Drils"].partner).toBe(false); // Drills' partners list names Urgans only; the human's own list partners nobody else but itself
   });
   it("hands the other files over decoded", () => {
     expect(n.state.version).toBe(104);

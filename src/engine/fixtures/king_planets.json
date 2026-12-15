@@ -31,15 +31,15 @@
     "nativeStarSequenceNonincreasing": true,
     "text": "native planet index order = stars in REVERSE file order (star 40 first .. star 0 last); within a star the planets keep the file order as far as the data can tell (types agree; multi-planet stars are symmetric, so a reversed in-star order is not excluded). So nativeIndex = (sum of planet counts of stars above s) + slot. The earlier 'planet order differs after planet 12' came from comparing the two orders by type string; they are different orders, not an insertion.",
     "empireIdByFileOwner": {
-      "Урганы": 8,
-      "Шаратары": 0,
-      "Эрианцы": 1,
-      "Вагалары": 7,
-      "Чуловеки": 6,
-      "Дрилы": 2,
-      "Магеланцы": 5,
-      "Логане": 4,
-      "Гавакены": 3
+      "Urgans": 8,
+      "Sharatars": 0,
+      "Erians": 1,
+      "Vagalars": 7,
+      "Humans": 6,
+      "Drils": 2,
+      "Magellanians": 5,
+      "Loganes": 4,
+      "Gavakens": 3
     }
   },
   "planetsAfterNewGame": [

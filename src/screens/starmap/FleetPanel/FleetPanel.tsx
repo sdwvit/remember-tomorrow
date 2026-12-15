@@ -5,7 +5,7 @@ import { useT } from "../../../lib/i18n";
 import { SHIP_CLASSES, type ShipClass } from "../../../game/hulls";
 import type { FleetMark } from "../../../app/store";
 
-// Fleet details of the star map's right panel, worded as the original (game/lang/en.tsv lines "{s} fleet." .. "Speed {n}").
+// Fleet details of the star map's right panel, worded as the original (json/lang/en.json entries "{s} fleet." .. "Speed {n}").
 // Own fleet: name + ship count, a full bar, Model "..", Speed n. Other races' fleets are vague: a greeting, a refusal and one
 // line per ship class ("One combat satellite", "Many small ships", ...). The class -> size mapping and the One/Several/Many
 // thresholds are from the native FUN_004a1a40; the class -> size category mapping is still a guess (where the native counters are filled is not located).
@@ -19,7 +19,7 @@ const ADJ: Record<string, string> = {
   Gavaks: "Gavak",
   ...Object.fromEntries(
     RACES.map((r) => [
-      r.nativeName,
+      r.name,
       (
         {
           Humans: "Human",

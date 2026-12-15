@@ -33,8 +33,8 @@ const own: StarSystem = {
   note: "",
   explored: true,
   planetList: [
-    { id: 1, type: "Богатая", n: 2, owner: "Земляне", home: true },
-    { id: 2, type: "Нормальная", n: 2, owner: "Земляне", home: true },
+    { id: 1, type: "Rich", n: 2, owner: "Земляне", home: true },
+    { id: 2, type: "Normal", n: 2, owner: "Земляне", home: true },
   ],
   planetEcon: [
     { id: 1, name: "a", econ: econ({}) },
@@ -46,12 +46,12 @@ const enemy: StarSystem = {
   name: "Zeta Virginis",
   x: 0,
   y: 0,
-  owner: "Урганы",
+  owner: "Urgans",
   planets: 1,
   pop: "",
   note: "",
   explored: true,
-  planetList: [{ id: 3, type: "Нормальная", n: 2, owner: "Урганы", home: false }],
+  planetList: [{ id: 3, type: "Normal", n: 2, owner: "Urgans", home: false }],
   planetEcon: [
     {
       id: 3,
@@ -104,8 +104,8 @@ describe("StarPanel", () => {
         system={{
           ...enemy,
           planetList: [
-            { type: "Богатая", id: 1 },
-            { type: "Бедная", id: 2 },
+            { type: "Rich", id: 1 },
+            { type: "Poor", id: 2 },
           ] as never,
         }}
         playerRace="Земляне"

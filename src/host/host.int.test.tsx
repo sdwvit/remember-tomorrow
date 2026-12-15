@@ -388,7 +388,7 @@ describe("toFleets", () => {
       scenario: {
         ru: "",
         en: "",
-        races: ["Чуловеки", "Урганы"],
+        races: ["Humans", "Urgans"],
         technologyScale: 1,
       },
       planets: [],
@@ -416,7 +416,7 @@ describe("toFleets", () => {
     const [f] = toFleets(snap);
     const b = toSystems(snap)[1];
     expect([f.x, f.y, f.z]).toEqual([b.x, b.y, b.z]);
-    expect(f.owner).toBe("Урганы");
+    expect(f.owner).toBe("Urgans");
     expect(toFleets({ ...(snap as object), fleets: [] } as never)).toEqual([]);
   });
 });

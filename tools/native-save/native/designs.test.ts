@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { findEquip } from "../designs";
-import type { Equip } from "../equip";
+import { findEquip } from "../../../src/game/designs";
+import type { Equip } from "../../../src/game/equip";
 import { parseAiState } from "./aistate";
-import { decryptNative } from "../designs";
+import { decryptNative } from "../../../src/game/designs";
 import { parseNativeDesigns } from "./designs";
 
 const fx = (slot: string, f: string) => new Uint8Array(readFileSync(resolve(__dirname, "../fixtures", slot, f)));

@@ -6,7 +6,7 @@ import { designFromDraft, draftOf, type DesignDraft } from "./playerdesign";
 
 /** One slot of the race design table. `draft` is null for a design whose hull or items are unknown to the editor. */
 export type RaceDesignRow = {
-  race: string; // nativeName
+  race: string; // race name
   type: number; // 0..6, the table row (the AI role the design serves)
   sub: number; // 0..5
   name: string;
@@ -25,14 +25,14 @@ export type AiDesignOverride = {
   sub: number;
   draft: DesignDraft;
 };
-/** Race nativeName -> overrides. */
+/** Race name -> overrides. */
 export type AiDesigns = Record<string, AiDesignOverride[]>;
 
 /** The designs the table holds for the races now (a new game fills the table lazily: slots nobody asked for are not listed). */
 export const raceDesignRows = (g: Galaxy, raceName?: string): RaceDesignRow[] => {
   const rows: RaceDesignRow[] = [];
   RACES.forEach((r, race) => {
-    if (raceName !== undefined && r.nativeName !== raceName) {
+    if (raceName !== undefined && r.name !== raceName) {
       return;
     }
     for (let type = 0; type < DESIGN_TYPES; type++) {
@@ -40,7 +40,7 @@ export const raceDesignRows = (g: Galaxy, raceName?: string): RaceDesignRow[] =>
         const d = g.designs[designIndex(race, type, sub)];
         if (d) {
           rows.push({
-            race: r.nativeName,
+            race: r.name,
             type,
             sub,
             name: d.name,
@@ -63,7 +63,7 @@ export const raceDesignRows = (g: Galaxy, raceName?: string): RaceDesignRow[] =>
 /** Checks the overrides without a galaxy: returns the first problem or null. */
 export const validateAiDesigns = (o: AiDesigns): string | null => {
   for (const [race, list] of Object.entries(o)) {
-    if (!RACES.some((r) => r.nativeName === race)) {
+    if (!RACES.some((r) => r.name === race)) {
       return `unknown race ${race}`;
     }
     for (const x of list) {
@@ -85,7 +85,7 @@ export const applyAiDesigns = (g: Galaxy, o: AiDesigns): void => {
     throw new Error(`aiDesigns: ${problem}`);
   }
   for (const [raceName, list] of Object.entries(o)) {
-    const race = RACES.findIndex((r) => r.nativeName === raceName);
+    const race = RACES.findIndex((r) => r.name === raceName);
     for (const x of list) {
       const made = designFromDraft(g, x.draft, {
         race,

@@ -1,7 +1,7 @@
 // Restores the AI state of a loaded native save (aistate.dat, native reader 00495870 with 00494480 and 00495320) into the galaxy:
 // which empires are alive, each AI empire's invasion records and queued ships, and the global counters.
 import { fromMask } from "./empireSet";
-import type { NativeAiState } from "../../game/native/aistate";
+import type { NativeAiState } from "../nativeTypes";
 import type { Galaxy, InvasionRecord, Star } from "./model";
 import { addPlan } from "./plans";
 

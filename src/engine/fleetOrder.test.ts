@@ -50,7 +50,7 @@ describe("fleetOrder command", () => {
       seed: 3,
       newGameTick: true,
       ai: true,
-      playerRace: "Люди",
+      playerRace: "Humans",
     });
     expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
     expect(e.fleetMenu?.(-1)).toEqual([]);
@@ -61,7 +61,7 @@ describe("fleetOrder command", () => {
       seed: 3,
       newGameTick: true,
       ai: true,
-      playerRace: "Люди",
+      playerRace: "Humans",
     });
     expect(e.snapshot().dialog).toBeNull();
     expect(e.dispatch({ type: "answerDialog", choice: 1 }).ok).toBe(false);

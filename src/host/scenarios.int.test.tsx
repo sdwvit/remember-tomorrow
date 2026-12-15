@@ -27,7 +27,7 @@ beforeEach(() =>
 );
 
 describe("all shipped scenarios", () => {
-  it("there are nine", () => expect(FILES).toHaveLength(9));
+  it("there are ten", () => expect(FILES).toHaveLength(10));
 
   it.each(FILES)(
     "%s loads through the host and draws a consistent star map",
@@ -150,7 +150,7 @@ describe("all shipped scenarios", () => {
     expect(g.tunnels).toHaveLength(92);
     expect(g.systems[0]).toMatchObject({
       name: "Epsilon Leonis",
-      starType: "Желтый карлик",
+      starType: "Yellow dwarf",
     });
     expect(g.systems.filter((s) => s.home)).toHaveLength(1);
   });
@@ -173,16 +173,16 @@ describe("explored by the player's faction", () => {
       planets: [],
       fleets: [],
     } as never;
-    const sys = toSystems(snap, scn, "Чуловеки");
+    const sys = toSystems(snap, scn, "Humans");
     const all = new Set(scn.stars.flatMap((s) => s.visited));
-    expect(all.has("Чуловеки")).toBe(true); // visited uses the same Russian race names as the planet owners
+    expect(all.has("Humans")).toBe(true); // visited uses the same Russian race names as the planet owners
     scn.stars.forEach((s, i) =>
-      expect(sys[i].explored).toBe(s.visited.includes("Чуловеки")),
+      expect(sys[i].explored).toBe(s.visited.includes("Humans")),
     );
     expect(sys.filter((s) => s.explored).length).toBeGreaterThan(0);
     expect(sys.filter((s) => !s.explored).length).toBeGreaterThan(0);
     // another race explores another set
-    const other = toSystems(snap, scn, "Вагалары");
+    const other = toSystems(snap, scn, "Vagalars");
     expect(other.map((s) => s.explored)).not.toEqual(
       sys.map((s) => s.explored),
     );

@@ -14,7 +14,7 @@ export interface Tech {
 
 export const FUNDAMENTAL = ["PHYSICS", "BIOLOGY", "CHEMISTRY", "MATHEMATICS"];
 
-/** `en` (game/lang/en.tsv) maps the original Russian names to English; a name it lacks stays as the game wrote it. */
+/** `en` (json/lang/en.json) maps "tech.<ID>" to the English name; a tech it lacks keeps the name the game wrote. */
 export const parseTech = (bytes: Uint8Array, en: Map<string, string> = new Map()): Tech[] => {
   const text = new TextDecoder("utf-8").decode(bytes).replace(/\r/g, "");
   const out: Tech[] = [];
@@ -42,7 +42,7 @@ export const parseTech = (bytes: Uint8Array, en: Map<string, string> = new Map()
     }
   }
   for (const t of out) {
-    t.name = en.get(t.name) ?? t.name;
+    t.name = en.get(`tech.${t.id}`) ?? t.name;
     if (FUNDAMENTAL.includes(t.id)) {
       t.category = "fundamental";
     } else if (t.movie) {
@@ -54,17 +54,8 @@ export const parseTech = (bytes: Uint8Array, en: Map<string, string> = new Map()
   return out;
 };
 
-/** game/lang/{en,uk}.tsv: russian<TAB>translation lines (the header line is a "# ..." comment) */
-export const parseUkTable = (text: string): Map<string, string> => {
-  const m = new Map<string, string>();
-  for (const line of text.replace(/\r/g, "").split("\n")) {
-    const i = line.indexOf("\t");
-    if (i > 0 && !line.startsWith("#") && !line.startsWith("//")) {
-      m.set(line.slice(0, i), line.slice(i + 1));
-    }
-  }
-  return m;
-};
+/** json/lang/{en,uk}.json: one object, key -> text (a tech name is "tech.<ID>", a race description "race.<CODE>", the rest keyed by their English text) */
+export const parseLang = (text: string): Map<string, string> => new Map(Object.entries(JSON.parse(text) as Record<string, string>));
 
 /** techs that (transitively) need `id`, and the ids it needs, for the details panel */
 export const requires = (all: Tech[], id: string) => all.find((t) => t.id === id)?.parents ?? [];

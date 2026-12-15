@@ -11,7 +11,7 @@ import { NEUTRAL_OWNER, PLANET_TYPE } from "../../../engine/nativeWords";
 // other races' planets of an explored star: tan text without those numbers; a star the player has not explored: an empty (black) panel.
 // Art: web/public/ui/planets/ (tools/assets/web_planets.py). A planet sphere turns (its 31 frames, 32 for the rich planet's Earth) only while hovered.
 // sphere size and layout are in StarPanel.css, in units of the panel width (cqw), so the panel scales with the window
-const MOVIE_NORMAL = [4, 1, 0, 2]; // PLANTYPE.INI: the four "Нормальная" variants (which one a planet gets is not in the scenario file: by planet id)
+const MOVIE_NORMAL = [4, 1, 0, 2]; // PLANTYPE.INI: the four "Normal" variants (which one a planet gets is not in the scenario file: by planet id)
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]; // native shows I..III then "IV" (cap 4 planets per star); the web goes on
 export const numeral = (i: number) => ROMAN[i] ?? String(i + 1);
 

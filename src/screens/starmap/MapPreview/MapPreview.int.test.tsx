@@ -24,7 +24,7 @@ const S = (id: number) => ({
   x: 0.3 + id * 0.1,
   y: 0.5,
   z: 0,
-  owner: "Чуловеки",
+  owner: "Humans",
   planets: 1,
   pop: "0",
   note: "",
@@ -107,7 +107,7 @@ describe("Settings: map preview behind the dialog", () => {
 
   it("TheKingOnAHill.SCN missing: falls back to the first scenario of the list", async () => {
     useGame.setState({
-      scenarios: [{ file: "OTHER.SCN", ru: "", en: "", races: [] }],
+      scenarios: [{ file: "OTHER.SCN", en: "", races: [] }],
     });
     (fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (u: string) => {
       fetched.push(String(u));

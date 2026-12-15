@@ -1,24 +1,23 @@
-// The Russian words the native scenario and save files write for planet types, star colours and the neutral owner.
-// The only place they are spelled out: the rest of the code uses the English names below.
-export const PLANET_TYPE = { rich: "Богатая", normal: "Нормальная", poor: "Бедная" } as const;
+// The words the engine keeps for planet types, star colours and the neutral owner (the English words a .scn.json scenario writes).
+export const PLANET_TYPE = { rich: "Rich", normal: "Normal", poor: "Poor" } as const;
 export type PlanetTypeWord = (typeof PLANET_TYPE)[keyof typeof PLANET_TYPE];
 
 export const STAR_COLOUR = {
-  yellow: "Желтый",
-  blue: "Синий",
-  lightBlue: "Голубой",
-  green: "Зеленый",
-  violet: "Фиолетовый",
-  white: "Белый",
-  orange: "Оранжевый",
-  red: "Красный",
+  yellow: "Yellow",
+  blue: "Blue",
+  lightBlue: "Light blue",
+  green: "Green",
+  violet: "Violet",
+  white: "White",
+  orange: "Orange",
+  red: "Red",
 } as const;
 
 /** Star size words of `type "<colour> <size>"`, size class 0..2. */
-export const STAR_SIZE_WORDS = ["карлик", "гигант", "супергигант"] as const;
+export const STAR_SIZE_WORDS = ["dwarf", "giant", "supergiant"] as const;
 
 /** The owner word of a planet or star nobody owns. */
-export const NEUTRAL_OWNER = "Ничья";
+export const NEUTRAL_OWNER = "Neutral";
 
 // Native project window texts (planet economy screen); nativeText.ts translates them, the engine matches on them.
 /** PTR_DAT_004e1b68[0..10]: the project kinds the window lists (index = item kind). */
@@ -65,19 +64,6 @@ export const BUILDING_MENU_WORDS = {
   destroyOne: "Уничтожить Один",
   destroyAll: "Уничтожить Все",
   destroy: "Уничтожить",
-} as const;
-
-// The native race headings of game/lang/*.tsv, one per empire (the first line of a race description).
-export const RACE_HEADING = {
-  SHARA: "ШАРАТАРЫ",
-  ERIAN: "ЭРИАНЦЫ",
-  DRIL: "ДРИЛЫ",
-  GAVAK: "ГАВАКЕНЫ",
-  LOGAN: "ЛОГАНЕ (ОГРЫЗКИ)",
-  MAGEL: "МАГЕЛАНЦЫ",
-  HUMAN: "ЛЮДИ",
-  VAGAL: "ВАГАЛАРЫ",
-  URGAN: "УРГАНЫ",
 } as const;
 
 /** Native text table 004e1d98 (script id 71): the hull class names by size index. */

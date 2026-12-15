@@ -24,16 +24,16 @@
         "en": "The King On a Hill"
       },
       "time": [0, 0, 0, 0, 0],
-      "allow": ["Чуловеки"]
+      "allow": ["Humans"]
     },
-    "playerRace": "Чуловеки",
+    "playerRace": "Humans",
     "counts": {
       "stars": 41,
       "planets": 50,
       "tunnels": 92,
       "planetTypes": {
-        "Богатая": 11,
-        "Нормальная": 39
+        "Rich": 11,
+        "Normal": 39
       },
       "ownedPlanets": 9,
       "starsVisitedByRace": 9
@@ -42,680 +42,680 @@
       {
         "id": 0,
         "name": "Эпсилон Льва",
-        "type": "Желтый карлик",
+        "type": "Yellow dwarf",
         "coord": [-1529.094196, 1241.458398, 4595.721052],
-        "visited": "Урганы",
+        "visited": "Urgans",
         "planetIds": [0]
       },
       {
         "id": 1,
         "name": "Хи Дракона",
-        "type": "Синий гигант",
+        "type": "Blue giant",
         "coord": [-512.754072, 1011.857619, 4345.857805],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [1]
       },
       {
         "id": 2,
         "name": "Бета Льва",
-        "type": "Голубой гигант",
+        "type": "Light blue giant",
         "coord": [-1892.21675, 390.899716, 4054.622772],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [2]
       },
       {
         "id": 3,
         "name": "Мю Девы",
-        "type": "Зеленый гигант",
+        "type": "Green giant",
         "coord": [-1634.145923, 1876.566735, 3739.159937],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [3]
       },
       {
         "id": 4,
         "name": "Омикрон Козерога",
-        "type": "Синий гигант",
+        "type": "Blue giant",
         "coord": [1407.696198, -2746.610381, 3263.09293],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [4]
       },
       {
         "id": 5,
         "name": "Дельта Жирафа",
-        "type": "Фиолетовый гигант",
+        "type": "Violet giant",
         "coord": [1015.502411, -3738.511702, 3161.057593],
-        "visited": "Шаратары",
+        "visited": "Sharatars",
         "planetIds": [5]
       },
       {
         "id": 6,
         "name": "Спика",
-        "type": "Зеленый гигант",
+        "type": "Green giant",
         "coord": [28.23352, -3367.568284, 2971.857898],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [6]
       },
       {
         "id": 7,
         "name": "Каппа Дракона",
-        "type": "Белый супергигант",
+        "type": "White supergiant",
         "coord": [-865.525017, 702.712301, 2601.351539],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [7, 8]
       },
       {
         "id": 8,
         "name": "Ню Льва",
-        "type": "Голубой гигант",
+        "type": "Light blue giant",
         "coord": [1246.529482, -3761.135266, 2115.012625],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [9]
       },
       {
         "id": 9,
         "name": "Фи Козерога",
-        "type": "Фиолетовый гигант",
+        "type": "Violet giant",
         "coord": [2439.979504, 3196.057691, 2001.241589],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [10]
       },
       {
         "id": 10,
         "name": "Омикрон Тельца",
-        "type": "Желтый гигант",
+        "type": "Yellow giant",
         "coord": [574.812686, -2116.1387, 1789.277883],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [11]
       },
       {
         "id": 11,
         "name": "Омега Козерога",
-        "type": "Белый гигант",
+        "type": "White giant",
         "coord": [2383.277792, 4135.523493, 1489.104566],
-        "visited": "Эрианцы",
+        "visited": "Erians",
         "planetIds": [12]
       },
       {
         "id": 12,
         "name": "Гамма Козерога",
-        "type": "Белый гигант",
+        "type": "White giant",
         "coord": [1318.587652, 4060.766806, 1394.543721],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [13]
       },
       {
         "id": 13,
         "name": "Ню Тельца",
-        "type": "Оранжевый супергигант",
+        "type": "Orange supergiant",
         "coord": [4360.429774, -562.410309, 918.476715],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [14]
       },
       {
         "id": 14,
         "name": "Тета Водолея",
-        "type": "Красный гигант",
+        "type": "Red giant",
         "coord": [1349.025165, 2340.862355, 842.889377],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [15, 16]
       },
       {
         "id": 15,
         "name": "Омикрон Лебедя",
-        "type": "Красный карлик",
+        "type": "Red dwarf",
         "coord": [-4457.333884, 91.268176, 545.066426],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [17]
       },
       {
         "id": 16,
         "name": "Эпсилон Козерога",
-        "type": "Синий гигант",
+        "type": "Blue giant",
         "coord": [2536.883614, 3667.199824, 537.698448],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [18]
       },
       {
         "id": 17,
         "name": "Тета Рака",
-        "type": "Белый карлик",
+        "type": "White dwarf",
         "coord": [-4199.263057, 1576.935195, 229.603591],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [19]
       },
       {
         "id": 18,
         "name": "Ню Дракона",
-        "type": "Белый гигант",
+        "type": "White giant",
         "coord": [4927.874399, -844.446607, 54.441107],
-        "visited": "Вагалары",
+        "visited": "Vagalars",
         "planetIds": [20]
       },
       {
         "id": 19,
         "name": "Тета Рыб",
-        "type": "Синий гигант",
+        "type": "Blue giant",
         "coord": [2789.362868, -477.988646, 30.815721],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [21, 22]
       },
       {
         "id": 20,
         "name": "Солнце",
-        "type": "Желтый супергигант",
+        "type": "Yellow supergiant",
         "coord": [0.0, 0.0, 0.0],
-        "visited": "Чуловеки",
+        "visited": "Humans",
         "planetIds": [23, 24, 25]
       },
       {
         "id": 21,
         "name": "Альфа Весов",
-        "type": "Голубой гигант",
+        "type": "Light blue giant",
         "coord": [-2789.362868, 477.988646, -30.815721],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [26, 27]
       },
       {
         "id": 22,
         "name": "Сириус",
-        "type": "Белый гигант",
+        "type": "White giant",
         "coord": [-4927.874399, 844.446607, -54.441107],
-        "visited": "Дрилы",
+        "visited": "Drils",
         "planetIds": [28]
       },
       {
         "id": 23,
         "name": "Омега Медведицы",
-        "type": "Оранжевый гигант",
+        "type": "Orange giant",
         "coord": [4199.263057, -1576.935195, -229.603591],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [29]
       },
       {
         "id": 24,
         "name": "Арктур",
-        "type": "Красный гигант",
+        "type": "Red giant",
         "coord": [-2536.883614, -3667.199824, -537.698448],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [30]
       },
       {
         "id": 25,
         "name": "Хи Рака",
-        "type": "Голубой супергигант",
+        "type": "Light blue supergiant",
         "coord": [4457.333884, -91.268176, -545.066426],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [31]
       },
       {
         "id": 26,
         "name": "Омега Рыб",
-        "type": "Оранжевый гигант",
+        "type": "Orange giant",
         "coord": [-1349.025165, -2340.862355, -842.889377],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [32, 33]
       },
       {
         "id": 27,
         "name": "Дельта Рака",
-        "type": "Желтый гигант",
+        "type": "Yellow giant",
         "coord": [-4360.429774, 562.410309, -918.476715],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [34]
       },
       {
         "id": 28,
         "name": "Ню Рыб",
-        "type": "Оранжевый гигант",
+        "type": "Orange giant",
         "coord": [-1318.587652, -4060.766806, -1394.543721],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [35]
       },
       {
         "id": 29,
         "name": "Тета Дракона",
-        "type": "Оранжевый гигант",
+        "type": "Orange giant",
         "coord": [-2383.277792, -4135.523493, -1489.104566],
-        "visited": "Магеланцы",
+        "visited": "Magellanians",
         "planetIds": [36]
       },
       {
         "id": 30,
         "name": "Эта Лебедя",
-        "type": "Зеленый гигант",
+        "type": "Green giant",
         "coord": [-574.812686, 2116.1387, -1789.277883],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [37, 38]
       },
       {
         "id": 31,
         "name": "Бета Центавра",
-        "type": "Желтый гигант",
+        "type": "Yellow giant",
         "coord": [-2439.979504, -3196.057691, -2001.241589],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [39]
       },
       {
         "id": 32,
         "name": "Бета Весов",
-        "type": "Белый карлик",
+        "type": "White dwarf",
         "coord": [-1246.529482, 3761.135266, -2115.012625],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [40]
       },
       {
         "id": 33,
         "name": "Альфа Льва",
-        "type": "Белый карлик",
+        "type": "White dwarf",
         "coord": [865.525017, -702.712301, -2601.351539],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [41, 42]
       },
       {
         "id": 34,
         "name": "Хи Тельца",
-        "type": "Белый гигант",
+        "type": "White giant",
         "coord": [-28.23352, 3367.568284, -2971.857898],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [43]
       },
       {
         "id": 35,
         "name": "Фи Тельца",
-        "type": "Белый гигант",
+        "type": "White giant",
         "coord": [-1015.502411, 3738.511702, -3161.057593],
-        "visited": "Логане",
+        "visited": "Loganes",
         "planetIds": [44]
       },
       {
         "id": 36,
         "name": "Эпсилон Овна",
-        "type": "Синий супергигант",
+        "type": "Blue supergiant",
         "coord": [-1407.696198, 2746.610381, -3263.09293],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [45]
       },
       {
         "id": 37,
         "name": "Каппа Льва",
-        "type": "Желтый карлик",
+        "type": "Yellow dwarf",
         "coord": [1634.145923, -1876.566735, -3739.159937],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [46]
       },
       {
         "id": 38,
         "name": "Дельта Лебедя",
-        "type": "Белый гигант",
+        "type": "White giant",
         "coord": [1892.21675, -390.899716, -4054.622772],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [47]
       },
       {
         "id": 39,
         "name": "Омикрон Рыб",
-        "type": "Зеленый карлик",
+        "type": "Green dwarf",
         "coord": [512.754072, -1011.857619, -4345.857805],
-        "visited": "Ничья",
+        "visited": "Neutral",
         "planetIds": [48]
       },
       {
         "id": 40,
         "name": "Тета Девы",
-        "type": "Белый гигант",
+        "type": "White giant",
         "coord": [1529.094196, -1241.458398, -4595.721052],
-        "visited": "Гавакены",
+        "visited": "Gavakens",
         "planetIds": [49]
       }
     ],
     "planets": [
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 2,
-        "owner": "Урганы",
+        "owner": "Urgans",
         "starId": 0,
         "planetId": 0
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 1,
         "planetId": 1
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 2,
         "planetId": 2
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 3,
         "planetId": 3
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 4,
         "planetId": 4
       },
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 2,
-        "owner": "Шаратары",
+        "owner": "Sharatars",
         "starId": 5,
         "planetId": 5
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 6,
         "planetId": 6
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 3,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 7,
         "planetId": 7
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 3,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 7,
         "planetId": 8
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 8,
         "planetId": 9
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 9,
         "planetId": 10
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 10,
         "planetId": 11
       },
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 2,
-        "owner": "Эрианцы",
+        "owner": "Erians",
         "starId": 11,
         "planetId": 12
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 12,
         "planetId": 13
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 13,
         "planetId": 14
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 14,
         "planetId": 15
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 1,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 14,
         "planetId": 16
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 15,
         "planetId": 17
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 16,
         "planetId": 18
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 17,
         "planetId": 19
       },
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 2,
-        "owner": "Вагалары",
+        "owner": "Vagalars",
         "starId": 18,
         "planetId": 20
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 1,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 19,
         "planetId": 21
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 1,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 19,
         "planetId": 22
       },
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 3,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 20,
         "planetId": 23
       },
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 4,
-        "owner": "Чуловеки",
+        "owner": "Humans",
         "starId": 20,
         "planetId": 24
       },
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 20,
         "planetId": 25
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 3,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 21,
         "planetId": 26
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 1,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 21,
         "planetId": 27
       },
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 2,
-        "owner": "Дрилы",
+        "owner": "Drils",
         "starId": 22,
         "planetId": 28
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 23,
         "planetId": 29
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 24,
         "planetId": 30
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 25,
         "planetId": 31
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 26,
         "planetId": 32
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 26,
         "planetId": 33
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 27,
         "planetId": 34
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 28,
         "planetId": 35
       },
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 2,
-        "owner": "Магеланцы",
+        "owner": "Magellanians",
         "starId": 29,
         "planetId": 36
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 3,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 30,
         "planetId": 37
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 1,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 30,
         "planetId": 38
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 31,
         "planetId": 39
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 32,
         "planetId": 40
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 33,
         "planetId": 41
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 3,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 33,
         "planetId": 42
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 34,
         "planetId": 43
       },
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 2,
-        "owner": "Логане",
+        "owner": "Loganes",
         "starId": 35,
         "planetId": 44
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 36,
         "planetId": 45
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 37,
         "planetId": 46
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 38,
         "planetId": 47
       },
       {
-        "type": "Нормальная",
+        "type": "Normal",
         "size": 2,
-        "owner": "Ничья",
+        "owner": "Neutral",
         "starId": 39,
         "planetId": 48
       },
       {
-        "type": "Богатая",
+        "type": "Rich",
         "size": 2,
-        "owner": "Гавакены",
+        "owner": "Gavakens",
         "starId": 40,
         "planetId": 49
       }
@@ -1326,15 +1326,15 @@
       }
     ],
     "empireIdByFileOwner": {
-      "Гавакены": 3,
-      "Логане": 4,
-      "Магеланцы": 5,
-      "Дрилы": 2,
-      "Чуловеки": 6,
-      "Вагалары": 7,
-      "Эрианцы": 1,
-      "Шаратары": 0,
-      "Урганы": 8
+      "Gavakens": 3,
+      "Loganes": 4,
+      "Magellanians": 5,
+      "Drils": 2,
+      "Humans": 6,
+      "Vagalars": 7,
+      "Erians": 1,
+      "Sharatars": 0,
+      "Urgans": 8
     }
   },
   "nativeOrder": {

@@ -26,7 +26,6 @@ import type {
 import * as realPersist from "../app/persist";
 import { parseScenarioFull, type ScnFull } from "../game/scenarioFull";
 import { applyExtraPlanets } from "../game/overlay";
-import { loadNativeSave } from "../game/nativeSave";
 import { loadScriptData } from "../game/scriptData";
 import type { AiSkill, AiDesigns, WinCondition } from "../engine";
 import type { AiTuning } from "../engine";
@@ -65,7 +64,7 @@ const defaultDeps = (): HostDeps => ({
 
 // Race names as the scenarios write them (cp1251), by the menu's race ids.
 export const RACE_NAME: Record<string, string> = Object.fromEntries(
-  RACES.filter((r) => r.playable).map((r) => [r.code, r.nativeName]),
+  RACES.filter((r) => r.playable).map((r) => [r.code, r.name]),
 );
 const NEUTRAL = NEUTRAL_OWNER;
 /** The menu difficulty buttons as the native menu passes them (initialize_main_menu: MEASY 0, MNORM 1, MIMPS 2), which start_new_game copies into AISkill. */
@@ -667,27 +666,12 @@ export function createHost(over: Partial<HostDeps> = {}) {
         }
         const p = rec.payload as {
           engine?: SavedState;
-          native?: unknown;
           scenarioFile: string;
           race?: string;
           level?: string;
         };
         if (!p.engine) {
-          if (!p.native) {
-            throw new Error("This save cannot be read");
-          }
-          // a save of the original game: every file is read; the seed is the one thing it does not store (the notice says so)
-          const n = loadNativeSave(p.native as Record<string, ArrayBuffer>);
-          adopt(
-            d.engine.createEngine({ ...n.init, ai: true }),
-            n.scenarioFile,
-            n.init.scenario,
-            n.race,
-            "NORM",
-            n.init.extraPlanets,
-          );
-          await autosave();
-          return true;
+          throw new Error("This save cannot be read");
         }
         const e = d.engine.restoreEngine(p.engine);
         adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets);

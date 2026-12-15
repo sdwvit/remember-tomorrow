@@ -43,7 +43,7 @@ export const planetGenDataOf = (econ: Pick<EconSnapshot, "tables" | "planetTypes
 
 const cache = new WeakMap<EconSnapshot, PlanetGenData | null>();
 
-/** A neutral planet of a scenario planet type word ("Нормальная", "Богатая", "Бедная"); null when the snapshot has no record of that type. */
+/** A neutral planet of a scenario planet type word ("Normal", "Rich", "Poor"); null when the snapshot has no record of that type. */
 export function genExtraPlanet(
   econ: EconSnapshot,
   t: TickOutTables,

@@ -17,7 +17,7 @@ const newGame = (seed = 5) =>
     seed,
     newGameTick: true,
     ai: true,
-    playerRace: "Люди",
+    playerRace: "Humans",
   });
 
 const design = (colony: number, descent: number): ShipDesign =>
@@ -127,7 +127,7 @@ describe("colonization end to end", () => {
     }
     const dialog = e.snapshot().dialog!;
     expect(dialog.speakerRace).not.toBeNull();
-    const speaker = RACES[dialog.speakerRace!].nativeName;
+    const speaker = RACES[dialog.speakerRace!].name;
     expect(metOf(speaker)).toBe(true);
     expect(e.snapshot().diplomacy?.entries.filter((x) => x.met).length).toBeGreaterThan(0);
   });

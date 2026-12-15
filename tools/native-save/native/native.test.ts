@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { decryptNative } from "../designs";
+import { decryptNative } from "../../../src/game/designs";
 import { parseAiState } from "./aistate";
 import { parseFleets } from "./fleets";
 import { parseMonitor } from "./monitor";

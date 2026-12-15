@@ -121,7 +121,7 @@ describe("start economy of a scenario without a native dump (PEPTIDE)", () => {
     const e = createEngine({
       scenario: peptide,
       seed: 7,
-      playerRace: "Шаратары",
+      playerRace: "Sharatars",
       newGameTick: true,
     });
     const s = e.snapshot();
@@ -135,14 +135,14 @@ describe("start economy of a scenario without a native dump (PEPTIDE)", () => {
     expect(e.dispatch({ type: "advanceTick" })).toMatchObject({ ok: true });
     const saved = JSON.parse(JSON.stringify(e.save()));
     expect(saved.economy).toBeUndefined();
-    expect(saved.playerRace).toBe("Шаратары");
+    expect(saved.playerRace).toBe("Sharatars");
     expect(restoreEngine(saved).snapshot()).toEqual(e.snapshot());
     // same seed and race: same start; another seed: another neutral world
     expect(
       createEngine({
         scenario: peptide,
         seed: 7,
-        playerRace: "Шаратары",
+        playerRace: "Sharatars",
         newGameTick: true,
       }).snapshot(),
     ).toEqual(s);
@@ -423,7 +423,7 @@ describe("extra planets (web-only overlay)", () => {
   const scn = new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json")));
   const extra = Array.from({ length: 3 }, () => ({
     star: "Sun",
-    type: "Нормальная" as const,
+    type: "Normal" as const,
     n: 2,
   }));
   it("Sol gets 6 planets, appended after the file's 50, generated neutral with economy that ticks", () => {

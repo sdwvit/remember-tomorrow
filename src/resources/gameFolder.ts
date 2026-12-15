@@ -1,11 +1,12 @@
 import { scenarioRow } from "../game/scenario";
-import { parseTech, parseUkTable } from "../game/tech";
+import { assetUrl } from "../lib/assetUrl";
+import { parseLang, parseTech } from "../game/tech";
 import type { ResourceSource } from "./source";
 
 const ci = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /**
- * The original game folder (TECH.ALL, lang/*.tsv, SCENARIO/*.scn.json, PTN77F.ttf), possibly picked one or two levels above, answered as the /api data and the font the game fetches.
+ * The original game folder (TECH.ALL, SCENARIO/*.scn.json, PTN77F.ttf), possibly picked one or two levels above, answered as the /api data and the font the game fetches.
  * Returns null when the folder has no TECH.ALL (it is answered as TECH.json).
  */
 export const gameFolderSource = async (source: ResourceSource): Promise<ResourceSource | null> => {
@@ -25,18 +26,14 @@ export const gameFolderSource = async (source: ResourceSource): Promise<Resource
   const out = new Map<string, Blob>();
   // The original file is cp1251 text; the app reads it as JSON.
   const techText = new TextDecoder("windows-1251").decode(await (await source.get(tech))!.arrayBuffer());
-  const enPath = find("lang/en.tsv");
-  const en = enPath ? parseUkTable(await (await source.get(enPath))!.text()) : undefined;
+  // The English tech names are the bundled json/lang/en.json; without it a tech keeps the name the game wrote.
+  const en = await fetch(assetUrl("/json/lang/en.json"))
+    .then(async (r) => (r.ok ? parseLang(await r.text()) : undefined))
+    .catch(() => undefined);
   out.set(
     "json/TECH.json",
     new Blob([JSON.stringify(parseTech(new TextEncoder().encode(techText), en))], { type: "application/json" }),
   );
-  for (const code of ["en", "uk"]) {
-    const p = find(`lang/${code}.tsv`);
-    if (p) {
-      out.set(`api/lang/${code}`, (await source.get(p))!);
-    }
-  }
   const font = find("PTN77F.ttf");
   if (font) {
     out.set("fonts/PTN77F.ttf", (await source.get(font))!);

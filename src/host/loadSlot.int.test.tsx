@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { convertNativeSave } from "../../tools/native-save/convert";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -62,7 +63,7 @@ describe("load a slot (real engine, TheKingOnAHill.SCN)", () => {
 
 const sol = () => useGame.getState().systems.find((x) => ["Sun", "Солнце"].includes(x.name))!;
 const fx = (f: string) => {
-  const b = readFileSync(resolve(__dirname, "../game/fixtures/native_save1", f));
+  const b = readFileSync(resolve(__dirname, "../../tools/native-save/fixtures/native_save1", f));
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 };
 
@@ -90,7 +91,7 @@ describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras 
     const rec3 = (await realPersist.loadSlotRecord(3))!;
     (rec3.payload as { engine: { extraPlanets?: unknown } }).engine.extraPlanets = [0, 1, 2].map(() => ({
       star: "Sun",
-      type: "Нормальная",
+      type: "Normal",
       n: 2,
     }));
     await realPersist.saveSlot(3, rec3.payload);
@@ -102,12 +103,12 @@ describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras 
   });
 });
 
-describe("a slot of the original game", () => {
-  it("is read (every file), the notice only says the seed is new, has 3 Sol planets", async () => {
+describe("a slot converted from the original game", () => {
+  it("is read, has 3 Sol planets", async () => {
     const native = Object.fromEntries(
-      readdirSync(resolve(__dirname, "../game/fixtures/native_save1")).map((f) => [f, fx(f)]),
+      readdirSync(resolve(__dirname, "../../tools/native-save/fixtures/native_save1")).map((f) => [f, fx(f)]),
     );
-    await realPersist.saveSlot(4, { native });
+    await realPersist.saveSlot(4, convertNativeSave(native));
     const h = createHost({ fetchScenario: async () => bytes });
     expect(await h.loadFromSlot(4)).toBe(true);
     const s = useGame.getState();
@@ -116,7 +117,7 @@ describe("a slot of the original game", () => {
     expect(sol().planetList).toHaveLength(3);
     await h.terminate();
   });
-  it("a broken native slot is reported and the screen stays where it was", async () => {
+  it("a slot that holds the original game's files is reported and the screen stays where it was", async () => {
     await realPersist.saveSlot(4, { native: { "A.DAT": new ArrayBuffer(4) } });
     useGame.setState({ screen: "menu", inGame: false, engineError: null });
     game.loadSlot(4);

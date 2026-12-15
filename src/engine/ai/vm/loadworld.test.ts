@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseDipsav } from "../../../game/native/dipsav";
+import { parseDipsav } from "../../../../tools/native-save/native/dipsav";
 import { createMemoryState } from "./memoryState";
 import { Interpreter } from "./interp";
 import { loadSavedWorld, racesWithRules } from "./loadworld";
@@ -8,7 +8,7 @@ import { parseRtqText } from "./rtqtext";
 import { readScriptText } from "./scriptFile";
 
 const gen = parseRtqText(readScriptText());
-const saved = parseDipsav(new Uint8Array(readFileSync("src/game/fixtures/native_save8/dipsav.11")));
+const saved = parseDipsav(new Uint8Array(readFileSync("tools/native-save/fixtures/native_save8/dipsav.11")));
 
 describe("loading the script world of a native save", () => {
   it("finds the races that still have event rules", () => {

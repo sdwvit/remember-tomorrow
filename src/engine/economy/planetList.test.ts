@@ -19,7 +19,7 @@ const planet = (floats: Record<number, number>, types: number[] = []) =>
 
 describe("planet list (native 0042b370, planet_table.c)", () => {
   const row = (id: number, name: string, pop: number, task: number[] = []) =>
-    planetListRow(id, name, "Нормальная", planet({ 0x5c: pop + 0.9 }, task));
+    planetListRow(id, name, "Normal", planet({ 0x5c: pop + 0.9 }, task));
   it("truncates the numbers and names the queue head, '-' when empty", () => {
     expect(row(0, "a", 12)).toMatchObject({ population: 12, task: "-" });
     expect(taskName(planet({}, [6, 5]))).toBe("Лаборатория");

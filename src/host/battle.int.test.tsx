@@ -11,7 +11,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { createHost } from "./host";
 import { useGame, game } from "../app/store";
 import * as realEngine from "../engine";
-import { loadNativeSave } from "../game/nativeSave";
+import { loadNativeSave } from "../../tools/native-save/nativeSave";
 import type { Equip } from "../game/equip";
 import { installScriptData } from "../engine/ai/vmhost";
 import * as realPersist from "../app/persist";
@@ -20,7 +20,7 @@ import { readScriptText } from "../engine/ai/vm/scriptFile";
 const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 const equip = JSON.parse(readFileSync(resolve(__dirname, "../../public/json/design/equip.json"), "utf8")) as Equip[];
 const slot = (dir: string) => {
-  const base = resolve(__dirname, "../game/fixtures", dir);
+  const base = resolve(__dirname, "../../tools/native-save/fixtures", dir);
   const files: Record<string, ArrayBuffer> = {};
   for (const f of readdirSync(base)) {
     const b = readFileSync(resolve(base, f));

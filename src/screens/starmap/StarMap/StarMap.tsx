@@ -16,7 +16,7 @@ import { useT } from "../../../lib/i18n";
 import { bgDim, depthIndex, dimFactor, laneWidth, shadeColor } from "../mapStyle";
 import { Settings } from "../../menu/Settings/Settings";
 import { mapState } from "../mapState";
-import { HOME, pan, project, rotate, unproject, zoomAround, type Cam } from "../../battle/camera";
+import { DEG_PER_PX, HOME, pan, project, rotate, unproject, wrapYaw, zoomAround, type Cam } from "../../battle/camera";
 
 // Star map screen. Skins are the game's own art (assets/starmap/skins), nine-sliced in StarMap.css with the insets from rtui/skins_starmap.ui.
 import "./StarMap.css";
@@ -48,13 +48,26 @@ const starSrc = (y: Sys, depth: number) =>
   assetUrl(
     `/ui/starmap/stars/STGL${String(30 * ((((y.kind ?? y.id) % 8) + 8) % 8) + 10 * (2 - Math.max(0, Math.min(2, y.sizeClass ?? 1))) + Math.max(0, Math.min(9, depth))).padStart(3, "0")}.png`,
   );
+// Every depth step of every star picture, decoded once: a tilt sweeps stars through all 10 steps, and loading them on first use stalls the rotation (worst edge-on, where depth spans widest).
+let starsPreloaded = false;
+const preloadStars = () => {
+  if (starsPreloaded) {
+    return;
+  }
+  starsPreloaded = true;
+  for (let i = 0; i < 240; i++) {
+    const img = new Image();
+    img.src = assetUrl(`/ui/starmap/stars/STGL${String(i).padStart(3, "0")}.png`);
+    img.decode?.().catch(() => {});
+  }
+};
 // Race colours (ring, label, owner line); stars nobody owns are grey.
 const OWNER: Record<string, string> = {
   Earth: "#7dff7d",
   Aliens: "#ff6a6a",
   Free: "#c8c8c8",
   [NEUTRAL_OWNER]: "#c8c8c8",
-  ...Object.fromEntries(RACES.map((r) => [r.nativeName, r.color])),
+  ...Object.fromEntries(RACES.map((r) => [r.name, r.color])),
 };
 const fleetIconGen = (icon?: string) => {
   if (icon === "capital") {
@@ -441,7 +454,7 @@ export const StarMap = ({
     cy: Math.max(-0.1, Math.min(1.1, v.cy)),
   });
   const zoomAt = (factor: number, mx = size.w / 2, my = size.h / 2) =>
-    setView((v) => clampView(zoomAround(v, base, size.w, size.h, factor, mx, my)));
+    setView((v) => zoomAround(v, base, size.w, size.h, factor, mx, my));
   // Held view buttons (zoom, pan) move the map smoothly, frame-rate independent, until released; a plain click does nothing.
   const holdRaf = useRef(0);
   const stopHold = () => {
@@ -469,12 +482,24 @@ export const StarMap = ({
     onPointerCancel: stopHold,
   });
   const panHeld = (dx: number, dy: number) => (sec: number) =>
-    setView((v) => clampView(pan(v, base * v.zoom, dx * PAN_SPEED * sec, dy * PAN_SPEED * sec)));
+    setView((v) => pan(v, base * v.zoom, dx * PAN_SPEED * sec, dy * PAN_SPEED * sec));
   const zoomHeld = (dir: 1 | -1) => (sec: number) => zoomAt(ZOOM_RATE ** (dir * sec));
-  // Home spins the map (yaw), End tilts it (pitch); hold Shift to go the other way.
+  // Home spins the map (yaw), End tilts it (pitch); each new press reverses the direction, Shift reverses it again.
+  const rotateDir = useRef({ yaw: -1, pitch: -1 }); // flipped to +1 / -1 on each press, so the first press goes +1
+  const flipRotate = (axis: "yaw" | "pitch") => {
+    rotateDir.current[axis] = -rotateDir.current[axis];
+  };
+  // pitch wraps through edge-on like yaw (the camera's own rotate clamps it at +-80 degrees, which the battle view keeps); it slows down as the zoom grows, so a close-up tilts finely
+  const tilt = (v: Cam, dx: number, dy: number): Cam => ({
+    ...rotate(v, dx, 0),
+    pitch: wrapYaw(v.pitch + (dy * DEG_PER_PX * Math.PI) / 180 / Math.max(1, v.zoom)),
+  });
   const rotateHeld = (axis: "yaw" | "pitch") => (sec: number) => {
-    const d = ROTATE_SPEED * sec * (shiftDown.current ? -1 : 1);
-    setView((v) => rotate(v, axis === "yaw" ? d : 0, axis === "pitch" ? d : 0));
+    const d = ROTATE_SPEED * sec * rotateDir.current[axis] * (shiftDown.current ? -1 : 1);
+    // held End tilts past the drag's +-80 degree clamp and wraps like yaw; picking returns null while the z = 0 plane is edge-on
+    setView((v) =>
+      tilt(v, axis === "yaw" ? d : 0, axis === "pitch" ? d : 0),
+    );
   };
   useEffect(() => stopHold, []);
   const centerOn = (id: number | null) => {
@@ -514,9 +539,10 @@ export const StarMap = ({
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   });
+  useEffect(preloadStars, []);
   // Held keys do what the view buttons do: arrows pan, + / - zoom, all smoothly until released.
-  const heldView = useRef({ panHeld, zoomHeld, rotateHeld });
-  heldView.current = { panHeld, zoomHeld, rotateHeld };
+  const heldView = useRef({ panHeld, zoomHeld, rotateHeld, flipRotate });
+  heldView.current = { panHeld, zoomHeld, rotateHeld, flipRotate };
   useEffect(() => {
     if (preview) {
       return;
@@ -565,6 +591,11 @@ export const StarMap = ({
       if (act(e.key) && !held.has(e.key)) {
         e.preventDefault();
         held.set(e.key, () => {});
+        if (e.key === "Home") {
+          heldView.current.flipRotate("yaw");
+        } else if (e.key === "End") {
+          heldView.current.flipRotate("pitch");
+        }
         if (!raf) {
           last = performance.now();
           raf = requestAnimationFrame(step);
@@ -667,7 +698,7 @@ export const StarMap = ({
         y1: e.clientY - r.top,
       });
     } else {
-      setView(d.button === 2 ? rotate(d.from, dx, dy) : clampView(pan(d.from, base * d.from.zoom, dx, dy)));
+      setView(d.button === 2 ? tilt(d.from, dx, dy) : pan(d.from, base * d.from.zoom, dx, dy));
     }
   };
   // The context menu: right click without a drag, or a double tap on touch. Selects the system and opens its menu, or clears on empty space.
@@ -1074,8 +1105,9 @@ export const StarMap = ({
                   <div
                     key={label}
                     className={`starmap__pan-${label.toLowerCase()}`}
-                    title={t(axis === "yaw" ? "Rotate (hold; Shift reverses)" : "Tilt (hold; Shift reverses)")}
+                    title={t(axis === "yaw" ? "Rotate (hold; each press reverses)" : "Tilt (hold; each press reverses)")}
                     {...holdProps(rotateHeld(axis))}
+                    onPointerDownCapture={() => flipRotate(axis)}
                   >
                     <PlateButton grow={1} h={18} onPress={() => {}}>
                       {label}
@@ -1266,7 +1298,8 @@ export const StarMap = ({
         </div>
         <div className="starmap__status">
           <Text size={14}>
-            {statusName} · {t("zoom")} {Math.round(view.zoom * 100)}%
+            {statusName} · {t("zoom")} {Math.round(view.zoom * 100)}% · {t("pan")} {view.cx.toFixed(3)}, {view.cy.toFixed(3)} · {t("pitch")}{" "}
+            {((view.pitch * 180) / Math.PI).toFixed(1)}° · {t("yaw")} {((view.yaw * 180) / Math.PI).toFixed(1)}°
           </Text>
         </div>
       </div>

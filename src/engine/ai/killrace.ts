@@ -26,6 +26,6 @@ export const killRace = (ctx: AiCtx, race: Empire): void => {
   g.races[g.player].knownBy.delete(race);
   row.knownBy.delete(g.player);
   if (knewPlayer) {
-    logMessage(g, KIND_RACE_DESTROYED, null, MSG_RACE_DESTROYED + RACES[race].nativeName, [RACES[race].nativeName]);
+    logMessage(g, KIND_RACE_DESTROYED, null, MSG_RACE_DESTROYED + RACES[race].name, [RACES[race].name]);
   }
 };

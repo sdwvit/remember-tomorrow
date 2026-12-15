@@ -102,7 +102,7 @@ export function startAi(ctx: EngineCtx, g: Galaxy): TickEconomyOpts["finishShip"
     }, // 00491720: DAT_005b44ea = failure, DAT_005b44eb = victory
     designHooks: {
       buildTime: (race) => buildTimeRange(g.planets, 1000, race), // 00431620
-      raceName: (race) => RACES[race].nativeName, // 00422350: cosmetic design name part (the native name also varies per body)
+      raceName: (race) => RACES[race].name, // 00422350: cosmetic design name part (the native name also varies per body)
     },
   });
   ctx.aiContext = wired.context;

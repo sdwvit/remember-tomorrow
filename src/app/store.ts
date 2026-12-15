@@ -20,7 +20,7 @@ import type { AiTuning } from "../engine";
 import { FLEET_TABLE_COLUMNS } from "../engine/ai/fleettable";
 import { nextPlanetSort } from "../engine/economy/planetList";
 import { applyFullscreen, watchFullscreen } from "../lib/fullscreen";
-import { importNativeFiles, pickSaveFiles } from "../game/nativeSaves";
+import { importSlotFile, pickSlotFile } from "../game/slotFile";
 import { routeFor, type ScreenName } from "./routes";
 import { listSlots, loadSettings, saveSettings } from "./persist";
 import { assetUrl } from "../lib/assetUrl";
@@ -68,7 +68,7 @@ export type StarSystem = {
   pop: string;
   note: string;
   planetIds?: number[];
-  starType?: string; // "Желтый карлик" ...
+  starType?: string; // "Yellow dwarf" ...
   body?: string; // star colour (CSS), from the type's colour word
   size?: number; // body scale: dwarf < giant < supergiant
   explored?: boolean; // the scenario lists someone in the star's `visited`
@@ -113,7 +113,7 @@ export type { ScreenName };
 const initialRoute = routeFor(location.pathname); // the address picks the first screen (no menu flash); router.ts settles it after the autosave restore
 export const BG_COUNT = 9; // the pictures in public/ui/starmap/bg (assets/bg)
 export const useGame = create<{
-  scenarios: { file: string; ru: string; en: string; uk?: string; races: string[] }[];
+  scenarios: { file: string; en: string; uk?: string; races: string[] }[];
   slots: Slot[];
   inGame: boolean;
   settings: Settings;
@@ -201,7 +201,7 @@ export const useGame = create<{
   economyPlanetId: initialRoute.planetId ?? null,
   slotsMode: null,
   running: null,
-  scenarios: [] as { file: string; ru: string; en: string; uk?: string; races: string[] }[], // the game pushes the list (from its SCENARIO folder)
+  scenarios: [] as { file: string; en: string; uk?: string; races: string[] }[], // the game pushes the list (from its SCENARIO folder)
   slots: Array.from({ length: 8 }, (_, i) => ({ n: i + 1, date: null })), // filled from IndexedDB below
   inGame: false,
 }));
@@ -486,15 +486,15 @@ export const game = {
       void host.saveToSlot(n).then(() => refreshSlots());
     }
   },
-  // Shift+click on a slot: a file dialog; the picked save of the original game (its folder or files) replaces what the browser's slot holds
+  // Shift+click on a slot: a file dialog; the picked slot file (JSON, see tools/native-save) replaces what the browser's slot holds
   uploadSlot: (n: number) => {
-    void pickSaveFiles()
-      .then(async (files) => {
-        if (!files.length) {
+    void pickSlotFile()
+      .then(async (file) => {
+        if (!file) {
           return;
         }
-        if (!(await importNativeFiles(n, files))) {
-          console.warn("not a save of the game: GALAXY.SCN is missing");
+        if (!(await importSlotFile(n, file))) {
+          console.warn("not a slot file");
         }
         await refreshSlots();
       })

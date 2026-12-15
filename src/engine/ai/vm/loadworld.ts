@@ -1,4 +1,4 @@
-// Puts the script world of a native save (dipsav.11, parsed by game/native/dipsav.ts) into the interpreter, so a loaded game continues from its real script state.
+// Puts the script world of a native save (dipsav.11, parsed by tools/native-save/native/dipsav.ts) into the interpreter, so a loaded game continues from its real script state.
 //
 // What the save holds and how it maps (checked against native_save8):
 //  - classes[i] is scope i: the attribute values (relations, counters, flags, ...). An attribute that is a list or object reference is saved as an index into `objects`.
@@ -10,7 +10,7 @@
 //  - tickLists[1]: the timers that forget a remembered choice / run-once key after its `ADD 'T' n` time (see Interpreter.advanceTime).
 // Not loaded, on purpose (details in vm/README.md): world.ints (the object-reference cells, leftovers every rule reassigns), the room globals (one room), the `var N`
 // scratch lists (objects 0..2), and countdowns of timers inside live rules (none in the sample save).
-import type { Dipsav, ObjectEntry, ScriptObject } from "../../../game/native/dipsav";
+import type { Dipsav, ObjectEntry, ScriptObject } from "../../nativeTypes";
 import type { Attr, Interpreter, ListItem } from "./interp";
 
 const SCOPE_REF_KIND = 61; // symbol kind of a class scope in an object entry

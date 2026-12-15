@@ -28,9 +28,9 @@ describe("diplomacy", () => {
   });
   it("starts from [Relations]: eight other empires, all neutral 5/9, unmet, no agreements", () => {
     const d = mk().snapshot().diplomacy!;
-    expect(d.me).toBe("Чуловеки");
+    expect(d.me).toBe("Humans");
     expect(d.entries).toHaveLength(8);
-    expect(d.entries.map((x) => x.race)).not.toContain("Чуловеки");
+    expect(d.entries.map((x) => x.race)).not.toContain("Humans");
     for (const x of d.entries) {
       expect(x).toMatchObject({
         met: false,
@@ -49,52 +49,52 @@ describe("diplomacy", () => {
       createEngine({
         scenario: pep,
         seed: 1,
-        playerRace: "Шаратары",
+        playerRace: "Sharatars",
       }).snapshot().diplomacy!.me,
-    ).toBe("Шаратары");
+    ).toBe("Sharatars");
   });
   it("alliance needs contact; then allied 9/9 with partner and joint research; break and stop work; refusals keep the revision", () => {
     const e = mk();
-    expect(e.dispatch({ type: "proposeAlliance", race: "Вагалары" })).toMatchObject({
+    expect(e.dispatch({ type: "proposeAlliance", race: "Vagalars" })).toMatchObject({
       ok: false,
       error: { code: "refused", message: "not met" },
       revision: 0,
     });
-    expect(e.dispatch({ type: "proposeAlliance", race: "Чуловеки" })).toMatchObject({
+    expect(e.dispatch({ type: "proposeAlliance", race: "Humans" })).toMatchObject({
       ok: false,
       error: { code: "unknown-entity" },
     });
-    expect(e.dispatch({ type: "meetRace", race: "Вагалары" })).toMatchObject({
+    expect(e.dispatch({ type: "meetRace", race: "Vagalars" })).toMatchObject({
       ok: true,
     });
-    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары")!.met).toBe(true);
-    expect(e.dispatch({ type: "proposeAlliance", race: "Вагалары" })).toMatchObject({ ok: true });
-    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары")).toMatchObject({
+    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Vagalars")!.met).toBe(true);
+    expect(e.dispatch({ type: "proposeAlliance", race: "Vagalars" })).toMatchObject({ ok: true });
+    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Vagalars")).toMatchObject({
       attitude: 9,
       band: "allied",
       status: "allied",
       partner: true,
       sharedScience: true,
     });
-    expect(e.dispatch({ type: "proposeAlliance", race: "Вагалары" })).toMatchObject({
+    expect(e.dispatch({ type: "proposeAlliance", race: "Vagalars" })).toMatchObject({
       ok: false,
       error: { message: "already allied" },
     });
-    expect(e.dispatch({ type: "stopJointResearch", race: "Вагалары" })).toMatchObject({ ok: true });
-    expect(e.dispatch({ type: "stopJointResearch", race: "Вагалары" })).toMatchObject({ ok: false });
-    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары")).toMatchObject({
+    expect(e.dispatch({ type: "stopJointResearch", race: "Vagalars" })).toMatchObject({ ok: true });
+    expect(e.dispatch({ type: "stopJointResearch", race: "Vagalars" })).toMatchObject({ ok: false });
+    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Vagalars")).toMatchObject({
       status: "allied",
       partner: true,
       sharedScience: false,
     });
-    expect(e.dispatch({ type: "breakAgreement", race: "Вагалары" })).toMatchObject({ ok: true });
-    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Вагалары")).toMatchObject({
+    expect(e.dispatch({ type: "breakAgreement", race: "Vagalars" })).toMatchObject({ ok: true });
+    expect(e.snapshot().diplomacy!.entries.find((x) => x.race === "Vagalars")).toMatchObject({
       attitude: 5,
       status: "neutral",
       partner: false,
       sharedScience: false,
     });
-    expect(e.dispatch({ type: "breakAgreement", race: "Вагалары" })).toMatchObject({ ok: false });
+    expect(e.dispatch({ type: "breakAgreement", race: "Vagalars" })).toMatchObject({ ok: false });
     expect(e.snapshot().revision).toBe(4);
   });
   it("first contact: a race with a planet or fleet in a star where the local empire has one has met it, at start and after ticks", () => {
@@ -119,7 +119,7 @@ describe("diplomacy", () => {
         .snapshot()
         .diplomacy!.entries.filter((x) => x.met)
         .map((x) => x.race);
-    expect(met(e)).toEqual(["Вагалары"]);
+    expect(met(e)).toEqual(["Vagalars"]);
     // a fleet in transit does not count; one that arrives is met on the next month
     const t = createEngine({
       scenario: king,
@@ -151,11 +151,11 @@ describe("diplomacy", () => {
   });
   it("saves and restores through the command log", () => {
     const e = mk();
-    e.dispatch({ type: "meetRace", race: "Урганы" });
-    e.dispatch({ type: "proposeAlliance", race: "Урганы" });
+    e.dispatch({ type: "meetRace", race: "Urgans" });
+    e.dispatch({ type: "proposeAlliance", race: "Urgans" });
     e.dispatch({ type: "advanceTick" });
     const r = restoreEngine(JSON.parse(JSON.stringify(e.save())));
     expect(r.snapshot()).toEqual(e.snapshot());
-    expect(r.snapshot().diplomacy!.entries.find((x) => x.race === "Урганы")!.status).toBe("allied");
+    expect(r.snapshot().diplomacy!.entries.find((x) => x.race === "Urgans")!.status).toBe("allied");
   });
 });
