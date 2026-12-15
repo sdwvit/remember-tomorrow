@@ -97,7 +97,11 @@ describe("Constructor", () => {
     fireEvent.click(ship, { clientX: -5, clientY: -5 }); // outside the hull mask: nothing is placed
     expect(parts().length).toBe(before);
     const p = parts()[0];
-    fireEvent.contextMenu(ship, { clientX: p.x * 10 + 5, clientY: p.y * 10 + 5 });
+    const at = { clientX: p.x * 10 + 5, clientY: p.y * 10 + 5 };
+    fireEvent.contextMenu(ship, at); // a module is picked: right click only puts it down
+    expect(parts().length).toBe(before);
+    expect(document.querySelector(".constructor__item.is-on")).toBeNull();
+    fireEvent.contextMenu(ship, at); // nothing picked: right click removes the fitted module
     expect(parts().length).toBe(before - 1);
   });
   it("saves a renamed design and offers it in the list after a reload", async () => {
@@ -120,16 +124,17 @@ describe("Constructor", () => {
       }),
     ).toBeNull();
   });
-  it("draws its frame in CSS: steel panels, no picture, every widget placed in desk percentages", async () => {
+  it("draws its frame in CSS: steel panels, no picture, every widget laid out by a grid or flex panel", async () => {
     render(<Constructor />);
     await openFighter(userEvent.setup());
-    expect(document.querySelectorAll(".constructor__frame .constructor__panel").length).toBeGreaterThanOrEqual(6);
-    expect(document.querySelector(".constructor__frame img, .constructor__desk > img")).toBeNull(); // no frame picture
-    expect(document.querySelectorAll(".constructor__desk > [style*='--x']").length).toBeGreaterThanOrEqual(20); // tabs, preview, lists, labels, dials, bar, buttons
+    expect(document.querySelectorAll(".constructor__panel").length).toBeGreaterThanOrEqual(6);
+    expect(document.querySelector(".constructor__panel > img")).toBeNull(); // no frame picture
+    expect(document.querySelector("[style*='--x']")).toBeNull(); // no absolute placement
     const css = readFileSync(resolve(__dirname, "Constructor.css"), "utf8");
     expect(css).not.toMatch(/frame\.png|shipyard\/|holes\.json/);
     expect(css).toMatch(/\.constructor__desk \{[^}]*width: 100vw;\s*height: 100dvh/);
-    expect(css).toMatch(/left: calc\(var\(--x\) \/ 16\.71 \* 1%\)/);
+    expect(css).toMatch(/\.constructor__desk \{[^}]*display: grid/);
+    expect(css).not.toMatch(/var\(--x\)/);
     expect(css).not.toMatch(/\bzoom\b/);
   });
   it("the six category plates switch the item list", async () => {

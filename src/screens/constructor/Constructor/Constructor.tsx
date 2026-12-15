@@ -9,7 +9,7 @@ import { game, useGame } from "../../../app/store";
 import { BODY_TYPE_NAMES } from "../../../engine/bodyTypes";
 import { slotOfName } from "../../../engine/races";
 import { BODY_TYPE_TECH } from "../../../engine/ai/designworld";
-import { EQUIP_WEAPON, WEAPON_TURRET } from "../../../engine/ai/equip";
+import { EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_TURRET } from "../../../engine/ai/equip";
 import type { EquipItem } from "../../../engine/ai/equip";
 import {
   designStats,
@@ -39,45 +39,6 @@ const KIND_LABEL: Record<EquipKind, string> = {
 // the native order of the six category buttons (rtui/binds/designer.txt: weapons, engines, generators, armour, shields, special)
 const TABS: EquipKind[] = ["WEAPON", "ENGINE", "GENERATOR", "ARMOUR", "SHIELD", "SPECIAL"];
 const pic = (n: string) => assetUrl(`/ui/design/pic/${n}.png`);
-// Where each widget sits, in the units of the original 1671x941 layout [x, y, w, h]; Constructor.css turns them into % of the desk, so the screen fills any window shape.
-const HOLE = {
-  tab0: [167, 22, 169, 30],
-  tab1: [349, 22, 174, 30],
-  tab2: [535, 22, 172, 30],
-  tab3: [720, 22, 171, 30],
-  tab4: [904, 21, 172, 31],
-  tab5: [1089, 22, 179, 30],
-  preview: [1365, 22, 282, 226],
-  list: [25, 201, 160, 603],
-  view: [219, 75, 1132, 785],
-  title: [1419, 288, 158, 24],
-  designs: [1368, 324, 193, 188],
-  lab0: [1397, 559, 94, 22],
-  lab1: [1535, 560, 98, 21],
-  lab2: [1397, 686, 87, 23],
-  lab3: [1535, 686, 91, 23],
-  dial0: [1407, 596, 68, 69],
-  dial1: [1546, 597, 68, 68],
-  dial2: [1407, 731, 68, 69],
-  dial3: [1547, 731, 68, 69],
-  clock: [25, 18, 135, 40],
-  bar: [336, 887, 835, 32],
-  exit: [1272, 886, 165, 32],
-  save: [1455, 886, 172, 31],
-} as const;
-// The steel panels of the frame, drawn in CSS (no picture): same layout units [x, y, w, h]. The widgets' own bevels ring the openings.
-const PANEL = {
-  top: [0, 0, 1340, 72],
-  preview: [1343, 0, 328, 270],
-  left: [0, 72, 218, 869],
-  side: [1340, 272, 331, 273],
-  dials: [1280, 545, 391, 310],
-  bottom: [218, 845, 1453, 96],
-  star0: [200, 100, 50, 50],
-  star1: [1280, 50, 40, 40],
-  star2: [232, 835, 50, 50],
-  star3: [1300, 790, 50, 50],
-} as const;
 // the item class of each category tab (engine/ai/equip.ts EQUIP_*)
 const TAB_CLASS: Record<EquipKind, number> = {
   WEAPON: 1,
@@ -89,7 +50,7 @@ const TAB_CLASS: Record<EquipKind, number> = {
 };
 const DEFAULT_RACE = 6; // the Humans, when the designer is opened outside a game
 const MAX_BITMAP = 4096; // longest side of the canvas bitmap, px
-const ZOOM_MAX = 2; // the most the view zooms in, times the fitted size
+const ZOOM_MAX = 4; // the most the view zooms in: 4 device pixels per native pixel (a whole number, so the sprites stay crisp)
 const MAX_MOUNT_WEAPONS = 5;
 const PROBLEM_LABEL = {
   empty: "Design is empty",
@@ -124,6 +85,27 @@ const isMount = (it: PlacedItem) => {
   const e = engineItem(it);
   return e?.class === EQUIP_WEAPON && e.kind === WEAPON_TURRET;
 };
+const DEFAULT_WEAPON = "SCWBST"; // the Blaster: a turret mount or pylon is never empty, it comes loaded with one
+/** The items of a deck with every turret mount that carries nothing loaded with a Blaster. */
+const loaded = (items: PlacedItem[]): PlacedItem[] =>
+  items.map((it) =>
+    isMount(it) && !it.turret
+      ? { ...it, turret: { weapon: { tech: DEFAULT_WEAPON, forClass: it.forClass }, count: 1 } }
+      : it,
+  );
+/** Adds the four corner marks of a rectangle to the current path: a tick of length `tick` along both edges at each corner. */
+const cornerMarks = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, tick: number) => {
+  for (const [cx, cy, dx, dy] of [
+    [x, y, 1, 1],
+    [x + w, y, -1, 1],
+    [x, y + h, 1, -1],
+    [x + w, y + h, -1, -1],
+  ]) {
+    g.moveTo(cx + dx * tick, cy);
+    g.lineTo(cx, cy);
+    g.lineTo(cx, cy + dy * tick);
+  }
+};
 /** The topmost visible module (not the whole-hull armour) covering cell (x, y), or -1. */
 const hitPart = (items: PlacedItem[], x: number, y: number): number => {
   for (let i = items.length - 1; i >= 0; i--) {
@@ -141,7 +123,8 @@ const hitPart = (items: PlacedItem[], x: number, y: number): number => {
   }
   return -1;
 };
-const cellColour = ["transparent", "#3a6a8a66", "#5a8a5a66", "#8a5a5a66"]; // cell type 0 = outside the hull
+const CELL_KIND = ["", "standard", "engine", "weapons"]; // what the hull cell values 1..3 take: standard items, engines (and standard), weapons (and the rest)
+// the cell colours are CSS variables on the canvas (Constructor.css): --cell-<kind>-base under the hull picture, --cell-<kind>-tint over it and --cell-<kind>-grid for the corner marks (kind: standard, engine, weapons); cell type 0 = outside the hull
 
 // The ship designer: category tabs, item list, the hull grid with the fitted items, the design list and the control buttons.
 // Layout follows the original designer (rtui/binds/designer.txt). Totals are provisional until the native cost formulas are ported.
@@ -163,6 +146,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [tab, setTab] = useState<EquipKind>("WEAPON");
   const [folder, setFolder] = useState<number>(); // the open ship class (body type number) of the shipyard list
   const [pick, setPick] = useState<string>();
+  const [factOn, setFactOn] = useState<number>(); // the selected line of the prototype facts
   const [deck, setDeck] = useState(0);
   const [cells, setCells] = useState<CellInfo>();
   const [zoom, setZoom] = useState({ s: 0, x: 0, y: 0 }); // the hull view: whole device pixels per native pixel (0 = the fitted size) and the pan offset (px) from the centred position
@@ -172,6 +156,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [hover, setHover] = useState<{ x: number; y: number }>();
   const [spins, setSpins] = useState<TechPics>({}); // frame counts of the spin strips, as the research screen loads them
   const playerRace = useGame((g) => g.playerRace);
+  const systems = useGame((g) => g.systems);
   const research = useGame((g) => g.research);
   const inGame = useGame((g) => g.inGame);
   const playerDesigns = useGame((g) => g.playerDesigns);
@@ -289,12 +274,19 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const cv = useRef<HTMLCanvasElement>(null);
   const sprites = useRef(new Map<string, HTMLImageElement>()); // the module pictures, loaded once
   const [spriteTick, setSpriteTick] = useState(0);
+  // TEMP: redraw once a second so edits to the --cell-* CSS variables show up while tuning; remove with the line in the draw effect's deps
+  const [tempTick, setTempTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTempTick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
   const shipRef = useRef<HTMLDivElement>(null);
   // The view scales in whole steps: S device pixels per native picture pixel, so the sprites stay crisp. `base` is the laid-out css px per native pixel.
   const [base, setBase] = useState(1);
   const dpr = window.devicePixelRatio || 1;
   const sFit = Math.max(1, Math.round(base * dpr));
-  const S = Math.min(sFit * ZOOM_MAX, zoom.s || sFit);
+  const sMax = Math.max(sFit, ZOOM_MAX); // a window that already fits larger than the cap just does not zoom in
+  const S = Math.min(sMax, zoom.s || sFit);
   const gridW = cells?.w ?? hull?.gridW ?? 1;
   // the canvas bitmap is drawn at the shown size, one bitmap pixel per device pixel
   const res = Math.min(S, MAX_BITMAP / (gridW * CELL));
@@ -320,29 +312,52 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     }
     const cw = cells?.w ?? hull.gridW,
       ch = cells?.h ?? hull.gridH;
+    const css = getComputedStyle(c);
+    const colour = (n: string) => css.getPropertyValue(n).trim() || "transparent";
+    // a corner mark's length, in cells (a plain number in the CSS variable)
+    const cornerLen = (n: string) => CELL * (Number.parseFloat(css.getPropertyValue(n)) || 0.3);
+    const cellColour = (v: number, part: "base" | "tint" | "grid") =>
+      colour(`--cell-${CELL_KIND[Math.min(v, 3)]}-${part}`);
     g.setTransform(c.width / (cw * CELL), 0, 0, c.height / (ch * CELL), 0, 0);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = "high";
     g.clearRect(0, 0, cw * CELL, ch * CELL);
+    // the hull's cells are solid, the hull picture goes over them, then the grid corners
+    const m = cells?.cells[Math.min(layer, cells.cells.length - 1)];
+    const eachCell = (f: (x: number, y: number, v: number) => void) => {
+      for (let y = 0; cells && m && y < cells.h; y++) {
+        for (let x = 0; x < cells.w; x++) {
+          if (m[y * cells.w + x]) {
+            f(x, y, m[y * cells.w + x]);
+          }
+        }
+      }
+    };
+    eachCell((x, y, v) => {
+      g.fillStyle = cellColour(v, "base");
+      g.fillRect(x * CELL, y * CELL, CELL, CELL);
+    });
     if (hullImg) {
       g.drawImage(hullImg, 0, 0, cw * CELL, ch * CELL);
     }
-    if (cells) {
-      const m = cells.cells[Math.min(layer, cells.cells.length - 1)];
-      for (let y = 0; y < cells.h; y++) {
-        for (let x = 0; x < cells.w; x++) {
-          const v = m[y * cells.w + x];
-          if (!v) {
-            continue;
+    eachCell((x, y, v) => {
+      g.fillStyle = cellColour(v, "tint");
+      g.fillRect(x * CELL, y * CELL, CELL, CELL);
+    });
+    if (grid) {
+      g.lineWidth = 1 / res;
+      // only the corners of each cell: a short tick along both edges at each of the four corners, in the colour of the cell's type
+      const tick = cornerLen("--cell-corner-size");
+      for (const type of [1, 2, 3]) {
+        g.strokeStyle = cellColour(type, "grid");
+        g.beginPath();
+        eachCell((x, y, v) => {
+          if (Math.min(v, 3) !== type) {
+            return;
           }
-          g.fillStyle = cellColour[v] ?? cellColour[3];
-          g.fillRect(x * CELL, y * CELL, CELL, CELL);
-          if (grid) {
-            g.strokeStyle = "#ffffff22";
-            g.lineWidth = 1 / res;
-            g.strokeRect(x * CELL, y * CELL, CELL, CELL);
-          }
-        }
+          cornerMarks(g, x * CELL, y * CELL, CELL, CELL, tick);
+        });
+        g.stroke();
       }
     }
     if (!draft || !data) {
@@ -383,10 +398,12 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       }
       g.lineWidth = 1 / res;
       if (it.turret) {
-        g.fillStyle = "#c8962866";
+        g.fillStyle = colour("--weapons-fill");
         g.fillRect(x, y, w, h);
-        g.strokeStyle = "#ffd36a";
-        g.strokeRect(x, y, w, h);
+        g.strokeStyle = colour(pick === undefined ? "--cell-weapons-grid" : "--weapons-stroke");
+        g.beginPath();
+        cornerMarks(g, x, y, w, h, cornerLen("--cell-corner-size"));
+        g.stroke();
         // the load: the weapon's list picture and the count, bottom right
         const wp = data.equip.find(
           (q) => q.tech === it.turret!.weapon.tech && q.forClass === it.turret!.weapon.forClass,
@@ -406,10 +423,10 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         g.fillStyle = "#ffe9a0";
         g.fillText(label, x + w - tw - 1, y + h - 5);
       } else if (isMount(it)) {
-        g.strokeStyle = "#ff7f7f";
-        g.setLineDash([3, 2]);
-        g.strokeRect(x, y, w, h);
-        g.setLineDash([]);
+        g.strokeStyle = colour(pick === undefined ? "--cell-weapons-grid" : "--weapons-stroke");
+        g.beginPath();
+        cornerMarks(g, x, y, w, h, cornerLen("--cell-corner-size"));
+        g.stroke();
       }
     }
     // the ghost of the picked module under the cursor, green when it fits and red when not
@@ -426,35 +443,10 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       g.fillRect(gx, gy, gw, gh);
       g.strokeRect(gx + 1 / res, gy + 1 / res, gw - 2 / res, gh - 2 / res);
     }
-  }, [cells, layer, grid, hull, hullImg, res, draft, data, hover, pick, available, spriteTick]);
+  }, [cells, layer, grid, hull, hullImg, res, draft, data, hover, pick, available, spriteTick, tempTick]);
 
-  const at = (n: keyof typeof HOLE) =>
-    ({
-      "--x": HOLE[n][0],
-      "--y": HOLE[n][1],
-      "--w": HOLE[n][2],
-      "--h": HOLE[n][3],
-    }) as React.CSSProperties;
-  const frame = (
-    <div className="constructor__frame" aria-hidden>
-      {(Object.keys(PANEL) as (keyof typeof PANEL)[]).map((k) => (
-        <div
-          key={k}
-          className={`constructor__panel is-${k.replace(/\d/, "")} is-${k}`}
-          style={
-            {
-              "--x": PANEL[k][0],
-              "--y": PANEL[k][1],
-              "--w": PANEL[k][2],
-              "--h": PANEL[k][3],
-            } as React.CSSProperties
-          }
-        />
-      ))}
-    </div>
-  );
   const reload = (d: Draft) => {
-    setDraft(structuredClone(d));
+    setDraft({ ...structuredClone(d), layers: d.layers.map(loaded) });
     setDeck(0);
   };
   if (!data) {
@@ -532,40 +524,71 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       </div>
     </ScrollBox>
   );
-  // no design chosen yet: an empty desk, only the ship classes are offered
-  if (!draft || !hull) {
-    return (
-      <div className="constructor">
-        <div className="constructor__desk">
-          {frame}
-          <div className="constructor__clock" style={at("clock")}>
+  // The desk is one CSS grid (Constructor.css): a top bar, the item list, the stage, the right column and the bottom bar. Both the empty desk and the editor fill the same slots.
+  const desk = (s: {
+    tabs: React.ReactNode;
+    items: React.ReactNode;
+    stage: React.ReactNode;
+    preview?: React.ReactNode;
+    designs: React.ReactNode;
+    dials?: React.ReactNode;
+    bar?: React.ReactNode;
+    buttons: React.ReactNode;
+  }) => (
+    <div className="constructor">
+      <div className="constructor__desk">
+        <header className="constructor__panel is-top constructor__topbar">
+          <div className="constructor__clock">
             <GameClock spaceToggles />
           </div>
-          <div className="constructor__space" style={at("view")}>
-            <Starfield />
-          </div>
-          {TABS.map((k, i) => (
-            <div key={k} className="constructor__slot constructor__tab" style={at(`tab${i}` as keyof typeof HOLE)}>
-              <PlateButton className="constructor__btn" h={30} disabled onPress={() => {}}>
-                {t(KIND_LABEL[k])}
-              </PlateButton>
-            </div>
-          ))}
-          <div className="constructor__items" style={at("list")} aria-label={t(KIND_LABEL[tab])} />
-          <div className="constructor__title" style={at("title")}>
-            {t("Shipyard")}
-          </div>
-          <div className="constructor__list" style={at("designs")} role="listbox">
-            {shipyard}
-          </div>
-          <div className="constructor__slot" style={at("exit")}>
-            <PlateButton className="constructor__btn" h={32} onPress={game.toStarMap}>
-              {t("Back")}
-            </PlateButton>
-          </div>
+          {s.tabs}
+        </header>
+        <aside className="constructor__panel is-left constructor__side-left">{s.items}</aside>
+        <main className="constructor__stage">{s.stage}</main>
+        <div className="constructor__right">
+          <div className="constructor__panel is-preview constructor__previewbox">{s.preview}</div>
+          <section className="constructor__panel is-side constructor__shipyard">
+            <div className="constructor__title">{t("Shipyard")}</div>
+            {s.designs}
+          </section>
+          <div className="constructor__panel is-dials constructor__dials">{s.dials}</div>
         </div>
+        <footer className="constructor__panel is-bottom constructor__bottom">
+          {s.bar ?? <div className="constructor__bar" />}
+          {s.buttons}
+        </footer>
       </div>
-    );
+    </div>
+  );
+  // no design chosen yet: an empty desk, only the ship classes are offered
+  if (!draft || !hull) {
+    return desk({
+      tabs: TABS.map((k) => (
+        <div key={k} className="constructor__slot constructor__tab">
+          <PlateButton className="constructor__btn" h={30} disabled onPress={() => {}}>
+            {t(KIND_LABEL[k])}
+          </PlateButton>
+        </div>
+      )),
+      items: <div className="constructor__items" aria-label={t(KIND_LABEL[tab])} />,
+      stage: (
+        <div className="constructor__space">
+          <Starfield />
+        </div>
+      ),
+      designs: (
+        <div className="constructor__list" role="listbox">
+          {shipyard}
+        </div>
+      ),
+      buttons: (
+        <div className="constructor__slot">
+          <PlateButton className="constructor__btn" h={32} onPress={game.toStarMap}>
+            {t("Back")}
+          </PlateButton>
+        </div>
+      ),
+    });
   }
   const catalogue = placeableItems(draft.bodyId, available).filter((e) => e.class === TAB_CLASS[tab]);
   const art = (tech: string, forClass: number) => data.equip.find((x) => x.tech === tech && x.forClass === forClass);
@@ -582,8 +605,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   // Zoom keeps the point under (mx, my) (px from the view centre) fixed; the wheel zooms at the cursor, the buttons at the centre.
   const zoomBy = (dir: 1 | -1, mx = 0, my = 0) =>
     setZoom((v) => {
-      const from = Math.min(sFit * ZOOM_MAX, v.s || sFit),
-        to = Math.min(sFit * ZOOM_MAX, Math.max(1, from + dir)),
+      const from = Math.min(sMax, v.s || sFit),
+        to = Math.min(sMax, Math.max(1, from + dir)),
         f = to / from;
       return { s: to, x: mx - f * (mx - v.x), y: my - f * (my - v.y) };
     });
@@ -659,7 +682,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       return;
     }
     if (placeCheck(draft.bodyId, layer, here, picked, x, y, available).ok) {
-      setLayer([...here, { x, y, tech: picked.tech, forClass: picked.forClass }]);
+      setLayer(loaded([...here, { x, y, tech: picked.tech, forClass: picked.forClass }]));
     }
   };
   // clicks are hit-tested on the cells: a module under the cursor is selected (unless a weapon is in hand and it is a turret mount: that click loads it), then the click places
@@ -676,6 +699,12 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   };
   // right click removes the module under the cursor
   const shipMenu = (e: React.MouseEvent) => {
+    // with a module picked, right click puts it down instead of removing a fitted one
+    if (pick !== undefined) {
+      e.preventDefault();
+      setPick(undefined);
+      return;
+    }
     const { x, y } = cellAt(e);
     const i = hitPart(placed(layer), x, y);
     if (i >= 0) {
@@ -746,80 +775,131 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
 
   const W = (cells?.w ?? hull.gridW) * CELL,
     H = (cells?.h ?? hull.gridH) * CELL;
-  let statusText = "";
-  if (verdict && !verdict.ok) {
-    statusText = t(FAIL_LABEL[verdict.reason]);
-  } else if (stats) {
-    const firstProblem = stats.problems.length ? ` · ${t(PROBLEM_LABEL[stats.problems[0]])}` : "";
-    statusText = `${t("Weight")} ${num(stats.weight)} · ${t("Power")} ${num(stats.power)} · ${t("Speed")} ${num(stats.speed)} · ${t("Attack strength")} ${num(stats.attack)} · ${t("Health")} ${num(stats.health)}${firstProblem}`;
+  const statusText = verdict && !verdict.ok ? t(FAIL_LABEL[verdict.reason]) : "";
+  // The prototype's facts in the shipyard list, as the native game shows them. Construction months: the work (the design's capacity) over the monthly production of each own planet, shortest / longest.
+  const months = systems
+    .flatMap((s) =>
+      (s.planetEcon ?? []).filter((p) => s.planetList?.some((q) => q.id === p.id && q.owner === playerRace)),
+    )
+    .filter((p) => p.econ.production > 0 && stats)
+    .map((p) => Math.trunc((stats?.capacity ?? 0) / p.econ.production + 1));
+  // the distance the ship covers on its fuel: the sum of the fitted fuel tanks, over every deck
+  const range = draft.layers.reduce(
+    (sum, deck) =>
+      deck.reduce((n, it) => {
+        const e = engineItem(it);
+        return e?.class === EQUIP_SPECIAL && e.kind === SPECIAL_FUEL ? n + (e.value as number) : n;
+      }, sum),
+    0,
+  );
+  // The prototype's facts as the native shipyard list shows them: construction months, the numbers, the armour and its costs, the modules; a zero range is red.
+  const info: { label: string; value?: string; cls?: string }[] = [];
+  if (stats) {
+    // a native line "Label : {n}" is two columns: the text before the first {n} on the left, the rest filled in on the right
+    const fact = (k: string, ...v: number[]) => {
+      const head = t(k).split("{n}")[0];
+      return {
+        label: head.replace(/[\s:]+$/, ""),
+        value: v.reduce((r, x) => r.replace("{n}", num(x)), t(k)).slice(head.length),
+      };
+    };
+    const row = (l: { label: string; value?: string }, cls?: string) => info.push({ ...l, cls });
+    if (months.length) {
+      row(fact("Construction {n}/{n} mo.", Math.min(...months), Math.max(...months)));
+    }
+    row(fact("Energy : {n}", stats.power));
+    row(fact("Weight : {n}", stats.weight));
+    row(fact("Speed : {n}", stats.speed));
+    row(fact("Armor : {n}", stats.health));
+    row(fact("Shields : {n}", stats.shields));
+    row(fact("Detection : {n}", stats.scannerRange));
+    row(fact("Range : {n}", range), range > 0 ? undefined : "is-bad");
+    if (armour) {
+      row({ label: t(armour.name) });
+    }
+    // the five resource costs, scarcest first as natively: Burmiton, Riidium, Metal, Organics, Plutonium
+    (
+      [
+        [4, "Burmiton"],
+        [3, "Riidium"],
+        [2, "Metal"],
+        [1, "Organics"],
+        [0, "Plutonium"],
+      ] as const
+    ).forEach(([k, name]) => row({ label: t(name), value: stats.costs[k].toFixed(3) }));
+    row(fact("Colony modules : {n}", stats.colonyModules));
+    row(fact("Landing modules : {n}", stats.invasionModules));
+    row(fact("Hangar size : {n}", stats.hangarLimit));
+    for (const p of stats.problems.filter((q) => q !== "bad-item")) {
+      row({ label: t(PROBLEM_LABEL[p]) }, "is-bad");
+    }
   }
 
-  return (
-    <div className="constructor">
-      <div className="constructor__desk">
-        {frame}
-        <div className="constructor__clock" style={at("clock")}>
-          <GameClock spaceToggles />
-        </div>
-        <div className="constructor__space" style={at("view")}>
-          <Starfield />
-        </div>
-        {TABS.map((k, i) => (
-          <div key={k} className="constructor__slot constructor__tab" style={at(`tab${i}` as keyof typeof HOLE)}>
-            <PlateButton className="constructor__btn" h={30} selected={k === tab} onPress={() => setTab(k)}>
-              {t(KIND_LABEL[k])}
-            </PlateButton>
+  return desk({
+    tabs: TABS.map((k) => (
+      <div key={k} className="constructor__slot constructor__tab">
+        <PlateButton className="constructor__btn" h={30} selected={k === tab} onPress={() => setTab(k)}>
+          {t(KIND_LABEL[k])}
+        </PlateButton>
+      </div>
+    )),
+    preview: (
+      <div className="constructor__preview" aria-hidden>
+        {prev && spins[picOf(prev)] ? (
+          <div
+            className="constructor__spin"
+            style={
+              {
+                aspectRatio: `${spins[picOf(prev)].w} / ${spins[picOf(prev)].h}`,
+                "--frames": spins[picOf(prev)].frames,
+              } as React.CSSProperties
+            }
+          >
+            <img key={prev} src={assetUrl(`/ui/research/tech/${picOf(prev)}.png`)} alt="" />
           </div>
-        ))}
-        <div className="constructor__preview" style={at("preview")} aria-hidden>
-          {prev && spins[picOf(prev)] ? (
-            <div
-              className="constructor__spin"
-              style={
-                {
-                  aspectRatio: `${spins[picOf(prev)].w} / ${spins[picOf(prev)].h}`,
-                  "--frames": spins[picOf(prev)].frames,
-                } as React.CSSProperties
-              }
-            >
-              <img key={prev} src={assetUrl(`/ui/research/tech/${picOf(prev)}.png`)} alt="" />
-            </div>
-          ) : (
-            hull.pictures[layer] && <img src={pic(hull.pictures[layer])} alt="" />
-          )}
-          {prevItem && (
-            <dl className="constructor__info">
-              <dt className="constructor__info-name">{t(prevItem.name)}</dt>
-              <dd>{`${t("Power")}: ${num(prevItem.power)}`}</dd>
-              <dd>{`${t("Weight")}: ${num(prevItem.weight)}`}</dd>
-              {Object.entries(prevItem.stats)
-                .filter(([k]) => Object.hasOwn(D, k))
-                .map(([k, v]) => (
-                  <dd key={k}>{`${t(k)}: ${num(v)}`}</dd>
-                ))}
-            </dl>
-          )}
-        </div>
-        <div className="constructor__items" style={at("list")} aria-label={t(KIND_LABEL[tab])}>
-          <ScrollBox className="constructor__scroll">
-            <div>
-              {catalogue.map((e) => {
-                const a0 = art(e.tech, e.forClass);
-                const on = pick === e.tech || (e.class === 4 && armour?.tech === e.tech);
-                return (
-                  <button key={e.tech} className={`constructor__item${on ? " is-on" : ""}`} onClick={() => choose(e)}>
-                    {a0?.listPicture && <img src={pic(a0.listPicture)} alt="" loading="lazy" />}
-                    <span>{t(e.name)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </ScrollBox>
+        ) : (
+          hull.pictures[layer] && <img src={pic(hull.pictures[layer])} alt="" />
+        )}
+        {prevItem && (
+          <dl className="constructor__info">
+            <dt className="constructor__info-name">{t(prevItem.name)}</dt>
+            <dd>{`${t("Power")}: ${num(prevItem.power)}`}</dd>
+            <dd>{`${t("Weight")}: ${num(prevItem.weight)}`}</dd>
+            {Object.entries(prevItem.stats)
+              .filter(([k]) => Object.hasOwn(D, k))
+              .map(([k, v]) => (
+                <dd key={k}>{`${t(k)}: ${num(v)}`}</dd>
+              ))}
+          </dl>
+        )}
+      </div>
+    ),
+    items: (
+      <div className="constructor__items" aria-label={t(KIND_LABEL[tab])}>
+        <ScrollBox className="constructor__scroll">
+          <div>
+            {catalogue.map((e) => {
+              const a0 = art(e.tech, e.forClass);
+              const on = pick === e.tech || (e.class === 4 && armour?.tech === e.tech);
+              return (
+                <button key={e.tech} className={`constructor__item${on ? " is-on" : ""}`} onClick={() => choose(e)}>
+                  {a0?.listPicture && <img src={pic(a0.listPicture)} alt="" loading="lazy" />}
+                  <span>{t(e.name)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </ScrollBox>
+      </div>
+    ),
+    stage: (
+      <>
+        <div className="constructor__space">
+          <Starfield />
         </div>
         <div
           ref={viewRef}
           className="constructor__view"
-          style={at("view")}
           onWheel={onWheel}
           onPointerDown={onPanStart}
           onAuxClick={(e) => e.preventDefault()}
@@ -857,73 +937,85 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             />
           </div>
         </div>
-        <div className="constructor__title" style={at("title")}>
-          {t("Shipyard")}
-        </div>
-        <div className="constructor__list" style={at("designs")} role="listbox" hidden={!!edit}>
-          {shipyard}
-        </div>
-        <span className="constructor__label" style={at("lab0")}>
-          {t("Decks")}
-        </span>
-        <span className="constructor__label" style={at("lab1")}>
-          {t("Prototype")}
-        </span>
-        <span className="constructor__label" style={at("lab2")}>
-          {t("Reset")}
-        </span>
-        <span className="constructor__label" style={at("lab3")}>
-          {t("Delete")}
-        </span>
-        <button
-          className="constructor__dial"
-          style={at("dial0")}
-          aria-label={t("Decks")}
+      </>
+    ),
+    designs: (
+      <div className="constructor__list constructor__facts" role="listbox">
+        {info.map((l, i) => (
+          <div
+            key={i}
+            role="option"
+            aria-selected={factOn === i}
+            className={`${l.cls ?? ""}${factOn === i ? " is-on" : ""}`.trim() || undefined}
+            onClick={() => setFactOn(i)}
+          >
+            <span>{l.label}</span>
+            <span>{l.value}</span>
+          </div>
+        ))}
+      </div>
+    ),
+    dials: (
+      <>
+        <PlateButton
+          className="constructor__dialcell"
+          h={36}
           disabled={hull.layers < 2}
-          onClick={() => setDeck((layer + 1) % hull.layers)}
-        >{`${layer + 1}/${hull.layers}`}</button>
-        <button
-          className={`constructor__dial${grid ? " is-on" : ""}`}
-          style={at("dial1")}
-          aria-label={t("Prototype")}
-          aria-pressed={grid}
-          onClick={() => setGrid(!grid)}
+          onPress={() => setDeck((layer + 1) % hull.layers)}
+        >{`${t("Decks")} ${layer + 1}/${hull.layers}`}</PlateButton>
+        <PlateButton
+          className="constructor__dialcell"
+          h={36}
+          selected={grid}
+          disabled={folder === undefined}
+          onPress={() => setGrid(!grid)}
+        >
+          {t("Prototype")}
+        </PlateButton>
+        <PlateButton className="constructor__dialcell" h={36} onPress={() => reload(emptyDraft(hull, draft.name))}>
+          {t("Reset")}
+        </PlateButton>
+        <PlateButton className="constructor__dialcell" h={36} disabled={!!edit} onPress={del}>
+          {t("Delete")}
+        </PlateButton>
+      </>
+    ),
+    bar: (
+      <div className="constructor__bar">
+        <input
+          className="constructor__name"
+          value={draft.name}
+          placeholder={t("Design name")}
+          onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
-        <button
-          className="constructor__dial"
-          style={at("dial2")}
-          aria-label={t("Reset")}
-          onClick={() => reload(emptyDraft(hull, draft.name))}
-        />
-        <button
-          className="constructor__dial"
-          style={at("dial3")}
-          aria-label={t("Delete")}
-          disabled={!!edit}
-          onClick={del}
-        />
-        <div className="constructor__bar" style={at("bar")}>
-          <input
-            className="constructor__name"
-            value={draft.name}
-            placeholder={t("Design name")}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          />
-          <span className="constructor__stats" title={stats?.problems.map((p) => t(PROBLEM_LABEL[p])).join(", ")}>
-            {problem ?? statusText}
-          </span>
-        </div>
-        <div className="constructor__slot" style={at("exit")}>
-          <PlateButton className="constructor__btn" h={32} onPress={edit ? edit.onCancel : game.toStarMap}>
+        <span className="constructor__stats">{problem || statusText || "changeme info"}</span>
+      </div>
+    ),
+    buttons: (
+      <>
+        <div className="constructor__slot">
+          <PlateButton
+            className="constructor__btn"
+            h={32}
+            onPress={
+              edit
+                ? edit.onCancel
+                : () => {
+                    // from a prototype back to the shipyard list; from the list back to the star map
+                    setDraft(undefined);
+                    setPick(undefined);
+                  }
+            }
+          >
             {t("Back")}
           </PlateButton>
         </div>
-        <div className="constructor__slot" style={at("save")}>
+        <div className="constructor__slot">
           <PlateButton className="constructor__btn" h={32} onPress={save}>
             {t("Save")}
           </PlateButton>
         </div>
-      </div>
-    </div>
-  );
+      </>
+    ),
+  });
 };

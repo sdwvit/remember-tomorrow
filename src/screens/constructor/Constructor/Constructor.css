@@ -1,5 +1,5 @@
 /* The shipyard / ship designer. The frame is plain CSS (steel panels, bevels, ornaments; no picture) and the widgets sit in its openings.
-   Positions come from the 1671x941 layout of the original screen as percentages of the desk, and the desk is the whole viewport, so everything stretches to any window shape.
+   The desk is a CSS grid sized in the units of the original 1671x941 screen (fr tracks), so it keeps its proportions on any window shape; each panel is a grid area and lays its own widgets out with flex or grid.
    --f is one layout pixel along the width: text and borders scale with it. */
 .constructor {
   display: flex;
@@ -21,27 +21,82 @@
   --f: calc(100cqw / 1671);
   --u: calc(var(--f) * 1.75); /* --u = one native pixel of the ship picture (the old designer drew 10 px per cell) */
   position: relative;
-  container-type: inline-size;
+  container-type: size;
   flex: none;
   width: 100vw;
   height: 100dvh;
   font-size: calc(var(--f) * 19);
+  display: grid;
+  grid-template-columns: 218fr 1122fr 331fr;
+  grid-template-rows: 72fr 773fr 96fr;
 }
-.constructor__desk > [style*="--x"],
-.constructor__frame > [style*="--x"] {
-  position: absolute;
+.constructor__desk > * {
   box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
   margin: 0;
-  left: calc(var(--x) / 16.71 * 1%);
-  top: calc(var(--y) / 9.41 * 1%);
-  width: calc(var(--w) / 16.71 * 1%);
-  height: calc(var(--h) / 9.41 * 1%);
 }
-.constructor__frame {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: #0c1012;
+.constructor__topbar {
+  grid-area: 1 / 1 / 2 / 3;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--f) * 14);
+  padding: 0 calc(var(--f) * 25);
+}
+.constructor__side-left {
+  grid-area: 2 / 1 / 4 / 2;
+  display: flex;
+  padding: calc(var(--f) * 129) calc(var(--f) * 25) calc(var(--f) * 137);
+}
+.constructor__stage {
+  grid-area: 2 / 2;
+  position: relative;
+  display: grid;
+  padding: 0;
+}
+.constructor__right {
+  grid-area: 1 / 3 / 3 / 4;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto; /* preview and dials take what they need, the shipyard list gets the rest and scrolls */
+  min-height: 0;
+}
+.constructor__bottom {
+  grid-area: 3 / 2 / 4 / 4;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--f) * 18);
+  padding: 0 calc(var(--f) * 44) 0 calc(var(--f) * 118);
+}
+.constructor__previewbox {
+  aspect-ratio: 328 / 270;
+  max-height: 34cqh;
+  display: flex;
+  padding: calc(var(--f) * 22) calc(var(--f) * 24) calc(var(--f) * 22) calc(var(--f) * 22);
+}
+.constructor__shipyard {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--f) * 12);
+  padding: calc(var(--f) * 16) calc(var(--f) * 25);
+}
+.constructor__dials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: calc(var(--f) * 36);
+  gap: calc(var(--f) * 12);
+  align-content: center;
+  padding: calc(var(--f) * 20) calc(var(--f) * 25);
+}
+.constructor__dialcell {
+  width: 100%;
+  --h: 100%;
+}
+.constructor__tab {
+  flex: 1 1 0;
+}
+.constructor__clock {
+  flex: 0 0 calc(var(--f) * 135);
+  align-self: stretch;
 }
 .constructor__panel {
   /* a slab of brushed steel: light top-left edge, dark bottom-right edge, faint cracks */
@@ -68,19 +123,14 @@
   border-radius: calc(var(--f) * 14) calc(var(--f) * 60) calc(var(--f) * 14) calc(var(--f) * 14);
 }
 .constructor__panel.is-dials {
-  clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%, 0 85%, 15% 47%);
   border-radius: 0 calc(var(--f) * 14) calc(var(--f) * 14) 0;
+}
+.constructor__panel.is-preview,
+.constructor__panel.is-side {
+  border-radius: calc(var(--f) * 14);
 }
 .constructor__panel.is-bottom {
   border-radius: calc(var(--f) * 70) calc(var(--f) * 14) calc(var(--f) * 14) calc(var(--f) * 14);
-}
-.constructor__panel.is-star {
-  /* the four-point compass ornaments */
-  background: #cfd8dc;
-  box-shadow: none;
-  border-radius: 0;
-  opacity: 0.8;
-  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
 }
 /* the bezel round every opening: a dark groove inside a lit steel ring */
 .constructor__space,
@@ -114,17 +164,26 @@
 }
 
 .constructor__space {
-  background: #05030c; /* the star map's plain star sky (Starfield), no nebula picture */
+  grid-area: 1 / 1; /* stacked on the view in the stage grid */
+  margin: calc(var(--f) * 3) calc(var(--f) * 9) calc(var(--f) * 9) calc(var(--f) * 9);
+  z-index: 0; /* under the view and its canvas, so the stars show only outside the hull */
+  pointer-events: none;
   overflow: hidden;
 }
 .constructor__slot {
   display: flex;
+}
+.constructor__bottom .constructor__slot {
+  flex: 0 0 calc(var(--f) * 170);
 }
 .constructor__btn {
   --h: 100%;
   width: 100%;
 }
 .constructor__preview {
+  position: relative;
+  flex: 1;
+  min-width: 0;
   background: #021428;
   overflow: hidden;
   display: flex;
@@ -189,6 +248,8 @@
   color: #fff;
 }
 .constructor__items {
+  flex: 1;
+  min-width: 0;
   background: #000;
   overflow: hidden;
 }
@@ -221,6 +282,8 @@
 }
 .constructor__view {
   position: relative;
+  grid-area: 1 / 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -234,19 +297,25 @@
   height: calc(var(--ch) * 10 * var(--u));
 }
 .constructor__cells {
+  /* the hull cells, by type: a solid base under the hull picture, a wash over it, and the colour of the corner marks */
+  --cell-standard-base: transparent;
+  --cell-standard-tint: transparent;
+  --cell-standard-grid: #6fc3ffaa;
+  --cell-engine-base: transparent;
+  --cell-engine-tint: transparent;
+  --cell-engine-grid: #7fe08aaa;
+  --cell-weapons-base: transparent;
+  --cell-weapons-tint: transparent;
+  --cell-weapons-grid: #ff8f8faa;
+  --cell-corner-size: 0.3; /* length of a corner mark, in cells */
+  /* turret mounts: the wash over a loaded mount, and its outline while a module is picked */
+  --weapons-fill: transparent;
+  --weapons-stroke: #ffd36a;
   position: absolute;
   left: 0;
   top: 0;
   width: 100%;
   height: 100%;
-}
-.constructor__clock {
-  position: absolute;
-  left: calc(var(--x) / 16.71 * 1%);
-  top: calc(var(--y) / 9.41 * 1%);
-  width: calc(var(--w) / 16.71 * 1%);
-  height: calc(var(--h) / 9.41 * 1%);
-  z-index: 2;
 }
 .constructor__title {
   text-align: center;
@@ -255,6 +324,8 @@
   font-size: 140%;
 }
 .constructor__list {
+  flex: 1;
+  min-height: 0;
   background: #000;
   overflow: hidden;
 }
@@ -267,27 +338,11 @@
   color: #58a8ff;
   padding: 0 calc(var(--f) * 6);
 }
-.constructor__label {
-  text-align: center;
-  line-height: 1;
-  text-transform: uppercase;
-  color: #8ff2ee;
-  font-size: 85%;
-  white-space: nowrap;
-}
-.constructor__dial {
-  border: 0;
-  border-radius: 50%;
-  padding: 0;
-  color: #12303a;
-  font-weight: bold;
-  font-size: 110%;
-  background: radial-gradient(circle at 45% 35%, #d8eef4, #7a97a6 60%, #4b6270);
-}
-.constructor__dial.is-on {
-  background: radial-gradient(circle at 45% 35%, #f2fff0, #8fc79a 60%, #4f7a58);
-}
 .constructor__bar {
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--f) * 32);
+  box-sizing: border-box;
   background: #1c3a32;
   display: flex;
   align-items: center;
@@ -351,4 +406,28 @@
 
 .constructor__space .starfield {
   z-index: 0;
+}
+
+.constructor__facts {
+  padding: 0;
+  font-size: calc(var(--f) * 15);
+  line-height: 1.45;
+  color: #58a8ff;
+  overflow: auto;
+}
+.constructor__facts > div {
+  display: flex;
+  justify-content: space-between; /* label at flex-start, value at flex-end */
+  gap: calc(var(--f) * 8);
+  padding: 0 calc(var(--f) * 6);
+}
+.constructor__facts > div {
+  cursor: default;
+}
+.constructor__facts > .is-on {
+  background: #1e3a6e;
+  color: #7fb0ff;
+}
+.constructor__facts .is-bad {
+  color: #e02020;
 }

@@ -50,6 +50,10 @@ const fromNative = (name: string, bodyId: number, layers: DesignItem[][]): Draft
       y: i.y,
       tech: i.ref.tech,
       forClass: i.ref.forClass,
+      // a turret mount keeps the weapon it carries; the native flag is how many of it
+      ...(i.turret
+        ? { turret: { weapon: { tech: i.turret.ref.tech, forClass: i.turret.ref.forClass }, count: i.turret.flag } }
+        : {}),
     })),
   ),
 });
