@@ -98,10 +98,10 @@ describe("Constructor", () => {
     expect(parts().length).toBe(before);
     const p = parts()[0];
     const at = { clientX: p.x * 10 + 5, clientY: p.y * 10 + 5 };
-    fireEvent.contextMenu(ship, at); // a module is picked: right click only puts it down
+    fireEvent.contextMenu(ship, { clientX: -5, clientY: -5 }); // a module is picked, nothing under the cursor: it is put down
     expect(parts().length).toBe(before);
     expect(document.querySelector(".constructor__item.is-on")).toBeNull();
-    fireEvent.contextMenu(ship, at); // nothing picked: right click removes the fitted module
+    fireEvent.contextMenu(ship, at); // a fitted module under the cursor: it is removed
     expect(parts().length).toBe(before - 1);
   });
   it("saves a renamed design and offers it in the list after a reload", async () => {

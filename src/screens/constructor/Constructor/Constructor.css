@@ -297,20 +297,18 @@
   height: calc(var(--ch) * 10 * var(--u));
 }
 .constructor__cells {
-  /* the hull cells, by type: a solid base under the hull picture, a wash over it, and the colour of the corner marks */
-  --cell-standard-base: transparent;
+  /* the hull cells, by type: a wash over the hull picture, and the colour of the corner marks */
   --cell-standard-tint: transparent;
-  --cell-standard-grid: #6fc3ffaa;
-  --cell-engine-base: transparent;
+  --cell-standard-grid: #78ff69;
   --cell-engine-tint: transparent;
-  --cell-engine-grid: #7fe08aaa;
-  --cell-weapons-base: transparent;
+  --cell-engine-grid: #63d9ff;
   --cell-weapons-tint: transparent;
-  --cell-weapons-grid: #ff8f8faa;
-  --cell-corner-size: 0.3; /* length of a corner mark, in cells */
-  /* turret mounts: the wash over a loaded mount, and its outline while a module is picked */
+  --cell-weapons-grid: #df0000;
+  --cell-occupied-tint: #00000030; /* the wash over the cells under a fitted module */
+  --cell-occupied-grid: #00000030; /* corner marks of the cells under a fitted module */
+  --cell-corner-size: 0.15; /* length of a corner mark, in cells */
+  /* turret mounts: the wash over a loaded mount */
   --weapons-fill: transparent;
-  --weapons-stroke: #ffd36a;
   position: absolute;
   left: 0;
   top: 0;

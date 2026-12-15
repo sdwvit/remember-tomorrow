@@ -124,7 +124,7 @@ const hitPart = (items: PlacedItem[], x: number, y: number): number => {
   return -1;
 };
 const CELL_KIND = ["", "standard", "engine", "weapons"]; // what the hull cell values 1..3 take: standard items, engines (and standard), weapons (and the rest)
-// the cell colours are CSS variables on the canvas (Constructor.css): --cell-<kind>-base under the hull picture, --cell-<kind>-tint over it and --cell-<kind>-grid for the corner marks (kind: standard, engine, weapons); cell type 0 = outside the hull
+// the cell colours are CSS variables on the canvas (Constructor.css): --cell-<kind>-tint over the hull picture and --cell-<kind>-grid for the corner marks (kind: standard, engine, weapons); cell type 0 = outside the hull
 
 // The ship designer: category tabs, item list, the hull grid with the fitted items, the design list and the control buttons.
 // Layout follows the original designer (rtui/binds/designer.txt). Totals are provisional until the native cost formulas are ported.
@@ -146,6 +146,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [tab, setTab] = useState<EquipKind>("WEAPON");
   const [folder, setFolder] = useState<number>(); // the open ship class (body type number) of the shipyard list
   const [pick, setPick] = useState<string>();
+  const [loadouts, setLoadouts] = useState(false); // the Weapons tab lists the turret mounts / pylons; with this on (the tab pressed again) it lists the weapons to load into them
   const [factOn, setFactOn] = useState<number>(); // the selected line of the prototype facts
   const [deck, setDeck] = useState(0);
   const [cells, setCells] = useState<CellInfo>();
@@ -316,13 +317,12 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const colour = (n: string) => css.getPropertyValue(n).trim() || "transparent";
     // a corner mark's length, in cells (a plain number in the CSS variable)
     const cornerLen = (n: string) => CELL * (Number.parseFloat(css.getPropertyValue(n)) || 0.3);
-    const cellColour = (v: number, part: "base" | "tint" | "grid") =>
-      colour(`--cell-${CELL_KIND[Math.min(v, 3)]}-${part}`);
+    const cellColour = (v: number, part: "tint" | "grid") => colour(`--cell-${CELL_KIND[Math.min(v, 3)]}-${part}`);
     g.setTransform(c.width / (cw * CELL), 0, 0, c.height / (ch * CELL), 0, 0);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = "high";
     g.clearRect(0, 0, cw * CELL, ch * CELL);
-    // the hull's cells are solid, the hull picture goes over them, then the grid corners
+    // the hull picture, the cell washes over it, then the grid corners
     const m = cells?.cells[Math.min(layer, cells.cells.length - 1)];
     const eachCell = (f: (x: number, y: number, v: number) => void) => {
       for (let y = 0; cells && m && y < cells.h; y++) {
@@ -333,26 +333,35 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         }
       }
     };
-    eachCell((x, y, v) => {
-      g.fillStyle = cellColour(v, "base");
-      g.fillRect(x * CELL, y * CELL, CELL, CELL);
-    });
     if (hullImg) {
       g.drawImage(hullImg, 0, 0, cw * CELL, ch * CELL);
     }
+    // cells under a fitted module take --cell-occupied-tint and --cell-occupied-grid instead of their type's colours
+    const taken = new Set<string>();
+    for (const it of draft?.layers[layer] ?? []) {
+      const size = engineItem(it)?.cellsWH;
+      if (size && engineItem(it)?.class !== 4) {
+        for (let dy = 0; dy < size[1]; dy++) {
+          for (let dx = 0; dx < size[0]; dx++) {
+            taken.add(`${it.x + dx},${it.y + dy}`);
+          }
+        }
+      }
+    }
     eachCell((x, y, v) => {
-      g.fillStyle = cellColour(v, "tint");
+      g.fillStyle = taken.has(`${x},${y}`) ? colour("--cell-occupied-tint") : cellColour(v, "tint");
       g.fillRect(x * CELL, y * CELL, CELL, CELL);
     });
     if (grid) {
       g.lineWidth = 1 / res;
       // only the corners of each cell: a short tick along both edges at each of the four corners, in the colour of the cell's type
       const tick = cornerLen("--cell-corner-size");
-      for (const type of [1, 2, 3]) {
-        g.strokeStyle = cellColour(type, "grid");
+      for (const type of [1, 2, 3, 0]) {
+        // type 0 stands for the occupied cells of every type
+        g.strokeStyle = type === 0 ? colour("--cell-occupied-grid") : cellColour(type, "grid");
         g.beginPath();
         eachCell((x, y, v) => {
-          if (Math.min(v, 3) !== type) {
+          if (v < 1 || (type === 0 ? !taken.has(`${x},${y}`) : Math.min(v, 3) !== type || taken.has(`${x},${y}`))) {
             return;
           }
           cornerMarks(g, x * CELL, y * CELL, CELL, CELL, tick);
@@ -400,7 +409,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       if (it.turret) {
         g.fillStyle = colour("--weapons-fill");
         g.fillRect(x, y, w, h);
-        g.strokeStyle = colour(pick === undefined ? "--cell-weapons-grid" : "--weapons-stroke");
+        g.strokeStyle = colour("--cell-weapons-grid");
         g.beginPath();
         cornerMarks(g, x, y, w, h, cornerLen("--cell-corner-size"));
         g.stroke();
@@ -423,7 +432,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         g.fillStyle = "#ffe9a0";
         g.fillText(label, x + w - tw - 1, y + h - 5);
       } else if (isMount(it)) {
-        g.strokeStyle = colour(pick === undefined ? "--cell-weapons-grid" : "--weapons-stroke");
+        g.strokeStyle = colour("--cell-weapons-grid");
         g.beginPath();
         cornerMarks(g, x, y, w, h, cornerLen("--cell-corner-size"));
         g.stroke();
@@ -590,7 +599,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       ),
     });
   }
-  const catalogue = placeableItems(draft.bodyId, available).filter((e) => e.class === TAB_CLASS[tab]);
+  const catalogue = placeableItems(draft.bodyId, available).filter((e) =>
+    e.class !== TAB_CLASS[tab] || e.class !== EQUIP_WEAPON
+      ? e.class === TAB_CLASS[tab]
+      : (e.kind === WEAPON_TURRET) !== loadouts,
+  );
   const art = (tech: string, forClass: number) => data.equip.find((x) => x.tech === tech && x.forClass === forClass);
   const placed = (l: number): PlacedItem[] => draft.layers[l] ?? [];
   const picked = pick === undefined ? undefined : placeableItems(draft.bodyId, available).find((e) => e.tech === pick);
@@ -685,31 +698,36 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       setLayer(loaded([...here, { x, y, tech: picked.tech, forClass: picked.forClass }]));
     }
   };
-  // clicks are hit-tested on the cells: a module under the cursor is selected (unless a weapon is in hand and it is a turret mount: that click loads it), then the click places
+  // clicks are hit-tested on the cells: a module under the cursor is selected, except a turret mount: with a weapon in hand the click loads it, otherwise it toggles the mounts/loadouts list; then the click places
   const shipClick = (e: React.MouseEvent) => {
     const { x, y } = cellAt(e);
     const i = hitPart(placed(layer), x, y);
     const it = i < 0 ? undefined : placed(layer)[i];
     const ed = it && itemOf(data.equip, it);
-    if (it && ed && !(isMount(it) && picked?.class === EQUIP_WEAPON && picked.kind !== WEAPON_TURRET)) {
+    const loading = picked?.class === EQUIP_WEAPON && picked.kind !== WEAPON_TURRET;
+    if (it && ed && isMount(it) && !loading) {
+      // a turret mount / pylon is not selected: the click only toggles the list between the mounts and their loadouts
+      setTab(ed.kind);
+      setLoadouts(!(loadouts && tab === ed.kind));
+      return;
+    }
+    if (it && ed && !isMount(it)) {
       setPick(it.tech);
       setTab(ed.kind);
+      setLoadouts(false);
     }
     place(e);
   };
-  // right click removes the module under the cursor
+  // right click removes the module under the cursor; with nothing under it, it drops the picked module
   const shipMenu = (e: React.MouseEvent) => {
-    // with a module picked, right click puts it down instead of removing a fitted one
-    if (pick !== undefined) {
-      e.preventDefault();
-      setPick(undefined);
-      return;
-    }
     const { x, y } = cellAt(e);
     const i = hitPart(placed(layer), x, y);
     if (i >= 0) {
       e.preventDefault();
       setLayer(placed(layer).filter((_, j) => j !== i));
+    } else if (pick !== undefined) {
+      e.preventDefault();
+      setPick(undefined);
     }
   };
   // the fitted modules of the shown deck, as data on the canvas (they have no elements of their own)
@@ -838,7 +856,15 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   return desk({
     tabs: TABS.map((k) => (
       <div key={k} className="constructor__slot constructor__tab">
-        <PlateButton className="constructor__btn" h={30} selected={k === tab} onPress={() => setTab(k)}>
+        <PlateButton
+          className="constructor__btn"
+          h={30}
+          selected={k === tab}
+          onPress={() => {
+            setLoadouts(k === "WEAPON" && tab === "WEAPON" && !loadouts);
+            setTab(k);
+          }}
+        >
           {t(KIND_LABEL[k])}
         </PlateButton>
       </div>
@@ -920,6 +946,12 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                 "--cw": W / CELL,
                 "--ch": H / CELL,
                 transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${S / (dpr * base)})`,
+                cursor:
+                  hoverIt && isMount(hoverIt) && !(picked?.class === EQUIP_WEAPON && picked.kind !== WEAPON_TURRET)
+                    ? loadouts && tab === "WEAPON"
+                      ? "zoom-out"
+                      : "zoom-in"
+                    : undefined, // a turret mount / pylon: a click opens its loadouts (zoom-in) or goes back to the mounts (zoom-out)
               } as React.CSSProperties
             }
             onClick={shipClick}
