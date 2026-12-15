@@ -8,7 +8,7 @@ import { logMessage, MESSAGE_KIND, MESSAGE_KINDS } from "./ai/messages";
 
 const newEngine = () =>
   createEngine({
-    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"))),
+    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"))),
     seed: 5,
     newGameTick: true,
     ai: true,

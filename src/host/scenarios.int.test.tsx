@@ -10,7 +10,7 @@ import { createHost, RACE_NAME } from "./host";
 import { parseScenarioFull } from "../game/scenarioFull";
 import { useGame } from "../app/store";
 
-const DIR = resolve(__dirname, "../../../game/SCENARIO");
+const DIR = resolve(__dirname, "../../public/game/SCENARIO");
 const FILES = readdirSync(DIR)
   .filter((f) => /\.scn$/i.test(f))
   .sort();
@@ -161,7 +161,7 @@ describe("explored by the player's faction", () => {
     const { readFileSync } = await import("node:fs");
     const { toSystems } = await import("./host");
     const bytes = new Uint8Array(
-      readFileSync(`${process.cwd()}/../game/SCENARIO/KING.SCN`),
+      readFileSync(`${process.cwd()}/public/game/SCENARIO/KING.SCN`),
     );
     const scn = parseScenarioFull(bytes);
     const snap = {

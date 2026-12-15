@@ -126,6 +126,10 @@ const frame = (base: ReturnType<typeof baseStars>) => {
   const span = Math.max(max((s) => s.x) - x0, max((s) => s.y) - y0, max((s) => s.z) - z0, 1);
   return { x0, y0, k: 0.9 / span, zmid: (max((s) => s.z) + z0) / 2 };
 };
+const raceNames = (snap: Snapshot, scn?: ScnFull | null): readonly string[] => {
+  const known = (l: readonly string[]) => l.length > 0 && l.every((r) => EMPIRE_RACES.includes(r));
+  return [snap.scenario?.races ?? [], (scn?.races ?? []).map((r) => r.name)].find(known) ?? EMPIRE_RACES;
+};
 export const toFleets = (snap: Snapshot, scn?: ScnFull | null): FleetMark[] => {
   const base = baseStars(snap, scn);
   if (!base.length || !snap.fleets?.length) {
@@ -133,8 +137,7 @@ export const toFleets = (snap: Snapshot, scn?: ScnFull | null): FleetMark[] => {
   }
   const { x0, y0, k, zmid } = frame(base);
   // fleet.owner indexes the race list; a native save's header lists codes ("HUMAN"), not the race names the star map colours by, so those fall back to the scenario's names, then the native slot order
-  const known = (l: readonly string[]) => l.length > 0 && l.every((r) => EMPIRE_RACES.includes(r));
-  const races = [snap.scenario.races ?? [], (scn?.races ?? []).map((r) => r.name)].find(known) ?? EMPIRE_RACES;
+  const races = raceNames(snap, scn);
   return snap.fleets.map((f) => ({
     id: f.id,
     owner: races[f.owner] ?? "",
@@ -144,6 +147,17 @@ export const toFleets = (snap: Snapshot, scn?: ScnFull | null): FleetMark[] => {
     name: f.name,
     shipCount: f.shipCount,
     ships: f.ships,
+    moving: f.moving,
+    routeStarIds: f.routeStarIds,
+    etaSteps: f.etaSteps,
+    etaStepsTotal: f.etaStepsTotal,
+    speed: f.speed,
+    range: f.range,
+    hullClass: f.hullClass,
+    model: f.model,
+    designSpeed: f.designSpeed,
+    fuelTank: f.fuelTank,
+    colony: f.colony,
     x: 0.05 + (f.x - x0) * k,
     y: 0.05 + (f.y - y0) * k,
     z: (f.z - zmid) * k,
@@ -157,19 +171,19 @@ export const toSystems = (snap: Snapshot, scn?: ScnFull | null, race?: string): 
   }
   const { x0, y0, k, zmid } = frame(base);
   const mine = race ?? scn?.playerRace ?? "";
+  const races = raceNames(snap, scn);
   const econBy = new Map(
     (snap.planets ?? []).filter((p) => p.econ).map((p) => [p.id, { id: p.id, name: p.name, econ: p.econ! }]),
   );
   return base.map((s) => {
     const sc = scn && scn.stars.length === base.length ? scn.stars[s.id] : undefined;
     const [colour = "", sizeWord = ""] = (sc?.type ?? "").split(/\s+/);
-    const planetList = sc?.planets.map((p, i) => ({
-      id: s.planetIds[i],
-      type: p.type,
-      n: p.n,
-      owner: p.owner,
-      home: p.owner === mine && mine !== "",
-    }));
+    // the scenario file only knows the start owners: a planet taken since (colonized, invaded) shows the owner the economy holds now
+    const planetList = sc?.planets.map((p, i) => {
+      const live = econBy.get(s.planetIds[i])?.econ.empire;
+      const owner = live === undefined ? p.owner : live === 9 ? NEUTRAL : (races[live] ?? p.owner);
+      return { id: s.planetIds[i], type: p.type, n: p.n, owner, home: owner === mine && mine !== "" };
+    });
     const owner = planetList?.find((p) => p.owner !== NEUTRAL)?.owner ?? "";
     return {
       id: s.id,

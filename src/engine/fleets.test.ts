@@ -9,7 +9,7 @@ describe("king_fleets.json", () => {
     readFileSync(resolve(__dirname, "fixtures/king_fleets.json"), "utf8"),
   ) as FleetsDump;
   const king = readFileSync(
-    resolve(__dirname, "../../../game/SCENARIO/KING.SCN"),
+    resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"),
   );
   it("new game has none, end has 24 on valid stars", () => {
     expect(fleetsFromDump(dump, "afterNewGame")).toHaveLength(0);

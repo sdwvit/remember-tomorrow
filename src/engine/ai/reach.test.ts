@@ -7,7 +7,7 @@ import { buildGalaxy } from "./galaxy";
 import {} from "./model";
 import { starIsReachable } from "./reach";
 
-const g0 = () => buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))));
+const g0 = () => buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN"))));
 
 describe("004af0b0 StarIsReachable", () => {
   it("same star or missing star: reachable without a search", () => {

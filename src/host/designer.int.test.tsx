@@ -26,7 +26,7 @@ import { ownHulls, placeableItems, placeCheck } from "../engine/ai/designeditor"
 const HUMANS = 6;
 const TAB = ["", "Weapons", "Engines", "Generators", "Armour", "Shields", "Special equipment"]; // by item class
 
-const bytes = readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"));
+const bytes = readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"));
 const pub = (p: string) => readFileSync(resolve(__dirname, "../../public", p.replace(/^\//, "")));
 const ab = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 

@@ -5,7 +5,7 @@ import { parseScenarioFull } from "./scenarioFull";
 import { createEngine } from "../engine";
 import { RACES, type RaceCode } from "../engine/races";
 
-const DIR = resolve(__dirname, "../../../game/SCENARIO");
+const DIR = resolve(__dirname, "../../public/game/SCENARIO");
 const files = readdirSync(DIR)
   .filter((f) => f.toUpperCase().endsWith(".SCN"))
   .sort();

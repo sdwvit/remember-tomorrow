@@ -27,7 +27,7 @@ import { game, useGame } from "../app/store";
 import * as realPersist from "../app/persist";
 
 const bytes = readFileSync(
-  resolve(__dirname, "../../../game/SCENARIO/KING.SCN"),
+  resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"),
 );
 
 beforeEach(async () => {

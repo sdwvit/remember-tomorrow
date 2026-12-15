@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="22" viewBox="225 0 110 22">
+<title>Map frame top centre — diamond — simplified metallic interface</title>
+<defs>
+  <linearGradient id="metal" x1="0" y1="0" x2="0.8" y2="1">
+    <stop stop-color="#3b5151"/><stop offset="0.42" stop-color="#263737"/><stop offset="1" stop-color="#1b292b"/>
+  </linearGradient>
+  <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#425b5b"/><stop offset="0.25" stop-color="#344949"/><stop offset="0.8" stop-color="#253536"/><stop offset="1" stop-color="#1a2829"/>
+  </linearGradient>
+  <linearGradient id="inset" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#10191a"/><stop offset="1" stop-color="#1a2526"/>
+  </linearGradient>
+</defs>
+<path d="M8 0H552Q560 0 560 8V514Q560 522 552 522H8Q0 522 0 514V8Q0 0 8 0ZM35 22H533Q536 22 536 25V498Q536 501 533 501H35Q32 501 32 498V25Q32 22 35 22Z" fill="url(#metal)" fill-rule="evenodd"/>
+<rect x="0.5" y="0.5" width="559" height="521" rx="7.5" fill="none" stroke="#536b6a" stroke-width="1"/>
+<rect x="2.5" y="2.5" width="555" height="517" rx="5.5" fill="none" stroke="#142021" stroke-width="1"/>
+<path d="M8 3.5H552 M3.5 8V514" fill="none" stroke="#425655" stroke-width="1" stroke-linejoin="round"/>
+<path d="M40 11.0l5 -4.0H265l5 4.0l-5 4.0H45Z" fill="#182526" stroke="#101a1b" stroke-width="1" stroke-linejoin="round"/><path d="M46 14H264" fill="none" stroke="#46605e" stroke-width="1" stroke-linejoin="round"/><path d="M47 9H263" fill="none" stroke="#2e4141" stroke-width="1" stroke-linejoin="round"/>
+<path d="M290 11.0l5 -4.0H515l5 4.0l-5 4.0H295Z" fill="#182526" stroke="#101a1b" stroke-width="1" stroke-linejoin="round"/><path d="M296 14H514" fill="none" stroke="#46605e" stroke-width="1" stroke-linejoin="round"/><path d="M297 9H513" fill="none" stroke="#2e4141" stroke-width="1" stroke-linejoin="round"/>
+<path d="M274 11l6 -3 6 3 -6 3Z" fill="#425957" stroke="#192829" stroke-width="1" stroke-linejoin="round"/>
+</svg>

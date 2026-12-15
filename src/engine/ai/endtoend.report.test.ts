@@ -25,7 +25,7 @@ const scenarios: [string, () => EngineInit][] = [
   [
     "KING new game",
     () => ({
-      scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))),
+      scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN"))),
       seed: 11,
       ai: true,
     }),

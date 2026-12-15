@@ -366,7 +366,7 @@ describe("failed write", () => {
 describe("real engine, real scenario bytes", () => {
   it("game.newGame fetches the .SCN, the engine reads it and the star map shows the engine's revision", async () => {
     const file = "KING.SCN";
-    const bytes = readFileSync(resolve(__dirname, "../../../game/SCENARIO", file));
+    const bytes = readFileSync(resolve(__dirname, "../../public/game/SCENARIO", file));
     vi.stubGlobal("fetch", async (url: string) =>
       String(url).startsWith("/api/scenario/") ? new Response(bytes) : new Response("[]"),
     );

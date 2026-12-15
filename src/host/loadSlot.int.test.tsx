@@ -28,7 +28,7 @@ import { Screen } from "../components/Screen/Screen";
 import { useGame, game } from "../app/store";
 import * as realPersist from "../app/persist";
 
-const bytes = readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"));
+const bytes = readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"));
 
 beforeEach(async () => {
   await realPersist.closeDb();

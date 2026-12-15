@@ -75,7 +75,7 @@ it("a player fleet flies to the next star and arrives", () => {
 
 it("new game: a built player ship appears as a fleet, can be routed, flies and arrives", () => {
   const e = createEngine({
-    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"))),
+    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"))),
     seed: 3,
     newGameTick: true,
     ai: true,

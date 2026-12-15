@@ -37,7 +37,7 @@ const late = dump.snapshots.at(-1).fleets as {
   moving: boolean;
   ships: { design: number }[];
 }[];
-const bytes = new Uint8Array(readFileSync(`${process.cwd()}/../game/SCENARIO/KING.SCN`));
+const bytes = new Uint8Array(readFileSync(`${process.cwd()}/public/game/SCENARIO/KING.SCN`));
 const init: FleetInit[] = late.map((f, i) => ({
   id: i,
   owner: f.owner,

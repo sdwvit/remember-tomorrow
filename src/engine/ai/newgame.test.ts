@@ -6,7 +6,7 @@ import { createEngine } from "../index";
 describe("a new game with the AI", () => {
   it("builds ships for four years: no item of an unknown type, fleets appear, the fleet walk survives merges", () => {
     const e = createEngine({
-      scenario: readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+      scenario: readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")),
       seed: 5,
       newGameTick: true,
       ai: true,

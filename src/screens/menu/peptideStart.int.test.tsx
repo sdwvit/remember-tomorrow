@@ -29,7 +29,7 @@ import { useGame } from "../../app/store";
 import * as realPersist from "../../app/persist";
 
 // PEPTIDE for every race the menu offers: what the player sees must show exactly one own planet (the race's home), end to end through the real host.
-const bytes = readFileSync(resolve(__dirname, "../../../../game/SCENARIO/PEPTIDE.SCN"));
+const bytes = readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/PEPTIDE.SCN"));
 const RACES = ["SHARA", "ERIAN", "GAVAK", "MAGEL", "HUMAN", "VAGAL"] as const;
 
 beforeEach(async () => {

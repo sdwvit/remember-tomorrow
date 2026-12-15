@@ -9,7 +9,7 @@ import { RACES } from "../races";
 import { validateAiDesigns } from "./racedesigns";
 import { validateDecks } from "./designeditor";
 
-const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")));
 
 describe("race designs (custom difficulty)", () => {
   it("the preview gives defaults for every race and the starting designs as editable drafts", () => {

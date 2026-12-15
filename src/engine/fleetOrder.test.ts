@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { createEngine } from "./index";
 import { fleetMenuItems } from "./ai/playerorders";
 
-const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN")));
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN")));
 
 describe("fleetOrder command", () => {
   it("is refused without the AI galaxy", () => {

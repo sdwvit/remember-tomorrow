@@ -47,7 +47,7 @@ const world = (): {
 } => {
   const g = buildGalaxy(
     parseScenarioFull(
-      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+      readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")),
     ),
     [],
     6,

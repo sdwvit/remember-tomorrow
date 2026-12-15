@@ -8,7 +8,7 @@ import { addPlan } from "./plans";
 const g0 = () =>
   buildGalaxy(
     parseScenarioFull(
-      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+      readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")),
     ),
   );
 
@@ -70,7 +70,7 @@ describe("004af4f0 removePlan", () => {
     const { addPlan, removePlan } = await import("./plans");
     const g = buildGalaxy(
       parseScenarioFull(
-        readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+        readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")),
       ),
       [],
       6,

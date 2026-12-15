@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseScenario, scenarioRow } from "./scenario";
 
-const dir = resolve(__dirname, "../../../game/SCENARIO");
+const dir = resolve(__dirname, "../../public/game/SCENARIO");
 const files = readdirSync(dir)
   .filter((f) => /\.scn$/i.test(f))
   .sort();

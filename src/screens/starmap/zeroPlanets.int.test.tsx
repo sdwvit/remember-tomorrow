@@ -29,7 +29,7 @@ import { useGame } from "../../app/store";
 import * as realPersist from "../../app/persist";
 
 // A game where the player owns no planet at all (a new game with 0 owned planets): the real KING.SCN stars, the player race is one nobody has.
-const scn = (f: string) => readFileSync(resolve(__dirname, "../../../../game/SCENARIO", f));
+const scn = (f: string) => readFileSync(resolve(__dirname, "../../../public/game/SCENARIO", f));
 const junk = (el: HTMLElement) => el.textContent!.match(/NaN|undefined|\[object|Infinity/g);
 
 const setup = async (explored: boolean, file = "KING.SCN") => {

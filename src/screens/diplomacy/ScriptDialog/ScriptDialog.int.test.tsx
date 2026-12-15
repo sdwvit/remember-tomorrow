@@ -90,7 +90,8 @@ describe("script conversation modal", () => {
     render(<Screen />);
     expect(document.querySelector(".script-dialog")).toBeNull();
     expect(useGame.getState().screen).toBe("diplomacy");
-    fireEvent.click(screen.getByText("Yes"));
+    fireEvent.click(screen.getByText(/Yes/));
+    fireEvent.click(screen.getByText("OK"));
     expect(dispatch).toHaveBeenCalledWith({ type: "answerDialog", choice: 7 });
     act(() => useGame.setState({ dialog: null }));
     expect(useGame.getState().screen).toBe("starmap");

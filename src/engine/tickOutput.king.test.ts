@@ -8,7 +8,7 @@ import { kingEconomy } from "./fixtures/kingEconomy";
 // KING.SCN end to end: createEngine with the economy snapshot (fixtures/kingEconomy.ts), tickOutput for each planet in native index
 // order, compared with the native C pass (fixtures/king_tick_output.json from gen_king_tick_output.sh).
 const rd = (p: string) => readFileSync(new URL(p, import.meta.url));
-const scn = new Uint8Array(rd("../../../game/SCENARIO/KING.SCN"));
+const scn = new Uint8Array(rd("../../public/game/SCENARIO/KING.SCN"));
 const econ = kingEconomy as EconSnapshot & { planets: { index: number }[] };
 const oracle = JSON.parse(rd("./fixtures/king_tick_output.json").toString()) as { steps: { rec: string }[] };
 const f32 = (hex: string, off: number) => Buffer.from(hex, "hex").readFloatLE(off);

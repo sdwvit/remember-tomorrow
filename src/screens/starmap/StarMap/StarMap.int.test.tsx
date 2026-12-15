@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // store.ts fetches at import time, before any beforeEach runs
 vi.hoisted(() => {
@@ -496,31 +496,72 @@ describe("backdrop", () => {
   });
 });
 
-describe("control bar hot spots", () => {
-  const zoomText = () => screen.getByText(/zoom \d+%/).textContent!;
-  it("the +/- pair zooms in and out, the hex button resets zoom, pan and rotation", () => {
+const viewButton = (title: string) => screen.getByTitle(title).querySelector(".button")!;
+
+describe("view buttons beside Journal", () => {
+  const pos = (n: string) => {
+    const st = sysEl(n).style;
+    return [st.getPropertyValue("--px"), st.getPropertyValue("--py")];
+  };
+  const zoomPct = () => Number(/zoom (\d+)%/.exec(screen.getByText(/zoom \d+%/).textContent!)![1]);
+  beforeEach(() => vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] }));
+  afterEach(() => vi.useRealTimers());
+  // a held button moves the map frame by frame; a plain click (press and release at once) does nothing
+  const hold = (title: string, ms: number) => {
+    const el = screen.getByTitle(title);
+    fireEvent.pointerDown(el);
+    act(() => void vi.advanceTimersByTime(ms));
+    fireEvent.pointerUp(el);
+  };
+  it("a click does nothing; holding +/- zooms smoothly in and out", () => {
     render(<Screen />);
-    fireEvent.click(screen.getByTitle("Zoom in"));
-    expect(zoomText()).toMatch(/zoom 125%/);
-    fireEvent.click(screen.getByTitle("Zoom out"));
-    expect(zoomText()).toMatch(/zoom 100%/);
-    fireEvent.click(screen.getByTitle("Zoom in"));
-    const before = sysEl("Vega").style.getPropertyValue("--px");
-    press(viewport(), 1, 300, 300);
-    move(viewport(), 340, 300);
-    release(viewport(), 1, 340, 300);
-    press(viewport(), 2, 300, 300);
-    move(viewport(), 380, 330);
-    release(viewport(), 2, 380, 330);
-    fireEvent.click(screen.getByTitle("Reset view"));
-    expect(zoomText()).toMatch(/zoom 100%/);
-    fireEvent.click(screen.getByTitle("Zoom in"));
-    fireEvent.click(screen.getByTitle("Reset view"));
-    expect(sysEl("Vega").style.getPropertyValue("--px")).not.toBe(before); // 100% again, not the zoomed 125% position
+    fireEvent.click(viewButton("Zoom in"));
+    expect(zoomPct()).toBe(100);
+    hold("Zoom in", 200);
+    const zoomed = zoomPct();
+    expect(zoomed).toBeGreaterThan(100);
+    hold("Zoom out", 200);
+    expect(zoomPct()).toBeLessThan(zoomed);
+    const after = zoomPct();
+    act(() => void vi.advanceTimersByTime(200)); // released: no more movement
+    expect(zoomPct()).toBe(after);
   });
-  it("Reset view has a Ukrainian tooltip", () => {
+  it("a held arrow button pans the map and Reset view brings it back", () => {
+    render(<Screen />);
+    const before = sysEl("Vega").style.getPropertyValue("--px");
+    hold("Pan left", 300);
+    expect(sysEl("Vega").style.getPropertyValue("--px")).not.toBe(before);
+    fireEvent.click(viewButton("Reset view"));
+    expect(sysEl("Vega").style.getPropertyValue("--px")).toBe(before);
+  });
+  it("the arrow keys, + / - and Home / End act like the buttons while held", () => {
+    render(<Screen />);
+    const key = (k: string, ms: number) => {
+      fireEvent.keyDown(window, { key: k });
+      act(() => void vi.advanceTimersByTime(ms));
+      fireEvent.keyUp(window, { key: k });
+    };
+    const before = pos("Vega");
+    key("ArrowRight", 300);
+    expect(pos("Vega")).not.toEqual(before);
+    fireEvent.click(viewButton("Reset view"));
+    key("+", 200);
+    expect(zoomPct()).toBeGreaterThan(100);
+    fireEvent.click(viewButton("Reset view"));
+    key("Home", 300); // yaw
+    expect(pos("Vega")).not.toEqual(before);
+    fireEvent.click(viewButton("Reset view"));
+    key("End", 300); // pitch
+    expect(pos("Vega")).not.toEqual(before);
+  });
+});
+
+describe("view buttons", () => {
+  it("sit in the bottom-left row after the Journal button, as plate buttons, and Reset view has a Ukrainian tooltip", () => {
     setLang("uk");
     render(<Screen />);
+    const row = document.querySelector(".starmap__view-buttons")!;
+    expect(row.querySelectorAll(".plate").length).toBe(9); // + - , six arrow / rotate buttons, Reset view
     expect(screen.getByTitle("Скинути вигляд")).toBeInTheDocument();
   });
 });
@@ -620,14 +661,13 @@ describe("camera drags", () => {
     expect(screen.getByText(/Vega - /)).toBeInTheDocument(); // status line names the picked system
   });
 
-  it("Home resets the rotation", async () => {
-    const u = userEvent.setup();
+  it("the Reset view button resets the rotation", () => {
     render(<Screen />);
     const before = pos("Vega");
     press(viewport(), 2, 300, 300);
     move(viewport(), 400, 340);
     release(viewport(), 2, 400, 340);
-    await u.keyboard("{Home}");
+    fireEvent.click(document.querySelector('[title="Reset view"] .button')!);
     expect(pos("Vega")).toEqual(before);
   });
 });
@@ -690,36 +730,15 @@ describe("starting star", () => {
     move(viewport(), 380, 330);
     release(viewport(), 2, 380, 330);
     expect(px(home.id)[0]).not.toBeCloseTo(x0, 0);
-    fireEvent.click(document.querySelector<HTMLElement>('[title="Reset view"]')!);
+    fireEvent.click(viewButton("Reset view"));
     expect(px(home.id)[0]).toBeCloseTo(x0, 0);
     expect(px(home.id)[1]).toBeCloseTo(y0, 0);
   });
   it("no start star: Reset view falls back to the map centre", () => {
     useGame.setState({ systems: SYSTEMS, startStarId: null });
     render(<Screen />);
-    fireEvent.click(document.querySelector<HTMLElement>('[title="Reset view"]')!);
+    fireEvent.click(viewButton("Reset view"));
     expect(document.querySelector(".starmap__system")).not.toBeNull();
-  });
-});
-
-describe("control bar", () => {
-  const css = readFileSync(`${process.cwd()}/src/screens/starmap/StarMap/StarMap.css`, "utf8");
-  const rule = (sel: string) => new RegExp(`${sel.replace(/\./g, "\\.")} \\{([^}]*)\\}`).exec(css)![1];
-  it("spans the map: a framed strip with a fixed, centred controls block", () => {
-    render(<Screen />);
-    const wrap = document.querySelector(".starmap__barwrap")!;
-    expect([...wrap.children].map((c) => c.className)).toEqual(["starmap__bar"]);
-    expect(rule(".starmap__barwrap")).toMatch(/width: 100%/);
-    expect(rule(".starmap__barwrap")).toMatch(/1fr 260px 1fr/); // the block stays centred
-    expect(rule(".starmap__barwrap")).toMatch(/map\.svg\) 22 24 6 32 fill/);
-    expect(rule(".starmap__bar")).toMatch(/width: 260px/);
-    expect(rule(".starmap__bar")).toMatch(/-150px 0 no-repeat/); // art x 150..410
-  });
-  it("hot spots sit inside the controls block, offsets from its left edge", () => {
-    render(<Screen />);
-    const x = (title: string) =>
-      document.querySelector<HTMLElement>(`.starmap__bar [title="${title}"]`)!.style.getPropertyValue("--x");
-    expect([x("Zoom in"), x("Zoom out"), x("Reset view")]).toEqual(["39px", "61px", "216px"]);
   });
 });
 

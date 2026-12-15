@@ -15,7 +15,7 @@ import { useGame, game } from "../../../app/store";
 import { mapState } from "../mapState";
 import { HOME } from "../../battle/camera";
 
-const KING = new Uint8Array(readFileSync(resolve(__dirname, "../../../../../game/SCENARIO/KING.SCN")));
+const KING = new Uint8Array(readFileSync(resolve(__dirname, "../../../../public/game/SCENARIO/KING.SCN")));
 const base = { ...useGame.getState().settings };
 const fetched: string[] = [];
 const S = (id: number) => ({

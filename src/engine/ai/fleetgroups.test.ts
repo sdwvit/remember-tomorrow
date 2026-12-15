@@ -37,7 +37,7 @@ const group = (designId: number, designName?: string): GroupInit => ({
 
 describe("installFleetGroups: a group whose design id has no row (native 004b02e0 'Wrong designId')", () => {
   const scn = parseScenarioFull(
-    readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+    readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")),
   );
   const fleet = (groups: GroupInit[]): FleetInit =>
     ({ id: 0, owner: 0, starId: 0, ships: [], groups, name: "f" }) as FleetInit;

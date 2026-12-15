@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { createEngine } from "./index";
 import { kingEconomy } from "./fixtures/kingEconomy";
 
-const king = readFileSync(resolve(__dirname, "../../../game/SCENARIO/KING.SCN"));
+const king = readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"));
 type Item = { type: number; costs: null };
 // KING: the local empire's planet 25 is the home; give a second local planet a spaceport so it can receive
 const make = () => {

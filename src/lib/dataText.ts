@@ -264,6 +264,7 @@ export const D: Record<string, { uk: string }> = {
   "Music volume": { uk: "Гучність музики" },
   "Sound volume": { uk: "Гучність звуків" },
   "Full screen": { uk: "Повний екран" },
+  "Double size (2x)": { uk: "Подвійний розмір (2x)" },
   Language: { uk: "Мова" },
   "Depth shade": { uk: "Затінення глибини" },
   Background: { uk: "Тло" },
@@ -275,6 +276,9 @@ export const D: Record<string, { uk: string }> = {
   // fleet panel
   Model: { uk: "Модель" },
   Speed: { uk: "Швидкість" },
+  "Fuel tank volume": { uk: "Об'єм паливних баків" },
+  "Fuel reserve": { uk: "Запас пального" },
+  "Colony modules": { uk: "Колонізаційні модулі" },
   "Custom difficulty": { uk: "Власна складність" },
   "Loading...": { uk: "Завантаження..." },
   "AI skill": { uk: "Майстерність АІ" },

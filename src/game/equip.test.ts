@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { EQUIP_KINDS, byKind, forHullClass, parseEquip } from "./equip";
+import { EQUIP_KINDS, byKind, forHullClass, type Equip } from "./equip";
 
-const file = (p: string) => readFileSync(resolve(__dirname, "../../../", p));
-const all = parseEquip(file("game/equip.all"));
+const file = (p: string) => readFileSync(resolve(__dirname, "../../", p));
+const all = JSON.parse(file("public/json/design/equip.json").toString("utf8")) as Equip[];
 
-describe("equip.all", () => {
+describe("equip.json (from equip.all)", () => {
   it("parses 235 items: 108 weapons, 25 engines, 24 generators, 20 shields, 33 armours, 25 specials", () => {
     expect(all).toHaveLength(235);
     expect(Object.fromEntries(EQUIP_KINDS.map((k) => [k, byKind(all, k).length]))).toEqual({

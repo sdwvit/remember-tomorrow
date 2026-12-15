@@ -167,37 +167,6 @@ const Backdrop = ({
   );
 };
 
-// Invisible click area over a hole of a skin (offsets from the skin's left/top, as in the .ui holes).
-const Hot = ({
-  x,
-  y,
-  w,
-  h,
-  title,
-  onPress,
-}: {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  title: string;
-  onPress: () => void;
-}) => (
-  <div
-    className="starmap__hot"
-    title={title}
-    onClick={onPress}
-    style={
-      {
-        "--x": `${x}px`,
-        "--y": `${y}px`,
-        "--w": `${w}px`,
-        "--h": `${h}px`,
-      } as CSSProperties
-    }
-  />
-);
-
 // The native ring of fleet marks at a star (g_00493560): ring k has radius 16 + 12k and round(pi / asin(6 / radius)) marks.
 export const ringSlot = (i: number, total: number): { a: number; r: number } => {
   if (total <= 0 || i < 0) {
@@ -216,6 +185,10 @@ export const ringSlot = (i: number, total: number): { a: number; r: number } => 
     r += 12;
   }
 };
+
+const PAN_SPEED = 300; // px per second while a pan button is held
+const ROTATE_SPEED = 120; // pixels of right-drag per second while Home / End is held
+const ZOOM_RATE = 4; // zoom quadruples per second while a zoom button is held
 
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
@@ -398,6 +371,7 @@ export const StarMap = ({
   }, []);
   const [pausedLocal, setPausedLocal] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
+  const uiZoom = useGame((g) => (g.settings.doubleSize ? 2 : 1));
   const labels = useGame((g) => g.settings.starNames);
   const setLabels = (on: boolean) => game.setSetting("starNames", on);
   const [dragging, setDragging] = useState<"box" | "pan" | "rotate" | null>(null); // active drag mode: sets the cursor
@@ -468,6 +442,41 @@ export const StarMap = ({
   });
   const zoomAt = (factor: number, mx = size.w / 2, my = size.h / 2) =>
     setView((v) => clampView(zoomAround(v, base, size.w, size.h, factor, mx, my)));
+  // Held view buttons (zoom, pan) move the map smoothly, frame-rate independent, until released; a plain click does nothing.
+  const holdRaf = useRef(0);
+  const stopHold = () => {
+    cancelAnimationFrame(holdRaf.current);
+    holdRaf.current = 0;
+  };
+  const startHold = (apply: (seconds: number) => void) => {
+    stopHold();
+    let last = performance.now();
+    const step = (now: number) => {
+      apply(Math.min(now - last, 50) / 1000);
+      last = now;
+      holdRaf.current = requestAnimationFrame(step);
+    };
+    holdRaf.current = requestAnimationFrame(step);
+  };
+  const shiftDown = useRef(false); // Shift reverses the rotation of the Home / End buttons and keys
+  const holdProps = (apply: (seconds: number) => void) => ({
+    onPointerDown: (e: { shiftKey: boolean }) => {
+      shiftDown.current = e.shiftKey;
+      startHold(apply);
+    },
+    onPointerUp: stopHold,
+    onPointerLeave: stopHold,
+    onPointerCancel: stopHold,
+  });
+  const panHeld = (dx: number, dy: number) => (sec: number) =>
+    setView((v) => clampView(pan(v, base * v.zoom, dx * PAN_SPEED * sec, dy * PAN_SPEED * sec)));
+  const zoomHeld = (dir: 1 | -1) => (sec: number) => zoomAt(ZOOM_RATE ** (dir * sec));
+  // Home spins the map (yaw), End tilts it (pitch); hold Shift to go the other way.
+  const rotateHeld = (axis: "yaw" | "pitch") => (sec: number) => {
+    const d = ROTATE_SPEED * sec * (shiftDown.current ? -1 : 1);
+    setView((v) => rotate(v, axis === "yaw" ? d : 0, axis === "pitch" ? d : 0));
+  };
+  useEffect(() => stopHold, []);
   const centerOn = (id: number | null) => {
     const t = systems.find((x) => x.id === id);
     setView((v) => (t ? clampView({ ...v, cx: t.x, cy: t.y }) : homeView));
@@ -500,17 +509,91 @@ export const StarMap = ({
       } else if (e.key === " " && !e.repeat) {
         e.preventDefault();
         setPaused(!paused);
-      } else if (e.key === "+" || e.key === "=") {
-        zoomAt(1.25);
-      } else if (e.key === "-") {
-        zoomAt(1 / 1.25);
-      } else if (e.key === "Home") {
-        setView(homeView);
       }
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   });
+  // Held keys do what the view buttons do: arrows pan, + / - zoom, all smoothly until released.
+  const heldView = useRef({ panHeld, zoomHeld, rotateHeld });
+  heldView.current = { panHeld, zoomHeld, rotateHeld };
+  useEffect(() => {
+    if (preview) {
+      return;
+    }
+    const held = new Map<string, (sec: number) => void>();
+    let raf = 0;
+    let last = 0;
+    const act = (key: string): ((sec: number) => void) | null => {
+      const { panHeld: pn, zoomHeld: zm, rotateHeld: rt } = heldView.current;
+      switch (key) {
+        case "ArrowUp":
+          return pn(0, 1);
+        case "ArrowDown":
+          return pn(0, -1);
+        case "ArrowLeft":
+          return pn(1, 0);
+        case "ArrowRight":
+          return pn(-1, 0);
+        case "+":
+        case "=":
+          return zm(1);
+        case "-":
+          return zm(-1);
+        case "Home":
+          return rt("yaw");
+        case "End":
+          return rt("pitch");
+        default:
+          return null;
+      }
+    };
+    const step = (now: number) => {
+      const sec = Math.min(now - last, 50) / 1000;
+      last = now;
+      for (const key of held.keys()) {
+        act(key)?.(sec);
+      }
+      raf = requestAnimationFrame(step);
+    };
+    const down = (e: KeyboardEvent) => {
+      shiftDown.current = e.shiftKey;
+      const el = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || useGame.getState().settingsOpen || el instanceof Element && el.closest("input, textarea, select")) {
+        return;
+      }
+      if (act(e.key) && !held.has(e.key)) {
+        e.preventDefault();
+        held.set(e.key, () => {});
+        if (!raf) {
+          last = performance.now();
+          raf = requestAnimationFrame(step);
+        }
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      shiftDown.current = e.shiftKey;
+      held.delete(e.key);
+      if (held.size === 0) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    const clear = () => {
+      held.clear();
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+      clear();
+    };
+  }, [preview]);
   // the context menu closes on a press anywhere outside it
   useEffect(() => {
     if (!menu) {
@@ -587,6 +670,47 @@ export const StarMap = ({
       setView(d.button === 2 ? rotate(d.from, dx, dy) : clampView(pan(d.from, base * d.from.zoom, dx, dy)));
     }
   };
+  // The context menu: right click without a drag, or a double tap on touch. Selects the system and opens its menu, or clears on empty space.
+  const openContext = (sys: number | null, clientX: number, clientY: number) => {
+    const r = vp.current!.getBoundingClientRect();
+    const at = {
+      x: Math.min(clientX - r.left, size.w - 140),
+      y: Math.min(clientY - r.top, size.h - 130),
+    };
+    // with fleets selected the menu opens anywhere and the selection stays (the fleet orders will live here)
+    if (selFleets.length) {
+      setMenu({ id: sys, ...at });
+      return;
+    }
+    if (sys == null) {
+      setMenu(null);
+      select(null);
+      return;
+    }
+    select(sys);
+    if (!starMenuPlanets(byId.get(sys)!).length) {
+      setMenu(null);
+      return;
+    }
+    setMenu({ id: sys, ...at });
+  };
+  // A second touch tap near the first within 350 ms is a double tap (opens the context menu); mouse clicks never count.
+  const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
+  const tappedTwice = (e: { clientX: number; clientY: number; nativeEvent: Event }) => {
+    if ((e.nativeEvent as PointerEvent).pointerType !== "touch") {
+      return false;
+    }
+    const now = performance.now();
+    const p = lastTap.current;
+    if (p && now - p.t < 350 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 30) {
+      lastTap.current = null;
+      lastDoubleTap.current = now;
+      return true;
+    }
+    lastTap.current = { t: now, x: e.clientX, y: e.clientY };
+    return false;
+  };
+  const lastDoubleTap = useRef(0); // the browser's own dblclick that follows a double tap must not also centre on the star
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
@@ -624,35 +748,14 @@ export const StarMap = ({
       return;
     }
     if (d.button === 2) {
-      // right click without a drag: select the system and open its menu, or clear on empty space
-      const r = vp.current!.getBoundingClientRect();
-      // with fleets selected the menu opens anywhere and the selection stays (the fleet orders will live here)
-      if (selFleets.length) {
-        setMenu({
-          id: d.sys ?? null,
-          x: Math.min(e.clientX - r.left, size.w - 140),
-          y: Math.min(e.clientY - r.top, size.h - 130),
-        });
-        return;
-      }
-      if (d.sys == null) {
-        setMenu(null);
-        select(null);
-        return;
-      }
-      select(d.sys);
-      if (!starMenuPlanets(byId.get(d.sys)!).length) {
-        setMenu(null);
-        return;
-      }
-      setMenu({
-        id: d.sys,
-        x: Math.min(e.clientX - r.left, size.w - 140),
-        y: Math.min(e.clientY - r.top, size.h - 130),
-      });
+      openContext(d.sys, e.clientX, e.clientY);
     } else if (d.button === 0 && e.target === e.currentTarget) {
-      select(null);
-    } // empty space deselects; systems handle their own clicks
+      if (tappedTwice(e)) {
+        openContext(null, e.clientX, e.clientY);
+      } else {
+        select(null);
+      }
+    } // empty space deselects (a double tap opens the menu); systems handle their own clicks
   };
 
   // The fleet context menu (native 004a51e0) acts on every selected fleet of the player that offers the entry (RT-62 sends the other selected fleets the same order).
@@ -867,10 +970,17 @@ export const StarMap = ({
                       orderRoutes(y.id);
                       return;
                     }
+                    if (tappedTwice(e)) {
+                      openContext(y.id, e.clientX, e.clientY);
+                      return;
+                    }
                     select(on && selIds.length === 1 ? null : y.id);
                   }}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
+                    if (performance.now() - lastDoubleTap.current < 600) {
+                      return;
+                    }
                     select(y.id);
                     centerOn(y.id);
                   }}
@@ -939,6 +1049,67 @@ export const StarMap = ({
                 </PlateButton>
               </div>
             )}
+            <div
+              className="starmap__view-buttons"
+              onPointerDown={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+            >
+              <div className="starmap__zoom">
+                <div title={t("Zoom in")} {...holdProps(zoomHeld(1))}>
+                  <PlateButton grow={1} h={18} onPress={() => {}}>
+                    +
+                  </PlateButton>
+                </div>
+                <div title={t("Zoom out")} {...holdProps(zoomHeld(-1))}>
+                  <PlateButton grow={1} h={18} onPress={() => {}}>
+                    −
+                  </PlateButton>
+                </div>
+              </div>
+              <div className="starmap__pan">
+                {(
+                  [
+                    ["Home", "yaw"],
+                    ["End", "pitch"],
+                  ] as const
+                ).map(([label, axis]) => (
+                  <div
+                    key={label}
+                    className={`starmap__pan-${label.toLowerCase()}`}
+                    title={t(axis === "yaw" ? "Rotate (hold; Shift reverses)" : "Tilt (hold; Shift reverses)")}
+                    {...holdProps(rotateHeld(axis))}
+                  >
+                    <PlateButton grow={1} h={18} onPress={() => {}}>
+                      {label}
+                    </PlateButton>
+                  </div>
+                ))}
+                {(
+                  [
+                    ["Up", "▲", 0, 1],
+                    ["Left", "◀", 1, 0],
+                    ["Right", "▶", -1, 0],
+                    ["Down", "▼", 0, -1],
+                  ] as const
+                ).map(([name, glyph, dx, dy]) => (
+                  <div
+                    key={name}
+                    className={`starmap__pan-${name.toLowerCase()}`}
+                    title={t(`Pan ${name.toLowerCase()}`)}
+                    {...holdProps(panHeld(dx, dy))}
+                  >
+                    <PlateButton grow={1} h={18} onPress={() => {}}>
+                      {glyph}
+                    </PlateButton>
+                  </div>
+                ))}
+              </div>
+              <div title={t("Reset view")}>
+                <PlateButton grow={1} h={24} onPress={() => setView(homeView)}>
+                  {t("Reset view")}
+                </PlateButton>
+              </div>
+            </div>
             {fleets.filter(fleetSeen).map((f) => {
               const { q, px: fx, py: fy } = fleetAt(f);
               if (q.px < -40 || q.py < -40 || q.px > size.w + 40 || q.py > size.h + 40) {
@@ -961,6 +1132,16 @@ export const StarMap = ({
                     e.stopPropagation();
                     if (attackArmed) {
                       attackFleet(f.id);
+                      return;
+                    }
+                    if (tappedTwice(e)) {
+                      setSelIds([]);
+                      setSelFleets([f.id]);
+                      setMenu({
+                        id: null,
+                        x: Math.min(e.clientX - vp.current!.getBoundingClientRect().left, size.w - 140),
+                        y: Math.min(e.clientY - vp.current!.getBoundingClientRect().top, size.h - 130),
+                      });
                       return;
                     }
                     setSelIds([]);
@@ -1083,49 +1264,6 @@ export const StarMap = ({
                 </button>
               </div>
             )}
-            {hover != null &&
-              !menu &&
-              (() => {
-                const y = systems.find((q) => q.id === hover);
-                if (!y) {
-                  return null;
-                }
-                const { px, py } = toScreen(y);
-                return (
-                  <div
-                    className="starmap__tip"
-                    style={
-                      {
-                        "--tx": `${Math.min(px + 16, size.w - 150)}px`,
-                        "--ty": `${Math.max(py - 50, 4)}px`,
-                        "--c": color(y.owner),
-                      } as CSSProperties
-                    }
-                  >
-                    <Text size={12} className="starmap__tip-title">
-                      {y.owner ? `${y.name} · ${raceLabel(t, y.owner)}` : y.name}
-                    </Text>
-                    <Text size={11}>
-                      {y.planets} {t("planets")} · {t("pop")} {y.pop}
-                    </Text>
-                  </div>
-                );
-              })()}
-          </div>
-        </div>
-        <div className="starmap__barwrap">
-          <div className="starmap__bar">
-            <Hot x={39} y={24} w={22} h={28} title={t("Zoom in")} onPress={() => zoomAt(1.25)} />
-            <Hot x={61} y={24} w={22} h={28} title={t("Zoom out")} onPress={() => zoomAt(1 / 1.25)} />
-            <Hot
-              x={93}
-              y={4}
-              w={106}
-              h={53}
-              title={t("Navigate: centre on selection (none: whole map)")}
-              onPress={() => centerOn(sel)}
-            />
-            <Hot x={216} y={24} w={36} h={28} title={t("Reset view")} onPress={() => setView(homeView)} />
           </div>
         </div>
         <div className="starmap__status">
@@ -1135,7 +1273,7 @@ export const StarMap = ({
         </div>
       </div>
       {/* right column: clock, side panel, four buttons */}
-      <div className="starmap__col starmap__col--side" style={{ "--side-k": sideScale(winW) } as CSSProperties}>
+      <div className="starmap__col starmap__col--side" style={{ "--side-k": sideScale(winW / uiZoom) } as CSSProperties}>
         <TimeWidget paused={paused} date={date} onPause={setPaused} />
         <div className="starmap__side">
           {selFleets.length === 0 && selIds.length === 1 && s ? (

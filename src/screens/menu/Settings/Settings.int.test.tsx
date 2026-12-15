@@ -61,7 +61,7 @@ describe("Settings dialog", () => {
     }
     await u.click(screen.getByText("Display"));
     expect(screen.queryByText("Attitude recovery")).toBeNull();
-    expect(document.querySelectorAll(".settings__row")).toHaveLength(1); // Full screen only
+    expect(document.querySelectorAll(".settings__row")).toHaveLength(2); // Full screen and Double size
     for (const gone of ["Scaling", "Window size", "Widescreen (next launch)"]) {
       expect(screen.queryByText(gone)).toBeNull();
     }

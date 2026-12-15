@@ -31,6 +31,7 @@ export type Lang = "en" | "uk";
 // All F10 settings of the game (modules/options/options.c, categories Display / Interface / Map / Gameplay). Values are the game's own numbers.
 export type Settings = {
   fullscreen: boolean;
+  doubleSize: boolean; // scale every element 2x
   language: Lang;
   depthShade: number /* 0..100 step 5 */;
   background: number /* -1 off, 0 auto, 1..bgCount */;
@@ -95,6 +96,11 @@ export type FleetMark = {
   etaStepsTotal?: number;
   speed?: number;
   range?: number;
+  hullClass?: string;
+  model?: string;
+  designSpeed?: number;
+  fuelTank?: number;
+  colony?: { loaded: number; capacity: number };
 }; // flight data (engine FleetView)
 export type Tunnel = { a: number; b: number; cost: number }; // star ids
 export type LastCommand = {
@@ -147,6 +153,7 @@ export const useGame = create<{
 }>(() => ({
   settings: {
     fullscreen: false,
+    doubleSize: false,
     language: "en",
     depthShade: 50,
     background: 0,
@@ -541,6 +548,13 @@ export const refreshSlots = () =>
     .then((slots) => useGame.setState({ slots }))
     .catch((e) => console.warn("slots", e));
 refreshSlots();
+
+// "Double size" scales the whole screen 2x through the --ui-zoom custom property read by .screen.
+useGame.subscribe((g, p) => {
+  if (g.settings.doubleSize !== p.settings.doubleSize) {
+    document.documentElement.style.setProperty("--ui-zoom", g.settings.doubleSize ? "2" : "1");
+  }
+});
 
 watchFullscreen((on) =>
   useGame.setState((g) => (g.settings.fullscreen === on ? g : { settings: { ...g.settings, fullscreen: on } })),

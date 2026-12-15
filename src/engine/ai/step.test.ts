@@ -5,7 +5,7 @@ import { createEngine, restoreEngine } from "../index";
 import { StepTable, STEP_ORDER, stepWhen } from "./step";
 import { MsvcRng } from "../rng";
 
-const king = new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
+const king = new Uint8Array(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")));
 
 describe("per-step clock (g_004a0e50)", () => {
   it("runs the native calls in native order with their native conditions", () => {

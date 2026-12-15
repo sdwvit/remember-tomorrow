@@ -95,30 +95,38 @@ export const FleetPanel = ({
     return (
       <div className="fleetp fleetp--own">
         <div className="fleetp__head">
-          <Text size={16}>{f.name || t("Fleet")}</Text>
+          <Text size={16}>
+            {f.name || t("Fleet")}
+            {f.hullClass && <> · {t(f.hullClass)}</>}
+          </Text>
           <Text size={16}>{f.shipCount}</Text>
         </div>
         <div className="fleetp__bar">
           <i />
         </div>
-        {model != null && (
+        {(model ?? f.model) != null && (
           <Text size={16}>
-            {t("Model")} "{model}"
+            {t("Model")} "{model ?? f.model}"
           </Text>
         )}
-        {speed != null && (
+        {(speed ?? f.designSpeed) != null && (
           <Text size={16}>
-            {t("Speed")} {speed}
+            {t("Speed")} {speed ?? f.designSpeed}
           </Text>
         )}
-        {f.speed != null && speed == null && (
+        {f.fuelTank != null && (
           <Text size={16}>
-            {t("Speed")} {Math.round(f.speed * 10) / 10}
+            {t("Fuel tank volume")} {Math.round(f.fuelTank)}
           </Text>
         )}
-        {f.range != null && (
+        {f.range != null && f.fuelTank != null && (
           <Text size={16}>
-            {t("Range")} {Math.round(f.range * 10) / 10}
+            {t("Fuel reserve")} {Math.max(0, Math.round(Math.min(f.range, f.fuelTank)))}
+          </Text>
+        )}
+        {f.colony != null && f.colony.capacity > 0 && (
+          <Text size={16}>
+            {t("Colony modules")} {f.colony.loaded}/{f.colony.capacity}
           </Text>
         )}
         {f.moving && f.etaSteps != null && (

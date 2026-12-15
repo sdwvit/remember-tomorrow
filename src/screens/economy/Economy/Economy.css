@@ -16,14 +16,7 @@
   font-size: clamp(12px, 1.35vw, 17px);
   color: #dbe4e3;
   overflow: hidden;
-  background: linear-gradient(
-    125deg,
-    #55504b 0%,
-    #29282a 19%,
-    #353235 50%,
-    #504846 83%,
-    #29272a 100%
-  );
+  background: linear-gradient(125deg, #55504b 0%, #29282a 19%, #353235 50%, #504846 83%, #29272a 100%);
   box-shadow:
     inset 0 0 0 2px #252326,
     inset 0 0 0 5px #514948,
@@ -290,7 +283,6 @@
   height: 100%;
   max-width: 100%;
   aspect-ratio: 800 / 418;
-  background: var(--backdrop) center / 100% 100% no-repeat;
   display: grid;
   grid-template-columns: repeat(800, 1fr);
   grid-template-rows: repeat(418, 1fr);

@@ -40,7 +40,7 @@ const bg: Opt[] = [
 const CATS: { name: string; rows: Row[] }[] = [
   {
     name: "Display",
-    rows: [onOff("fullscreen", "Full screen")],
+    rows: [onOff("fullscreen", "Full screen"), onOff("doubleSize", "Double size (2x)")],
   },
   {
     name: "Map",

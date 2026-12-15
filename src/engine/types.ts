@@ -213,6 +213,12 @@ export type FleetView = {
   etaStepsTotal?: number; // native steps until the last star of the route
   speed?: number; // distance per step: 3 x the speed of the slowest group
   range?: number; // jump range left (smallest over the groups)
+  // Details of the star map's own-fleet panel (native: Model, Speed, Fuel tank volume, Fuel reserve, Colony modules):
+  hullClass?: string; // the native hull class name of the largest ship (Корвет, Дредноут, ...)
+  model?: string; // the design name (several designs: "Name x3, Other x1")
+  designSpeed?: number; // the slowest group's design speed (at least 3)
+  fuelTank?: number; // the smallest fuel capacity of the fitted tanks among the groups (the design range when the items are unknown)
+  colony?: { loaded: number; capacity: number }; // colony modules on board / the designs' slots
 };
 
 // Game clock. The native counter (DAT_005a7288) ticks once per 3 game days: 10 ticks = 1 month, 120 = 1 year, day of month =

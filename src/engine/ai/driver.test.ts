@@ -8,7 +8,7 @@ import { runAiDriver, resetAiState } from "./driver";
 import type { AiCtx } from "./aictx";
 
 const galaxy = () =>
-  buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))), [], 6);
+  buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN"))), [], 6);
 
 describe("AI driver (0049ffa0) and AI state reset (004a01d0)", () => {
   it("runs the turn of every empire with presence except the player, kills the others", () => {

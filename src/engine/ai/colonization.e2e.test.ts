@@ -10,7 +10,7 @@ import { NO_EMPIRE } from "./model";
 import { RACES } from "../races";
 import { readScriptText } from "./vm/scriptFile";
 
-const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")));
 const newGame = (seed = 5) =>
   createEngine({
     scenario: scenario(),

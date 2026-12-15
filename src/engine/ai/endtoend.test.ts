@@ -71,7 +71,7 @@ describe("AI end to end on native_save8", () => {
 describe("AI end to end on the KING scenario (new game)", () => {
   it("runs a year", () => {
     const e = createEngine({
-      scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))),
+      scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN"))),
       seed: 7,
       ai: true,
     });
@@ -92,7 +92,7 @@ describe("AI end to end with the race scripts (rtq.gen)", () => {
         expect(tick(e)).toBe(true);
       }
       const k = createEngine({
-        scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))),
+        scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN"))),
         seed: 7,
         ai: true,
       });

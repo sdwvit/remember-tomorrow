@@ -16,7 +16,7 @@ import {
   starOpenTo,
 } from "./starlists";
 
-const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
+const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")));
 const nodes = (head: ReturnType<typeof buildGalaxy>["starList"]) => {
   const out = [];
   for (let n = head; n; n = n.next) {

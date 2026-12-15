@@ -16,7 +16,7 @@ import { type ShipDesign, type ShipGroup } from "./model";
 const g0 = () => {
   const g = buildGalaxy(
     parseScenarioFull(
-      readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")),
+      readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")),
     ),
     [],
     6,

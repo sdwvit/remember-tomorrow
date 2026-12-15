@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createEngine, restoreEngine } from "../index";
 import type { AiSkill } from "../types";
 
-const king = new Uint8Array(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
+const king = new Uint8Array(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")));
 const make = (aiSkill?: AiSkill) =>
   createEngine({
     scenario: king,

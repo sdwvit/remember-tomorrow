@@ -6,7 +6,7 @@ import { parseScenarioFull } from "../../game/scenarioFull";
 import { buildGalaxy, raceRows, roundEven } from "./galaxy";
 import native from "../fixtures/king_galaxy.json";
 
-const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
+const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")));
 
 describe("galaxy graph (g_00492910, g_00492fe0)", () => {
   it("round half to even like x87 fistp", () => {

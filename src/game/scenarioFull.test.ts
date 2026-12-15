@@ -4,7 +4,7 @@ import { parseScenarioFull } from "./scenarioFull";
 
 const load = (f: string) =>
   new Uint8Array(
-    readFileSync(new URL(`../../../game/SCENARIO/${f}`, import.meta.url)),
+    readFileSync(new URL(`../../public/game/SCENARIO/${f}`, import.meta.url)),
   );
 
 describe("parseScenarioFull", () => {

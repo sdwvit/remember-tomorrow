@@ -8,8 +8,8 @@ import { game, useGame } from "../../../app/store";
 import { host } from "../../../host/host";
 
 const techJson = readFileSync(resolve(__dirname, "../../../../public/json/TECH.json"), "utf8");
-const en = readFileSync(resolve(__dirname, "../../../../../game/lang/en.tsv"), "utf8");
-const tsv = readFileSync(resolve(__dirname, "../../../../../game/lang/uk.tsv"), "utf8");
+const en = readFileSync(resolve(__dirname, "../../../../public/game/lang/en.tsv"), "utf8");
+const tsv = readFileSync(resolve(__dirname, "../../../../public/game/lang/uk.tsv"), "utf8");
 
 beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string) => {

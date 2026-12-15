@@ -7,7 +7,7 @@ import { buildGalaxy } from "./galaxy";
 import { NO_EMPIRE } from "./model";
 import { evaluateStar, pickTargetStar } from "./targets";
 
-const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN")));
+const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")));
 const fx = JSON.parse(readFileSync(resolve(__dirname, "../fixtures/king_planets.json"), "utf8"));
 const galaxy = (known = false) => {
   const g = buildGalaxy(scn);

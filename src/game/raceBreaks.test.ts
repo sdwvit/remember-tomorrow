@@ -5,7 +5,7 @@ import { RACES as EMPIRES } from "../engine/races";
 import { raceDescription, paragraphs, type RaceTexts } from "./diplomacy";
 import { PARAGRAPH_STARTS } from "./raceBreaks";
 
-const load = (l: string) => parseUkTable(readFileSync(new URL(`../../../game/lang/${l}.tsv`, import.meta.url), "utf8"));
+const load = (l: string) => parseUkTable(readFileSync(new URL(`../../public/game/lang/${l}.tsv`, import.meta.url), "utf8"));
 const tx: RaceTexts = { en: load("en"), uk: load("uk") };
 
 describe("race description paragraphs", () => {

@@ -38,7 +38,7 @@ const keeper = (): ShipGroup => ({
 describe("0049ef70 processPeaceMakers", () => {
   const setup = () => {
     const g = buildGalaxy(
-      parseScenarioFull(readFileSync(resolve(__dirname, "../../../../game/SCENARIO/KING.SCN"))),
+      parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN"))),
       [],
       6,
     );

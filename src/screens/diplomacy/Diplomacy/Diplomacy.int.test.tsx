@@ -10,8 +10,8 @@ import { Diplomacy as DiplomacyEngine } from "../../../engine/diplomacy";
 import { AudioHost, resetPlayer } from "../../../audio";
 import { trackUrl } from "../../../audio/tracks";
 
-const en = readFileSync(resolve(__dirname, "../../../../../game/lang/en.tsv"), "utf8");
-const tsv = readFileSync(resolve(__dirname, "../../../../../game/lang/uk.tsv"), "utf8");
+const en = readFileSync(resolve(__dirname, "../../../../public/game/lang/en.tsv"), "utf8");
+const tsv = readFileSync(resolve(__dirname, "../../../../public/game/lang/uk.tsv"), "utf8");
 
 // The real engine relations (engine/diplomacy.ts) behind a stubbed host.dispatch: the store gets the view after every command, as the host's publish does.
 let eng: DiplomacyEngine;

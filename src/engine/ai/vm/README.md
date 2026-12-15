@@ -7,7 +7,7 @@ Owner: rt-w2. Goal: the web AI answers script statements ("GET MAY ATTACK n", "R
 - `rtqtext.ts` — reader/writer of `public/script/rtq.rtq`, the text form (C-like pseudo-code) of rtq.gen + rtq.pht that the VM loads at runtime; regenerate from the game files with `tools/rtq-pseudo.mts`. Test: `rtqtext.test.ts`.
 - `rtqgen.ts` — loader of the native `rtq.gen`/`rtq.pht` (only used by `tools/rtq-pseudo.mts` to convert the game files) (header, root block type 47, 281 rules, class block type 10).
 - `../script.ts` — seams: `ScriptHost.ask` (engine -> VM) and `ScriptEngineState` (VM -> engine, one named method per native UserFunc id).
-- `../../../game/native/dipsav.ts` — parser of the saved script world (`dipsav.11`): class tables, objects, world vars, tick tasks.
+- `../../public/game/native/dipsav.ts` — parser of the saved script world (`dipsav.11`): class tables, objects, world vars, tick tasks.
 
 ## Established facts
 
