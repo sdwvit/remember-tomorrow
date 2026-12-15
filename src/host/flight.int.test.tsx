@@ -13,7 +13,7 @@ import { useGame } from "../app/store";
 import { BODY_TABLE } from "../engine/ai/bodyTable";
 import * as realPersist from "../app/persist";
 
-const bytes = readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"));
+const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 
 beforeEach(async () => {
   await realPersist.closeDb();
@@ -25,7 +25,7 @@ it("a built player ship departs, moves and arrives through the host (store.fleet
   const h = createHost({ fetchScenario: async () => bytes });
   expect(
     await h.newGame({
-      scenario: "KING.SCN",
+      scenario: "TheKingOnAHill.SCN",
       race: "HUMAN",
       level: "NORM",
       seed: 3,

@@ -212,8 +212,8 @@ export const D: Record<string, { uk: string }> = {
   // settings
   Notifications: { uk: "Сповіщення" },
   "Available while a game is running": { uk: "Доступно, коли гра триває" },
-  "Pause the game when this is posted": {
-    uk: "Ставити гру на паузу, коли це трапляється",
+  "Pause the game on this notification": {
+    uk: "Годинник гри зупиняється при наступних сповіщеннях",
   },
   Journal: { uk: "Журнал" },
   "Not enough resources to keep the fleet.": {
@@ -401,7 +401,7 @@ export const D: Record<string, { uk: string }> = {
   "at war": { uk: "війна" },
   "no agreement": { uk: "немає угоди" },
   "no joint research": { uk: "немає спільних досліджень" },
-  "AI checks frequency": { uk: "AI checks frequency" },
+  "AI checks frequency": { uk: "Частота перевірок АІ" },
   "Less often": { uk: "Рідше" },
   Normal: { uk: "Звичайно" },
   Often: { uk: "Частіше" },

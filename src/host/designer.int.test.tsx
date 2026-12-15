@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The Constructor against the real engine (KING.SCN, Humans): save -> snapshot and ship picker, save game / load game, delete.
+// The Constructor against the real engine (TheKingOnAHill.SCN, Humans): save -> snapshot and ship picker, save game / load game, delete.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -26,7 +26,7 @@ import { ownHulls, placeableItems, placeCheck } from "../engine/ai/designeditor"
 const HUMANS = 6;
 const TAB = ["", "Weapons", "Engines", "Generators", "Armour", "Shields", "Special equipment"]; // by item class
 
-const bytes = readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"));
+const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 const pub = (p: string) => readFileSync(resolve(__dirname, "../../public", p.replace(/^\//, "")));
 const ab = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 
@@ -54,7 +54,7 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
   const a = createHost({ fetchScenario: async () => bytes });
   expect(
     await a.newGame({
-      scenario: "KING.SCN",
+      scenario: "TheKingOnAHill.SCN",
       race: "HUMAN",
       level: "NORM",
       seed: 3,
@@ -149,7 +149,7 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
 it("the engine refuses an illegal draft with its message and stores nothing", async () => {
   const a = createHost({ fetchScenario: async () => bytes });
   await a.newGame({
-    scenario: "KING.SCN",
+    scenario: "TheKingOnAHill.SCN",
     race: "HUMAN",
     level: "NORM",
     seed: 3,

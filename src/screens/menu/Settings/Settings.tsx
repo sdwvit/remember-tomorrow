@@ -137,7 +137,7 @@ const CATS: { name: string; rows: Row[] }[] = [
   },
 ];
 
-// Native Установки of the star map: per message kind, pause the game when one is posted (default off). Every message is logged in the journal anyway. Only while a game runs.
+// Native Установки of the star map: per message kind, pause the game when one is posted (default on). Every message is logged in the journal anyway. Only while a game runs.
 const NOTIFICATION_LABELS: Record<string, string> = {
   research: "New research",
   fleetUpkeepShort: "Not enough resources to keep the fleet",
@@ -158,7 +158,9 @@ const NotificationRows = () => {
   return (
     <>
       {!inGame && <Text size={14}>{t("Available while a game is running")}</Text>}
-      <Text size={14}>{t("Pause the game when this is posted")}</Text>
+      <div className="settings__hint">
+        <Text size={14}>{t("Pause the game on this notification")}</Text>
+      </div>
       {NOTIFICATIONS.map((n) => {
         const on = notes[n.kind] ?? false;
         return (
@@ -263,7 +265,7 @@ export const Settings = () => {
     <div onClick={game.closeOptions} className={`settings${preview ? " settings--preview" : ""}`}>
       {mapPreview && <MapPreview />}
       {battlePreview && <BattlePreview />}
-      <div onClick={(e) => e.stopPropagation()} className="settings__panel">
+      <div onClick={(e) => e.stopPropagation()} className={`settings__panel${screen === "menu" && !preview ? " settings__panel--solid" : ""}`}>
         <Text size={22} bold>
           {t("Settings")}
         </Text>

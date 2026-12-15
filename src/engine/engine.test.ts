@@ -5,7 +5,7 @@ import { createEngine, restoreEngine } from "./index";
 import type { Command } from "./types";
 import { kingEconomy } from "./fixtures/kingEconomy";
 
-const king = readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"));
+const king = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 
 // Native start states have 0 scientists (no Laboratory). Tests that need scientists build Laboratories (kind -1 cost nodes) on the local planet.
 type LabItem = { type: number; costs: [number, number][] | null };
@@ -57,7 +57,7 @@ describe("engine stub", () => {
     expect(saved.version).toBe(1);
     expect(restoreEngine(saved).snapshot()).toEqual(e.snapshot());
   });
-  it("KING.SCN gets the bundled economy by itself", () => {
+  it("TheKingOnAHill.SCN gets the bundled economy by itself", () => {
     const e = createEngine({ scenario: king, seed: 1 });
     expect(e.snapshot().planets[0].econ).toBeDefined();
     expect(e.dispatch({ type: "advanceTick" })).toMatchObject({
@@ -116,7 +116,7 @@ describe("engine stub", () => {
 });
 
 describe("start economy of a scenario without a native dump (PEPTIDE)", () => {
-  const peptide = new Uint8Array(readFileSync(new URL("../../public/game/SCENARIO/PEPTIDE.SCN", import.meta.url)));
+  const peptide = new Uint8Array(readFileSync(new URL("../../public/json/scenarios/Polypeptide.scn.json", import.meta.url)));
   it("every planet has an economy, the chosen race owns its planet, ticks run, save/restore regenerates", () => {
     const e = createEngine({
       scenario: peptide,
@@ -149,9 +149,9 @@ describe("start economy of a scenario without a native dump (PEPTIDE)", () => {
   });
 });
 
-it("snapshot lists the stars and planets of KING.SCN", () => {
+it("snapshot lists the stars and planets of TheKingOnAHill.SCN", () => {
   const e = createEngine({
-    scenario: new Uint8Array(readFileSync(new URL("../../public/game/SCENARIO/KING.SCN", import.meta.url))),
+    scenario: new Uint8Array(readFileSync(new URL("../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url))),
     seed: 1,
   });
   const s = e.snapshot();
@@ -164,7 +164,7 @@ it("snapshot lists the stars and planets of KING.SCN", () => {
 describe("fleets", () => {
   it("exposes fleets in the snapshot and keeps them across save/restore", async () => {
     const { readFileSync } = await import("node:fs");
-    const scn = new Uint8Array(readFileSync(new URL("../../public/game/SCENARIO/KING.SCN", import.meta.url)));
+    const scn = new Uint8Array(readFileSync(new URL("../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url)));
     const fleets = [
       { owner: 6, starId: 0, ships: [{ class: 1, count: 3 }] },
       {
@@ -269,7 +269,7 @@ describe("clock", () => {
 });
 
 describe("discipline bars (native FUN_0048de90 rules)", () => {
-  const king = new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN")));
+  const king = new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json")));
   const mk = () => mkWithTotal(king, 20);
   const R = (e: ReturnType<typeof mk>) => e.snapshot().research!;
   const sci = (e: ReturnType<typeof mk>) =>
@@ -420,9 +420,9 @@ describe("discipline bars (native FUN_0048de90 rules)", () => {
 });
 
 describe("extra planets (web-only overlay)", () => {
-  const scn = new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN")));
+  const scn = new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json")));
   const extra = Array.from({ length: 3 }, () => ({
-    star: "Солнце",
+    star: "Sun",
     type: "Нормальная" as const,
     n: 2,
   }));
@@ -434,7 +434,7 @@ describe("extra planets (web-only overlay)", () => {
       extraPlanets: extra,
     });
     const s = e.snapshot();
-    const sol = s.stars.find((x) => x.name === "Солнце")!;
+    const sol = s.stars.find((x) => x.name === "Sun")!;
     expect(sol.planetIds).toHaveLength(6);
     expect(sol.planetIds.slice(3)).toEqual([50, 51, 52]);
     expect(s.planets).toHaveLength(53);
@@ -468,7 +468,7 @@ describe("extra planets (web-only overlay)", () => {
     e.dispatch({ type: "advanceTick" });
     const r = restoreEngine(e.save());
     expect(r.snapshot().planets).toEqual(e.snapshot().planets);
-    expect(r.snapshot().stars.find((x) => x.name === "Солнце")!.planetIds).toHaveLength(6);
+    expect(r.snapshot().stars.find((x) => x.name === "Sun")!.planetIds).toHaveLength(6);
   });
   it("an old save (no extraPlanets field) stays as it was: Sol keeps its 3 planets; a save carrying extras restores them", () => {
     const old = createEngine({ scenario: scn, seed: 3, newGameTick: true });
@@ -476,7 +476,7 @@ describe("extra planets (web-only overlay)", () => {
     const saved = old.save();
     delete (saved as { extraPlanets?: unknown }).extraPlanets; // a save from before the overlay
     const r = restoreEngine(saved);
-    const sol = (e: typeof r) => e.snapshot().stars.find((x) => x.name === "Солнце")!.planetIds;
+    const sol = (e: typeof r) => e.snapshot().stars.find((x) => x.name === "Sun")!.planetIds;
     expect(sol(r)).toHaveLength(3);
     expect(r.snapshot().planets).toHaveLength(50);
     const withExtras = createEngine({
@@ -492,7 +492,7 @@ describe("extra planets (web-only overlay)", () => {
 });
 
 describe("total scientists follows the native formula (Laboratory kind -1 nodes, FUN_0048dcf0)", () => {
-  const kingScn = new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN")));
+  const kingScn = new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json")));
   const SCI = ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const;
   type Item = { type: number; costs: [number, number][] | null };
   /** KING economy with extra items on the local planet (index 25). */
@@ -590,7 +590,7 @@ describe("total scientists follows the native formula (Laboratory kind -1 nodes,
 });
 
 describe("command log coalescing", () => {
-  const scn = new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN")));
+  const scn = new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json")));
   const mk = () => createEngine({ scenario: scn, seed: 1 });
   const round = (e: ReturnType<typeof mk>) => restoreEngine(JSON.parse(JSON.stringify(e.save())));
   it("a drag of many commands logs one entry and a restore equals the live state", () => {
@@ -672,7 +672,7 @@ describe("command log coalescing", () => {
 });
 
 describe("monthly research", () => {
-  const scn = new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN")));
+  const scn = new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json")));
   const mk = () => mkWithTotal(scn, 20);
   const sumPoints = (e: ReturnType<typeof mk>) => {
     const r = e.snapshot().research!;
@@ -829,7 +829,7 @@ describe("monthly research", () => {
 describe("queue phase 3/4: a finished order item becomes a building", () => {
   it("the type-8 order (119) of a planet turns into a type-8 item with its cost node, and the next order follows", () => {
     const e = createEngine({
-      scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"))),
+      scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"))),
       seed: 1,
       newGameTick: true,
     });

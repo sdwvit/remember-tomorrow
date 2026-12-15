@@ -3,11 +3,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseScenario, scenarioRow } from "./scenario";
 
-const dir = resolve(__dirname, "../../public/game/SCENARIO");
+const dir = resolve(__dirname, "../../public/json/scenarios");
 const files = readdirSync(dir)
-  .filter((f) => /\.scn$/i.test(f))
+  .filter((f) => /\.scn\.json$/i.test(f))
+  .map((f) => f.replace(/\.scn\.json$/i, ".SCN"))
   .sort();
-const real = (f: string) => parseScenario(readFileSync(resolve(dir, f)));
+const real = (f: string) => parseScenario(readFileSync(resolve(dir, f.replace(/\.scn$/i, ".scn.json"))));
 const enc1251 = (s: string) =>
   Uint8Array.from(
     [...s].map((c) => {
@@ -31,39 +32,39 @@ describe("real scenario files", () => {
   it("every file has names, races and a time", () => {
     for (const f of files) {
       const h = real(f);
-      expect(h.ru, f).not.toBe("");
+      expect(h.uk, f).toBeTruthy();
       expect(h.en, f).not.toBe("");
       expect(h.races.length, f).toBeGreaterThan(0);
       expect(h.time, f).toHaveLength(5);
     }
   });
   it("KING is human only", () => {
-    const h = real("KING.SCN");
+    const h = real("TheKingOnAHill.SCN");
     expect(h).toMatchObject({
-      ru: "Король на холме",
+      uk: "Король на пагорбі",
       en: "The King On a Hill",
       races: ["HUMAN"],
       technologyScale: 75,
     });
   });
-  it("TRYPTOPH is human + vagal", () => expect(real("TRYPTOPH.SCN").races).toEqual(["HUMAN", "VAGAL"]));
-  it("SPHERE", () => expect(real("SPHERE.SCN").races).toEqual(["HUMAN", "SHARA", "ERIAN"]));
+  it("TRYPTOPH is human + vagal", () => expect(real("Tryptophan.SCN").races).toEqual(["HUMAN", "VAGAL"]));
+  it("SPHERE", () => expect(real("Sphere.SCN").races).toEqual(["HUMAN", "SHARA", "ERIAN"]));
   it("2PART has all six races, time and TechnologyScale 60", () => {
-    const h = real("2PART.SCN");
+    const h = real("Split2.SCN");
     expect([...h.races].sort()).toEqual(["ERIAN", "GAVAK", "HUMAN", "MAGEL", "SHARA", "VAGAL"]);
     expect(h.time).toEqual([2269, 18, 10, 9, 0]);
     expect(h.technologyScale).toBe(60);
   });
   it("English names", () => {
     expect(files.map((f) => real(f).en)).toEqual([
-      "Split 2",
+      "Blitz",
       "Cylinder",
-      "The King On a Hill",
+      "Hold the Sirius",
       "Peptide",
       "Polypeptide",
-      "Hold the Sirius",
       "Sphere",
-      "Blitz",
+      "Split 2",
+      "The King On a Hill",
       "Tryptophan",
     ]);
   });
@@ -121,5 +122,47 @@ describe("synthetic headers", () => {
   it("missing description falls back to the file name in the row", () => {
     const r = scenarioRow("X.SCN", ascii("[Scenario]\nTime 0 0 0 0 0\n"));
     expect(r).toMatchObject({ file: "X.SCN", ru: "X.SCN", en: "X.SCN" });
+  });
+});
+
+describe("scenario file words", () => {
+  it("English keys read as the native words, a {en, uk} star name keeps its English text", async () => {
+    const { raceWord, planetWord, starTypeWord, nameWord, customNameUk } = await import("./scenarioNames");
+    expect(raceWord("Humans")).toBe("Чуловеки");
+    expect(raceWord("Neutral")).toBe("Ничья");
+    expect(raceWord("Чуловеки")).toBe("Чуловеки");
+    expect(planetWord("Normal2")).toBe("Нормальная2");
+    expect(planetWord("Rich")).toBe("Богатая");
+    expect(starTypeWord("Light blue giant")).toBe("Голубой гигант");
+    expect(nameWord({ en: "Alpha Rat", uk: "Альфа Щура" })).toBe("Alpha Rat");
+    expect(customNameUk("Alpha Rat")).toBe("Альфа Щура");
+  });
+});
+
+describe("an old scenario file with the Russian words", () => {
+  const old = {
+    description: { ru: "Блиц", en: "Blitz" },
+    time: [481, 4, 0, 1, 0],
+    allow: ["Чуловеки"],
+    stars: [
+      { name: "Спика", type: "Голубой гигант", coord: [0, 0, 0], visited: [], planets: [{ type: "Богатая", n: 1, owner: "Чуловеки" }] },
+      { name: "Каппа Рыб", type: "Красный карлик", coord: [1, 0, 0], visited: [], planets: [{ type: "Нормальная2", n: 0, owner: "Ничья" }] },
+    ],
+    tunnels: [{ a: "Спика", b: "Каппа Рыб", cost: 5 }],
+    relations: [],
+    globals: { playerRace: "Чуловеки" },
+    settings: {},
+  };
+  it("still loads as before", async () => {
+    const { parseScenarioFull } = await import("./scenarioFull");
+    const scn = parseScenarioFull(new TextEncoder().encode(JSON.stringify(old)));
+    expect(scn.header).toMatchObject({ ru: "Блиц", en: "Blitz", races: ["HUMAN"] });
+    expect(scn.stars.map((s) => [s.name, s.type, s.planets[0].type, s.planets[0].owner])).toEqual([
+      ["Спика", "Голубой гигант", "Богатая", "Чуловеки"],
+      ["Каппа Рыб", "Красный карлик", "Нормальная2", "Ничья"],
+    ]);
+    expect(scn.tunnels).toEqual([{ a: 0, b: 1, cost: 5 }]);
+    expect(scn.playerRace).toBe("Чуловеки");
+    expect(scn.warnings).toEqual([]);
   });
 });

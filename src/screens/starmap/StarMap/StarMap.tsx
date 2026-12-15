@@ -196,7 +196,7 @@ const Info = ({ s, t }: { s: Sys | undefined; t: (s: string) => string }): React
   s ? (
     <>
       <Text size={22} bold color={ownerColor(s.owner)}>
-        {s.name}
+        {t(s.name)}
       </Text>
       {s.starType && <Text size={14}>{s.starType}</Text>}
       {s.owner && (
@@ -305,7 +305,7 @@ export const StarMap = ({
   // The star's context menu lists the player's own planets (name as in the star panel); a star with none of them, e.g. one only enemies own, gets no menu.
   const starMenuPlanets = (y: Sys) =>
     (y.planetList ?? [])
-      .map((p, i) => ({ ...p, label: `${y.name}-${numeral(i)}` }))
+      .map((p, i) => ({ ...p, label: `${t(y.name)}-${numeral(i)}` }))
       .filter((p) => p.owner === playerRace && playerRace !== "");
   // where a fleet mark is drawn: its position, parked fleets spread over the ring round the star
   const fleetAt = (f: FleetMark) => {
@@ -735,14 +735,12 @@ export const StarMap = ({
           selectMany([]);
           setSelFleets(pick.map((f) => f.id));
         } else {
-          selectMany(
-            systems
-              .filter((y) => {
-                const q = toScreen(y);
-                return inBox(q.px, q.py);
-              })
-              .map((y) => y.id),
-          );
+          const stars = systems.filter((y) => {
+            const q = toScreen(y);
+            return inBox(q.px, q.py);
+          });
+          const ownStars = stars.filter((y) => playerRace !== "" && y.owner === playerRace); // the player's own stars win over the rest
+          selectMany((ownStars.length ? ownStars : stars).map((y) => y.id));
         }
       }
       return;
@@ -858,7 +856,7 @@ export const StarMap = ({
   }
   let statusName = t("Star map");
   if (s) {
-    statusName = s.owner ? `${s.name} - ${raceLabel(t, s.owner)}` : s.name;
+    statusName = s.owner ? `${t(s.name)} - ${raceLabel(t, s.owner)}` : t(s.name);
   } else if (selIds.length > 1) {
     statusName = `${selIds.length} ${t("systems selected")}`;
   }
@@ -1018,7 +1016,7 @@ export const StarMap = ({
                   </div>
                   {(labels || on || hv) && (
                     <Text size={13} className="starmap__label">
-                      {y.name}
+                      {t(y.name)}
                     </Text>
                   )}
                 </div>
@@ -1044,7 +1042,7 @@ export const StarMap = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 onDoubleClick={(e) => e.stopPropagation()}
               >
-                <PlateButton grow={1} h={24} onPress={game.openJournal}>
+                <PlateButton grow={1} h={24} onPress={game.toggleJournal}>
                   {unread > 0 ? `${t("Journal")} (${unread})` : t("Journal")}
                 </PlateButton>
               </div>
@@ -1257,7 +1255,7 @@ export const StarMap = ({
                     role="menuitem"
                     className="starmap__menu-item"
                     onClick={() => landOn(i)}
-                  >{`${byId.get(slotPick.starId)?.name}-${numeral(i)}`}</button>
+                  >{`${t(byId.get(slotPick.starId)?.name ?? "")}-${numeral(i)}`}</button>
                 ))}
                 <button role="menuitem" className="starmap__menu-item" onClick={() => setSlotPick(null)}>
                   {t("Cancel")}

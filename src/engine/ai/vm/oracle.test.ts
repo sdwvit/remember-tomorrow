@@ -61,7 +61,7 @@ describe("script VM bound to the KING galaxy against the native log", () => {
       for (let seed = 1; seed <= 12; seed++) {
         answers = {};
         const e = createEngine({
-          scenario: new Uint8Array(readFileSync(`${process.cwd()}/public/game/SCENARIO/KING.SCN`)),
+          scenario: new Uint8Array(readFileSync(`${process.cwd()}/public/json/scenarios/TheKingOnAHill.scn.json`)),
           economy: kingEconomy, // the native log was taken on this galaxy: only the AI rng varies with the seed
           seed,
           ai: true,

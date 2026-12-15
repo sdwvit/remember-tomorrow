@@ -56,6 +56,7 @@ const useMenuScale = () => {
 
 export function MainMenu() {
   const scenarios = useGame((g) => g.scenarios);
+  const lang = useGame((g) => g.settings.language);
   const t = useT();
   const canContinue = useGame(canContinueSel);
   const saveOn = useGame(canSave);
@@ -159,7 +160,7 @@ export function MainMenu() {
               </Col>
             </Col>
             <ScrollBox className="menu__scenarios" shrink>
-              {scenarios.map(({ file, en }, i) => (
+              {scenarios.map(({ file, en, uk }, i) => (
                 <Row key={file} className="menu__scenario-row">
                   <Button
                     disabled={live || modal}
@@ -173,7 +174,7 @@ export function MainMenu() {
                       }
                     }}
                   >
-                    <Text className={`menu__scenario${i === shownScenario ? " is-picked" : ""}`}>{en}</Text>
+                    <Text className={`menu__scenario${i === shownScenario ? " is-picked" : ""}`}>{lang === "uk" ? (uk ?? en) : en}</Text>
                   </Button>
                 </Row>
               ))}

@@ -29,7 +29,7 @@ describe("0049df80 buildDangerFleet", () => {
   it("puts the free fighters on guard, then queues plans until the defence wins", () => {
     const g = buildGalaxy(
       parseScenarioFull(
-        readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")),
+        readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
       ),
       [],
       6,

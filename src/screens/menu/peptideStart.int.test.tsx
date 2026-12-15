@@ -29,7 +29,7 @@ import { useGame } from "../../app/store";
 import * as realPersist from "../../app/persist";
 
 // PEPTIDE for every race the menu offers: what the player sees must show exactly one own planet (the race's home), end to end through the real host.
-const bytes = readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/PEPTIDE.SCN"));
+const bytes = readFileSync(resolve(__dirname, "../../../public/json/scenarios/Polypeptide.scn.json"));
 const RACES = ["SHARA", "ERIAN", "GAVAK", "MAGEL", "HUMAN", "VAGAL"] as const;
 
 beforeEach(async () => {
@@ -43,7 +43,7 @@ describe("PEPTIDE: the chosen race starts with its home planet", () => {
   for (const code of RACES) {
     it(`${code}: store, star map, star panel, economy`, async () => {
       const h = createHost({ fetchScenario: async () => bytes });
-      expect(await h.newGame({ scenario: "PEPTIDE.SCN", race: code, level: "NORM" })).toBe(true);
+      expect(await h.newGame({ scenario: "Polypeptide.SCN", race: code, level: "NORM" })).toBe(true);
       const g = useGame.getState();
       const ru = RACE_NAME[code];
       expect(g.playerRace).toBe(ru);

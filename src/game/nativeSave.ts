@@ -1,4 +1,4 @@
-// Reads a save of the original game (game/SAVE1..8) into engine input. All files but version.num are stream-ciphered (seed 0x82549171, see decryptNative).
+// Reads a save of the original game (a SAVE1..8 slot folder) into engine input. All files but version.num are stream-ciphered (seed 0x82549171, see decryptNative).
 // Every file is decoded (decoders in game/native/, one per file):
 //   GALAXY.SCN  scenario text (stars, owners, visited, tunnels, header Time, PlayerRace) and the [Fleets] section -> init.fleets, state.fleets
 //   ecosav.11   planet economy records (text written by native FUN_004300b0) -> init.economy.planets

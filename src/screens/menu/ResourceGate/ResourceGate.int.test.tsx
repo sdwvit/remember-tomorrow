@@ -138,14 +138,14 @@ it("accepts the original game folder, one level up, and installs its data as /ap
       ["game/TECH.ALL", new Blob(["tech"])],
       ["game/lang/en.tsv", new Blob(["en"])],
       ["game/PTN77F.ttf", new Blob(["font"])],
-      ["game/SCENARIO/KING.SCN", new Blob(["Name King"])],
+      ["game/SCENARIO/TheKingOnAHill.SCN", new Blob(["Name King"])],
     ]),
   );
   await userEvent.setup().click(screen.getByText("Choose folder"));
   await waitFor(() => expect(reload).toHaveBeenCalled());
   expect([...store.keys()].sort()).toEqual([
     "/api/lang/en",
-    "/api/scenario/KING.SCN",
+    "/api/scenario/TheKingOnAHill.SCN",
     "/api/scenarios",
     "/fonts/PTN77F.ttf",
     "/json/TECH.json",

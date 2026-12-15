@@ -9,7 +9,7 @@ import { addFleetToStar, createFleet, moveToTransit, removeFleet, setFleetRoute 
 import { logMessage } from "./messages";
 
 const g0 = () =>
-  buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN"))), [], 6);
+  buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"))), [], 6);
 const design = (range: number): ShipDesign => ({
   id: 1,
   invasionModules: 0,

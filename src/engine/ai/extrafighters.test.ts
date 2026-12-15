@@ -32,7 +32,7 @@ const env: DefenseEnv = {
 };
 const setup = () => {
   const g = buildGalaxy(
-    parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN"))),
+    parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"))),
     [],
     6,
   );

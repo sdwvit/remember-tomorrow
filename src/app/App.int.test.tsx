@@ -13,13 +13,13 @@ import { host } from "../host/host";
 
 const scenarios = [
   {
-    file: "KING.SCN",
+    file: "TheKingOnAHill.SCN",
     ru: "Король на холме",
     en: "The King On a Hill",
     races: ["HUMAN"],
   },
   {
-    file: "2PART.SCN",
+    file: "Split2.SCN",
     ru: "Дизъюнкция",
     en: "Split 2",
     races: ["SHARA", "HUMAN"],

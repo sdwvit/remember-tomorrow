@@ -47,7 +47,7 @@ beforeEach(() => {
   useGame.setState({
     screen: "starmap",
     inGame: true,
-    scenarioFile: "KING.SCN",
+    scenarioFile: "TheKingOnAHill.SCN",
     systems: [S(0, 0.3), S(1, -0.3), S(2, 0)],
     tunnels: [{ a: 0, b: 1, cost: 1 }],
   });

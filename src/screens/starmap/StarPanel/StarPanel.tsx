@@ -94,7 +94,7 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
                 {!neutral && e && e.empire >= 0 && e.empire < 9 && (
                   <img className="starpanel__leader" src={leaderSrc(e.empire)} alt="" />
                 )}
-                <Text className="starpanel__name">{`${system.name}-${numeral(i)}`}</Text>
+                <Text className="starpanel__name">{`${t(system.name)}-${numeral(i)}`}</Text>
               </div>
               <div className="starpanel__body">
                 <div className="starpanel__pic">

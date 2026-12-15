@@ -8,7 +8,7 @@ import { createEngine } from "./index";
 // Expected shape: { months: [{ month: N, rngDraws, planets: [{ index, rawHex, queueTypes }] }] }, month N = state after N further economy ticks
 // (0 = right after New game). Reports the FIRST divergence as planet / field / month.
 const url = new URL("./fixtures/king_months.json", import.meta.url);
-const king = new Uint8Array(readFileSync(new URL("../../public/game/SCENARIO/KING.SCN", import.meta.url)));
+const king = new Uint8Array(readFileSync(new URL("../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url)));
 type M = {
   month: number;
   rngDraws?: number;

@@ -8,7 +8,7 @@ import { assetUrl } from "../../../lib/assetUrl";
 
 // Backdrop of the Settings dialog on its Map category, so depthShade / mapContrast / background / star names show at once.
 // A loaded game: that game's real map (store data). No game: a sample scenario read straight from its bytes, no engine, no host, no store writes.
-const SAMPLE = "KING.SCN";
+const SAMPLE = "TheKingOnAHill.SCN";
 type Sample = {
   systems: ReturnType<typeof toSystems>;
   tunnels: Tunnel[];

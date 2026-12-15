@@ -125,20 +125,20 @@ describe("router", () => {
     expect(location.pathname).toBe("/");
   });
 
-  it("?scenario=KING.SCN starts that scenario on the star map and cleans the URL", async () => {
-    go("/?scenario=KING.SCN");
+  it("?scenario=TheKingOnAHill.SCN starts that scenario on the star map and cleans the URL", async () => {
+    go("/?scenario=TheKingOnAHill.SCN");
     const start1 = vi.fn();
     await start({ ...noGame, startScenario: start1 });
-    expect(start1).toHaveBeenCalledWith("KING.SCN");
+    expect(start1).toHaveBeenCalledWith("TheKingOnAHill.SCN");
     expect(useGame.getState().screen).toBe("starmap");
     expect(location.pathname + location.search).toBe("/starmap");
   });
 
-  it("the old #starmap=KING.SCN link still works", async () => {
-    go("/#starmap=KING.SCN");
+  it("the old #starmap=TheKingOnAHill.SCN link still works", async () => {
+    go("/#starmap=TheKingOnAHill.SCN");
     const start1 = vi.fn();
     await start({ ...noGame, startScenario: start1 });
-    expect(start1).toHaveBeenCalledWith("KING.SCN");
+    expect(start1).toHaveBeenCalledWith("TheKingOnAHill.SCN");
     expect(location.pathname).toBe("/starmap");
   });
 });

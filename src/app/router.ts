@@ -16,7 +16,7 @@ const defaults = (): RouterDeps => ({
   startScenario: (file) => game.newGame({ scenario: file, race: "HUMAN", level: "easy" }),
 });
 
-// Dev links: ?scenario=KING.SCN (and the old #starmap=KING.SCN) start that scenario as Humans on the star map.
+// Dev links: ?scenario=TheKingOnAHill.SCN (and the old #starmap=TheKingOnAHill.SCN) start that scenario as Humans on the star map.
 const devScenario = (): string | undefined =>
   new URLSearchParams(location.search).get("scenario")?.match(/^[\w.-]+\.scn$/i)?.[0] ??
   /^#starmap=([\w.-]+\.scn)$/i.exec(location.hash)?.[1];

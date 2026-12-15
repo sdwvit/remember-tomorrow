@@ -17,7 +17,7 @@ import { installScriptData } from "../engine/ai/vmhost";
 import * as realPersist from "../app/persist";
 import { readScriptText } from "../engine/ai/vm/scriptFile";
 
-const bytes = readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"));
+const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 const equip = JSON.parse(readFileSync(resolve(__dirname, "../../public/json/design/equip.json"), "utf8")) as Equip[];
 const slot = (dir: string) => {
   const base = resolve(__dirname, "../game/fixtures", dir);
@@ -52,7 +52,7 @@ it("a parked battle opens store.battle; Continue dispatches battleResult and the
     });
     expect(
       await h.newGame({
-        scenario: "KING.SCN",
+        scenario: "TheKingOnAHill.SCN",
         race: "HUMAN",
         level: "NORM",
         seed: 5,

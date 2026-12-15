@@ -37,7 +37,7 @@ const late = dump.snapshots.at(-1).fleets as {
   moving: boolean;
   ships: { design: number }[];
 }[];
-const bytes = new Uint8Array(readFileSync(`${process.cwd()}/public/game/SCENARIO/KING.SCN`));
+const bytes = new Uint8Array(readFileSync(`${process.cwd()}/public/json/scenarios/TheKingOnAHill.scn.json`));
 const init: FleetInit[] = late.map((f, i) => ({
   id: i,
   owner: f.owner,
@@ -80,7 +80,7 @@ describe("fleets from the native dump", () => {
       systems: toSystems(snap, scn),
       fleets: toFleets(snap, scn),
       tunnels: scn.tunnels,
-      scenarioFile: "KING.SCN",
+      scenarioFile: "TheKingOnAHill.SCN",
     });
     render(<Screen />);
     expect(document.querySelectorAll(".starmap__fleet").length).toBeGreaterThan(0); // those inside the viewport

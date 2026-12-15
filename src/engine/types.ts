@@ -306,7 +306,7 @@ export type Snapshot = {
   gameOver?: GameOutcome | null;
   playerDesigns: PlayerDesignView[]; // the local player's Constructor designs in creation order (saveDesign adds / replaces by name, deleteDesign removes); empty without an AI galaxy
   events: EventView[]; // the message journal, oldest first (at most 1024)
-  notifications: Record<number, boolean>; // per message kind (NOTIFICATIONS): true = a posted message of the kind pauses the game (setNotification, default off); every message is logged anyway
+  notifications: Record<number, boolean>; // per message kind (NOTIFICATIONS): true = a posted message of the kind pauses the game (setNotification, default on); every message is logged anyway
   pausedByEvent: number | null; // id of the event (in `events`) that stopped the clock because its kind has the pause setting on; null while nothing did (cleared when the clock runs again)
   dialog?: DialogView | null; // a script conversation waits for the player: the clock must stay stopped and the UI shows it (answerDialog)
 };
@@ -428,7 +428,7 @@ export type EngineInit = {
   revision0?: number; // restore only: revision before the first replayed command (the log can be shorter than the revision, see coalescing)
   extraPlanets?: ExtraPlanet[]; // see ExtraPlanet; saved in SavedState so a restore rebuilds the same planets
   scenario: Uint8Array; // the raw .SCN file
-  economy?: EconSnapshot | false; // initial planet economy. Omitted: the bundled KING economy when the scenario bytes are KING.SCN (sha256 match), else none. false: none. Without an economy tickOutput/advanceTick reject with "no-economy" and snapshot planets have no econ
+  economy?: EconSnapshot | false; // initial planet economy. Omitted: the bundled KING economy when the scenario bytes are TheKingOnAHill.SCN (sha256 match), else none. false: none. Without an economy tickOutput/advanceTick reject with "no-economy" and snapshot planets have no econ
   playerRace?: string; // chosen race name (as in the scenario's race list); picks the local empire of a generated start economy
   ai?: boolean; // run the ported AI (science + driver) in the step table; off until all its seams are wired
   aiSkill?: AiSkill; // new game only: the difficulty (default 1 = normal); a native save brings its own (aiSave)

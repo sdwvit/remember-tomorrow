@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createEngine, restoreEngine } from "./index";
 import { attitudeBand, ATTITUDE_RECOVERY_MONTHS } from "./diplomacy";
 
-const king = new Uint8Array(readFileSync(new URL("../../public/game/SCENARIO/KING.SCN", import.meta.url)));
+const king = new Uint8Array(readFileSync(new URL("../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url)));
 const mk = () => createEngine({ scenario: king, seed: 1 });
 
 describe("diplomacy", () => {
@@ -44,7 +44,7 @@ describe("diplomacy", () => {
     }
   });
   it("the chosen race is the local empire for a generated economy", () => {
-    const pep = new Uint8Array(readFileSync(new URL("../../public/game/SCENARIO/PEPTIDE.SCN", import.meta.url)));
+    const pep = new Uint8Array(readFileSync(new URL("../../public/json/scenarios/Polypeptide.scn.json", import.meta.url)));
     expect(
       createEngine({
         scenario: pep,
@@ -98,7 +98,7 @@ describe("diplomacy", () => {
     expect(e.snapshot().revision).toBe(4);
   });
   it("first contact: a race with a planet or fleet in a star where the local empire has one has met it, at start and after ticks", () => {
-    const sph = new Uint8Array(readFileSync(new URL("../../public/game/SCENARIO/SPHERE.SCN", import.meta.url)));
+    const sph = new Uint8Array(readFileSync(new URL("../../public/json/scenarios/Sphere.scn.json", import.meta.url)));
     // KING: one planet per empire, each in its own star: nobody has met anybody
     expect(
       mk()

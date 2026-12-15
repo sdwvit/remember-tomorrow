@@ -20,7 +20,7 @@ if (typeof document !== "undefined") {
 // /api/* answers empty by default; tests override with vi.stubGlobal("fetch", ...).
 export const emptyFetch = async (url: string) =>
   new Response(
-    JSON.stringify(String(url).startsWith("/api/saves") || String(url).startsWith("/api/scenarios") ? [] : {}),
+    JSON.stringify(String(url).startsWith("/api/scenarios") ? [] : {}),
   );
 vi.stubGlobal("fetch", emptyFetch); // before store.ts is imported: it fetches at load
 beforeEach(() => {

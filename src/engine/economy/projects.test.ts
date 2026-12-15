@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createEngine } from "../index";
 
-const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")));
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
 /** A new game starts every planet with automaton type 1 (the native dump); \`manual\` cancels it like the player's "Отменить Автомат." click. */
 const start = (manual = false) => {
   const e = createEngine({

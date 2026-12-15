@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ServerResponse } from "node:http";
 import { scenarioRow } from "./src/game/scenario";
@@ -11,28 +11,29 @@ const notFound = (res: ServerResponse) => {
   res.end("game files not found");
 };
 
-// The game folder: ../game, or public/game (git-ignored copy of SCENARIO, lang and SAVE1..8) when ../game is not there.
-const GAME_DIR = existsSync(resolve(__dirname, "../game/SCENARIO"))
-  ? resolve(__dirname, "../game")
-  : resolve(__dirname, "public/game");
+// The game folder: public/game (git-ignored copy of SCENARIO and lang).
+const GAME_DIR = resolve(__dirname, "public/game");
 
-// Scenario list: lists game/SCENARIO/*.SCN and hands each file's bytes to the TS parser (src/game/scenario.ts).
-const SCENARIO_DIR = resolve(GAME_DIR, "SCENARIO");
+// Scenario list: lists public/json/scenarios/*.scn.json (ids are <NAME>.SCN) and hands each file's bytes to the TS parser (src/game/scenario.ts).
+const SCENARIO_DIR = resolve(__dirname, "public/json/scenarios");
 const scenarios = (): Plugin => ({
   name: "rt-scenarios",
   configureServer(server) {
     server.middlewares.use("/api/scenarios", (_req, res) => {
       if (!existsSync(SCENARIO_DIR)) return notFound(res);
       const list = readdirSync(SCENARIO_DIR)
-        .filter((f) => /\.scn$/i.test(f))
+        .filter((f) => /\.scn\.json$/i.test(f))
         .sort()
-        .map((file) =>
-          scenarioRow(file, readFileSync(resolve(SCENARIO_DIR, file))),
+        .map((f) =>
+          scenarioRow(
+            f.replace(/\.scn\.json$/i, ".SCN"),
+            readFileSync(resolve(SCENARIO_DIR, f)),
+          ),
         );
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify(list));
     });
-    // /api/scenario/<FILE.SCN>: the raw bytes (the engine parses them in the browser)
+    // /api/scenario/<NAME.SCN>: the bytes of <NAME>.scn.json (the engine parses them in the browser)
     server.middlewares.use("/api/scenario/", (req, res) => {
       const name = decodeURIComponent(
         (req.url ?? "").split("?")[0].replace(/^\//, ""),
@@ -40,7 +41,7 @@ const scenarios = (): Plugin => ({
       const file =
         /^[\w.-]+\.scn$/i.test(name) && existsSync(SCENARIO_DIR)
           ? readdirSync(SCENARIO_DIR).find(
-              (f) => f.toLowerCase() === name.toLowerCase(),
+              (f) => f.toLowerCase() === name.toLowerCase() + ".json",
             )
           : undefined;
       if (!file) {
@@ -54,38 +55,6 @@ const scenarios = (): Plugin => ({
   },
 });
 
-// Native game saves: game/SAVE1..8 (one folder per slot). /api/saves lists the filled slots (date = newest file time),
-// /api/saves/<n>/<file> serves a file as is.
-const nativeSaves = (): Plugin => ({
-  name: "rt-native-saves",
-  configureServer(server) {
-    server.middlewares.use("/api/saves", (req, res) => {
-      const parts = (req.url ?? "/").split("?")[0].split("/").filter(Boolean);
-      const dir = (n: string) => resolve(GAME_DIR, `SAVE${Number(n)}`);
-      if (
-        parts.length === 2 &&
-        /^[1-8]$/.test(parts[0]) &&
-        /^[\w.]+$/.test(parts[1]) &&
-        existsSync(resolve(dir(parts[0]), parts[1]))
-      ) {
-        res.end(readFileSync(resolve(dir(parts[0]), parts[1])));
-        return;
-      }
-      const list = [];
-      for (let n = 1; n <= 8; n++) {
-        if (!existsSync(dir(String(n)))) continue;
-        const files = readdirSync(dir(String(n)));
-        if (!files.length) continue;
-        const mtime = Math.max(
-          ...files.map((f) => statSync(resolve(dir(String(n)), f)).mtimeMs),
-        );
-        list.push({ n, files, mtime });
-      }
-      res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify(list));
-    });
-  },
-});
 // Language tables: /api/lang/<en|uk> = game/lang/*.tsv. (TECH.json is a plain static file, public/json/TECH.json, git-ignored.)
 const techData = (): Plugin => ({
   name: "rt-tech",
@@ -132,7 +101,6 @@ export default defineConfig({
     react(),
     assetUrlBase(base),
     scenarios(),
-    nativeSaves(),
     techData(),
   ],
 });

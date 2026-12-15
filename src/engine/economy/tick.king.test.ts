@@ -10,7 +10,7 @@ import {
 import { kingEconomy } from "../fixtures/kingEconomy";
 import { tickEconomy } from "./tick";
 
-// First economy tick on KING.SCN: pre-tick records (fixtures/king_start.json) -> post-tick dump (fixtures/king_pretick.json "post").
+// First economy tick on TheKingOnAHill.SCN: pre-tick records (fixtures/king_start.json) -> post-tick dump (fixtures/king_pretick.json "post").
 // Everything the tick changes; the idle planner is planner.ts.
 const rd = (p: string) =>
   JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));

@@ -44,7 +44,7 @@ describe("00498880 availableFightersToLoad", () => {
   it("counts free fighters, subtracts loaded units here and under way", () => {
     const g = buildGalaxy(
       parseScenarioFull(
-        readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")),
+        readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
       ),
       [],
       6,

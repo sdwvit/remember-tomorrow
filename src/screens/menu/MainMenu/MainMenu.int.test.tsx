@@ -8,15 +8,15 @@ import { host } from "../../../host/host";
 // The rows the dev server returns for game/SCENARIO (shape: file, ru, en, races).
 const ALL = ["SHARA", "ERIAN", "GAVAK", "MAGEL", "HUMAN", "VAGAL"];
 const SCENARIOS = [
-  { file: "2PART.SCN", ru: "Дизъюнкция", en: "Split 2", races: ALL },
+  { file: "Split2.SCN", ru: "Дизъюнкция", en: "Split 2", races: ALL },
   {
-    file: "KING.SCN",
+    file: "TheKingOnAHill.SCN",
     ru: "Король на холме",
     en: "The King On a Hill",
     races: ["HUMAN"],
   },
   {
-    file: "TRYPTOPH.SCN",
+    file: "Tryptophan.SCN",
     ru: "Триптофан",
     en: "Tryptophan",
     races: ["HUMAN", "VAGAL"],
@@ -72,7 +72,7 @@ describe("MainMenu races", () => {
     expect(art(RACE_ART.VAGAL)).toHaveClass("is-inert");
   });
 
-  it("picking KING.SCN makes only Humans playable and Humans stay selected", async () => {
+  it("picking TheKingOnAHill.SCN makes only Humans playable and Humans stay selected", async () => {
     withScenarios();
     const spy = vi.spyOn(game, "newGame");
     const user = setup();
@@ -86,7 +86,7 @@ describe("MainMenu races", () => {
     await user.click(raceButton("VAGAL")); // inert: ignored
     await user.click(textButton("New game"));
     expect(spy).toHaveBeenCalledWith({
-      scenario: "KING.SCN",
+      scenario: "TheKingOnAHill.SCN",
       race: "HUMAN",
       level: "NORM",
     });
@@ -102,7 +102,7 @@ describe("MainMenu races", () => {
     await user.click(raceButton("VAGAL"));
     await user.click(textButton("New game"));
     expect(spy).toHaveBeenCalledWith({
-      scenario: "TRYPTOPH.SCN",
+      scenario: "Tryptophan.SCN",
       race: "VAGAL",
       level: "NORM",
     });
@@ -117,7 +117,7 @@ describe("MainMenu races", () => {
     await user.click(screen.getByText("The King On a Hill"));
     await user.click(textButton("New game"));
     expect(spy).toHaveBeenCalledWith({
-      scenario: "KING.SCN",
+      scenario: "TheKingOnAHill.SCN",
       race: "HUMAN",
       level: "NORM",
     });
@@ -273,7 +273,7 @@ describe("menu in a game and slot modes", () => {
     withScenarios();
     useGame.setState({
       inGame: true,
-      running: { scenario: "TRYPTOPH.SCN", race: "VAGAL", level: "HARD" },
+      running: { scenario: "Tryptophan.SCN", race: "VAGAL", level: "HARD" },
     });
   };
   it("shows the running game: its scenario, race and level are lit, nothing can be picked", async () => {
@@ -342,7 +342,7 @@ describe("slot mode exit", () => {
       withScenarios();
       useGame.setState({
         inGame: true,
-        running: { scenario: "TRYPTOPH.SCN", race: "VAGAL", level: "HARD" },
+        running: { scenario: "Tryptophan.SCN", race: "VAGAL", level: "HARD" },
       });
       const user = setup();
       await user.click(textButton(opener));

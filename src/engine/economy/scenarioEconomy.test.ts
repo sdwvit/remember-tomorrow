@@ -7,7 +7,7 @@ import { economyBase } from "./economyBase";
 import { buildScenarioEconomy } from "./scenarioEconomy";
 import { loadPlanet } from "./state";
 
-const scn = parseScenarioFull(new Uint8Array(readFileSync(new URL("../../../public/game/SCENARIO/KING.SCN", import.meta.url))));
+const scn = parseScenarioFull(new Uint8Array(readFileSync(new URL("../../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url))));
 
 it("constructs KING's native start economy from the scenario file alone", () => {
   const built = buildScenarioEconomy(scn, economyBase, undefined, 1)!;

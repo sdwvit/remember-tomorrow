@@ -122,7 +122,7 @@ export const Economy = () => {
         ...p,
         star: s.name,
         type: s.planetList?.find((q) => q.id === p.id)?.type ?? "",
-        label: `${s.name}-${(s.planetList?.findIndex((q) => q.id === p.id) ?? 0) + 1}`,
+        label: `${t(s.name)}-${(s.planetList?.findIndex((q) => q.id === p.id) ?? 0) + 1}`,
         own: mine !== "" && s.planetList?.some((q) => q.id === p.id && q.owner === mine) === true,
       })),
     );

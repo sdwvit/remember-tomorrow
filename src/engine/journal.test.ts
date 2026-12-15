@@ -8,7 +8,7 @@ import { logMessage, MESSAGE_KIND, MESSAGE_KINDS } from "./ai/messages";
 
 const newEngine = () =>
   createEngine({
-    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"))),
+    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"))),
     seed: 5,
     newGameTick: true,
     ai: true,
@@ -16,11 +16,11 @@ const newEngine = () =>
   });
 
 describe("message journal", () => {
-  it("every message becomes an event with its refs; read marks and clearing work; pause is off by default", () => {
+  it("every message becomes an event with its refs; read marks and clearing work; pause is on by default", () => {
     const e = newEngine();
     const g = e.debugGalaxy!()!;
     expect(Object.keys(e.snapshot().notifications).map(Number)).toEqual([...MESSAGE_KINDS]);
-    expect(Object.values(e.snapshot().notifications).every((on) => !on)).toBe(true);
+    expect(Object.values(e.snapshot().notifications).every((on) => on)).toBe(true);
     logMessage(g, MESSAGE_KIND.planetCaptured, g.stars[3], `Планета захвачена: ${g.stars[3].name}`, [g.stars[3].name]);
     const [ev] = e.snapshot().events;
     expect(ev).toMatchObject({
@@ -43,12 +43,12 @@ describe("message journal", () => {
       e.dispatch({
         type: "setNotification",
         kind: MESSAGE_KIND.war,
-        pause: true,
+        pause: false,
       }).ok,
     ).toBe(true);
     const n = e.snapshot().notifications;
-    expect(n[MESSAGE_KIND.war]).toBe(true);
-    expect(n[MESSAGE_KIND.alliance]).toBe(false);
+    expect(n[MESSAGE_KIND.war]).toBe(false);
+    expect(n[MESSAGE_KIND.alliance]).toBe(true);
   });
 
   it("the clock stops after the step that posted an event of a pause kind and names the event", () => {
@@ -77,6 +77,9 @@ describe("message journal", () => {
     });
     // without the setting the ship is built and only a log row appears
     const quiet = newEngine();
+    for (const k of MESSAGE_KINDS) {
+      quiet.dispatch({ type: "setNotification", kind: k, pause: false });
+    }
     const gq = quiet.debugGalaxy!()!;
     const idq = gq.planets.find((p) => p.owner === gq.player)!.planetId;
     quiet.dispatch({
@@ -104,6 +107,9 @@ describe("message journal", () => {
     expect(quiet.snapshot().events.some((ev) => ev.kind === MESSAGE_KIND.fleetBuilt)).toBe(true);
     expect(quiet.snapshot().pausedByEvent).toBeNull();
     // with the setting the clock stops at that step
+    for (const k of MESSAGE_KINDS) {
+      e.dispatch({ type: "setNotification", kind: k, pause: false });
+    }
     e.dispatch({
       type: "setNotification",
       kind: MESSAGE_KIND.fleetBuilt,

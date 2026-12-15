@@ -470,18 +470,18 @@ describe("tunnel lines", () => {
 
 describe("backdrop", () => {
   it("one of the nine pictures is picked by the scenario file name, the same for the same file", () => {
-    useGame.setState({ scenarioFile: "KING.SCN" });
+    useGame.setState({ scenarioFile: "TheKingOnAHill.SCN" });
     render(<Screen />);
     const src = document.querySelector(".starmap__bg img")!.getAttribute("src")!;
     expect(src).toMatch(/^\/ui\/starmap\/bg\/[1-9]\.jpg$/);
-    expect(src).toBe(`/ui/starmap/bg/${bgIndex("king.scn") + 1}.jpg`);
-    for (const f of ["KING.SCN", "SPHERE.SCN", "X.SCN"]) {
+    expect(src).toBe(`/ui/starmap/bg/${bgIndex("thekingonahill.scn") + 1}.jpg`);
+    for (const f of ["TheKingOnAHill.SCN", "Sphere.SCN", "X.SCN"]) {
       expect(bgIndex(f)).toBeLessThan(9);
     }
   });
 
   it("moves 0.03 x the pan, in the same direction as the stars", () => {
-    useGame.setState({ scenarioFile: "KING.SCN" });
+    useGame.setState({ scenarioFile: "TheKingOnAHill.SCN" });
     render(<Screen />);
     const img = document.querySelector<HTMLElement>(".starmap__bg")!;
     const pic = img.querySelector("img")!;
@@ -637,12 +637,19 @@ describe("camera drags", () => {
     expect(pos("Sol")).toEqual(before);
     expect(sysEl("Sol")).toHaveClass("starmap__system--selected");
     expect(sysEl("Vega")).not.toHaveClass("starmap__system--selected");
-    // a box over both selects two and the panel shows a count
+    // a box over an own star and a foreign one selects only the own star
     press(viewport(), 0, Math.min(sx, vx) - 6, Math.min(sy, vy) - 6);
     move(viewport(), Math.max(sx, vx) + 6, Math.max(sy, vy) + 6);
     release(viewport(), 0, Math.max(sx, vx) + 6, Math.max(sy, vy) + 6);
     expect(sysEl("Sol")).toHaveClass("starmap__system--selected");
-    expect(sysEl("Vega")).toHaveClass("starmap__system--selected");
+    expect(sysEl("Vega")).not.toHaveClass("starmap__system--selected");
+    // a box over two own stars selects both and the panel shows a count
+    const [tx, ty] = pos("Tau Ceti").map(parseFloat);
+    press(viewport(), 0, Math.min(sx, tx) - 6, Math.min(sy, ty) - 6);
+    move(viewport(), Math.max(sx, tx) + 6, Math.max(sy, ty) + 6);
+    release(viewport(), 0, Math.max(sx, tx) + 6, Math.max(sy, ty) + 6);
+    expect(sysEl("Sol")).toHaveClass("starmap__system--selected");
+    expect(sysEl("Tau Ceti")).toHaveClass("starmap__system--selected");
     expect(screen.getAllByText(/\d+ systems selected/).length).toBe(2); // panel and status line
     // an empty box clears; a plain click on empty space clears too
     press(viewport(), 0, 5, 5);

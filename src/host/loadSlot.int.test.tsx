@@ -28,7 +28,7 @@ import { Screen } from "../components/Screen/Screen";
 import { useGame, game } from "../app/store";
 import * as realPersist from "../app/persist";
 
-const bytes = readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN"));
+const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 
 beforeEach(async () => {
   await realPersist.closeDb();
@@ -36,10 +36,10 @@ beforeEach(async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
 
-describe("load a slot (real engine, KING.SCN)", () => {
+describe("load a slot (real engine, TheKingOnAHill.SCN)", () => {
   it("save to a slot, new host, load: the map has its stars, tunnels and home", async () => {
     const a = createHost({ fetchScenario: async () => bytes });
-    await a.newGame({ scenario: "KING.SCN", race: "HUMAN", level: "NORM" });
+    await a.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN", level: "NORM" });
     const before = useGame.getState();
     const n = before.systems.length;
     expect(n).toBeGreaterThan(10);
@@ -60,7 +60,7 @@ describe("load a slot (real engine, KING.SCN)", () => {
   });
 });
 
-const sol = () => useGame.getState().systems.find((x) => x.name === "Солнце")!;
+const sol = () => useGame.getState().systems.find((x) => ["Sun", "Солнце"].includes(x.name))!;
 const fx = (f: string) => {
   const b = readFileSync(resolve(__dirname, "../game/fixtures/native_save1", f));
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
@@ -69,7 +69,7 @@ const fx = (f: string) => {
 describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras keeps them", () => {
   it("a new game, an old web slot (no extraPlanets), a slot carrying 3 extras, and the autosave", async () => {
     const a = createHost({ fetchScenario: async () => bytes });
-    await a.newGame({ scenario: "KING.SCN", race: "HUMAN", level: "NORM" });
+    await a.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN", level: "NORM" });
     expect(sol().planetList).toHaveLength(3);
     await a.saveToSlot(2);
     const rec = (await realPersist.loadSlotRecord(2))!;
@@ -89,7 +89,7 @@ describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras 
     // a slot that carries extras (a save made while the web game had 6 Sol planets) keeps them
     const rec3 = (await realPersist.loadSlotRecord(3))!;
     (rec3.payload as { engine: { extraPlanets?: unknown } }).engine.extraPlanets = [0, 1, 2].map(() => ({
-      star: "Солнце",
+      star: "Sun",
       type: "Нормальная",
       n: 2,
     }));
@@ -132,7 +132,7 @@ describe("the game clock with the real engine", () => {
     try {
       const { game } = await import("../app/store");
       const h = createHost({ fetchScenario: async () => bytes });
-      await h.newGame({ scenario: "KING.SCN", race: "HUMAN", level: "NORM" });
+      await h.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN", level: "NORM" });
       const d0 = useGame.getState().date;
       expect(useGame.getState().paused).toBe(true);
       await vi.advanceTimersByTimeAsync(2000);
@@ -175,7 +175,7 @@ describe("the play button", () => {
       );
       useGame.setState({ screen: "menu" });
       render(<Screen />);
-      game.newGame({ scenario: "KING.SCN", race: "HUMAN", level: "NORM" });
+      game.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN", level: "NORM" });
       await vi.waitFor(() => expect(useGame.getState().revision).not.toBeNull());
       useGame.setState({ screen: "starmap" });
       const before = useGame.getState().date;
@@ -197,7 +197,7 @@ describe("star map state across the economy screen", () => {
     );
     useGame.setState({ screen: "menu" });
     const { container, unmount } = render(<Screen />);
-    game.newGame({ scenario: "KING.SCN", race: "HUMAN", level: "NORM" });
+    game.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN", level: "NORM" });
     await vi.waitFor(() => expect(useGame.getState().revision).not.toBeNull());
     useGame.setState({ screen: "starmap" });
     const vpEl = () => container.querySelector(".starmap__viewport")!;
@@ -232,7 +232,7 @@ describe("star map state across the economy screen", () => {
     const { host } = await import("./host");
     expect(
       await host.newGame({
-        scenario: "KING.SCN",
+        scenario: "TheKingOnAHill.SCN",
         race: "HUMAN",
         level: "NORM",
       }),

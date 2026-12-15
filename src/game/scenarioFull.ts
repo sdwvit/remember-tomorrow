@@ -2,7 +2,8 @@
 // Mirrors the writer in modules/saveload/save_scenario_data.c and the readers in modules/parser/fn_00492cb0.c (star coords),
 // modules/ai/fn_004b1600.c (tunnels). Keywords are case-insensitive, strings are cp1251 up to the next quote.
 // Unknown lines inside a section are skipped; a line that is wrong in a known construct is reported in `warnings`.
-import { parseScenario, type ScenarioHeader } from "./scenario";
+import { nameWord, planetWord, raceWord, starTypeWord } from "./scenarioNames";
+import { parseScenario, readScnJson, type ScnJson, type ScenarioHeader } from "./scenario";
 
 export type ScnPlanet = { type: string; n: number; owner: string };
 export type ScnStar = {
@@ -38,8 +39,62 @@ export type ScnFull = {
 
 const quoted = (s: string) => [...s.matchAll(/"([^"]*)"/g)].map((m) => m[1]);
 
+/** A .scn.json scenario as the same structure (tunnel ends become star indexes). */
+function fromJson(j: ScnJson, header: ScenarioHeader): ScnFull {
+  const race = raceWord;
+  const out: ScnFull = {
+    header,
+    stars: [],
+    tunnels: [],
+    races: [],
+    playerRace: j.globals.playerRace && race(j.globals.playerRace),
+    settings: { ...j.settings },
+    warnings: [],
+  };
+  const ix = new Map<string, number>();
+  j.stars.forEach((s, i) => {
+    const name = nameWord(s.name);
+    ix.set(name.toLowerCase(), i);
+    const [x = 0, y = 0, z = 0] = s.coord;
+    out.stars.push({
+      name,
+      type: starTypeWord(s.type),
+      x,
+      y,
+      z,
+      visited: s.visited.map(race),
+      planets: s.planets.map((p) => ({ ...p, type: planetWord(p.type), owner: race(p.owner) })),
+    });
+  });
+  for (const t of j.tunnels) {
+    const a = ix.get(nameWord(t.a).toLowerCase());
+    const b = ix.get(nameWord(t.b).toLowerCase());
+    if (a === undefined || b === undefined) {
+      out.warnings.push(`tunnel ${nameWord(t.a)} - ${nameWord(t.b)}: unknown star`);
+    } else {
+      out.tunnels.push({ a, b, cost: t.cost });
+    }
+  }
+  for (const r of j.relations) {
+    out.races.push({
+      name: race(r.race),
+      enemies: r.enemies.map(race),
+      allies: r.allies.map(race),
+      partners: r.partners.map((p) => race(p.race)),
+      partnerLevel: Object.fromEntries(r.partners.map((p) => [race(p.race), p.value ?? 1])),
+      knownby: (r.knownby ?? []).map(race),
+      scientific: (r.scientific ?? []).map(race),
+    });
+  }
+  return out;
+}
+
 export function parseScenarioFull(bytes: Uint8Array): ScnFull {
   const header = parseScenario(bytes);
+  const json = readScnJson(bytes);
+  if (json) {
+    return fromJson(json, header);
+  }
   const out: ScnFull = {
     header,
     stars: [],

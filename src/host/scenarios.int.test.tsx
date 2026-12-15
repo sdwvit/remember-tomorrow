@@ -10,11 +10,12 @@ import { createHost, RACE_NAME } from "./host";
 import { parseScenarioFull } from "../game/scenarioFull";
 import { useGame } from "../app/store";
 
-const DIR = resolve(__dirname, "../../public/game/SCENARIO");
+const DIR = resolve(__dirname, "../../public/json/scenarios");
 const FILES = readdirSync(DIR)
-  .filter((f) => /\.scn$/i.test(f))
+  .filter((f) => /\.scn\.json$/i.test(f))
+  .map((f) => f.replace(/\.scn\.json$/i, ".SCN"))
   .sort();
-const bytes = (f: string) => new Uint8Array(readFileSync(resolve(DIR, f)));
+const bytes = (f: string) => new Uint8Array(readFileSync(resolve(DIR, f.replace(/\.scn$/i, ".scn.json"))));
 
 beforeEach(() =>
   useGame.setState({
@@ -129,7 +130,7 @@ describe("all shipped scenarios", () => {
 
   it("KING: 41 stars, 50 planets, 92 tunnels, first star's real name and type", async () => {
     const h = createHost({
-      fetchScenario: async () => bytes("KING.SCN"),
+      fetchScenario: async () => bytes("TheKingOnAHill.SCN"),
       persist: {
         saveAuto: async () => {},
         loadAuto: async () => null,
@@ -138,17 +139,17 @@ describe("all shipped scenarios", () => {
         loadSlotRecord: async () => null,
       },
     });
-    await h.newGame({ scenario: "KING.SCN", race: "HUMAN" });
+    await h.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN" });
     const g = useGame.getState();
     expect(g.systems).toHaveLength(41);
     expect(g.systems.reduce((n, s) => n + s.planets, 0)).toBe(50);
-    expect(g.systems.find((x) => x.name === "Солнце")?.planets).toBe(3);
-    expect(g.systems.find((x) => x.name === "Солнце")?.planetList).toHaveLength(
+    expect(g.systems.find((x) => x.name === "Sun")?.planets).toBe(3);
+    expect(g.systems.find((x) => x.name === "Sun")?.planetList).toHaveLength(
       3,
     );
     expect(g.tunnels).toHaveLength(92);
     expect(g.systems[0]).toMatchObject({
-      name: "Эпсилон Льва",
+      name: "Epsilon Leonis",
       starType: "Желтый карлик",
     });
     expect(g.systems.filter((s) => s.home)).toHaveLength(1);
@@ -161,7 +162,7 @@ describe("explored by the player's faction", () => {
     const { readFileSync } = await import("node:fs");
     const { toSystems } = await import("./host");
     const bytes = new Uint8Array(
-      readFileSync(`${process.cwd()}/public/game/SCENARIO/KING.SCN`),
+      readFileSync(`${process.cwd()}/public/json/scenarios/TheKingOnAHill.scn.json`),
     );
     const scn = parseScenarioFull(bytes);
     const snap = {
@@ -191,7 +192,7 @@ describe("explored by the player's faction", () => {
 describe("starting star", () => {
   it("KING: startStarId is the first star with the player's home planet", async () => {
     const h = createHost({
-      fetchScenario: async () => bytes("KING.SCN"),
+      fetchScenario: async () => bytes("TheKingOnAHill.SCN"),
       persist: {
         saveAuto: async () => {},
         loadAuto: async () => null,
@@ -200,7 +201,7 @@ describe("starting star", () => {
         loadSlotRecord: async () => null,
       },
     });
-    await h.newGame({ scenario: "KING.SCN", race: "HUMAN" });
+    await h.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN" });
     const g = useGame.getState();
     const first = g.systems.find((s) => s.home);
     expect(first).toBeDefined();

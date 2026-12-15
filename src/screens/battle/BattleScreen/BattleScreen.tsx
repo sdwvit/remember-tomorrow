@@ -370,7 +370,7 @@ export const BattleScreen = ({
             ))}
           </div>
           <Text size={20} bold>
-            {view.starName}
+            {t(view.starName)}
           </Text>
           <Text size={16}>{`${alive("player")} : ${alive("enemy")}`}</Text>
         </div>

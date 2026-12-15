@@ -327,6 +327,9 @@ export const drawField = (
         drawn++;
         continue;
       }
+      if (v.s.action === "destroyed") {
+        continue; // a fallen ship without a picture leaves no circle behind
+      }
       ctx.beginPath();
       hull(ctx, v.sx, v.sy, r);
       ctx.fill();
@@ -352,6 +355,9 @@ export const drawField = (
           }
           const r = Math.max(radiusOf(s) * k, MIN_R),
             sp = alive && opts.sprite ? opts.sprite(s, pr.scale) : null;
+          if (!alive) {
+            continue; // a fallen ship leaves no circle behind
+          }
           drawn++;
           if (sp) {
             art.push({

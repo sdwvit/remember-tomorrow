@@ -46,8 +46,8 @@ export const NOTIFICATIONS: readonly {
   { kind: 12, name: "battle", label: "Battle started" },
 ];
 export const MESSAGE_KINDS: readonly MessageKind[] = NOTIFICATIONS.map((n) => n.kind);
-/** DAT_004ddc60 (kinds that open the journal when posted; here they also pause the clock). Every event is always logged; the web game starts with no kind opening it (the native new game sets 0xffffffff, a loaded native save 0x100). */
-export const MESSAGE_NOTIFY_INITIAL: readonly number[] = [];
+/** DAT_004ddc60 (kinds that open the journal when posted; here they also pause the clock). Every event is always logged; the web game starts with every kind on (like the native new game, 0xffffffff). */
+export const MESSAGE_NOTIFY_INITIAL: readonly number[] = MESSAGE_KINDS;
 
 export const emptyMessages = (): MessageLog => ({
   texts: Array<string>(MESSAGE_RING).fill(""),

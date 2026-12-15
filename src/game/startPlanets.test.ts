@@ -2,21 +2,26 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseScenarioFull } from "./scenarioFull";
+import { raceWord } from "./scenarioNames";
 import { createEngine } from "../engine";
 import { RACES, type RaceCode } from "../engine/races";
 
-const DIR = resolve(__dirname, "../../public/game/SCENARIO");
+const DIR = resolve(__dirname, "../../public/json/scenarios");
 const files = readdirSync(DIR)
-  .filter((f) => f.toUpperCase().endsWith(".SCN"))
+  .filter((f) => /\.scn\.json$/i.test(f))
+  .map((f) => f.replace(/\.scn\.json$/i, ".SCN"))
   .sort();
 
-/** Independent count straight from the file text: every `planet "<type>", n, "<owner>"` line, no parser involved. */
+/** Independent count straight from the file's JSON: every planet entry, no scenario parser involved. */
 const rawCounts = (bytes: Uint8Array): Record<string, number> => {
   const out: Record<string, number> = {};
-  for (const line of new TextDecoder("windows-1251").decode(bytes).split(/\r?\n/)) {
-    const m = /^\s*planet\b.*"([^"]*)"\s*$/i.exec(line);
-    if (m && m[1] !== "Ничья") {
-      out[m[1]] = (out[m[1]] ?? 0) + 1;
+  const j = JSON.parse(new TextDecoder("utf-8").decode(bytes)) as { stars: { planets: { owner: string }[] }[] };
+  for (const s of j.stars) {
+    for (const p of s.planets) {
+      if (p.owner !== "Neutral") {
+        const owner = raceWord(p.owner); // the file holds English keys; the loader gives the native names
+        out[owner] = (out[owner] ?? 0) + 1;
+      }
     }
   }
   return out;
@@ -27,14 +32,14 @@ const rawCounts = (bytes: Uint8Array): Record<string, number> => {
 const ONE = 1;
 const native = (code: RaceCode) => RACES.find((r) => r.code === code)!.nativeName;
 const EXPECTED_MORE: Record<string, Record<string, number>> = {
-  "SPHERE.SCN": { [native("HUMAN")]: 2, [native("ERIAN")]: 2, [native("SHARA")]: 2 }, // every faction has 2
-  "PEP1.SCN": { [native("URGAN")]: 2 }, // the others have 1
+  "Sphere.SCN": { [native("HUMAN")]: 2, [native("ERIAN")]: 2, [native("SHARA")]: 2 }, // every faction has 2
+  "Peptide.SCN": { [native("URGAN")]: 2 }, // the others have 1
 };
 
 describe("starting planets per faction, every shipped scenario", () => {
   it("the scenario folder is not empty", () => expect(files.length).toBeGreaterThan(5));
   for (const f of files) {
-    const bytes = new Uint8Array(readFileSync(resolve(DIR, f)));
+    const bytes = new Uint8Array(readFileSync(resolve(DIR, f.replace(/\.scn$/i, ".scn.json"))));
     const scn = parseScenarioFull(bytes);
     const parsed: Record<string, number> = {};
     for (const s of scn.stars) {

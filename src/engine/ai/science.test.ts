@@ -71,7 +71,7 @@ describe("science model 0048b310 / 0048bb80", () => {
   });
   it("step rescales a race whose scientists do not add up and leaves the player alone", () => {
     const scn = parseScenarioFull(
-      readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")),
+      readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
     );
     const g = buildGalaxy(scn, [], 6);
     g.science = buildScienceModel(state(Array(RACES).fill(100)));

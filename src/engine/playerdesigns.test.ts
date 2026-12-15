@@ -12,7 +12,7 @@ import {
 } from "./ai/designeditor";
 import { createEngine, restoreEngine } from "./index";
 
-const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../public/game/SCENARIO/KING.SCN")));
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json")));
 const start = () => {
   const e = createEngine({
     scenario: scenario(),

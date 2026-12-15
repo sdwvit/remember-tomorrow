@@ -3,7 +3,6 @@ import { loadTech } from "../../../game/tech";
 import { journalText } from "../journalText";
 import "./Journal.css";
 import { Text } from "../../../ui/Text";
-import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { useGame, game } from "../../../app/store";
 
@@ -46,7 +45,7 @@ export const Journal = () => {
   }, [pausedBy]); // an event of a pause-enabled kind stopped the game
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (open && e.key === "Escape") {
+      if (open && screen === "starmap" && e.key === "Escape") {
         e.stopImmediatePropagation();
         game.closeJournal();
       } else if (
@@ -67,20 +66,20 @@ export const Journal = () => {
     window.addEventListener("keydown", on, true);
     return () => window.removeEventListener("keydown", on, true);
   }, [open, screen]);
-  if (!open) {
-    return null;
+  if (!open || screen !== "starmap") {
+    return null; // off the star map it is hidden, journalOpen is kept so it is back on return
   }
   const rows = [...events].reverse();
   return (
-    <div className="journal" role="dialog" onClick={game.closeJournal}>
-      <div className="journal__panel" onClick={(e) => e.stopPropagation()}>
-        <Text size={22} bold>
+    <div className="journal" role="dialog">
+      <div className="journal__panel">
+        <Text size={16} bold>
           {t("Message journal")}
         </Text>
         <ul className="journal__list">
           {rows.length === 0 && (
             <li>
-              <Text size={14}>{t("No messages")}</Text>
+              <Text size={12}>{t("No messages")}</Text>
             </li>
           )}
           {rows.map((e) => {
@@ -92,16 +91,13 @@ export const Journal = () => {
                 onClick={() => game.openEvent(e)}
               >
                 <Text
-                  size={13}
+                  size={12}
                 >{`${e.date.year}-${String(e.date.month).padStart(2, "0")}-${String(e.date.day).padStart(2, "0")}`}</Text>
-                <Text size={15}>{textOf(e)}</Text>
+                <Text size={12}>{textOf(e)}</Text>
               </li>
             );
           })}
         </ul>
-        <PlateButton h={40} onPress={game.closeJournal}>
-          {t("Close")}
-        </PlateButton>
       </div>
     </div>
   );

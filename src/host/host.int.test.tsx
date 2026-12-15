@@ -162,7 +162,7 @@ describe("host: New game -> star map shows engine systems", () => {
       },
       persist: { ...realPersist },
     });
-    expect(await h.newGame({ scenario: "KING.SCN" })).toBe(true);
+    expect(await h.newGame({ scenario: "TheKingOnAHill.SCN" })).toBe(true);
     expect(seen[0]).toEqual(new Uint8Array([1, 2, 3]));
     render(<Screen />);
     for (const n of ["Alpha", "Beta", "Gamma"]) {
@@ -210,7 +210,7 @@ describe("no-economy scenarios", () => {
         }),
       },
     });
-    await h.newGame({ scenario: "SPHERE.SCN" });
+    await h.newGame({ scenario: "Sphere.SCN" });
     h.dispatch({ type: "advanceTick" });
     expect(useGame.getState().lastCommand).toMatchObject({
       ok: false,
@@ -226,7 +226,7 @@ describe("no-economy scenarios", () => {
 describe("advanceTick on the map", () => {
   it("runs advanceTick through the host: result, revision, date and the planets' economy update after each tick; the map has no tick button", async () => {
     const h = mk();
-    await h.newGame({ scenario: "KING.SCN" });
+    await h.newGame({ scenario: "TheKingOnAHill.SCN" });
     render(<Screen />);
     expect(screen.queryByText("Advance tick")).toBeNull();
     expect(screen.queryByText(/Revision/)).toBeNull();
@@ -259,7 +259,7 @@ describe("advanceTick on the map", () => {
         }),
       },
     });
-    await h.newGame({ scenario: "KING.SCN" });
+    await h.newGame({ scenario: "TheKingOnAHill.SCN" });
     h.dispatch({ type: "tickOutput", planetId: 0 });
     expect(useGame.getState().lastCommand).toMatchObject({
       ok: false,
@@ -272,7 +272,7 @@ describe("advanceTick on the map", () => {
 describe("reload restore", () => {
   it("a new host on the same IndexedDB gets the game back, at the same revision", async () => {
     const a = mk();
-    await a.newGame({ scenario: "KING.SCN" });
+    await a.newGame({ scenario: "TheKingOnAHill.SCN" });
     a.dispatch({ type: "tickOutput", planetId: 1 });
     a.dispatch({ type: "tickOutput", planetId: 2 });
     await a.flush();
@@ -288,7 +288,7 @@ describe("reload restore", () => {
 
   it("Terminate game drops the engine and the autosave: a reload starts at the menu with nothing to restore", async () => {
     const a = mk();
-    await a.newGame({ scenario: "KING.SCN" });
+    await a.newGame({ scenario: "TheKingOnAHill.SCN" });
     a.dispatch({ type: "tickOutput", planetId: 1 });
     await a.terminate();
     expect(a.hasEngine()).toBe(false);
@@ -303,9 +303,9 @@ describe("reload restore", () => {
 
   it("the running game's scenario, race and level come back after a reload, and a slot save keeps them", async () => {
     const a = mk();
-    await a.newGame({ scenario: "KING.SCN", race: "HUMAN", level: "HARD" });
+    await a.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN", level: "HARD" });
     expect(useGame.getState().running).toEqual({
-      scenario: "KING.SCN",
+      scenario: "TheKingOnAHill.SCN",
       race: "HUMAN",
       level: "HARD",
     });
@@ -315,7 +315,7 @@ describe("reload restore", () => {
     const b = mk();
     expect(await b.restore()).toBe(true);
     expect(useGame.getState().running).toEqual({
-      scenario: "KING.SCN",
+      scenario: "TheKingOnAHill.SCN",
       race: "HUMAN",
       level: "HARD",
     });
@@ -339,7 +339,7 @@ describe("failed write", () => {
       saveAuto: (p, m, w) => (fail ? Promise.reject(new Error("quota exceeded")) : realPersist.saveAuto(p, m, w)),
     };
     const h = mk({ persist });
-    await h.newGame({ scenario: "KING.SCN" });
+    await h.newGame({ scenario: "TheKingOnAHill.SCN" });
     h.dispatch({ type: "tickOutput", planetId: 0 }); // revision 1, saved
     await h.flush();
     fail = true;
@@ -365,8 +365,8 @@ describe("failed write", () => {
 
 describe("real engine, real scenario bytes", () => {
   it("game.newGame fetches the .SCN, the engine reads it and the star map shows the engine's revision", async () => {
-    const file = "KING.SCN";
-    const bytes = readFileSync(resolve(__dirname, "../../public/game/SCENARIO", file));
+    const file = "TheKingOnAHill.SCN";
+    const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios", file.replace(/\.scn$/i, ".scn.json")));
     vi.stubGlobal("fetch", async (url: string) =>
       String(url).startsWith("/api/scenario/") ? new Response(bytes) : new Response("[]"),
     );
@@ -439,7 +439,7 @@ describe("host: the game clock", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     try {
       const h = mk({ engine: running(false) });
-      await h.newGame({ scenario: "KING.SCN" });
+      await h.newGame({ scenario: "TheKingOnAHill.SCN" });
       expect(useGame.getState().revision).toBe(0);
       vi.advanceTimersByTime(1000); // 60 native ticks per second = 6 months per second
       expect(useGame.getState().revision).toBeGreaterThanOrEqual(59); // float rounding may hold the last one back
@@ -453,7 +453,7 @@ describe("host: the game clock", () => {
       expect(useGame.getState().revision).toBe(null);
       expect(r).toBeGreaterThan(60);
       const p = mk({ engine: running(true) });
-      await p.newGame({ scenario: "KING.SCN" });
+      await p.newGame({ scenario: "TheKingOnAHill.SCN" });
       vi.advanceTimersByTime(2000);
       expect(useGame.getState().revision).toBe(0);
       await p.terminate();
@@ -492,7 +492,7 @@ describe("host: the game clock", () => {
           },
         },
       });
-      await h.newGame({ scenario: "KING.SCN" });
+      await h.newGame({ scenario: "TheKingOnAHill.SCN" });
       vi.advanceTimersByTime(5000);
       const steps = log.filter((t) => t === "advanceStep").length;
       expect(log).not.toContain("advanceTick"); // a month per jump would show nothing for 6.7 s
@@ -526,7 +526,7 @@ describe("host: the game clock", () => {
           },
         }; // 30 steps in the second: 3 per wake
         const h = mk({ engine: eng });
-        await h.newGame({ scenario: "KING.SCN" });
+        await h.newGame({ scenario: "TheKingOnAHill.SCN" });
         const seen: number[] = [];
         const off = useGame.subscribe((g) => {
           if (g.revision != null && seen[seen.length - 1] !== g.revision) {
@@ -565,7 +565,7 @@ describe("host: the game clock", () => {
         settings: { ...g.settings, contactCheckEvery: 2 },
       }));
       const h = mk({ engine: spied });
-      await h.newGame({ scenario: "KING.SCN" });
+      await h.newGame({ scenario: "TheKingOnAHill.SCN" });
       vi.advanceTimersByTime(1000);
       const first = order();
       expect(first.slice(0, 21)).toEqual([...Array(20).fill("advanceStep"), "checkContacts"]); // every 2 months = 20 steps
@@ -606,7 +606,7 @@ describe("host: research slider commands are cheap", () => {
     };
     const saveAuto = vi.fn(realPersist.saveAuto);
     const h = mk({ engine: liveEngine, persist: { ...realPersist, saveAuto } });
-    await h.newGame({ scenario: "KING.SCN" });
+    await h.newGame({ scenario: "TheKingOnAHill.SCN" });
     await h.flush();
     const base = saveAuto.mock.calls.length;
     const systems = useGame.getState().systems;

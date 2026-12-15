@@ -5,7 +5,7 @@ import type { ResourceSource } from "./source";
 const ci = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /**
- * The original game folder (TECH.ALL, lang/*.tsv, SCENARIO/*.SCN, PTN77F.ttf), possibly picked one or two levels above, answered as the /api data and the font the game fetches.
+ * The original game folder (TECH.ALL, lang/*.tsv, SCENARIO/*.scn.json, PTN77F.ttf), possibly picked one or two levels above, answered as the /api data and the font the game fetches.
  * Returns null when the folder has no TECH.ALL (it is answered as TECH.json).
  */
 export const gameFolderSource = async (source: ResourceSource): Promise<ResourceSource | null> => {
@@ -42,8 +42,8 @@ export const gameFolderSource = async (source: ResourceSource): Promise<Resource
     out.set("fonts/PTN77F.ttf", (await source.get(font))!);
   }
   const rows = [];
-  for (const p of paths.filter((p) => /^scenario\/[^/]+\.scn$/i.test(rel(p) ?? "")).sort()) {
-    const file = p.split("/").pop()!;
+  for (const p of paths.filter((p) => /^scenario\/[^/]+\.scn(\.json)?$/i.test(rel(p) ?? "")).sort()) {
+    const file = p.split("/").pop()!.replace(/\.scn(\.json)?$/i, ".SCN");
     const blob = (await source.get(p))!;
     out.set(`api/scenario/${file}`, blob);
     rows.push(scenarioRow(file, new Uint8Array(await blob.arrayBuffer())));

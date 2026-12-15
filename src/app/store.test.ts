@@ -49,7 +49,7 @@ describe("selectors", () => {
 
 describe("game actions", () => {
   it("newGame", () => {
-    game.newGame({ scenario: "KING.SCN", race: "HUMAN", level: "easy" });
+    game.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN", level: "easy" });
     expect(useGame.getState()).toMatchObject({
       screen: "starmap",
       inGame: true,
@@ -76,7 +76,7 @@ describe("game actions", () => {
     spy.mockRestore();
   });
   it("toMenu returns to menu and keeps inGame", () => {
-    game.newGame({ scenario: "KING.SCN", race: "HUMAN", level: "easy" });
+    game.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN", level: "easy" });
     game.toMenu();
     expect(useGame.getState()).toMatchObject({ screen: "menu", inGame: true });
   });

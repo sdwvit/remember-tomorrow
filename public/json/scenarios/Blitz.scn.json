@@ -1,0 +1,681 @@
+{
+ "description": {
+  "en": "Blitz",
+  "uk": "Бліц"
+ },
+ "time": [
+  481,
+  4,
+  0,
+  1,
+  0
+ ],
+ "allow": [
+  "Sharatars",
+  "Erians",
+  "Gavakens",
+  "Magellanians",
+  "Humans",
+  "Vagalars"
+ ],
+ "stars": [
+  {
+   "name": {
+    "en": "Leo_Head",
+    "uk": "Голова_Лева"
+   },
+   "type": "Light blue giant",
+   "coord": [
+    929.250083,
+    64.768918,
+    4912.463666
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Rich",
+     "n": 0,
+     "owner": "Humans"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Kappa Piscium",
+    "uk": "Каппа Риб"
+   },
+   "type": "Green dwarf",
+   "coord": [
+    -160.025788,
+    1128.222974,
+    3706.932512
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal2",
+     "n": 0,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Rich",
+     "n": 2,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Mu Scorpii",
+    "uk": "Мю Скорпіона"
+   },
+   "type": "Light blue dwarf",
+   "coord": [
+    1508.147852,
+    -1034.258464,
+    3419.889592
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal",
+     "n": 3,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Spica",
+    "uk": "Спіка"
+   },
+   "type": "Green dwarf",
+   "coord": [
+    418.872,
+    29.19537,
+    2214.358548
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal3",
+     "n": 3,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Rich",
+     "n": 3,
+     "owner": "Gavakens"
+    },
+    {
+     "type": "Normal3",
+     "n": 2,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Zeta Scorpii",
+    "uk": "Дзета Скорпіона"
+   },
+   "type": "White supergiant",
+   "coord": [
+    -3861.547928,
+    -3081.213166,
+    771.081421
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Rich",
+     "n": 3,
+     "owner": "Sharatars"
+    },
+    {
+     "type": "Normal2",
+     "n": 0,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Zeta Camelopardalis",
+    "uk": "Дзета Жирафа"
+   },
+   "type": "White supergiant",
+   "coord": [
+    -3635.182589,
+    -1153.814667,
+    702.849964
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Poor",
+     "n": 1,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Normal2",
+     "n": 3,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Phi Scorpii",
+    "uk": "Фі Скорпіона"
+   },
+   "type": "White dwarf",
+   "coord": [
+    -1967.008871,
+    -3316.296029,
+    415.806932
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Poor",
+     "n": 2,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Chi Librae",
+    "uk": "Хі Терезів"
+   },
+   "type": "Yellow giant",
+   "coord": [
+    -1740.643659,
+    -1388.897715,
+    347.575502
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal1",
+     "n": 1,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Normal3",
+     "n": 1,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Rich",
+     "n": 1,
+     "owner": "Loganes"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Arcturus",
+    "uk": "Арктур"
+   },
+   "type": "Blue giant",
+   "coord": [
+    1740.64419,
+    1388.89764,
+    -347.57506
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Poor",
+     "n": 3,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Normal",
+     "n": 0,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Rich",
+     "n": 2,
+     "owner": "Magellanians"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Sirius",
+    "uk": "Сіріус"
+   },
+   "type": "Red supergiant",
+   "coord": [
+    1967.009105,
+    3316.296072,
+    -415.806799
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal",
+     "n": 3,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Normal1",
+     "n": 0,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Normal2",
+     "n": 2,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Kappa Ursae Majoris",
+    "uk": "Каппа Ведмедиці"
+   },
+   "type": "Green supergiant",
+   "coord": [
+    3635.182872,
+    1153.814766,
+    -702.849966
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal3",
+     "n": 3,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Poor",
+     "n": 2,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Poor",
+     "n": 1,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Xi Tauri",
+    "uk": "Ксі Тельця"
+   },
+   "type": "Light blue giant",
+   "coord": [
+    3861.547925,
+    3081.213054,
+    -771.081492
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal2",
+     "n": 0,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Rich",
+     "n": 0,
+     "owner": "Erians"
+    },
+    {
+     "type": "Normal3",
+     "n": 3,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Gamma Leonis",
+    "uk": "Гамма Лева"
+   },
+   "type": "Blue supergiant",
+   "coord": [
+    -418.871951,
+    -29.19594,
+    -2214.357172
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal2",
+     "n": 1,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Normal",
+     "n": 0,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Rich",
+     "n": 0,
+     "owner": "Drils"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Psi Arietis",
+    "uk": "Псі Овна"
+   },
+   "type": "Green giant",
+   "coord": [
+    -1508.148396,
+    1034.257712,
+    -3419.88799
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal2",
+     "n": 1,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Normal1",
+     "n": 1,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Theta Tauri",
+    "uk": "Тета Тельця"
+   },
+   "type": "Blue supergiant",
+   "coord": [
+    160.025394,
+    -1128.223576,
+    -3706.931163
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal2",
+     "n": 1,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Poor",
+     "n": 1,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Normal2",
+     "n": 0,
+     "owner": "Neutral"
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Omicron Virginis",
+    "uk": "Омікрон Діви"
+   },
+   "type": "Red giant",
+   "coord": [
+    -929.250938,
+    -64.769901,
+    -4912.462129
+   ],
+   "visited": [],
+   "planets": [
+    {
+     "type": "Normal1",
+     "n": 2,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Rich",
+     "n": 0,
+     "owner": "Vagalars"
+    },
+    {
+     "type": "Normal2",
+     "n": 2,
+     "owner": "Neutral"
+    },
+    {
+     "type": "Poor",
+     "n": 3,
+     "owner": "Neutral"
+    }
+   ]
+  }
+ ],
+ "tunnels": [
+  {
+   "a": "Leo_Head",
+   "b": "Mu Scorpii",
+   "cost": 2992
+  },
+  {
+   "a": "Leo_Head",
+   "b": "Kappa Piscium",
+   "cost": 2992
+  },
+  {
+   "a": "Kappa Piscium",
+   "b": "Sirius",
+   "cost": 7922
+  },
+  {
+   "a": "Kappa Piscium",
+   "b": "Zeta Camelopardalis",
+   "cost": 7922
+  },
+  {
+   "a": "Mu Scorpii",
+   "b": "Kappa Ursae Majoris",
+   "cost": 7922
+  },
+  {
+   "a": "Mu Scorpii",
+   "b": "Spica",
+   "cost": 2992
+  },
+  {
+   "a": "Mu Scorpii",
+   "b": "Phi Scorpii",
+   "cost": 7922
+  },
+  {
+   "a": "Zeta Scorpii",
+   "b": "Phi Scorpii",
+   "cost": 2992
+  },
+  {
+   "a": "Zeta Scorpii",
+   "b": "Zeta Camelopardalis",
+   "cost": 2992
+  },
+  {
+   "a": "Zeta Camelopardalis",
+   "b": "Psi Arietis",
+   "cost": 7922
+  },
+  {
+   "a": "Zeta Camelopardalis",
+   "b": "Chi Librae",
+   "cost": 2992
+  },
+  {
+   "a": "Phi Scorpii",
+   "b": "Theta Tauri",
+   "cost": 7922
+  },
+  {
+   "a": "Arcturus",
+   "b": "Sirius",
+   "cost": 2992
+  },
+  {
+   "a": "Sirius",
+   "b": "Psi Arietis",
+   "cost": 7922
+  },
+  {
+   "a": "Sirius",
+   "b": "Xi Tauri",
+   "cost": 2992
+  },
+  {
+   "a": "Kappa Ursae Majoris",
+   "b": "Theta Tauri",
+   "cost": 7922
+  },
+  {
+   "a": "Kappa Ursae Majoris",
+   "b": "Xi Tauri",
+   "cost": 2992
+  },
+  {
+   "a": "Gamma Leonis",
+   "b": "Theta Tauri",
+   "cost": 2992
+  },
+  {
+   "a": "Psi Arietis",
+   "b": "Omicron Virginis",
+   "cost": 1941
+  },
+  {
+   "a": "Theta Tauri",
+   "b": "Omicron Virginis",
+   "cost": 2992
+  }
+ ],
+ "relations": [
+  {
+   "race": "Sharatars",
+   "enemies": [],
+   "allies": [
+    "Sharatars"
+   ],
+   "partners": [
+    {
+     "race": "Sharatars"
+    }
+   ]
+  },
+  {
+   "race": "Erians",
+   "enemies": [],
+   "allies": [
+    "Erians"
+   ],
+   "partners": [
+    {
+     "race": "Erians"
+    }
+   ]
+  },
+  {
+   "race": "Drils",
+   "enemies": [],
+   "allies": [
+    "Drils"
+   ],
+   "partners": [
+    {
+     "race": "Drils"
+    }
+   ]
+  },
+  {
+   "race": "Gavakens",
+   "enemies": [],
+   "allies": [
+    "Gavakens"
+   ],
+   "partners": [
+    {
+     "race": "Gavakens"
+    }
+   ]
+  },
+  {
+   "race": "Loganes",
+   "enemies": [],
+   "allies": [
+    "Loganes"
+   ],
+   "partners": [
+    {
+     "race": "Loganes"
+    }
+   ]
+  },
+  {
+   "race": "Magellanians",
+   "enemies": [],
+   "allies": [
+    "Magellanians"
+   ],
+   "partners": [
+    {
+     "race": "Magellanians"
+    }
+   ]
+  },
+  {
+   "race": "Humans",
+   "enemies": [],
+   "allies": [
+    "Humans"
+   ],
+   "partners": [
+    {
+     "race": "Humans"
+    }
+   ]
+  },
+  {
+   "race": "Vagalars",
+   "enemies": [],
+   "allies": [
+    "Vagalars"
+   ],
+   "partners": [
+    {
+     "race": "Vagalars"
+    }
+   ]
+  },
+  {
+   "race": "Urgans",
+   "enemies": [],
+   "allies": [
+    "Urgans"
+   ],
+   "partners": [
+    {
+     "race": "Urgans"
+    }
+   ]
+  }
+ ],
+ "globals": {
+  "playerRace": "Humans"
+ },
+ "settings": {
+  "Settings": "2",
+  "Scale": "0.039573",
+  "Offset": "241 239",
+  "Select": "\"Arcturus\"",
+  "FixMin": "3000",
+  "Luck": "0 0 0 0 0 0 0 0 0"
+ }
+}

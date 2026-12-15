@@ -27,7 +27,7 @@
   width: 720px;
   max-width: 90%;
   max-height: 90%;
-  overflow-y: auto;
+  overflow: hidden; /* only .settings__rows scrolls, the title, tabs and footer stay put */
   box-sizing: border-box;
   padding: 24px;
   display: flex;
@@ -36,6 +36,12 @@
   background: rgba(5, 26, 24, 0.8);
   border: 1px solid rgba(42, 143, 132, 0.8);
   border-radius: 8px;
+}
+.settings__panel--solid {
+  background: rgb(5, 26, 24); /* the main menu is behind it: nothing to see through the panel */
+}
+.settings__panel > * {
+  flex-shrink: 0;
 }
 .settings__tabs {
   display: flex;
@@ -47,7 +53,9 @@
   flex-direction: column;
   gap: 6px;
   min-height: 190px;
-  padding-top: 6px;
+  padding: 6px;
+  flex: 1 1 auto; /* the one part of the panel that gives way when the panel hits its max-height */
+  overflow-y: auto;
 }
 .settings__footer {
   display: flex;
@@ -69,6 +77,7 @@
   gap: 6px;
   flex: 1;
   align-items: center;
+  justify-content: flex-end;
 }
 .settings__toggle {
   display: flex;
@@ -87,4 +96,7 @@
 .settings__slider {
   flex: 1;
   accent-color: #7dff7d;
+}
+.settings__hint {
+  text-align: center;
 }

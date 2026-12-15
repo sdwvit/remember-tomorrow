@@ -1,27 +1,28 @@
 /**
- * @typedef {{ isStar: boolean, name: string, tunnels: Set<Star>, owner: string, x: number, y: number }} Star
+ * @typedef {{ isStar: boolean, name: {en: string, uk: string}, tunnels: Set<Star>, owner: string, x: number, y: number }} Star
  *
  * @typedef {Array<Array<Star | null | 1>>} Bitmap
  */
+// English keys of the scenario files (scn-to-json.js lists the original Russian words they stand for).
 export const RACES = [
-  "Шаратары",
-  "Эрианцы",
-  "Дрилы",
-  "Гавакены",
-  "Логане",
-  "Магеланцы",
-  "Чуловеки",
-  "Вагалары",
-  "Урганы",
+  "Sharatars",
+  "Erians",
+  "Drils",
+  "Gavakens",
+  "Loganes",
+  "Magellanians",
+  "Humans",
+  "Vagalars",
+  "Urgans",
 ];
 export const MAX_PLANETS_PRE_STAR = 4;
 export const PLANET_QUALITY = [
-  "Нормальная1",
-  "Нормальная2",
-  "Бедная",
-  "Нормальная",
-  "Нормальная3",
-  "Богатая",
+  "Normal1",
+  "Normal2",
+  "Poor",
+  "Normal",
+  "Normal3",
+  "Rich",
 ];
 export const HEIGHT = 300;
 export const WIDTH = 300;
@@ -54,6 +55,9 @@ export const PREFIXES = [
   "Псі",
   "Омега",
 ];
+// English of the custom star names (same order as PREFIXES / SUFFIXES); the Ukrainian ones are the lists below.
+export const PREFIXES_EN = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda", "Mu", "Nu", "Xi", "Omicron", "Pi", "Rho", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega"];
+export const SUFFIXES_EN = ["Rat", "Ox", "Tiger", "Rabbit", "Dragon", "Snake", "Horse", "Goat", "Monkey", "Rooster", "Dog", "Pig", "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces", "Amphibians"];
 export const SUFFIXES = [
   "Щура",
   "Бика",
@@ -99,15 +103,15 @@ export const RADIUS =
     ),
   ) - 5;
 export const SCALING_FACTOR = RADIUS * 100;
-export const NEUTRAL = "Ничья";
-export const PLANET_TYPES = ["карлик", "супергигант", "гигант"];
+export const NEUTRAL = "Neutral";
+export const PLANET_TYPES = ["dwarf", "supergiant", "giant"];
 export const PLANET_COLORS = [
-  "Желтый",
-  "Синий",
-  "Голубой",
-  "Зеленый",
-  "Фиолетовый",
-  "Белый",
-  "Оранжевый",
-  "Красный",
+  "Yellow",
+  "Blue",
+  "Light blue",
+  "Green",
+  "Violet",
+  "White",
+  "Orange",
+  "Red",
 ];

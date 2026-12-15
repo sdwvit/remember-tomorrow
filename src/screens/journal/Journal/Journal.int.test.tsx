@@ -6,7 +6,7 @@ vi.hoisted(() => {
 });
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { Journal } from "./Journal";
-import { useGame } from "../../../app/store";
+import { game, useGame } from "../../../app/store";
 import { host } from "../../../host/host";
 import { mapState } from "../../starmap/mapState";
 import type { EventView } from "../../../engine";
@@ -49,7 +49,9 @@ describe("message journal", () => {
     const rows = [...document.querySelectorAll(".journal__row")].map((r) => r.textContent);
     expect(rows[0]).toContain("event 2");
     expect(rows[1]).toContain("event 1");
-    fireEvent.click(screen.getByText("Close").closest(".button")!);
+    fireEvent.click(document.querySelector(".journal")!);
+    expect(useGame.getState().journalOpen).toBe(true); // a click does not close it
+    game.toggleJournal(); // the Journal button does
     expect(dispatch).toHaveBeenCalledWith({ type: "markEventsRead" });
     expect(useGame.getState().journalOpen).toBe(false);
   });
@@ -61,7 +63,7 @@ describe("message journal", () => {
     render(<Journal />);
     fireEvent.click(screen.getByText("event 1"));
     expect(mapState.sel).toEqual([7]);
-    expect(useGame.getState().journalOpen).toBe(false);
+    expect(useGame.getState().journalOpen).toBe(true);
     act(() => useGame.setState({ journalOpen: true }));
     fireEvent.click(screen.getByText("event 2"));
     expect(mapState.focusFleet).toBe(3);

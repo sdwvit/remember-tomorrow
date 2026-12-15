@@ -26,7 +26,7 @@ const mk = (shipClass: number, attack: number, defence: number): ShipDesign => (
 describe("0049dd60 generateShipDesigns", () => {
   it("queues kind-0 flag-3 plans and adds the class-scaled strength to the star until the win chance passes", () => {
     const g = buildGalaxy(
-      parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN"))),
+      parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"))),
       [],
       6,
     );

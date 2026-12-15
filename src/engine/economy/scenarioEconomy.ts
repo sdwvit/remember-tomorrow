@@ -4,7 +4,7 @@
 //  - every planet of the file goes through the planet constructor (genPlanet = g_00424250 + the item queue of g_00424db0) with its
 //    type word and owner, in native array order: stars in reverse file order, a star's planets in file order;
 //  - the global data (item tables, planner constants, type records, research state, rng plan) is economyBase.
-// Verified on KING.SCN: all 50 planets and the 485 draws consumed equal the native dump (scenarioEconomy.test.ts).
+// Verified on TheKingOnAHill.SCN: all 50 planets and the 485 draws consumed equal the native dump (scenarioEconomy.test.ts).
 import { MsvcRng } from "../rng";
 import { EMPIRE_RACES } from "../races";
 import { PLANET_TYPE } from "../nativeWords";

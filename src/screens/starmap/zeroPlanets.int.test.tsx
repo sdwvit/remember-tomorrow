@@ -28,11 +28,11 @@ import { createHost } from "../../host/host";
 import { useGame } from "../../app/store";
 import * as realPersist from "../../app/persist";
 
-// A game where the player owns no planet at all (a new game with 0 owned planets): the real KING.SCN stars, the player race is one nobody has.
-const scn = (f: string) => readFileSync(resolve(__dirname, "../../../public/game/SCENARIO", f));
+// A game where the player owns no planet at all (a new game with 0 owned planets): the real TheKingOnAHill.SCN stars, the player race is one nobody has.
+const scn = (f: string) => readFileSync(resolve(__dirname, "../../../public/json/scenarios", f.replace(/\.scn$/i, ".scn.json")));
 const junk = (el: HTMLElement) => el.textContent!.match(/NaN|undefined|\[object|Infinity/g);
 
-const setup = async (explored: boolean, file = "KING.SCN") => {
+const setup = async (explored: boolean, file = "TheKingOnAHill.SCN") => {
   const h = createHost({ fetchScenario: async () => scn(file) });
   await h.newGame({ scenario: file, race: "HUMAN", level: "NORM" });
   const g = useGame.getState();
@@ -59,10 +59,10 @@ beforeEach(async () => {
 
 describe("a player with 0 owned planets", () => {
   for (const [file, explored] of [
-    ["KING.SCN", true],
-    ["KING.SCN", false],
-    ["PEPTIDE.SCN", true],
-    ["PEPTIDE.SCN", false],
+    ["TheKingOnAHill.SCN", true],
+    ["TheKingOnAHill.SCN", false],
+    ["Polypeptide.SCN", true],
+    ["Polypeptide.SCN", false],
   ] as const) {
     it(`star map, star panel, neutral/enemy planet click, time widget (${file}, explored stars: ${explored})`, async () => {
       const h = await setup(explored, file);
@@ -110,8 +110,8 @@ describe("a player with 0 owned planets", () => {
 
 describe("the PEPTIDE scenario as it starts (the player's own planet or none)", () => {
   it("the star map, every star panel and the economy screen show no junk", async () => {
-    const h = createHost({ fetchScenario: async () => scn("PEPTIDE.SCN") });
-    await h.newGame({ scenario: "PEPTIDE.SCN", race: "HUMAN", level: "NORM" });
+    const h = createHost({ fetchScenario: async () => scn("Polypeptide.SCN") });
+    await h.newGame({ scenario: "Polypeptide.SCN", race: "HUMAN", level: "NORM" });
     useGame.setState({ screen: "starmap" });
     const { container } = render(<Screen />);
     expect(container.querySelectorAll(".starmap__system").length).toBeGreaterThan(100);

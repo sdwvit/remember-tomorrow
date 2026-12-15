@@ -3,19 +3,22 @@
   position: absolute;
   inset: 0;
   z-index: 6;
+  pointer-events: none; /* the map under it keeps the mouse */
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
 }
 .journal__panel {
+  pointer-events: auto;
+  margin: 22px 0 0 32px; /* exactly the star map frame (22px top, 32px left): flush with the canvas corner */
   width: 640px;
   max-width: 90%;
   max-height: 80%;
   box-sizing: border-box;
-  padding: 24px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
   background: rgba(0, 0, 0, 0.85);
 }
 .journal__list {

@@ -113,7 +113,7 @@ export type { ScreenName };
 const initialRoute = routeFor(location.pathname); // the address picks the first screen (no menu flash); router.ts settles it after the autosave restore
 export const BG_COUNT = 9; // the pictures in public/ui/starmap/bg (assets/bg)
 export const useGame = create<{
-  scenarios: { file: string; ru: string; en: string; races: string[] }[];
+  scenarios: { file: string; ru: string; en: string; uk?: string; races: string[] }[];
   slots: Slot[];
   inGame: boolean;
   settings: Settings;
@@ -133,7 +133,7 @@ export const useGame = create<{
   systems: StarSystem[]; // from engine.snapshot(); empty until a game is loaded
   revision: number | null; // engine revision (null: no game)
   scenarioName: string;
-  scenarioFile: string; // e.g. KING.SCN: picks the map backdrop
+  scenarioFile: string; // e.g. TheKingOnAHill.SCN: picks the map backdrop
   diplomacy: DiplomacyView | null; // relations with the other empires (snapshot.diplomacy)
   battle: BattleSession | null; // an open tactical battle (engine battle session): the battle screen covers the game until the result is accepted
   notifications: Record<number, boolean>; // snapshot.notifications: per message kind, pause the game when posted (Settings > Notifications)
@@ -201,7 +201,7 @@ export const useGame = create<{
   economyPlanetId: initialRoute.planetId ?? null,
   slotsMode: null,
   running: null,
-  scenarios: [] as { file: string; ru: string; en: string; races: string[] }[], // the game pushes the list (from its SCENARIO folder)
+  scenarios: [] as { file: string; ru: string; en: string; uk?: string; races: string[] }[], // the game pushes the list (from its SCENARIO folder)
   slots: Array.from({ length: 8 }, (_, i) => ({ n: i + 1, date: null })), // filled from IndexedDB below
   inGame: false,
 }));
@@ -318,6 +318,13 @@ export const game = {
     host.dispatch({ type: "setNotification", kind, pause });
   },
   openJournal: () => useGame.setState({ journalOpen: true }),
+  toggleJournal: () => {
+    if (useGame.getState().journalOpen) {
+      game.closeJournal();
+    } else {
+      game.openJournal();
+    }
+  },
   closeJournal: () => {
     host.dispatch({ type: "markEventsRead" });
     useGame.setState({ journalOpen: false });
@@ -334,8 +341,7 @@ export const game = {
       mapState.star = e.starId;
     }
     useGame.setState((g) => ({
-      journalOpen: false,
-      screen: "starmap",
+      screen: "starmap", // the journal stays open: it is only hidden off the star map
       mapFocusN: g.mapFocusN + 1,
     }));
   },

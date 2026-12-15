@@ -15,7 +15,7 @@ import { useGame, game } from "../../../app/store";
 import { mapState } from "../mapState";
 import { HOME } from "../../battle/camera";
 
-const KING = new Uint8Array(readFileSync(resolve(__dirname, "../../../../public/game/SCENARIO/KING.SCN")));
+const KING = new Uint8Array(readFileSync(resolve(__dirname, "../../../../public/json/scenarios/TheKingOnAHill.scn.json")));
 const base = { ...useGame.getState().settings };
 const fetched: string[] = [];
 const S = (id: number) => ({
@@ -40,7 +40,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (u: string) => {
       fetched.push(String(u));
-      return String(u).includes("KING.SCN") ? new Response(KING) : new Response("", { status: 404 });
+      return String(u).includes("TheKingOnAHill.SCN") ? new Response(KING) : new Response("", { status: 404 });
     }),
   );
   useGame.setState({
@@ -68,7 +68,7 @@ describe("Settings: map preview behind the dialog", () => {
     expect(document.querySelector(".settings__preview")).toBeNull(); // Display tab
     await u.click(screen.getByText("Map"));
     await waitFor(() => expect(stars().length).toBeGreaterThan(10));
-    expect(fetched).toEqual(["/api/scenario/KING.SCN"]);
+    expect(fetched).toEqual(["/api/scenario/TheKingOnAHill.SCN"]);
     const wrap = document.querySelector(".settings__preview")!;
     expect(wrap.hasAttribute("inert")).toBe(true);
     await u.click(screen.getByText("Gameplay"));
@@ -105,7 +105,7 @@ describe("Settings: map preview behind the dialog", () => {
     expect(document.querySelectorAll(".settings__preview .starmap__system--selected")).toHaveLength(0);
   });
 
-  it("KING.SCN missing: falls back to the first scenario of the list", async () => {
+  it("TheKingOnAHill.SCN missing: falls back to the first scenario of the list", async () => {
     useGame.setState({
       scenarios: [{ file: "OTHER.SCN", ru: "", en: "", races: [] }],
     });
@@ -116,7 +116,7 @@ describe("Settings: map preview behind the dialog", () => {
     const u = await open();
     await u.click(screen.getByText("Map"));
     await waitFor(() => expect(stars().length).toBeGreaterThan(10));
-    expect(fetched).toEqual(["/api/scenario/KING.SCN", "/api/scenario/OTHER.SCN"]);
+    expect(fetched).toEqual(["/api/scenario/TheKingOnAHill.SCN", "/api/scenario/OTHER.SCN"]);
   });
 
   it("a game is loaded (menu on top): its real map is the backdrop, no scenario fetch", async () => {
@@ -124,7 +124,7 @@ describe("Settings: map preview behind the dialog", () => {
       inGame: true,
       systems: [S(0), S(1), S(2)],
       tunnels: [{ a: 0, b: 1, cost: 1 }],
-      scenarioFile: "KING.SCN",
+      scenarioFile: "TheKingOnAHill.SCN",
     });
     const u = await open();
     await u.click(screen.getByText("Map"));
@@ -139,7 +139,7 @@ describe("Settings: map preview behind the dialog", () => {
       inGame: true,
       systems: [S(0), S(1), S(2)],
       tunnels: [],
-      scenarioFile: "KING.SCN",
+      scenarioFile: "TheKingOnAHill.SCN",
     });
     mapState.view = { ...HOME, zoom: 2, yaw: 0.5 };
     mapState.sel = [1];

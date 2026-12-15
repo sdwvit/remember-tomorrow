@@ -4,12 +4,12 @@ import { parseScenarioFull } from "./scenarioFull";
 
 const load = (f: string) =>
   new Uint8Array(
-    readFileSync(new URL(`../../public/game/SCENARIO/${f}`, import.meta.url)),
+    readFileSync(new URL(`../../public/json/scenarios/${f.replace(/\.scn$/i, ".scn.json")}`, import.meta.url)),
   );
 
 describe("parseScenarioFull", () => {
-  const k = parseScenarioFull(load("KING.SCN"));
-  it("counts for KING.SCN", () => {
+  const k = parseScenarioFull(load("TheKingOnAHill.SCN"));
+  it("counts for TheKingOnAHill.SCN", () => {
     expect(k.stars).toHaveLength(41);
     expect(k.stars.reduce((n, s) => n + s.planets.length, 0)).toBe(50);
     expect(k.tunnels).toHaveLength(92);
@@ -18,7 +18,7 @@ describe("parseScenarioFull", () => {
   });
   it("first star and globals", () => {
     expect(k.stars[0]).toMatchObject({
-      name: "Эпсилон Льва",
+      name: "Epsilon Leonis",
       type: "Желтый карлик",
       visited: ["Урганы"],
     });
@@ -32,15 +32,15 @@ describe("parseScenarioFull", () => {
   });
   it("parses every shipped scenario without warnings", () => {
     for (const f of [
-      "2PART",
-      "CYLN",
-      "KING",
-      "PEP1",
-      "PEPTIDE",
-      "SIRIUS",
-      "SPHERE",
-      "TORUS4",
-      "TRYPTOPH",
+      "Split2",
+      "Cylinder",
+      "TheKingOnAHill",
+      "Peptide",
+      "Polypeptide",
+      "HoldTheSirius",
+      "Sphere",
+      "Blitz",
+      "Tryptophan",
     ]) {
       const s = parseScenarioFull(load(`${f}.SCN`));
       expect(s.warnings, f).toEqual([]);

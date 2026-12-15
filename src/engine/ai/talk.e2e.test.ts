@@ -14,7 +14,7 @@ const RESOURCE_BASE = 0x34; // planet +0x34 + 4 * resource (scriptbind.ts)
 const BURMITON = 0;
 const newEngine = () =>
   createEngine({
-    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN"))),
+    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"))),
     seed: 5,
     newGameTick: true,
     ai: true,

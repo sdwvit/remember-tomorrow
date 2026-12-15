@@ -15,7 +15,7 @@ import {
 } from "./tuning";
 import { RACES } from "../races";
 
-const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../public/game/SCENARIO/KING.SCN")));
+const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
 const mk = (extra = {}) =>
   createEngine({
     scenario: scenario(),

@@ -235,8 +235,8 @@ await saveAsPng(
 console.log("Picking homes for each race...");
 pickRacesStar(randomStars);
 console.log("Picked!");
-console.log("Generating SCN file...");
+console.log("Generating scn.json file...");
 const scenario = generateScenario(randomStars);
-fs.writeFileSync(`${SCENARIO_NAME}.scn`, scenario, "utf-8");
+fs.writeFileSync(`${SCENARIO_NAME}.scn.json`, JSON.stringify(scenario, null, 1) + "\n", "utf-8");
 console.log("Generated!");
 console.log("Done!");
