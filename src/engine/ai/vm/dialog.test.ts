@@ -174,3 +174,34 @@ describe("local ids outside a method frame (0043c090 / 0043c160)", () => {
     expect(vm.warnings[0]).toContain("out of range");
   });
 });
+
+describe("a world reference set by one trigger", () => {
+  // The player's object (#1) is set once by the SET PLAYER RACE trigger; every later trigger (the first-contact rules compare `this == o1`) must still see it,
+  // or the comparison is true for any race and an AI-to-AI meeting opens a conversation for the player.
+  const ref = (id: number) => node(Kind.objectRef, [], { value: id });
+  const on = (id: number, pattern: string, body: ScriptNode[]) =>
+    node(Kind.onTrigger, [node(Kind.eventPattern, [], { text: pattern }), node(Kind.block, body)], { value: id }); // a trigger id replaces an earlier one with the same id
+  it("is visible in triggers that run later", () => {
+    const gen: RtqGen = {
+      phrases: [],
+      header: [],
+      tops: [
+        {
+          offset: 0,
+          node: node(Kind.classBlock, [
+            node(Kind.block, [
+              on(1, "HELLO", [node(Kind.assign, [ref(1), node(Kind.scope, [], { value: 3 })])]),
+              on(2, "WORLD", [node(Kind.assign, [ref(2), ref(1)])]),
+            ]),
+          ]),
+        },
+      ],
+    };
+    const vm = new Interpreter(gen, createMemoryState());
+    vm.initClasses();
+    vm.ask("HELLO");
+    expect(vm.getRef(1)).toBe(3);
+    vm.ask("WORLD");
+    expect(vm.getRef(2)).toBe(3); // read #1 inside the later trigger and kept it in #2 (an unset reference would read as the current `this`, 0)
+  });
+});

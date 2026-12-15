@@ -1643,6 +1643,11 @@ export class Interpreter {
       }
       const savedRefs = this.objRefs;
       this.objRefs = new Map(trigger.savedObjRefs);
+      for (const [id, obj] of savedRefs) {
+        if (id >= 1) {
+          this.objRefs.set(id, obj); // the world references (#1, the player's object) outlive the trigger that set them: later triggers read them too
+        }
+      }
       try {
         if (!fires(trigger)) {
           continue;
