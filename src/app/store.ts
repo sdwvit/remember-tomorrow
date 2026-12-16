@@ -34,6 +34,7 @@ export type Settings = {
   doubleSize: boolean; // scale every element 2x
   language: Lang;
   depthShade: number /* 0..100 step 5 */;
+  pauseOn: Record<number, boolean>; // per message kind: pause the game when posted; a missing kind is on. Kept here so it can be set before a game, applied when one starts or loads
   background: number /* -1 off, 0 auto, 1..bgCount */;
   mapContrast: number /* 0 off, 1 medium, 2 high */;
   attitudeRecovery: boolean;
@@ -112,6 +113,12 @@ export type LastCommand = {
 export type { ScreenName };
 const initialRoute = routeFor(location.pathname); // the address picks the first screen (no menu flash); router.ts settles it after the autosave restore
 export const BG_COUNT = 9; // the pictures in public/ui/starmap/bg (assets/bg)
+/** Pushes the saved pause-on-message settings into the engine of a game that just started or loaded. */
+const applyPausePrefs = () => {
+  for (const [kind, pause] of Object.entries(useGame.getState().settings.pauseOn)) {
+    host.dispatch({ type: "setNotification", kind: Number(kind), pause });
+  }
+};
 export const useGame = create<{
   scenarios: { file: string; en: string; uk?: string; races: string[] }[];
   slots: Slot[];
@@ -156,6 +163,7 @@ export const useGame = create<{
     doubleSize: false,
     language: "en",
     depthShade: 50,
+    pauseOn: {},
     background: 0,
     mapContrast: 1,
     attitudeRecovery: true,
@@ -268,14 +276,16 @@ export const game = {
     console.log("newGame", a);
     useGame.setState({ screen: "starmap", inGame: true });
     useGame.setState({ diplomacy: null, diplomacyReply: null });
-    void host.newGame({
-      scenario: a.scenario,
-      race: a.race,
-      level: a.level,
-      aiTuning: a.aiTuning,
-      aiDesigns: a.aiDesigns,
-      winConditions: a.winConditions,
-    });
+    void Promise.resolve(
+      host.newGame({
+        scenario: a.scenario,
+        race: a.race,
+        level: a.level,
+        aiTuning: a.aiTuning,
+        aiDesigns: a.aiDesigns,
+        winConditions: a.winConditions,
+      }),
+    ).then(applyPausePrefs);
   },
   // Terminate game: the engine and the autosave go; the menu stays and its first button is New game again.
   terminateGame: () => {
@@ -299,6 +309,7 @@ export const game = {
       }
       if (ok) {
         useGame.setState({ screen: "starmap", inGame: true });
+        applyPausePrefs();
       }
     })();
   },
@@ -328,7 +339,10 @@ export const game = {
   spaceportMenu: (planetId: number, resource?: number) => host.spaceportMenu(planetId, resource),
   fleetSlots: (fleetId: number, order: "colonize" | "landColonists" | "landTroops") => host.fleetSlots(fleetId, order),
   setNotification: (kind: number, pause: boolean) => {
-    host.dispatch({ type: "setNotification", kind, pause });
+    useGame.setState((g) => ({ settings: { ...g.settings, pauseOn: { ...g.settings.pauseOn, [kind]: pause } } }));
+    if (useGame.getState().inGame) {
+      host.dispatch({ type: "setNotification", kind, pause });
+    }
   },
   openJournal: () => useGame.setState({ journalOpen: true }),
   toggleJournal: () => {
@@ -478,6 +492,7 @@ export const game = {
     void host.loadFromSlot(n).then((ok) => {
       if (ok) {
         useGame.setState({ screen: "starmap", inGame: true });
+        applyPausePrefs();
       }
     }); // the map opens only on a game that was really loaded
   },

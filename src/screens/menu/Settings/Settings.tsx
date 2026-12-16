@@ -155,14 +155,14 @@ const NotificationRows = () => {
   const t = useT();
   const inGame = useGame((g) => g.inGame);
   const notes = useGame((g) => g.notifications);
+  const prefs = useGame((g) => g.settings.pauseOn);
   return (
     <>
-      {!inGame && <Text size={14}>{t("Available while a game is running")}</Text>}
       <div className="settings__hint">
         <Text size={14}>{t("Pause the game on this notification")}</Text>
       </div>
       {NOTIFICATIONS.map((n) => {
-        const on = notes[n.kind] ?? false;
+        const on = (inGame ? notes[n.kind] : prefs[n.kind]) ?? !inGame;
         return (
           <div className="settings__row" key={n.kind}>
             <div className="settings__label">
@@ -173,7 +173,6 @@ const NotificationRows = () => {
                 <PlateButton
                   grow={1}
                   h={34}
-                  disabled={!inGame}
                   selected={on}
                   onPress={() => game.setNotification(n.kind, !on)}
                 >

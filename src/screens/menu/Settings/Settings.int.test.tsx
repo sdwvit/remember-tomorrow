@@ -260,23 +260,24 @@ describe("persistence", () => {
     expect(st).not.toHaveProperty("musicVolume");
   });
 
-  it("Notifications tab: one Pause toggle per kind, off by default, sends setNotification, disabled when no game runs", async () => {
+  it("Notifications tab: one Pause toggle per kind, editable without a game (kept in settings), sent to the engine in a game", async () => {
     const u = userEvent.setup();
     const dispatch = vi.spyOn(host, "dispatch").mockReturnValue(null);
     useGame.setState({ inGame: false, notifications: {} });
     open();
     await u.click(await screen.findByText("Notifications"));
     const row = () => screen.getByText("Building built").closest(".settings__row") as HTMLElement;
-    const btn = () => within(row()).getByText("Off").closest(".button") as HTMLElement;
-    expect(screen.getByText("Available while a game is running")).toBeInTheDocument();
-    await u.click(btn());
-    expect(dispatch).not.toHaveBeenCalled(); // no game: disabled
-    useGame.setState({ inGame: true });
-    await u.click(btn());
+    const btn = (label: string) => within(row()).getByText(label).closest(".button") as HTMLElement;
+    await u.click(btn("On"));
+    expect(dispatch).not.toHaveBeenCalled(); // no game: only the saved setting changes
+    expect(useGame.getState().settings.pauseOn[5]).toBe(false);
+    useGame.setState({ inGame: true, notifications: { 5: false } });
+    await u.click(btn("Off"));
     expect(dispatch).toHaveBeenCalledWith({
       type: "setNotification",
       kind: 5,
       pause: true,
     });
   });
+
 });
