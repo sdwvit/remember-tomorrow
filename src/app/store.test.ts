@@ -55,12 +55,11 @@ describe("game actions", () => {
       inGame: true,
     });
   });
-  it("continueGame", () => {
+  it("continueGame opens the map on a game that was restored", async () => {
+    vi.spyOn(host, "hasEngine").mockReturnValue(false);
+    vi.spyOn(host, "restore").mockResolvedValue(true);
     game.continueGame();
-    expect(useGame.getState()).toMatchObject({
-      screen: "starmap",
-      inGame: true,
-    });
+    await vi.waitFor(() => expect(useGame.getState()).toMatchObject({ screen: "starmap", inGame: true }));
   });
   it("loadSlot clears the slots mode and opens the map once the game is loaded", async () => {
     const spy = vi.spyOn(host, "loadFromSlot").mockResolvedValue(true);

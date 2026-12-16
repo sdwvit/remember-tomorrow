@@ -284,10 +284,23 @@ export const game = {
   },
   continueGame: () => {
     console.log("continue");
-    useGame.setState({ screen: "starmap", inGame: true });
-    if (!host.hasEngine()) {
-      void host.restore();
+    if (host.hasEngine()) {
+      useGame.setState({ screen: "starmap", inGame: true });
+      return;
     }
+    // No game in memory: the autosave, else the newest slot; the map opens only on a game that was really loaded.
+    void (async () => {
+      let ok = await host.restore();
+      if (!ok) {
+        const newest = [...useGame.getState().slots]
+          .filter((s) => s.date)
+          .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))[0];
+        ok = newest ? await host.loadFromSlot(newest.n) : false;
+      }
+      if (ok) {
+        useGame.setState({ screen: "starmap", inGame: true });
+      }
+    })();
   },
   runCommand: (cmd: Command) => host.dispatch(cmd),
   talkTo: (race: number) => host.dispatch({ type: "talkTo", race })?.ok ?? false, // the race script opens its talk menu as a conversation

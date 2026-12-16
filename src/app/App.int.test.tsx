@@ -97,14 +97,24 @@ describe("screen switch", () => {
     expect(useGame.getState().screen).toBe("menu");
   });
 
-  it("Continue with a dated slot opens the star map", async () => {
+  it("Continue with no autosave loads the newest slot and opens the star map", async () => {
+    vi.spyOn(host, "restore").mockResolvedValue(false);
+    const load = vi.spyOn(host, "loadFromSlot").mockResolvedValue(true);
     useGame.setState({ slots: slots([3]) });
     render(<Screen />);
     await userEvent.setup().click(screen.getByText("Continue"));
-    expect(useGame.getState()).toMatchObject({
-      screen: "starmap",
-      inGame: true,
-    });
+    await vi.waitFor(() => expect(useGame.getState()).toMatchObject({ screen: "starmap", inGame: true }));
+    expect(load).toHaveBeenCalledWith(3);
+  });
+
+  it("Continue stays on the menu when nothing can be loaded", async () => {
+    vi.spyOn(host, "restore").mockResolvedValue(false);
+    vi.spyOn(host, "loadFromSlot").mockResolvedValue(false);
+    useGame.setState({ slots: slots([3]) });
+    render(<Screen />);
+    await userEvent.setup().click(screen.getByText("Continue"));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(useGame.getState().screen).toBe("menu");
   });
 
   it("Load game activates slots; picking a dated slot opens the star map", async () => {
@@ -112,8 +122,7 @@ describe("screen switch", () => {
     vi.spyOn(host, "loadFromSlot").mockResolvedValue(true);
     useGame.setState({ slots: slots([2]) });
     const { container } = render(<Screen />);
-    const img = (n: number) =>
-      container.querySelector(`img[src="/ui/menu/slots/${n}.jpg"]`)!;
+    const img = (n: number) => container.querySelector(`img[src="/ui/menu/slots/${n}.jpg"]`)!;
     await u.click(img(2)); // inert before Load game
     expect(useGame.getState().screen).toBe("menu");
     await u.click(screen.getByText("Load game"));

@@ -26,7 +26,11 @@ describe("upgradeRecord", () => {
     version: 1,
     meta: {},
     payload: {
-      engine: { owners: { Чуловеки: 1 }, planets: [{ type: "Богатая", owner: "Ничья" }], scenario: enc({ allow: ["Чуловеки"], stars: [{ type: "Желтый карлик" }] }) },
+      engine: {
+        owners: { Чуловеки: 1 },
+        planets: [{ type: "Богатая", owner: "Ничья" }],
+        scenario: enc({ allow: ["Чуловеки"], stars: [{ type: "Желтый карлик" }] }),
+      },
       scenarioFile: "X.SCN",
     },
   };
@@ -45,7 +49,10 @@ describe("upgradeRecord", () => {
   it("a version 1 record that cannot be converted keeps its version: files of the original game, or a scenario kept as .SCN text", () => {
     const native = { ...old, payload: { native: { "A.DAT": new ArrayBuffer(1) } } };
     expect(upgradeRecord(native, 2).version).toBe(1);
-    const text = { ...old, payload: { engine: { scenario: btoa("[Scenario]\nTime 1 2 3 4 5\n") }, scenarioFile: "X.SCN" } };
+    const text = {
+      ...old,
+      payload: { engine: { scenario: btoa("[Scenario]\nTime 1 2 3 4 5\n") }, scenarioFile: "X.SCN" },
+    };
     expect(upgradeRecord(text, 2).version).toBe(1);
   });
 });
