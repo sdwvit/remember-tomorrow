@@ -441,19 +441,25 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           (q) => q.tech === it.turret!.weapon.tech && q.forClass === it.turret!.weapon.forClass,
         );
         const label = `×${it.turret.count}`;
-        g.font = "bold 9px sans-serif";
+        g.font = `bold ${Number.parseFloat(css.getPropertyValue("--load-label-font-size")) || 6.5}px sans-serif`;
         g.textBaseline = "middle";
-        const tw = g.measureText(label).width,
-          icon = wp?.listPicture ? sprite(wp.listPicture) : undefined,
-          iw = icon ? (icon.naturalWidth / icon.naturalHeight) * 10 : 0,
-          bw = tw + iw + 3;
-        g.fillStyle = "#000c";
-        g.fillRect(x + w - bw, y + h - 11, bw, 11);
+        const icon = wp?.listPicture ? sprite(wp.listPicture) : undefined,
+          tw = g.measureText(label).width,
+          IMG = 10.8, // the picture's box height, a little over one cell
+          IMW = CELL * 0.9, // and its width
+          lx = x + w - CELL, // vertical, 1 cell wide and 2 tall, on the grid, flush with the mount's bottom right corner
+          ly = y + h - 2 * CELL;
+        g.fillStyle = colour("--load-label-tint");
+        g.fillRect(lx, ly, CELL, 2 * CELL);
         if (icon) {
-          g.drawImage(icon, x + w - bw + 1, y + h - 10.5, iw, 10);
+          // the picture fills the top IMG px, 10% under the strip's width, centred, cropped to cover (no distortion)
+          const k = Math.max(IMW / icon.naturalWidth, IMG / icon.naturalHeight),
+            sw = IMW / k,
+            sh = IMG / k;
+          g.drawImage(icon, (icon.naturalWidth - sw) / 2, (icon.naturalHeight - sh) / 2, sw, sh, lx + (CELL - IMW) / 2, ly, IMW, IMG);
         }
-        g.fillStyle = "#ffe9a0";
-        g.fillText(label, x + w - tw - 1, y + h - 5);
+        g.fillStyle = colour("--load-label-colour");
+        g.fillText(label, lx + (CELL - tw) / 2, ly + IMG + (2 * CELL - IMG) / 2); // the count centred in what is left below
       } else if (isMount(it)) {
         g.strokeStyle = colour("--cell-weapons-grid");
         g.beginPath();

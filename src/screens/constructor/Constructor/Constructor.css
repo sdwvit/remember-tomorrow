@@ -310,6 +310,9 @@
   --cell-corner-size: 0.15; /* length of a corner mark, in cells */
   /* turret mounts: the wash over a loaded mount */
   --weapons-fill: transparent;
+  --load-label-tint: #50505082; /* the strip behind a mount's loadout picture and count */
+  --load-label-colour: #ffffff; /* the loadout count's text colour */
+  --load-label-font-size: 6; /* the loadout count's font size, in px (a plain number) */
   position: absolute;
   left: 0;
   top: 0;
