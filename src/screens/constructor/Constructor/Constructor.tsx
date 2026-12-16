@@ -9,7 +9,7 @@ import { game, useGame } from "../../../app/store";
 import { BODY_TYPE_NAMES } from "../../../engine/bodyTypes";
 import { slotOfName } from "../../../engine/races";
 import { BODY_TYPE_TECH } from "../../../engine/ai/designworld";
-import { EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_TURRET } from "../../../engine/ai/equip";
+import { EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, WEAPON_TURRET } from "../../../engine/ai/equip";
 import type { EquipItem } from "../../../engine/ai/equip";
 import {
   designStats,
@@ -61,6 +61,9 @@ const DEFAULT_RACE = 6; // the Humans, when the designer is opened outside a gam
 const MAX_BITMAP = 4096; // longest side of the canvas bitmap, px
 const ZOOM_MAX = 4; // the most the view zooms in: 4 device pixels per native pixel (a whole number, so the sprites stay crisp)
 const MAX_MOUNT_WEAPONS = 5;
+/** Weapons one mount takes (native 00405a90): the mount's weight capacity over the whole-number weapon weight, at most 5. 0 = the weapon is too heavy for it. */
+const mountCapacity = (it: PlacedItem, weapon: { weight: number }): number =>
+  Math.min(MAX_MOUNT_WEAPONS, Math.trunc((engineItem(it)?.weightCapacity ?? 0) / Math.trunc(weapon.weight)));
 const PROBLEM_LABEL = {
   empty: "Design is empty",
   "no-engine": "No engine",
@@ -155,6 +158,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [tab, setTab] = useState<EquipKind>("WEAPON");
   const [folder, setFolder] = useState<number>(); // the open ship class (body type number) of the shipyard list
   const [pick, setPick] = useState<string>();
+  const [weaponKind, setWeaponKind] = useState(WEAPON_IMPULSE); // the loadout list is split into tabs by weapon kind
   const [loadouts, setLoadouts] = useState(false); // the Weapons tab lists the turret mounts / pylons; with this on (the tab pressed again) it lists the weapons to load into them
   const [factOn, setFactOn] = useState<number>(); // the selected line of the prototype facts
   const [deck, setDeck] = useState(0);
@@ -225,18 +229,23 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     setUrlRead(true);
     const q = new URLSearchParams(location.search);
     const cls = q.get("class");
-    if (cls === null || !/^\d+$/.test(cls)) {
+    const hullName = q.get("hull")?.toLowerCase().replace(/\.json$/, ""); // optional: the cellinfo file (public/json/design/cellinfo/<id>.json) of the hull to open
+    const byHull = hullName ? data.hulls.find((h) => h.cells.replace(/\.json$/, "") === hullName) : undefined;
+    const hulls = ownHulls(race);
+    const typeNo =
+      cls !== null && /^\d+$/.test(cls) ? Number(cls) : byHull ? hulls.find((h) => h.id === byHull.id)?.typeNo : undefined;
+    if (typeNo === undefined) {
       return;
     }
-    const typeNo = Number(cls);
-    const hulls = ownHulls(race);
     const mineHere = (d: Draft) => hulls.find((h) => h.id === d.bodyId)?.typeNo === typeNo;
     setFolder(typeNo);
     const name = q.get("design");
     const own = inGame ? playerDesigns : mine;
-    const d = name === null ? undefined : [...data.stock, ...own].find((x) => x.name === name && mineHere(x));
+    const d = name === null ? undefined : [...data.stock, ...own].find((x) => x.name === name && mineHere(x) && (!byHull || x.bodyId === byHull.id));
     if (d) {
       setDraft(structuredClone({ name: d.name, bodyId: d.bodyId, layers: d.layers }));
+    } else if (byHull) {
+      setDraft({ name: name ?? "", bodyId: byHull.id, layers: Array.from({ length: byHull.layers }, () => []) });
     }
   }, [urlRead, data, mineLoaded, race, inGame, playerDesigns, mine]);
   useEffect(() => {
@@ -636,8 +645,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const catalogue = placeableItems(draft.bodyId, available).filter((e) =>
     e.class !== TAB_CLASS[tab] || e.class !== EQUIP_WEAPON
       ? e.class === TAB_CLASS[tab]
-      : (e.kind === WEAPON_TURRET) !== loadouts,
+      : loadouts
+        ? e.kind === weaponKind
+        : e.kind === WEAPON_TURRET,
   );
+  const showKinds = tab === "WEAPON" && loadouts;
   const art = (tech: string, forClass: number) => data.equip.find((x) => x.tech === tech && x.forClass === forClass);
   const placed = (l: number): PlacedItem[] => draft.layers[l] ?? [];
   const picked = pick === undefined ? undefined : placeableItems(draft.bodyId, available).find((e) => e.tech === pick);
@@ -723,10 +735,13 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         y < it.y + (engineItem(it)?.cellsWH[1] ?? 1),
     );
     if (mount && picked.class === EQUIP_WEAPON && picked.kind !== WEAPON_TURRET) {
+      if (mountCapacity(mount, picked) < 1) {
+        return;
+      }
       const same = mount.turret?.weapon.tech === picked.tech;
       const turret = {
         weapon: { tech: picked.tech, forClass: picked.forClass },
-        count: same ? Math.min(MAX_MOUNT_WEAPONS, mount.turret!.count + 1) : 1,
+        count: same ? Math.min(mountCapacity(mount, picked), mount.turret!.count + 1) : 1,
       };
       setLayer(here.map((it) => (it === mount ? { ...it, turret } : it)));
       return;
@@ -741,11 +756,14 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const i = hitPart(placed(layer), x, y);
     const it = i < 0 ? undefined : placed(layer)[i];
     const ed = it && itemOf(data.equip, it);
-    const loading = picked?.class === EQUIP_WEAPON && picked.kind !== WEAPON_TURRET;
+    // a weapon is loaded into a mount only from the loadouts list (chosen there, then clicked on the mount)
+    const loading = loadouts && tab === "WEAPON" && picked?.class === EQUIP_WEAPON && picked.kind !== WEAPON_TURRET;
     if (it && ed && isMount(it) && !loading) {
       // a turret mount / pylon is not selected: the click only toggles the list between the mounts and their loadouts
+      const open = !(loadouts && tab === ed.kind);
       setTab(ed.kind);
-      setLoadouts(!(loadouts && tab === ed.kind));
+      setLoadouts(open);
+      if (open) setPick(undefined); // opening the loadouts never carries a weapon in: it has to be chosen in the list
       return;
     }
     if (it && ed && !isMount(it)) {
@@ -845,10 +863,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const del = async () => {
     if (inGame) {
       game.runCommand({ type: "deleteDesign", name: draft.name });
-      return;
+    } else {
+      await deleteDesign(draft.name);
+      setMine(await listDesigns());
     }
-    await deleteDesign(draft.name);
-    setMine(await listDesigns());
+    closeDesign(); // the deleted design is gone: back to the class folder
   };
 
   const W = (cells?.w ?? hull.gridW) * CELL,
@@ -924,6 +943,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           onPress={() => {
             setLoadouts(k === "WEAPON" && tab === "WEAPON" && !loadouts);
             setTab(k);
+            if (k !== tab) setPick(undefined); // pressing the Weapons tab again only switches mounts/loadouts: keep the selection
           }}
         >
           {t(KIND_LABEL[k])}
@@ -932,6 +952,16 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     )),
     preview: (
       <div className="constructor__preview" aria-hidden>
+        <svg width="0" height="0" style={{ position: "absolute" }}>
+          <filter id="constructor-solid" colorInterpolationFilters="sRGB">
+            {/* any non-transparent pixel becomes opaque black, the picture goes on top */}
+            <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 255 0" result="solid" />
+            <feMerge>
+              <feMergeNode in="solid" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </svg>
         {prev && spins[picOf(prev)] ? (
           <div
             className="constructor__spin"
@@ -963,15 +993,47 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     ),
     items: (
       <div className="constructor__items" aria-label={t(KIND_LABEL[tab])}>
+        {showKinds && (
+          <div className="constructor__kinds">
+            {(
+              [
+                [WEAPON_IMPULSE, "Impulse"],
+                [WEAPON_LASER, "Lasers"],
+                [WEAPON_ROCKET, "Rockets"],
+              ] as const
+            ).map(([k, name]) => (
+              <div key={k} className="constructor__slot constructor__tab">
+                <PlateButton
+                  className="constructor__btn"
+                  h={22}
+                  selected={k === weaponKind}
+                  onPress={() => {
+                    setWeaponKind(k);
+                    setPick(undefined);
+                  }}
+                >
+                  {t(name)}
+                </PlateButton>
+              </div>
+            ))}
+          </div>
+        )}
         <ScrollBox className="constructor__scroll">
           <div>
             {catalogue.map((e) => {
               const a0 = art(e.tech, e.forClass);
               const on = pick === e.tech || (e.class === 4 && armour?.tech === e.tech);
               return (
-                <button key={e.tech} className={`constructor__item${on ? " is-on" : ""}`} onClick={() => choose(e)}>
+                <button
+                  key={e.tech}
+                  className={`constructor__item${on ? " is-on" : ""}`}
+                  title={t(e.name)}
+                  aria-label={t(e.name)}
+                  data-cells={CELL_KIND[Math.min(e.cellsType, 3)] || undefined}
+                  onClick={() => choose(e)}
+                >
                   {a0?.listPicture && <img src={pic(a0.listPicture)} alt="" loading="lazy" />}
-                  <span>{t(e.name)}</span>
+                  <i className="constructor__item-size" title={t("Size in cells")}>{`${e.cellsWH[0]}×${e.cellsWH[1]}`}</i>
                 </button>
               );
             })}
@@ -1082,7 +1144,13 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         >
           {resetArmed ? `${t("Reset")}?` : t("Reset")}
         </PlateButton>
-        <PlateButton className="constructor__dialcell" h={36} hint={t("Delete the saved design")} disabled onPress={del}>
+        <PlateButton
+          className="constructor__dialcell"
+          h={36}
+          hint={t("Delete the saved design")}
+          disabled={!stored.some((m) => m.name === draft.name && m.bodyId === draft.bodyId)}
+          onPress={del}
+        >
           {t("Delete")}
         </PlateButton>
       </>
@@ -1095,7 +1163,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           placeholder={t("Design name")}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
-        <span className="constructor__stats">{resetArmed ? t("Confirm?") : hint || problem || statusText || "changeme info"}</span>
+        <span className="constructor__stats">{resetArmed ? t("Confirm?") : problem || hint || statusText || ""}</span>
       </div>
     ),
     buttons: (

@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import "./TimeWidget.css";
 import { useT } from "../../lib/i18n";
 import { game, useGame } from "../../app/store";
@@ -75,8 +75,14 @@ export const TimeWidget = ({
       setSpeed(Math.min(STEPS - 1, Math.max(0, step + d)));
     }
   };
+  // Wheel over the widget: up is faster, down is slower.
+  const wheel = (e: WheelEvent) => {
+    if (e.deltaY) {
+      setSpeed(Math.min(STEPS - 1, Math.max(0, step + (e.deltaY < 0 ? 1 : -1))));
+    }
+  };
   return (
-    <div className={`timew${paused ? " is-paused" : ""}`}>
+    <div className={`timew${paused ? " is-paused" : ""}`} onWheel={wheel}>
       <button
         type="button"
         className="timew__title"

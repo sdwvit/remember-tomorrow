@@ -90,9 +90,10 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
     }
   }
   expect(spot, "an item that fits an empty hull").toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Reset" })); // start from the empty hull of the first own design
+  await user.click(screen.getByText("Reset")); // the first press only asks
+  await user.click(screen.getByText("Reset?")); // start from the empty hull of the first own design
   await user.click(screen.getByText(TAB[spot!.item.class]));
-  await user.click(screen.getByText(spot!.item.name));
+  await user.click(screen.getByLabelText(spot!.item.name));
   const ship = document.querySelector<HTMLElement>(".constructor__ship")!;
   const cvs = document.querySelector<HTMLCanvasElement>(".constructor__cells")!;
   ship.getBoundingClientRect = () =>
@@ -142,7 +143,7 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
   vi.mocked(game.runCommand).mockImplementation((c) => b.dispatch(c));
   render(<Constructor />);
   await user.click(await screen.findByRole("option", { name: "Round trip" }));
-  await user.click(screen.getByRole("button", { name: "Delete" }));
+  await user.click(screen.getByText("Delete"));
   await act(async () => {});
   expect(useGame.getState().playerDesigns).toEqual([]);
   expect(labels(b)).not.toContain("Round trip");

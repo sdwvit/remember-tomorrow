@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -9,6 +9,7 @@ import { fireEvent } from "@testing-library/react";
 import { itemRoles, ownHulls, placeableItems, placeCheck } from "../../../engine/ai/designeditor";
 import { loadDesignData } from "../../../game/designData";
 import { game, useGame } from "../../../app/store";
+import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../../../engine/ai/equip";
 import { closeDesignDb } from "../../../game/designStore";
 
 const pub = (p: string) => readFileSync(resolve(__dirname, "../../../../public/json/design", p));
@@ -72,6 +73,7 @@ describe("Constructor", () => {
     await user.click(screen.getByRole("option", { name: "Fighter" }));
     expect(parts().length).toBeGreaterThan(0);
     expect((screen.getByPlaceholderText("Design name") as HTMLInputElement).value).toBe("Fighter");
+    await user.click(screen.getByText("Back")); // from a prototype back to the class folder
     await user.click(screen.getByRole("option", { name: ".." }));
     expect(document.querySelector(".constructor__cells")).toBeNull();
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toContain("Corvette");
@@ -117,7 +119,7 @@ describe("Constructor", () => {
     await user.click(await screen.findByRole("option", { name: "Fighter" }));
     expect(await screen.findByRole("option", { name: "My ship" })).toBeTruthy();
     await user.click(screen.getByRole("option", { name: "My ship" }));
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByText("Delete"));
     expect(
       within(screen.getByRole("listbox")).queryByRole("option", {
         name: "My ship",
@@ -143,21 +145,19 @@ describe("Constructor", () => {
     await openFighter(user);
     expect(document.querySelectorAll(".constructor__tab .button").length).toBe(6); // the shared plate button
     expect(document.querySelector(".constructor__arrow, .constructor__oval")).toBeNull();
-    const names = () => Array.from(document.querySelectorAll(".constructor__item span")).map((e) => e.textContent);
+    const names = () => Array.from(document.querySelectorAll(".constructor__item")).map((e) => e.getAttribute("aria-label"));
     const weapons = names();
     await user.click(screen.getByText("Engines"));
     expect(names()).not.toEqual(weapons);
     expect(names().length).toBeGreaterThan(0);
   });
-  it("has no hull switch, lists only own-race designs, shows the clock and the engine stats", async () => {
+  it("has no hull switch, lists only own-race designs, shows the clock", async () => {
     render(<Constructor />);
     await openFighter(userEvent.setup());
     expect(screen.queryByText(/^Hull /)).toBeNull();
     expect(document.querySelector(".constructor__clock .gameclock")).toBeTruthy();
-    const hulls = new Set(screen.getAllByRole("option").map((o) => o.textContent));
-    expect(hulls.size).toBeGreaterThan(0);
-    expect(document.querySelector(".constructor__stats")!.textContent).toMatch(/Weight \d+/);
-    expect(screen.getByRole("button", { name: "Decks" }).textContent).toMatch(/^1\/\d$/);
+    expect(screen.getAllByRole("option").length).toBeGreaterThan(0); // the prototype's facts
+    expect(screen.getByText(/^Decks /).textContent).toMatch(/^Decks 1\/\d$/);
   });
   it("draws parts at their footprint size", async () => {
     render(<Constructor />);
@@ -169,13 +169,13 @@ describe("Constructor", () => {
   it("in a game only the items of researched techs are offered", async () => {
     const { unmount } = render(<Constructor />);
     await openFighter(userEvent.setup());
-    const names = () => Array.from(document.querySelectorAll(".constructor__item span")).map((e) => e.textContent);
+    const names = () => Array.from(document.querySelectorAll(".constructor__item")).map((e) => e.getAttribute("aria-label"));
     const all = names();
     expect(all.length).toBeGreaterThan(1);
     unmount();
-    // a research model that lists nothing open closes every tech it knows about; the first item's tech is closed
+    // a research model that lists nothing open closes every tech it knows about; the last item's tech is closed (the stock Fighter does not use it)
     const { EQUIPMENT } = await import("../../../engine/ai/equip");
-    const first = EQUIPMENT.find((e) => e.name === all[0])!;
+    const first = EQUIPMENT.find((e) => e.name === all[all.length - 1])!;
     const open = { open: false, scientists: 0, points: 0, weight: 0 };
     useGame.setState({
       research: {
@@ -186,8 +186,8 @@ describe("Constructor", () => {
       } as never,
     });
     render(<Constructor />);
-    await openFighter(userEvent.setup());
-    expect(names()).not.toContain(all[0]);
+    await screen.findByPlaceholderText("Design name"); // the address still names the Fighter prototype: it opens by itself
+    expect(names()).not.toContain(all[all.length - 1]);
     useGame.setState({ research: undefined });
   });
   it("in a game the designs are saved and deleted through the engine, not IndexedDB", async () => {
@@ -212,7 +212,9 @@ describe("Constructor", () => {
       }),
     );
     expect(screen.getByText("no engine")).toBeTruthy(); // the engine's refusal is shown
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    const saved = run.mock.calls[0][0] as unknown as { draft: { bodyId: number; layers: never[] } };
+    act(() => useGame.setState({ playerDesigns: [{ name: "Engine ship", ...saved.draft } as never] })); // as if the engine had kept it: only a saved design can be deleted
+    await user.click(screen.getByText("Delete"));
     expect(run).toHaveBeenCalledWith({
       type: "deleteDesign",
       name: "Engine ship",
@@ -221,7 +223,7 @@ describe("Constructor", () => {
     run.mockRestore();
     useGame.setState({ inGame: false });
   });
-  it("a turret mount is marked empty (dashed) until a weapon is loaded, then loaded with the weapon icon and count", async () => {
+  it("a turret mount comes with a default weapon and takes the chosen weapon with its count", async () => {
     render(<Constructor />);
     const user = userEvent.setup();
     await openFighter(user);
@@ -240,17 +242,22 @@ describe("Constructor", () => {
       }
     }
     expect(spot, "a mount that fits the empty hull").toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Reset" }));
-    await user.click(screen.getByText("Weapons"));
+    await user.click(screen.getByText("Reset")); // the first press only asks
+    await user.click(screen.getByText("Reset?")); // the Weapons tab is open already: it lists the mounts
     const ship = stubLayout();
     const at = { clientX: spot!.x * 10 + 5, clientY: spot!.y * 10 + 5 };
-    await user.click(screen.getByText(spot!.m.name));
+    await user.click(screen.getByLabelText(spot!.m.name));
     fireEvent.click(ship, at);
-    expect(parts().filter((p) => p.mount && p.load === undefined).length).toBe(1); // an empty mount
-    await user.click(screen.getByText(weapons[0].name));
+    expect(parts().filter((p) => p.mount).length).toBe(1); // a mount is never empty: it comes with a default Blaster
+    await user.click(screen.getByText("Weapons")); // pressing the open tab again switches the list to the weapons for the mounts
+    // a mount takes capacity / whole-number weight weapons: pick one that fits twice
+    const twice = weapons.find((w) => Math.trunc((spot!.m.weightCapacity ?? 0) / Math.trunc(w.weight)) >= 2) ?? weapons[0];
+    const kindTab = { [WEAPON_IMPULSE]: "Impulse", [WEAPON_LASER]: "Lasers", [WEAPON_ROCKET]: "Rockets" }[twice.kind as number]!;
+    await user.click(screen.getByText(kindTab)); // the weapons are split into tabs by kind
+    await user.click(screen.getByLabelText(twice.name));
     fireEvent.click(ship, at);
     fireEvent.click(ship, at);
-    expect(parts().filter((p) => p.mount && p.load === undefined).length).toBe(0);
-    expect(parts().find((p) => p.mount)!.load).toBe(2);
+    const fits = Math.trunc((spot!.m.weightCapacity ?? 0) / Math.trunc(twice.weight));
+    expect(parts().find((p) => p.mount)!.load).toBe(Math.min(2, fits));
   });
 });

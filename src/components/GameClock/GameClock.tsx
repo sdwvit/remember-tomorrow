@@ -3,6 +3,7 @@ import "./GameClock.css";
 import { useT } from "../../lib/i18n";
 import { dateParts } from "../TimeWidget/TimeWidget";
 import { game, useGame } from "../../app/store";
+import { stepsPerSecond } from "../../engine/types";
 
 // The game date as a readout; a click pauses and resumes the clock. One component for every in-game screen: the Economy screen puts it in its
 // own time plate, Screen.tsx floats it in the corner of the screens without a clock of their own (the star map has the full TimeWidget).
@@ -10,6 +11,7 @@ export const GameClock = ({ spaceToggles = false }: { spaceToggles?: boolean }) 
   const t = useT();
   const date = useGame((g) => g.date);
   const paused = useGame((g) => g.paused);
+  const step = useGame((g) => g.speedStep);
   // The screens that handle Space themselves (star map, economy) leave this off, so the clock is not toggled twice.
   useEffect(() => {
     if (!spaceToggles) {
@@ -37,11 +39,19 @@ export const GameClock = ({ spaceToggles = false }: { spaceToggles?: boolean }) 
       className={`gameclock${paused ? " is-paused" : ""}`}
       title={t(paused ? "Resume (Space)" : "Pause (Space)")}
       onClick={() => game.setPaused(!paused)}
+      onWheel={(e) => {
+        if (e.deltaY) {
+          game.setSpeed(step + (e.deltaY < 0 ? 1 : -1));
+        }
+      }}
     >
       <time dateTime={date} className="gameclock__date">
         <span className="gameclock__day">{parts.day}</span>
         <span className="gameclock__month">{parts.month}</span>
         <span className="gameclock__year">{parts.year}</span>
+        <span className="gameclock__speed" title={t("Speed")}>
+          ({+(stepsPerSecond(step) / 10).toFixed(2)} {t("mo/s")})
+        </span>
       </time>
     </button>
   );
