@@ -65,9 +65,13 @@ const etaOf = (f: Fleet, speed: number): { etaSteps: number; etaStepsTotal: numb
 };
 
 /** The fuel the fitted tanks hold: the sum of the fuel specials' value. design.range is the map's link-length sum (the jump range base), not the tanks. */
+const tankCache = new WeakMap<ShipDesign, number | undefined>();
 const tankOf = (d: ShipDesign): number | undefined => {
   if (!d.items) {
     return undefined;
+  }
+  if (tankCache.has(d)) {
+    return tankCache.get(d);
   }
   let sum = 0;
   for (const it of d.items) {
@@ -76,7 +80,9 @@ const tankOf = (d: ShipDesign): number | undefined => {
       sum += e.value as number;
     }
   }
-  return sum > 0 ? sum : undefined;
+  const tank = sum > 0 ? sum : undefined;
+  tankCache.set(d, tank);
+  return tank;
 };
 
 /** The own-fleet panel lines: design names with counts, slowest design speed, smallest design range (the tank), colony modules loaded / possible. */
@@ -106,12 +112,12 @@ const detailsOf = (f: Fleet) => {
 
 /** `initFleets` supplies the ship lists of fleets that have no groups yet (an engine without the AI has no design table to build groups from). */
 export const fleetViews = (g: Galaxy, initFleets: readonly FleetInit[] = []): FleetView[] =>
-  g.fleets.map((f) => {
+  g.fleets.map((f, fi) => {
     const from = f.star;
     const dest = f.route[0] ?? null;
     const moving = dest !== null;
     const t = moving && f.hopLength > 0 ? Math.min(1, f.progress / f.hopLength) : 0;
-    const ships = shipsOf(f, initFleets[g.fleets.indexOf(f)]?.ships);
+    const ships = shipsOf(f, initFleets[fi]?.ships);
     const speed = f.groups.length > 0 ? slowestSpeed(f) * 3 : 0;
     return {
       id: f.id,
