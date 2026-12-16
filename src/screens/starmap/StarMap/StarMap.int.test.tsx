@@ -355,6 +355,21 @@ describe("fleets", () => {
     expect(screen.getByText("Fleet 3")).toBeInTheDocument();
     expect(mapState.focusFleet).toBeNull(); // a one-shot request
   });
+  it("centres the requested fleet on a tilted, turned, zoomed map", () => {
+    useGame.setState({
+      playerRace: "Humans",
+      startStarId: 1,
+      fleets: [F(1, 0, 3, 0.4), F(2, 0, 5, 0.4), F(3, null, 7, 0.6)],
+    });
+    mapState.view = { cx: 1.1, cy: 1.1, zoom: 6, yaw: -1.05, pitch: 1.75 };
+    mapState.star = 1;
+    mapState.focusFleet = 3;
+    render(<Screen />);
+    const m = document.querySelector<HTMLElement>('[data-fleet="3"]')!;
+    expect(m.style.getPropertyValue("--px")).toBe("450px");
+    expect(m.style.getPropertyValue("--py")).toBe("300px");
+    expect(mapState.view.pitch).toBeCloseTo(1.75); // tilt and turn are kept
+  });
   it("a drag box takes the fleets inside it and no stars; the player's fleets win over others; right click then opens the menu anywhere", () => {
     useGame.setState({
       playerRace: "Humans",

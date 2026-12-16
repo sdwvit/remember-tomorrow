@@ -8,10 +8,12 @@ export const mapState: {
   sel: number[];
   star: number | null;
   focusFleet: number | null;
-} = { view: HOME, sel: [], star: null, focusFleet: null }; // focusFleet: a one-shot request from another screen (spaceport fleet row): the map opens centred on that fleet with it selected
+  focusStar: number | null;
+} = { view: HOME, sel: [], star: null, focusFleet: null, focusStar: null }; // focusFleet: a one-shot request from another screen (spaceport fleet row): the map opens centred on that fleet with it selected
 export const resetMapState = () => {
   mapState.view = HOME;
   mapState.sel = [];
   mapState.star = null;
   mapState.focusFleet = null;
+  mapState.focusStar = null;
 };

@@ -360,6 +360,10 @@ export const game = {
   openEvent: (e: EventView) => {
     if (e.starId === undefined && e.fleetId === undefined) {
       return;
+    if (e.kind === 0) {
+      useGame.setState({ screen: "tech" }); // a research entry opens the tech screen
+      return;
+    }
     }
     if (e.fleetId !== undefined) {
       mapState.focusFleet = e.fleetId;
@@ -368,6 +372,7 @@ export const game = {
       mapState.star = e.starId;
     }
     useGame.setState((g) => ({
+      mapState.focusStar = e.starId; // the map pans to it
       screen: "starmap", // the journal stays open: it is only hidden off the star map
       mapFocusN: g.mapFocusN + 1,
     }));

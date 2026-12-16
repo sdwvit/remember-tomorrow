@@ -83,7 +83,7 @@ export const Journal = () => {
             </li>
           )}
           {rows.map((e) => {
-            const go = e.starId !== undefined || e.fleetId !== undefined;
+            const go = e.starId !== undefined || e.fleetId !== undefined || e.kind === 0;
             return (
               <li
                 key={e.id}

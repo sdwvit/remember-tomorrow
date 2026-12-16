@@ -364,7 +364,16 @@ export const StarMap = ({
   useEffect(() => {
     // asked to show one fleet (spaceport row): select it and centre the map on it, once
     const id = mapState.focusFleet;
-    if (preview || id == null) {
+    const starId = mapState.focusStar;
+    if (preview) {
+      return;
+    }
+    mapState.focusStar = null;
+    const st = starId == null ? undefined : systems.find((y) => y.id === starId);
+    if (st && id == null) {
+      setView((v) => centreOnPoint(v, st.x, st.y, st.z ?? 0)); // a journal entry for a star (a fleet that is gone): centre on it
+    }
+    if (id == null) {
       return;
     }
     mapState.focusFleet = null;
@@ -374,7 +383,7 @@ export const StarMap = ({
     }
     setSelIds([]);
     setSelFleets([f.id]);
-    setView((v) => clampView({ ...v, cx: f.x, cy: f.y }));
+    setView((v) => centreOnPoint(v, f.x, f.y, f.z ?? 0));
   }, []);
   const [winW, setWinW] = useState(() => window.innerWidth);
   useEffect(() => {
@@ -385,6 +394,12 @@ export const StarMap = ({
   const [pausedLocal, setPausedLocal] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const uiZoom = useGame((g) => (g.settings.doubleSize ? 2 : 1));
+  // the camera with the point (x, y, z) exactly at the viewport centre, tilt and turn kept: the centre is a point of the z = 0 plane, so the point's depth offset is undone; not clamped (a tilted close-up needs a centre outside the pan range)
+  const centreOnPoint = (v: View, x: number, y: number, z: number): View => {
+    const o = project({ ...v, cx: x, cy: y }, 1, x, y, z);
+    const c = unproject({ ...v, cx: x, cy: y }, 1, o.sx, o.sy);
+    return { ...v, cx: c?.x ?? x, cy: c?.y ?? y };
+  };
   const labels = useGame((g) => g.settings.starNames);
   const setLabels = (on: boolean) => game.setSetting("starNames", on);
   const [dragging, setDragging] = useState<"box" | "pan" | "rotate" | null>(null); // active drag mode: sets the cursor
