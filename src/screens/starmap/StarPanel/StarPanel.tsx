@@ -4,6 +4,7 @@ import { ScrollBox } from "../../../ui/ScrollBox";
 import { Text } from "../../../ui/Text";
 import { game, useGame, type StarSystem } from "../../../app/store";
 import { useT } from "../../../lib/i18n";
+import { queueText } from "../../../lib/queueText";
 import { assetUrl } from "../../../lib/assetUrl";
 import { NEUTRAL_OWNER, PLANET_TYPE } from "../../../engine/nativeWords";
 
@@ -77,6 +78,7 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
           const own = p.owner === mine && mine !== "";
           const neutral = !own && (p.owner === NEUTRAL_OWNER || !e || e.empire >= 9); // nobody lives there: neutral colour, no leader
           const mod = (m: number | undefined) => (m === undefined ? 0 : Math.trunc(m * 100 - 100));
+          const current = own && p.id != null ? game.planetQueue(p.id)[0] : undefined; // the item being built (a project or a ship)
           const tl = TYPE[p.type] ? t(TYPE[p.type]) : p.type;
           let planetKind = "is-other";
           if (own) {
@@ -112,6 +114,7 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
                   {e && mod(e.prodMod) !== 0 && <Text>{row("prod", mod(e.prodMod))}</Text>}
                   {e && mod(e.sciMod) !== 0 && <Text>{row("science", mod(e.sciMod))}</Text>}
                   {e && mod(e.popMod) !== 0 && <Text>{row("growth", mod(e.popMod))}</Text>}
+                  {current && <Text className="starpanel__current">{queueText(current.label, t)}</Text>}
                 </div>
               </div>
             </div>

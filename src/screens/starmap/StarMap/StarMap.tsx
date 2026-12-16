@@ -489,10 +489,10 @@ export const StarMap = ({
   const flipRotate = (axis: "yaw" | "pitch") => {
     rotateDir.current[axis] = -rotateDir.current[axis];
   };
-  // pitch wraps through edge-on like yaw (the camera's own rotate clamps it at +-80 degrees, which the battle view keeps); it slows down as the zoom grows, so a close-up tilts finely
+  // pitch wraps through edge-on like yaw (the camera's own rotate clamps it at +-80 degrees, which the battle view keeps); it slows down as the zoom grows (a close-up tilts finely) and as it shrinks (a far view must not whip around)
   const tilt = (v: Cam, dx: number, dy: number): Cam => ({
     ...rotate(v, dx, 0),
-    pitch: wrapYaw(v.pitch + (dy * DEG_PER_PX * Math.PI) / 180 / Math.max(1, v.zoom)),
+    pitch: wrapYaw(v.pitch + ((dy * DEG_PER_PX * Math.PI) / 180) * (Math.max(0.25, Math.min(1, v.zoom)) / Math.max(1, v.zoom))),
   });
   const rotateHeld = (axis: "yaw" | "pitch") => (sec: number) => {
     const d = ROTATE_SPEED * sec * rotateDir.current[axis] * (shiftDown.current ? -1 : 1);

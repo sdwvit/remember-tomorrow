@@ -1,4 +1,5 @@
 .fleetp {
+  container-type: inline-size; /* its text uses cqw like the star panel's planet block */
   background: #000;
   color: #9fc8ff;
   padding: 6px 8px;
@@ -24,4 +25,10 @@
   background: #2fbf2f;
   margin: 2px 0;
   height: 4px;
+}
+.fleetp > *,
+.fleetp .text {
+  --size: calc(6.237cqw * 0.9); /* the star panel's .starpanel__planet font size (6.237cqw * --planet-scale 0.9) */
+  font-size: calc(6.237cqw * 0.9);
+  line-height: 1.25;
 }

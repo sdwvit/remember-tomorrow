@@ -6,11 +6,11 @@ import { useT } from "../../../lib/i18n";
 import { game, useGame } from "../../../app/store";
 import { GameClock } from "../../../components/GameClock/GameClock";
 import { listDesigns } from "../../../game/designStore";
-import { NATIVE_TEXT } from "../../../lib/nativeText";
+import { queueText } from "../../../lib/queueText";
 import { mapState } from "../../starmap/mapState";
 import { BUILDING_SPRITES, HUB_VIEW, HUB_VIEW_TOP } from "../../starmap/buildingSprites";
 import type { PlanetListColumn, PlanetListSort } from "../../../engine";
-import { LACKING, MONTHS_SUFFIX, PLANET_TYPE } from "../../../engine/nativeWords";
+import { PLANET_TYPE } from "../../../engine/nativeWords";
 
 // Economy screen of one planet. Responsive CSS grid (no absolute positioning, no transform), frames drawn in CSS and inline SVG (no bitmap frame
 // art): left panel (planet name, date, resource table with gem icons), right column (four stats, three section buttons), the planet-type
@@ -204,15 +204,7 @@ export const Economy = () => {
       setBld(null);
     } // the last one is gone
   };
-  // native queue text ("<name> <N>мес.", "Корабль <design> <N>мес.", "<name> (не хватает ресурсов)"): the project name, the word for months and the note are translated
-  const queueText = (label: string) => {
-    const name = Object.keys(NATIVE_TEXT)
-      .filter((k) => label.startsWith(k))
-      .sort((a, b) => b.length - a.length)[0];
-    return (name ? t(name) + label.slice(name.length) : label)
-      .replace(MONTHS_SUFFIX, t("mo."))
-      .replace(LACKING.trim(), t("(not enough resources)"));
-  };
+  const queueLabel = (label: string) => queueText(label, t);
   const pick = (w: Win, key: string) => {
     if (pid === null) {
       return close(w);
@@ -393,7 +385,7 @@ export const Economy = () => {
                   setChosen(null); // right click undoes the selection
                 }}
               >
-                {queueText(q.label)}
+                {queueLabel(q.label)}
               </button>
               {q.lacking &&
                 q.missing.map((m) => (

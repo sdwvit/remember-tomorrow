@@ -109,3 +109,6 @@
 .starpanel__planet.is-link {
   cursor: pointer;
 }
+.starpanel__planet .starpanel__current {
+  color: #fff;
+} /* the item being built or the ship in production, white on any planet colour */

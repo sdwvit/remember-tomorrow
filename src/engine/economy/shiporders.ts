@@ -303,9 +303,6 @@ export const finishShipOrder = (env: ShipOrderEnv, planet: EconPlanet, item: Ite
   const g = env.g;
   const owner = planet.owner;
   const orders = planet.items.filter((it) => isShipOrderType(it.type)).length;
-  if (owner === g.player && orders < 2) {
-    logMessage(g, KIND_FLEET_BUILT, planet.star, `Fleet built: ${planet.star.name}`, [planet.star.name]);
-  }
   if (!item.ship && item.shipName) {
     const design = designNamed(g, owner, item.shipName);
     if (design) {
@@ -323,5 +320,10 @@ export const finishShipOrder = (env: ShipOrderEnv, planet: EconPlanet, item: Ite
     done = shipBuilt(env, item.w8 ?? 0, item.ship, planet.star, owner);
   }
   planet.plannerState = "idle";
+  if (done && owner === g.player && orders < 2) {
+    // the journal entry names the delivered fleet (a click selects it), the star when the ship is gone from the map
+    const fleet = planet.star.fleets.find((f) => f.groups.includes(item.ship!));
+    logMessage(g, KIND_FLEET_BUILT, fleet ?? planet.star, `Fleet built: ${planet.star.name}`, [planet.star.name]);
+  }
   return done;
 };

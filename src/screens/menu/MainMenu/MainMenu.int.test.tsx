@@ -165,6 +165,8 @@ describe("MainMenu buttons", () => {
 
   it("Continue is disabled with no save and enabled with a dated slot", async () => {
     const spy = vi.spyOn(game, "continueGame");
+    vi.spyOn(host, "restore").mockResolvedValue(false);
+    vi.spyOn(host, "loadFromSlot").mockResolvedValue(true);
     const user = setup();
     expect(isInert(textButton("Continue"))).toBe(true);
     await user.click(textButton("Continue"));
@@ -178,7 +180,7 @@ describe("MainMenu buttons", () => {
     expect(isInert(textButton("Continue"))).toBe(false);
     await user.click(textButton("Continue"));
     expect(spy).toHaveBeenCalled();
-    expect(useGame.getState().screen).toBe("starmap");
+    await waitFor(() => expect(useGame.getState().screen).toBe("starmap")); // the map opens once the slot is loaded
   });
 
   it("Save game is not drawn at the title menu", () => {
