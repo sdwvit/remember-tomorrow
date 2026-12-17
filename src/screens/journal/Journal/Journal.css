@@ -11,7 +11,7 @@
 .journal__panel {
   pointer-events: auto;
   margin: 22px 0 0 32px; /* exactly the star map frame (22px top, 32px left): flush with the canvas corner */
-  width: 640px;
+  width: 350px;
   max-width: 90%;
   max-height: 80%;
   box-sizing: border-box;

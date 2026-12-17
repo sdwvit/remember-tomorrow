@@ -67,6 +67,12 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
     case "recoverAttitudes":
       ctx.diplomacy.recoverAttitudes();
       return accepted(ctx, cmd, "diplomacy");
+    case "setScientificExchange": {
+      ctx.galaxy.scientificExchange = cmd.on;
+      const result = accepted(ctx, cmd, "research");
+      ctx.refreshTotal();
+      return result;
+    }
     case "checkContacts":
       return checkContacts(ctx, cmd);
     case "meetRace":

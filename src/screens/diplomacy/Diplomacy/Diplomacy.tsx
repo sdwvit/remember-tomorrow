@@ -127,6 +127,7 @@ const Audience = ({
 }) => {
   const t = useT();
   const lang = useGame((g) => g.settings.language);
+  const exchange = useGame((g) => g.settings.scientificExchange);
   const say = (pieces: string[]) => pieces.map((p) => tr(lang, p)).join(""); // the script glues the pieces together
   const [picked, setPicked] = useState<number | null>(null); // the chosen answer, sent by OK
   const dialogKey = script ? `${script.text}|${script.options.map((o) => o.value).join(",")}` : "";
@@ -142,7 +143,10 @@ const Audience = ({
   if (script) {
     replyBlock = (
       <div role="status" className="dip__dialog">
-        <Text className="dip__speech" color={raceColor(e.race)}>{`— ${say(script.parts.length ? script.parts : [script.text])}`}</Text>
+        <Text
+          className="dip__speech"
+          color={raceColor(e.race)}
+        >{`— ${say(script.parts.length ? script.parts : [script.text])}`}</Text>
         {script.waitForChoice && (
           <div className="dip__choices" style={{ "--mine": raceColor(me) } as React.CSSProperties}>
             {script.options.map((o) => (
@@ -192,25 +196,36 @@ const Audience = ({
         <div className="dip__facts">
           {!e.own && (
             <div className="dip__col">
-            <Text className="dip__label">{t("Attitude")}</Text>
-            <ProgressSlider
-              className="dip__attitude"
-              label={t("Attitude")}
-              value={e.attitude / e.attitudeMax}
-              disabled
-              onChange={() => {}}
-            />
-            <Text className="dip__value">{`${e.attitude}/${e.attitudeMax}`}</Text>
-            <Text className="dip__label">{t("Status")}</Text>
-            <Text className="dip__value is-wide">{t(STATUS_LABEL[e.status])}</Text>
+              <Text className="dip__label">{t("Attitude")}</Text>
+              <ProgressSlider
+                className="dip__attitude"
+                label={t("Attitude")}
+                value={e.attitude / e.attitudeMax}
+                disabled
+                onChange={() => {}}
+              />
+              <Text className="dip__value">{`${e.attitude}/${e.attitudeMax}`}</Text>
+              <Text className="dip__label">{t("Status")}</Text>
+              <Text className="dip__value is-wide">{t(STATUS_LABEL[e.status])}</Text>
             </div>
           )}
           {!e.own && (
             <div className="dip__col">
-              <Text className="dip__label">{t("Military agreement")}</Text>
-              <Text className="dip__value is-wide">{t(e.partner ? "Yes" : "No")}</Text>
-              <Text className="dip__label">{t("Joint research")}</Text>
-              <Text className="dip__value is-wide">{t(e.sharedScience ? "Yes" : "No")}</Text>
+              <span className="dip__tip" title={t("Partners do not fight each other and share enemies.")}>
+                <Text className="dip__label">{t("Military agreement")}</Text>
+                <Text className="dip__value is-wide">{t(e.partner ? "Yes" : "No")}</Text>
+              </span>
+              <span
+                className="dip__tip"
+                title={t(
+                  exchange
+                    ? "Swaps up to a tenth of the smaller race's scientists with this partner; a scientist working abroad counts double."
+                    : "Adds a quarter of your best partner's scientists to your research.",
+                )}
+              >
+                <Text className="dip__label">{t("Joint research")}</Text>
+                <Text className="dip__value is-wide">{t(e.sharedScience ? "Yes" : "No")}</Text>
+              </span>
             </div>
           )}
           {(e.own || e.met) && (

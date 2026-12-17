@@ -87,22 +87,6 @@ describe("Settings dialog", () => {
     expect(useGame.getState().settings.language).toBe("uk");
   });
 
-  it("the Gameplay tab has three first-contact choices (8 / 4 default / 2 ticks), kept in the store only", async () => {
-    const u = userEvent.setup();
-    const dispatch = vi.spyOn(host, "dispatch").mockReturnValue(null);
-    open();
-    expect(useGame.getState().settings.contactCheckEvery).toBe(4);
-    await u.click(await screen.findByText("Gameplay"));
-    expect(screen.getByText("AI checks frequency")).toBeInTheDocument();
-    await u.click(screen.getByText("Less often"));
-    expect(useGame.getState().settings.contactCheckEvery).toBe(8);
-    await u.click(screen.getByText("Often"));
-    expect(useGame.getState().settings.contactCheckEvery).toBe(2);
-    await u.click(screen.getByText("Normal"));
-    expect(useGame.getState().settings.contactCheckEvery).toBe(4);
-    expect(dispatch).not.toHaveBeenCalled(); // the host clock reads the setting; no engine command
-  });
-
   it("the Battle tab holds the battle settings and each row writes the store", async () => {
     const u = userEvent.setup();
     open();

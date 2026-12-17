@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import "./ListWindow.css";
 
 // A floating window widget: a title bar with a close box and a scrollable list of choices (native "Выбор Проекта" window of the economy screen).
@@ -12,6 +12,22 @@ const savedPos = (id?: string): { x: number; y: number } | null => {
     return v && Number.isFinite(v.x) && Number.isFinite(v.y) ? { x: v.x, y: v.y } : null;
   } catch {
     return null;
+  }
+};
+
+// A saved position belongs to the viewport it was dragged in: when the viewport changes every remembered position is dropped (the windows open centred again).
+const forgetPositions = () => {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(KEY)) {
+        keys.push(k);
+      }
+    }
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* storage unavailable */
   }
 };
 
@@ -63,6 +79,17 @@ export const ListWindow = ({
     others: DOMRect[]; // the other floating windows of the same parent, at the start of the drag
   } | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const home = useRef(initial);
+  home.current = initial;
+  useEffect(() => {
+    const reset = () => {
+      drag.current = null;
+      forgetPositions();
+      setPos(home.current ?? { x: 0, y: 0 });
+    };
+    window.addEventListener("resize", reset);
+    return () => window.removeEventListener("resize", reset);
+  }, []);
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button") || !root.current?.parentElement) {
       return;

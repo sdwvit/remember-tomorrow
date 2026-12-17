@@ -17,6 +17,7 @@ export type RaceRow = {
   partners: number[]; // +0x08 partner level per race (byte list)
   knownBy: EmpireSet; // +0x0c
   scientific: EmpireSet; // +0x10 joint-research empires
+  scientificSigned?: Map<Empire, number>; // not native: the game tick a joint-research agreement with that empire was signed; cleared when it ends (agreements of a scenario or an old save have none)
   noHeavyShips?: boolean; // +0x14 byte (DAT_00608c94; script ids 66 / 67): while set, planets of the race deliver no ship of hull size index above 4 (004ae5b0)
   present: boolean; // +0x15 the empire exists (DAT_00608c95 + e*0x38)
   room: number; // +0x16
@@ -165,11 +166,8 @@ export type ShipDesign = {
 };
 
 /** DAT_004e21f0 int table indexed by the hull size index (read from Remember.exe .data; 11 and 12 entries are not read by the AI): the divisor of 00498880 and 0049e380. */
-export const HANGAR_DIVISOR = [
-  10, 15, 25, 40, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 1024,
-] as const;
-export const hangarDivisor = (d: ShipDesign): number =>
-  HANGAR_DIVISOR[d.sizeIndex];
+export const HANGAR_DIVISOR = [10, 15, 25, 40, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 1024] as const;
+export const hangarDivisor = (d: ShipDesign): number => HANGAR_DIVISOR[d.sizeIndex];
 
 /** Plan node written by 00496170, 0x18 bytes: { empire +0, kind +1 (index of PTR_s_aisFighter_004ddc08), sub +2, flag +9, target +4, next in bucket +0xc, serial +0x18 }; bytes +8 and +0x10..+0x17 are zero. */
 export type PlanNode = {
@@ -229,6 +227,7 @@ export type Galaxy = {
   stars: Star[]; // DAT_005b456c list order
   fleets: Fleet[]; // DAT_005b4694 list order
   races: RaceRow[]; // DAT_00608c80, 9 rows
+  scientificExchange?: boolean; // not native: the "Scientific exchange" rule (engine/scientificExchange.ts) replaces the original quarter-of-the-best-partner bonus; set by the setScientificExchange command
   ai: AiEmpire[]; // 9 rows
   player: Empire; // _DAT_005a9bec the local (human) empire
   serial: number; // DAT_005b4588 plan serial counter

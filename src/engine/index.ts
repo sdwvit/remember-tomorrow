@@ -1,4 +1,5 @@
 export type * from "./types";
+import { partnerBonus } from "./scientificExchange";
 import { parseScenarioFull } from "../game/scenarioFull";
 import type { ResearchView, GameDate, PlanetView, StarView } from "./types";
 import { MsvcRng } from "./rng";
@@ -139,6 +140,7 @@ export function createEngine(init: EngineInit): Engine {
   // The one native-layout galaxy of this engine: stars, links, fleets and (below) the planet array exist whether or not the AI runs (RT-188).
   const galaxy = R ? R.galaxy : buildGalaxy(scn, init.fleets ?? [], localEmpire);
   const diplomacy = new Diplomacy(scn.races, localEmpire, galaxy.races); // a view of the galaxy's race table (DAT_00608c80): one set of rows
+  diplomacy.now = () => galaxy.messages.tick; // a joint-research agreement is stamped with the tick it is signed
   const { baseCount, extraOf } = R
     ? { baseCount: 0, extraOf: new Map<number, { type: string }>() }
     : registerPlanets(galaxy, scn, init);
@@ -291,15 +293,15 @@ export function createEngine(init: EngineInit): Engine {
   //    Academy (10) and Spaceport (5) get no node at all, so only Laboratories make scientists.
   //  - monthly tick (00425730, tickOutput.ts): planet +0x60 (specialists) = sum of the kind -1 nodes of its paid items, then
   //    ftol(+0xb0 (science modifier) * +0x60) is added to provision total DAT_005e1340[empire * 2] (zeroed each tick) = prov[empire].total.
-  //  - FUN_0048dcf0 (scientistsOf): total = own provision total + (largest provision total of an allied, active empire) >> 2.
+  //  - FUN_0048dcf0 (scientistsOf): total = own provision total + (largest provision total of an empire that shares research with it (its scientific mask holds this empire, as in ai/science.ts effectiveScientists)) >> 2; with the "Scientific exchange" rule on: the exchange of scientificExchange.ts instead.
   //  - FUN_0048f9f0: core = round(total * share), shown "total - core" is the rest; see research.ts for the bars.
   // With no Laboratory (KING, SAVE1 start) the total is 0: bars keep their stored values, every scientist count is 0, nothing is lost.
   function nativeScientists(): number {
     if (!tables || !econ) {
       return 0;
     }
-    const best = diplomacy.alliesOf(econ.localEmpire).reduce((m, e) => Math.max(m, tables.prov[e].total), 0);
-    return tables.prov[econ.localEmpire].total + (best >> 2);
+    const totals = tables.prov.map((p) => p.total);
+    return totals[econ.localEmpire] + partnerBonus(galaxy.races, totals, econ.localEmpire, !!galaxy.scientificExchange);
   }
 
   let finishShip: TickEconomyOpts["finishShip"];

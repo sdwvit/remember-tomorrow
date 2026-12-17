@@ -73,6 +73,7 @@ describe("Economy screen", () => {
         populationPerYear: 8.4,
         production: id === 7 ? 29 : 50,
         science: 12,
+        partnerScience: 0,
       })),
   );
   it("shows the chosen planet: name, date, stock, research and production plates", () => {

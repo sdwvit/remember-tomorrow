@@ -11,7 +11,7 @@ import { useGame, game, BG_COUNT, type Settings as S } from "../../../app/store"
 // Every F10 setting of the game, same four categories and rows as modules/options/options.c.
 type Opt = { v: number | boolean; label: string };
 type Row =
-  | { key: keyof S; label: string; kind: "toggle" }
+  | { key: keyof S; label: string; kind: "toggle"; tip?: string }
   | { key: keyof S; label: string; kind: "choice"; opts: Opt[] }
   | {
       key: keyof S;
@@ -23,10 +23,11 @@ type Row =
       unit?: string;
     };
 
-const onOff = (key: keyof S, label: string): Row => ({
+const onOff = (key: keyof S, label: string, tip?: string): Row => ({
   key,
   label,
   kind: "toggle",
+  tip,
 });
 const bg: Opt[] = [
   { v: -1, label: "Off" },
@@ -103,17 +104,12 @@ const CATS: { name: string; rows: Row[] }[] = [
         ],
       },
       onOff("attitudeRecovery", "Attitude recovery"),
+      onOff(
+        "scientificExchange",
+        "New Scientific exchange",
+        "Replaces the original joint-research bonus. Each scientific agreement swaps up to a tenth of the smaller race's scientists between the partners (at least one), and a scientist working abroad counts double. Gives up to +10% research per agreement; when a race runs out of scientists, the oldest agreements are served first.",
+      ),
       onOff("followClock", "Follow clock in planet/tech screens"),
-      {
-        key: "contactCheckEvery",
-        label: "AI checks frequency",
-        kind: "choice",
-        opts: [
-          { v: 8, label: "Less often" },
-          { v: 4, label: "Normal" },
-          { v: 2, label: "Often" },
-        ],
-      },
     ],
   },
   { name: "Notifications", rows: [] },
@@ -170,12 +166,7 @@ const NotificationRows = () => {
             </div>
             <div className="settings__controls">
               <div className="settings__toggle">
-                <PlateButton
-                  grow={1}
-                  h={34}
-                  selected={on}
-                  onPress={() => game.setNotification(n.kind, !on)}
-                >
+                <PlateButton grow={1} h={34} selected={on} onPress={() => game.setNotification(n.kind, !on)}>
                   {t(on ? "On" : "Off")}
                 </PlateButton>
               </div>
@@ -193,7 +184,7 @@ const RowView = ({ row }: { row: Row }) => {
   const set = (v: S[keyof S]) => game.setSetting(row.key, v as never);
   return (
     <div className="settings__row">
-      <div className="settings__label">
+      <div className="settings__label" title={row.kind === "toggle" && row.tip ? t(row.tip) : undefined}>
         <Text size={16}>{t(row.label)}</Text>
       </div>
       <div className="settings__controls">
@@ -264,7 +255,10 @@ export const Settings = () => {
     <div onClick={game.closeOptions} className={`settings${preview ? " settings--preview" : ""}`}>
       {mapPreview && <MapPreview />}
       {battlePreview && <BattlePreview />}
-      <div onClick={(e) => e.stopPropagation()} className={`settings__panel${screen === "menu" && !preview ? " settings__panel--solid" : ""}`}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`settings__panel${screen === "menu" && !preview ? " settings__panel--solid" : ""}`}
+      >
         <Text size={22} bold>
           {t("Settings")}
         </Text>

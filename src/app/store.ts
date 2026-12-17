@@ -39,8 +39,8 @@ export type Settings = {
   background: number /* -1 off, 0 auto, 1..bgCount */;
   mapContrast: number /* 0 off, 1 medium, 2 high */;
   attitudeRecovery: boolean;
+  scientificExchange: boolean; // joint research works as an exchange of scientists (engine/scientificExchange.ts) instead of the original bonus; the host passes it to the engine
   followClock: boolean;
-  contactCheckEvery: number /* advanced ticks between first-contact checks: 8 less often, 4 normal, 2 often; the host clock reads it live */;
   battleSpeed: number /* 1, 2 or 4: the battle screen's initial speed */;
   battleStartPaused: boolean; // a battle opens paused
   battleShowProjectiles: boolean; // draw beams, bolts and rockets
@@ -171,8 +171,8 @@ export const useGame = create<{
     background: 0,
     mapContrast: 1,
     attitudeRecovery: true,
+    scientificExchange: true,
     followClock: true,
-    contactCheckEvery: 4,
     battleSpeed: 1,
     battleStartPaused: false,
     battleShowProjectiles: true,

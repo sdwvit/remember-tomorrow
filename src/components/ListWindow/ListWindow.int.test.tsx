@@ -13,6 +13,11 @@ describe("ListWindow", () => {
     vi.stubGlobal("localStorage", {
       getItem: (k: string) => m.get(k) ?? null,
       setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+      key: (i: number) => [...m.keys()][i] ?? null,
+      get length() {
+        return m.size;
+      },
       clear: () => m.clear(),
     });
   });
@@ -124,5 +129,15 @@ describe("ListWindow", () => {
     );
     expect(screen.getByRole("dialog").style.left).toBe("30px");
     expect(screen.getByRole("dialog").style.top).toBe("30px");
+  });
+  it("a viewport change drops the remembered positions and centres the window again", () => {
+    localStorage.setItem("rt.listwin.t", JSON.stringify({ x: 40, y: 30 }));
+    render(<ListWindow id="t" title="Choose" items={items} onPick={() => {}} onClose={() => {}} />);
+    const win = screen.getByRole("dialog");
+    expect(win.style.left).toBe("40px");
+    fireEvent(window, new Event("resize"));
+    expect(win.style.left).toBe("0px");
+    expect(win.style.top).toBe("0px");
+    expect(localStorage.getItem("rt.listwin.t")).toBeNull();
   });
 });

@@ -75,6 +75,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
     stars: ctx.stars,
     knownStars: ctx.galaxy.stars.filter((s) => s.knownBy.has(ctx.galaxy.player)).map((s) => s.id),
     diplomacy: ctx.diplomacy.view(),
+    scientificExchange: !!ctx.galaxy.scientificExchange,
     ...(research
       ? {
           research: {

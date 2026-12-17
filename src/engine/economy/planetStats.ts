@@ -20,6 +20,8 @@ export type PlanetStats = {
   production: number;
   /** +0x60: the science points per month the planet produces (laboratory specialists x science modifier +0xb0, truncated). */
   science: number;
+  /** The empire-wide research its joint-research agreements add (scientificExchange.ts partnerBonus); 0 without one. Not part of `science`. */
+  partnerScience: number;
 };
 
 /**
@@ -66,7 +68,7 @@ export function monthlyGrowth(t: TickOutTables, p: EconPlanet, localEmpire: numb
   return growth <= 0 ? 1 : growth;
 }
 
-export function planetStats(t: TickOutTables, p: EconPlanet, localEmpire: number): PlanetStats {
+export function planetStats(t: TickOutTables, p: EconPlanet, localEmpire: number, partnerScience = 0): PlanetStats {
   const yearly = monthlyGrowth(t, p, localEmpire) * MONTHS_PER_YEAR;
   return {
     workers: Math.trunc(p.freeStock),
@@ -75,5 +77,6 @@ export function planetStats(t: TickOutTables, p: EconPlanet, localEmpire: number
     populationPerYear: yearly,
     production: Math.trunc(p.production),
     science: Math.trunc(p.research),
+    partnerScience,
   };
 }

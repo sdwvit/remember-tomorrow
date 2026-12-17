@@ -477,8 +477,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
         if (useGame.getState().settings.attitudeRecovery) {
           engine.dispatch({ type: "recoverAttitudes" });
         }
-        // first-contact check every N advanced months; N is the live setting, so a change applies at once
-        if (++sinceContactCheck >= Math.max(1, useGame.getState().settings.contactCheckEvery)) {
+        syncExchangeRule();
+        // first-contact check every CONTACT_CHECK_MONTHS advanced months
+        if (++sinceContactCheck >= CONTACT_CHECK_MONTHS) {
           sinceContactCheck = 0;
           engine.dispatch({ type: "checkContacts" });
         }
@@ -507,6 +508,14 @@ export function createHost(over: Partial<HostDeps> = {}) {
       }
     }, TICK_MS);
   };
+  const CONTACT_CHECK_MONTHS = 4;
+  /** The "Scientific exchange" setting goes to the engine as a command (so a replay of the save repeats it); only when the engine's rule differs from the setting. */
+  const syncExchangeRule = () => {
+    const on = useGame.getState().settings.scientificExchange;
+    if (engine && !!engine.snapshot().scientificExchange !== on) {
+      engine.dispatch({ type: "setScientificExchange", on });
+    }
+  };
   let sinceContactCheck = 0; // advanced months since the last checkContacts
   let stepsSinceMonth = 0; // advanced steps since the last full month of the clock
   const adopt = (
@@ -521,6 +530,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     engine = e;
     exposeDebug(e);
     sinceContactCheck = 0;
+    syncExchangeRule();
     resetMapState(); // a new / loaded game starts with a fresh map view
     startStar = null;
     startClock();

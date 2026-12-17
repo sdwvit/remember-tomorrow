@@ -7,6 +7,7 @@
 // DAT_005868d4 MATHEMATICS (gets the leftovers), DAT_005868c0 PHYSICS, DAT_005868cc BIOLOGY, DAT_005868bc CHEMISTRY (set by 0048a930).
 // Tech object fields: +0x10 kind (0 = research tech), +0x8c need count, needs at +0x14 + 12k = {parent, required points},
 // +0x90[race] scientists, +0xb4[race] points, +0xd8[race] open, +0xf0 scratch weight.
+import { agreementsOf, exchangeGain } from "../scientificExchange";
 import type { AiCtx } from "./aictx";
 import type { Galaxy } from "./model";
 import type { ScienceState } from "../nativeTypes";
@@ -320,8 +321,12 @@ export function techStillNeeded(m: ScienceModel, tech: ScienceNode, race: number
 const spreadable = (m: ScienceModel, t: ScienceNode, race: number): boolean =>
   t.kind === 0 && !isCore(m, t) && t.open[race] && techStillNeeded(m, t, race);
 
-/** 0048dcf0: the scientists a race really has: its own count plus a quarter of the biggest count among present empires that share research with it. */
+/** 0048dcf0: the scientists a race really has: its own count plus a quarter of the biggest count among present empires that share research with it; with the "Scientific exchange" rule on, the exchange of scientificExchange.ts instead. */
 export function effectiveScientists(m: ScienceModel, g: Galaxy, race: number): number {
+  if (g.scientificExchange) {
+    const present = Array.from({ length: EMPIRE_COUNT }, (_, i) => (g.races[i].present ? (m.scientists[i] ?? 0) : 0));
+    return m.scientists[race] + exchangeGain(present, agreementsOf(g.races))[race];
+  }
   let best = 0;
   for (let i = 0; i < EMPIRE_COUNT; i++) {
     const row = g.races[i];

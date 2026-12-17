@@ -164,6 +164,8 @@ describe("host: New game -> star map shows engine systems", () => {
       },
       persist: { ...realPersist },
     });
+    // the saved game plays with the original joint-research bonus; the exchange rule would change its course
+    useGame.setState({ settings: { ...useGame.getState().settings, scientificExchange: false } });
     expect(await h.newGame({ scenario: "TheKingOnAHill.SCN" })).toBe(true);
     expect(seen[0]).toEqual(new Uint8Array([1, 2, 3]));
     render(<Screen />);
@@ -372,7 +374,7 @@ describe("real engine, real scenario bytes", () => {
     vi.stubGlobal("fetch", async (url: string) =>
       String(url).startsWith("/api/scenario/") ? new Response(bytes) : new Response("[]"),
     );
-    useGame.setState({ screen: "menu" });
+    useGame.setState({ screen: "menu", settings: { ...useGame.getState().settings, scientificExchange: false } }); // the exchange rule would add a command (revision 1) at the start
     render(<Screen />);
     game.newGame({ scenario: file, race: "HUMAN", level: "easy" });
     await waitFor(() => expect(useGame.getState().revision).toBe(0));
@@ -546,7 +548,7 @@ describe("host: the game clock", () => {
       vi.useRealTimers();
     }
   });
-  it("sends checkContacts every N advanced months (N read live from the setting) and restarts the count on a new game", async () => {
+  it("sends checkContacts every 4 advanced months and restarts the count on a new game", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     const log: string[] = [];
     const spied = {
@@ -563,31 +565,17 @@ describe("host: the game clock", () => {
     };
     const order = () => log.filter((t) => t === "advanceStep" || t === "checkContacts");
     try {
-      useGame.setState((g) => ({
-        settings: { ...g.settings, contactCheckEvery: 2 },
-      }));
       const h = mk({ engine: spied });
       await h.newGame({ scenario: "TheKingOnAHill.SCN" });
       vi.advanceTimersByTime(1000);
       const first = order();
-      expect(first.slice(0, 21)).toEqual([...Array(20).fill("advanceStep"), "checkContacts"]); // every 2 months = 20 steps
+      expect(first.slice(0, 41)).toEqual([...Array(40).fill("advanceStep"), "checkContacts"]); // every 4 months = 40 steps
       expect(first.filter((t) => t === "checkContacts").length).toBe(
-        Math.floor(first.filter((t) => t === "advanceStep").length / 20),
+        Math.floor(first.filter((t) => t === "advanceStep").length / 40),
       );
-      useGame.setState((g) => ({
-        settings: { ...g.settings, contactCheckEvery: 8 },
-      })); // applies at once
-      log.length = 0;
-      vi.advanceTimersByTime(1000);
-      const ticks = order().filter((t) => t === "advanceStep").length;
-      expect(order().filter((t) => t === "checkContacts").length).toBeLessThanOrEqual(1);
-      expect(ticks).toBeGreaterThanOrEqual(50);
       await h.terminate();
     } finally {
       vi.useRealTimers();
-      useGame.setState((g) => ({
-        settings: { ...g.settings, contactCheckEvery: 4 },
-      }));
     }
   });
 });

@@ -1,3 +1,4 @@
+import { partnerBonus } from "../scientificExchange";
 import type { Engine, PlanetId } from "../types";
 import type { EngineCtx } from "../context";
 import { fleetTable } from "../ai/fleettable";
@@ -47,7 +48,10 @@ export function planetViews(ctx: EngineCtx): PlanetViewMethods {
   return {
     planetStats(planetId) {
       const p = ctx.econPlanets[planetId];
-      return p && ctx.tables && ctx.econ ? planetStats(ctx.tables, p, ctx.econ.localEmpire) : undefined;
+      if (!p || !ctx.tables || !ctx.econ) return undefined;
+      const totals = ctx.tables.prov.map((t) => t.total);
+      const bonus = partnerBonus(ctx.galaxy.races, totals, ctx.econ.localEmpire, !!ctx.galaxy.scientificExchange);
+      return planetStats(ctx.tables, p, ctx.econ.localEmpire, bonus);
     },
     spaceportFleets(planetId) {
       const g = ctx.aiGalaxy;

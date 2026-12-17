@@ -450,20 +450,53 @@ export const Economy = () => {
     if (v === undefined) {
       return "–";
     }
-    if (m === undefined || m <= 0) {
+    if (m === undefined || v <= 0 || m <= 0) {
       return String(v);
     }
     return `${v} (${Math.round(v / m)} ${pct(m)})`;
   };
-  const stat = (label: string, value: string) => (
-    <div className="eco__stat">
-      <span className="eco__statlabel">
+  const globalResearch = useGame((g) => g.research?.scientistsTotal);
+  const exchange = useGame((g) => g.settings.scientificExchange);
+  const bonusTip = t(
+    exchange
+      ? "With scientific agreements, each partner swaps up to a tenth of the smaller race's scientists with you; a scientist working abroad counts double."
+      : "With a scientific agreement, a quarter of your best partner's research points is added to yours.",
+  );
+  const allyBonus = st?.partnerScience ?? 0;
+  const globalValue: ReactNode =
+    globalResearch === undefined ? (
+      "–"
+    ) : globalResearch > 0 ? (
+      <>
+        {globalResearch} ({globalResearch - allyBonus}{" "}
+        <span title={bonusTip}>
+          +{globalResearch > allyBonus ? Math.round((allyBonus / (globalResearch - allyBonus)) * 100) : 0}%
+        </span>
+        )
+      </>
+    ) : (
+      globalResearch
+    );
+  const researchTip = t("Laboratory scientists × the planet's research bonus. In brackets: base and bonus.");
+  const row = (label: string, value: ReactNode, title?: string, engraving = true) => (
+    <>
+      <span className="eco__statlabel" title={title}>
         {t(label)}
-        <svg aria-hidden="true">
-          <use href="#eco-engraving" />
-        </svg>
+        {engraving && (
+          <svg aria-hidden="true">
+            <use href="#eco-engraving" />
+          </svg>
+        )}
       </span>
-      <output className="eco__readout">{value}</output>
+      <output className="eco__readout" title={title}>
+        <span>{value}</span>
+      </output>
+    </>
+  );
+  const stat = (label: string, value: string, title?: string, extra?: ReactNode) => (
+    <div className={`eco__stat${extra ? " is-double" : ""}`} title={title}>
+      {row(label, value, undefined, !extra)}
+      {extra}
     </div>
   );
   return (
@@ -540,7 +573,7 @@ export const Economy = () => {
                           backgroundImage: `url(/ui/planets/resource${r.i}_anim.png)`,
                         }}
                       />
-                      {t(r.name)}
+                      <span className="eco__resnametext">{t(r.name)}</span>
                     </span>
                   </th>
                   <td>{e ? num(e.stock[r.i] ?? 0) : ""}</td>
@@ -564,9 +597,18 @@ export const Economy = () => {
       <section className="eco__right">
         <div className="eco__stats">
           {stat("Workers", st ? `${st.workers} ${yr(st.workersPerYear)}` : "–")}
-          {stat("Research", st ? bonus(st.science, e?.sciMod) : "")}
+          {stat(
+            "Research",
+            st ? bonus(st.science, e?.sciMod) : "",
+            researchTip,
+            row("Global research", globalValue, undefined, false),
+          )}
           {stat("Population", st ? `${st.population} ${yr(st.populationPerYear)}` : "–")}
-          {stat("Production", st ? bonus(st.production, e?.prodMod) : "")}
+          {stat(
+            "Production",
+            st ? bonus(st.production, e?.prodMod) : "",
+            t("Base × the planet's production bonus. In brackets: base and bonus."),
+          )}
         </div>
         <nav className="eco__nav">
           <PlateButton h={42} onPress={() => toggle("projects")}>

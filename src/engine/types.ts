@@ -41,6 +41,7 @@ export type Command =
   | { type: "setPaused"; paused: boolean }
   // Diplomacy (engine/diplomacy.ts). `race` is the other empire's scenario (Russian) name. meetRace = first contact (sets the knownby bits).
   | { type: "recoverAttitudes" } // the monthly attitude drift toward neutral; the host sends it while the "Attitude recovery" setting is on
+  | { type: "setScientificExchange"; on: boolean } // the "Scientific exchange" setting: joint research works as the exchange of scientificExchange.ts instead of the original quarter-of-the-best-partner bonus
   | { type: "checkContacts" } // run the first-contact rule (planet or fleet in a shared star); also runs once at engine creation
   | { type: "meetRace"; race: string }
   | { type: "proposeAlliance"; race: string }
@@ -325,6 +326,7 @@ export type Snapshot = {
   planets: PlanetView[];
   fleets: FleetView[]; // empty when the engine was created without fleet data
   diplomacy?: DiplomacyView; // relations of the local empire to every other empire
+  scientificExchange?: boolean; // the "Scientific exchange" rule is on (engine/scientificExchange.ts)
   research?: ResearchView; // undefined until the tech state is bundled
   /** The game ended: the player's race is gone (failure) or is the last one standing (victory). Native: the end screens of 004bf510; time stops, the screen shows the story text and the player's click ends the game. */
   gameOver?: GameOutcome | null;

@@ -39,3 +39,17 @@
   padding: 0 0.9em;
   white-space: nowrap;
 }
+
+/* small screens: the label of every plate button gets a smaller font (same breakpoints as the economy table) */
+@media (max-width: 1200px), (max-height: 760px) {
+  .plate__face .plate__label {
+    font-size: 36cqh;
+    padding: 0 0.6em;
+  }
+}
+@media (max-width: 960px), (max-height: 620px) {
+  .plate__face .plate__label {
+    font-size: 30cqh;
+    padding: 0 0.4em;
+  }
+}

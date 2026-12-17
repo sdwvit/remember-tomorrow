@@ -2,6 +2,7 @@
 // natively) is bound here, split into `world` (galaxy-wide) and `pair` (the race pair state of the diplomacy table, native DAT_00608c80 rows) partials. `unportedEngineState` stays the base
 // so a method added to the interface without a binding throws loudly instead of inventing a value.
 // Row masks: enemies = war, allies = alliance, knownBy = contact, scientific = proposal pending / joint research (the mask 0048dcf0 reads), partners[] = partnership level bytes.
+import { setScientific } from "../scientificExchange";
 import { buildTimeRange } from "../economy/buildtime";
 import { designFor, designIndex } from "./designs";
 import { releaseGroupRefs, removeFleet } from "./fleetops";
@@ -33,6 +34,10 @@ const setBoth = (
   field: "enemies" | "allies" | "knownBy" | "scientific",
   on: boolean,
 ): void => {
+  if (field === "scientific") {
+    setScientific(g.races, a, b, on, g.messages.tick); // keeps the signing date with the bit
+    return;
+  }
   for (const [from, to] of [
     [a, b],
     [b, a],
@@ -55,12 +60,14 @@ const clearRace = (g: Galaxy, race: Empire): void => {
   own.allies = new Set();
   own.knownBy = new Set();
   own.scientific = new Set();
+  own.scientificSigned = new Map();
   own.partners = own.partners.map(() => 0);
   for (let other = 0; other < EMPIRE_COUNT; other++) {
     const row = g.races[other];
     for (const field of ["enemies", "allies", "knownBy", "scientific"] as const) {
       row[field].delete(race);
     }
+    row.scientificSigned?.delete(race);
     if (race < row.partners.length) {
       row.partners[race] = 0;
     }

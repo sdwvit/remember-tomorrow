@@ -42,7 +42,7 @@ describe("loadNativeSave (SAVE8: a game in progress)", () => {
   it("keeps the research of the file (not the KING start values)", () => {
     const r = snap.research!;
     expect(r.share).toBeCloseTo(0.4751, 6);
-    expect(r.scientistsTotal).toBe(37); // the player's race (Humans, slot 6)
+    expect(r.scientistsTotal).toBe(43); // the player's race (Humans, slot 6): its own 37 plus a quarter of its best joint-research partner
     expect(r.techs.THERMONUC).toMatchObject({ open: true });
     expect(Object.values(r.techs).filter((t) => t.open).length).toBeGreaterThan(
       5,

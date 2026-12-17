@@ -118,6 +118,7 @@ export const D: Record<string, { uk: string }> = {
   // star panel
   Rich: { uk: "Багата" },
   Poor: { uk: "Бідна" },
+  Normal: { uk: "Звичайна" },
   "Population: {n}": { uk: "Населення: {n}" },
   "Free: {n}": { uk: "Вільно: {n}" },
   "Production: {n}%": { uk: "Виробництво: {n}%" },
@@ -475,6 +476,7 @@ export const D: Record<string, { uk: string }> = {
   Population: { uk: "Населення" },
   "(not enough resources)": { uk: "(не вистачає ресурсів)" },
   "/yr": { uk: "/рік" },
+  "/mo": { uk: "/міс" },
   "/ month": { uk: "/ міс" },
   "/ month²": { uk: "/ міс²" },
   Range: { uk: "Дальність" },
@@ -511,10 +513,6 @@ export const D: Record<string, { uk: string }> = {
   "at war": { uk: "війна" },
   "no agreement": { uk: "немає угоди" },
   "no joint research": { uk: "немає спільних досліджень" },
-  "AI checks frequency": { uk: "Частота перевірок АІ" },
-  "Less often": { uk: "Рідше" },
-  Normal: { uk: "Звичайно" },
-  Often: { uk: "Частіше" },
   "Previous items": { uk: "Попередні предмети" },
   "Next items": { uk: "Наступні предмети" },
   "Previous designs": { uk: "Попередні проекти" },
@@ -522,8 +520,36 @@ export const D: Record<string, { uk: string }> = {
   "Your empire": { uk: "Ваша імперія" },
   Audience: { uk: "Аудієнція" },
   Attitude: { uk: "Ставлення" },
+  "New Scientific exchange": { uk: "Новий науковий обмін" },
+  "Replaces the original joint-research bonus. Each scientific agreement swaps up to a tenth of the smaller race's scientists between the partners (at least one), and a scientist working abroad counts double. Gives up to +10% research per agreement; when a race runs out of scientists, the oldest agreements are served first.":
+    {
+      uk: "Замінює оригінальний бонус спільних досліджень. Кожна наукова угода обмінює між партнерами до десятої частини вчених меншої раси (щонайменше одного), а вчений, що працює за кордоном, рахується вдвічі. Дає до +10% досліджень за угоду; коли вченим кінець, першими обслуговуються найстаріші угоди.",
+    },
   "Military agreement": { uk: "Військова угода" },
+  "Global research": { uk: "Загальні дослідження" },
+  "With a scientific agreement, a quarter of your best partner's research points is added to yours.": {
+    uk: "Якщо є наукова угода, чверть очок досліджень найсильнішого партнера додається до ваших.",
+  },
   "Joint research": { uk: "Спільні дослідження" },
+  "With scientific agreements, each partner swaps up to a tenth of the smaller race's scientists with you; a scientist working abroad counts double.":
+    {
+      uk: "З науковими угодами кожен партнер обмінюється з вами до десятої частини вчених меншої раси; вчений, що працює за кордоном, рахується вдвічі.",
+    },
+  "Swaps up to a tenth of the smaller race's scientists with this partner; a scientist working abroad counts double.": {
+    uk: "Обмін до десятої частини вчених меншої раси з цим партнером; вчений, що працює за кордоном, рахується вдвічі.",
+  },
+  "Partners do not fight each other and share enemies.": {
+    uk: "Партнери не воюють один з одним і мають спільних ворогів.",
+  },
+  "Adds a quarter of your best partner's scientists to your research.": {
+    uk: "Додає чверть учених вашого найсильнішого партнера до ваших досліджень.",
+  },
+  "Laboratory scientists × the planet's research bonus. In brackets: base and bonus.": {
+    uk: "Вчені лабораторій × науковий бонус планети. У дужках: база і бонус.",
+  },
+  "Base × the planet's production bonus. In brackets: base and bonus.": {
+    uk: "База × виробничий бонус планети. У дужках: база і бонус.",
+  },
   "Colonies": { uk: "Колонії" },
   "Fleets": { uk: "Флоти" },
   Yes: { uk: "Так" },
@@ -766,7 +792,9 @@ export const D: Record<string, { uk: string }> = {
   "Attack strength": { uk: "Сила атаки" },
   Health: { uk: "Міцність" },
   // the prototype facts of the shipyard list (Constructor)
-  "Months to build: on the planet selected in the economy / on your fastest planet.": { uk: "Місяців на будівництво: на планеті, вибраній в економіці / на вашій найшвидшій планеті." },
+  "Months to build: on the planet selected in the economy / on your fastest planet.": {
+    uk: "Місяців на будівництво: на планеті, вибраній в економіці / на вашій найшвидшій планеті.",
+  },
   "Construction {n}/{n} mo.": { uk: "Будівництво {n}/{n} місяців" },
   "Energy : {n}": { uk: "Енергія : {n}" },
   "Weight : {n}": { uk: "Вага : {n}" },

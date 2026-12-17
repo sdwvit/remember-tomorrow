@@ -16,6 +16,7 @@ const galaxy = () =>
   ({
     races: Array.from({ length: 9 }, row),
     science: newGameScienceModel(),
+    messages: { tick: 5 },
     ai: Array.from({ length: 9 }, () => ({ invasions: [] })),
   }) as unknown as Galaxy;
 
@@ -25,11 +26,7 @@ describe("script state bound to the galaxy race rows", () => {
     const s = makeGalaxyScriptState(g);
     s.makeAlliance(1, 2);
     s.setProposalPending(1, 2);
-    expect([
-      s.isAllied(1, 2),
-      s.partnershipLevel(2, 1),
-      s.hasProposalPending(2, 1),
-    ]).toEqual([true, 3, true]);
+    expect([s.isAllied(1, 2), s.partnershipLevel(2, 1), s.hasProposalPending(2, 1)]).toEqual([true, 3, true]);
     s.declareWar(1, 2);
     expect([
       s.isAtWar(1, 2),
@@ -48,11 +45,7 @@ describe("script state bound to the galaxy race rows", () => {
     s.declareWar(3, 4);
     s.makeAlliance(3, 5);
     s.clearRaceFromAllTables(3);
-    expect(
-      g.races.every(
-        (r) => r.enemies.size + r.allies.size + r.knownBy.size === 0,
-      ),
-    ).toBe(true);
+    expect(g.races.every((r) => r.enemies.size + r.allies.size + r.knownBy.size === 0)).toBe(true);
     expect(g.races[4].partners[3]).toBe(0);
   });
   it("research goal and technology check use the tech ids", () => {
@@ -66,5 +59,15 @@ describe("script state bound to the galaxy race rows", () => {
     expect(g.science.target[2]).toBeNull();
     s.setNoHeavyShips(4, true);
     expect(g.races[4].noHeavyShips).toBe(true);
+  });
+
+  it("a script's joint-research proposal stamps the signing tick and a war clears the date", () => {
+    const g = galaxy();
+    const s = makeGalaxyScriptState(g);
+    s.setProposalPending(1, 2);
+    expect(g.races[1].scientificSigned?.get(2)).toBe(5);
+    s.declareWar(1, 2);
+    expect(g.races[1].scientificSigned?.has(2)).toBeFalsy();
+    expect(g.races[2].scientificSigned?.has(1)).toBeFalsy();
   });
 });

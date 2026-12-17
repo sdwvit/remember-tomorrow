@@ -6,6 +6,7 @@
 // between two AI races it is derived from the masks: allied 9, enemy 1, else 5. The player pair keeps a stored value here.
 // What is NOT native: the AI scripts that answer proposals live in script data of the exe and are not decoded. proposeAlliance is accepted
 // by a fixed rule (see proposeAlliance), breakAgreement drops the attitude to neutral; attitude recovery (+1 per 100 years up to neutral) is in recoverAttitudes.
+import { setScientific } from "./scientificExchange";
 import { EMPIRE_RACES } from "./races";
 import type { RaceRow } from "./ai/model";
 import { empireSet, unionOf, without, type EmpireSet } from "./ai/empireSet";
@@ -94,6 +95,8 @@ export class Diplomacy {
   private readonly attitude: number[]; // local empire's value per other empire (script state in the original); the fallback without a script world
   /** The script world's answer to "GET RELATIONS VALUE <race>" (0044f0e0): the native source of the player's attitude, loaded from dipsav.11 for a native save. Set by the engine when the AI runs. */
   attitudeSource?: (empire: number) => number | undefined;
+  /** The game tick, stamped on a new joint-research agreement as its signing date (the engine sets it; 0 without). */
+  now: () => number = () => 0;
   private readonly changed = new Set<number>(); // empires whose value a diplomacy action here set (the actions are not scripts yet), shown instead of the script's value
   private shown(e: number): number {
     return (!this.changed.has(e) ? this.attitudeSource?.(e) : undefined) ?? this.attitude[e];
@@ -197,8 +200,7 @@ export class Diplomacy {
     this.rec[this.local].allies.add(e);
     r.partners[this.local] = 3;
     this.rec[this.local].partners[e] = 3; // level 3, as the script command at fn_0044d3a0 case 0x1f sets
-    r.scientific.add(this.local);
-    this.rec[this.local].scientific.add(e); // the allied dialog offers [Stop joint research], so an alliance starts with it
+    setScientific(this.rec, this.local, e, true, this.now()); // the allied dialog offers [Stop joint research], so an alliance starts with it
     this.attitude[e] = ATTITUDE_MAX;
     this.changed.add(e);
     return null;
@@ -214,8 +216,7 @@ export class Diplomacy {
     this.rec[this.local].allies.delete(e);
     r.partners[this.local] = 0;
     this.rec[this.local].partners[e] = 0;
-    r.scientific.delete(this.local);
-    this.rec[this.local].scientific.delete(e);
+    setScientific(this.rec, this.local, e, false, this.now());
     this.attitude[e] = ATTITUDE_NEUTRAL;
     this.changed.add(e);
     return null;
@@ -243,8 +244,7 @@ export class Diplomacy {
     if (!r.scientific.has(this.local)) {
       return "no joint research";
     }
-    r.scientific.delete(this.local);
-    this.rec[this.local].scientific.delete(e);
+    setScientific(this.rec, this.local, e, false, this.now());
     return null;
   }
 }

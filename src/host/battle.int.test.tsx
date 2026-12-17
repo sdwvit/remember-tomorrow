@@ -38,6 +38,8 @@ beforeEach(async () => {
 it("a parked battle opens store.battle; Continue dispatches battleResult and the clock may run again", async () => {
   installScriptData({ text: readScriptText() });
   try {
+    // the saved game plays with the original joint-research bonus; the exchange rule would change its course
+    useGame.setState({ settings: { ...useGame.getState().settings, scientificExchange: false } });
     let engine!: ReturnType<typeof realEngine.createEngine>;
     const h = createHost({
       fetchScenario: async () => bytes,
