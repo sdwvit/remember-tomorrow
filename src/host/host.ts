@@ -442,8 +442,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
       const now = Date.now(),
         dt = now - last;
       last = now;
-      const clock = engine?.snapshot().clock;
-      if (!engine || !clock || clock.paused || engine.snapshot().dialog || engine.pendingBattle?.()) {
+      const clock = engine ? (engine.clock?.() ?? engine.snapshot().clock) : undefined;
+      const dialogOpen = () => engine?.dialogOpen?.() ?? !!engine?.snapshot().dialog;
+      if (!engine || !clock || clock.paused || dialogOpen() || engine.pendingBattle?.()) {
         owed = 0;
         return;
       }
@@ -465,7 +466,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         if (++stepsSinceMonth % every === 0) {
           due = true;
         }
-        if (engine.snapshot().dialog || engine.pendingBattle?.()) {
+        if (dialogOpen() || engine.pendingBattle?.()) {
           opened = true;
           break;
         } // a script opened a conversation: the clock stops here until the player answers (native 0044ef60 blocks the game)
@@ -488,7 +489,10 @@ export function createHost(over: Partial<HostDeps> = {}) {
         return;
       }
       // a fleet in flight makes the screen follow at every wake (20 a second), so its icon moves smoothly even at the fast speeds
-      const flying = !due && ok > 0 && engine.snapshot().fleets.some((f) => f.destStarId != null && f.starId == null);
+      const flying =
+        !due &&
+        ok > 0 &&
+        (engine.fleetInFlight?.() ?? engine.snapshot().fleets.some((f) => f.destStarId != null && f.starId == null));
       if (!ok || (!due && !flying)) {
         return;
       } // the game runs every step, the screen follows at publishEvery(speed) steps

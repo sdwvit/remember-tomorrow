@@ -49,6 +49,12 @@ const eventViews = (ctx: EngineCtx): Snapshot["events"] =>
     ...(e.fleet ? { fleetId: e.fleet.id } : {}),
   }));
 
+export const clockView = (ctx: EngineCtx): Snapshot["clock"] => ({
+  paused: ctx.paused,
+  speed: ctx.speed,
+  ticksPerSecond: stepsPerSecond(ctx.speed),
+});
+
 /** The whole visible state (before it is frozen). */
 export function buildSnapshot(ctx: EngineCtx): Snapshot {
   ctx.refreshTotal();
@@ -58,11 +64,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
   const { research } = ctx;
   return {
     date: ctx.dateOf(ctx.tick),
-    clock: {
-      paused: ctx.paused,
-      speed: ctx.speed,
-      ticksPerSecond: stepsPerSecond(ctx.speed),
-    },
+    clock: clockView(ctx),
     revision: ctx.revision,
     seed: ctx.init.seed >>> 0,
     scenario: {

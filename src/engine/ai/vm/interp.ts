@@ -1646,23 +1646,30 @@ export class Interpreter {
 
   /** Fire an upper-cased statement at every registered trigger (0044b4a0). */
   private dispatchG(upperStatement: string): Run {
-    return this.runTriggers((trigger) => trigger.patterns.some((p) => this.matches(p, upperStatement)));
+    return this.runTriggers(
+      (trigger) => trigger.patterns.some((p) => this.matches(p, upperStatement)),
+      // literal patterns read no world references, so a trigger whose patterns are all literal and miss is skipped without the objRefs setup
+      (trigger) => trigger.patterns.every((p) => !p.children.length && !this.matches(p, upperStatement)),
+    );
   }
 
   /** The script clock (0044b190 with one time unit): every timer counts down by `units` and its trigger fires when it reaches zero, then starts over when it repeats. */
   advanceTime(units: number): void {
     const run = (): Run =>
-      this.runTriggers((trigger) => {
-        if (trigger.timer === undefined) {
-          return false;
-        }
-        trigger.timer -= units;
-        if (trigger.timer > 0) {
-          return false;
-        }
-        trigger.timer = trigger.timerStart;
-        return true;
-      });
+      this.runTriggers(
+        (trigger) => {
+          if (trigger.timer === undefined) {
+            return false;
+          }
+          trigger.timer -= units;
+          if (trigger.timer > 0) {
+            return false;
+          }
+          trigger.timer = trigger.timerStart;
+          return true;
+        },
+        (trigger) => trigger.timer === undefined,
+      );
     if (this.parked) {
       this.waiting.push(run);
       return;
@@ -1684,7 +1691,8 @@ export class Interpreter {
     this.objRefs = outer;
   }
 
-  private *runTriggers(fires: (trigger: Trigger) => boolean): Run {
+  /** `skip` is a cheap pre-check: a trigger it accepts cannot fire and needs none of the per-trigger world-reference setup. */
+  private *runTriggers(fires: (trigger: Trigger) => boolean, skip: (trigger: Trigger) => boolean): Run {
     const saved = {
       stop: this.stop,
       brk: this.brk,
@@ -1693,7 +1701,7 @@ export class Interpreter {
     };
     this.stop = this.brk = this.done = this.loopExit = false;
     for (const trigger of [...this.triggers]) {
-      if (!this.triggers.includes(trigger)) {
+      if (skip(trigger) || !this.triggers.includes(trigger)) {
         continue;
       }
       const savedRefs = this.objRefs;

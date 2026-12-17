@@ -23,7 +23,7 @@ import { announceBuilding } from "./economy/announce";
 import { barsOf } from "./commands/research";
 import { planetViews } from "./views/planetViews";
 import { fleetMenus } from "./views/fleetMenus";
-import { buildSnapshot, liveFleets } from "./views/snapshot";
+import { buildSnapshot, clockView, liveFleets } from "./views/snapshot";
 import { canSnapshot, dumpState, loadState, SNAPSHOT_VERSION } from "./snapshot/state";
 import { parseInstalledScript } from "./ai/vmhost";
 
@@ -139,20 +139,24 @@ export function createEngine(init: EngineInit): Engine {
   // The one native-layout galaxy of this engine: stars, links, fleets and (below) the planet array exist whether or not the AI runs (RT-188).
   const galaxy = R ? R.galaxy : buildGalaxy(scn, init.fleets ?? [], localEmpire);
   const diplomacy = new Diplomacy(scn.races, localEmpire, galaxy.races); // a view of the galaxy's race table (DAT_00608c80): one set of rows
-  const { baseCount, extraOf } = R ? { baseCount: 0, extraOf: new Map<number, { type: string }>() } : registerPlanets(galaxy, scn, init);
+  const { baseCount, extraOf } = R
+    ? { baseCount: 0, extraOf: new Map<number, { type: string }>() }
+    : registerPlanets(galaxy, scn, init);
   const stars = starViewsOf(galaxy);
   const planets = planetViewsOf(galaxy);
-  const econPlanets: (EconPlanet | undefined)[] = R ? R.econPlanets : planets.map((p) => {
-    if (!econ || !tables) {
-      return undefined;
-    }
-    if (p.id >= baseCount) {
-      return genExtraPlanet(econ, tables, extraRng, extraOf.get(p.id)!.type);
-    }
-    const slot = stars[p.starId].planetIds.indexOf(p.id);
-    const j = econ.planets.find((q) => q.star === p.starId && q.slot === slot);
-    return j ? loadPlanet(j) : undefined;
-  });
+  const econPlanets: (EconPlanet | undefined)[] = R
+    ? R.econPlanets
+    : planets.map((p) => {
+        if (!econ || !tables) {
+          return undefined;
+        }
+        if (p.id >= baseCount) {
+          return genExtraPlanet(econ, tables, extraRng, extraOf.get(p.id)!.type);
+        }
+        const slot = stars[p.starId].planetIds.indexOf(p.id);
+        const j = econ.planets.find((q) => q.star === p.starId && q.slot === slot);
+        return j ? loadPlanet(j) : undefined;
+      });
   // native order of the planet array: the dump's `index` (reverse star order), the balance phase scans planets in this order
   for (const p of R ? [] : planets) {
     const e = econPlanets[p.id];
@@ -167,7 +171,9 @@ export function createEngine(init: EngineInit): Engine {
   if (R) {
     nativePlanets = galaxy.planets;
   } else if (econ) {
-    nativePlanets = econPlanets.filter((e): e is EconPlanet => e !== undefined).sort((a, b) => a.nativeIndex - b.nativeIndex);
+    nativePlanets = econPlanets
+      .filter((e): e is EconPlanet => e !== undefined)
+      .sort((a, b) => a.nativeIndex - b.nativeIndex);
   }
   // game clock: header Time = tick, year offset, ... (see GameDate); the economy tick runs at ticks that are multiples of 10
   const t0 = header.time?.[0] ?? 0;
@@ -364,6 +370,10 @@ export function createEngine(init: EngineInit): Engine {
     ...fleetMenus(ctx),
     dispatch: (cmd: Command): CommandResult => dispatchCommand(ctx, cmd),
     snapshot: () => Object.freeze(buildSnapshot(ctx)),
+    /** Cheap reads for the host's timer loop, which asks every step and must not build the whole snapshot. */
+    clock: () => clockView(ctx),
+    dialogOpen: () => !!ctx.aiScript?.pendingDialog?.(),
+    fleetInFlight: () => ctx.galaxy.fleets.some((f) => f.route.length > 0),
     /** The fight the player has to play now (answer it with the battleResult command), null when none waits. */
     pendingBattle: () => ctx.battle.pending?.session ?? null,
     gameOver: () => ctx.gameOver,

@@ -89,7 +89,13 @@ export type Command =
   // "Fleet formation" > "Split fleet" (native 004a6b30): the ships of the named designs leave the player's fleet for a new fleet at the same star; the rest stays. Both parts must be non-empty.
   | { type: "splitFleet"; fleetId: number; designs: string[]; counts?: Record<string, number> }
   // "Fleet formation" > "Transfer to another fleet": the ships of the named designs join another player fleet at the same star; an emptied fleet is retired.
-  | { type: "transferShips"; fromFleetId: number; toFleetId: number; designs: string[]; counts?: Record<string, number> }
+  | {
+      type: "transferShips";
+      fromFleetId: number;
+      toFleetId: number;
+      designs: string[];
+      counts?: Record<string, number>;
+    }
   // КОСМОПОРТ (native 0042b740): send `amount` of a resource kind (0..5) from one owned planet to another owned planet that has a spaceport; the destination gets amount / 1.2.
   | {
       type: "spaceportTransfer";
@@ -395,6 +401,10 @@ export type RoutePreview = { stars: number[]; days: number; fuel: number };
 export interface Engine {
   dispatch(cmd: Command): CommandResult;
   snapshot(): Readonly<Snapshot>;
+  /** Cheap parts of the snapshot for per-step polling (the host timer): same values as snapshot().clock, a script conversation is open, a fleet has a route. */
+  clock?(): Snapshot["clock"];
+  dialogOpen?(): boolean;
+  fleetInFlight?(): boolean;
   /** The entries of the context menu of a player fleet (native 004a51e0); empty without the AI galaxy or for another empire's fleet. */
   /** The interactive battle the player has to play now (answer it with the battleResult command), null when none waits. */
   pendingBattle?(): import("./battle/types").BattleSession | null;
