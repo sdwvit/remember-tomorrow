@@ -1,5 +1,6 @@
 import { RACES } from "../../../engine/races";
 import "./StarPanel.css";
+import "../FleetPanel/FleetPanel.css";
 import { ScrollBox } from "../../../ui/ScrollBox";
 import { Text } from "../../../ui/Text";
 import { game, useGame, type StarSystem } from "../../../app/store";
@@ -69,8 +70,8 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
   if (system.explored === false) {
     return (
       <ScrollBox className="starpanel starpanel--empty">
-        <div className="starpanel__in">
-          <div className="text">{t("Unknown system")}</div>
+        <div className="fleetp">
+          <Text size={16}>{t("Unknown system")}</Text>
         </div>
       </ScrollBox>
     );

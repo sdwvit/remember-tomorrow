@@ -258,6 +258,24 @@ export const describeResult = (r: CommandResult): string => {
 
 export function createHost(over: Partial<HostDeps> = {}) {
   const d: HostDeps = { ...defaultDeps(), ...over };
+  // Console debugging: `rt.state` is the store, `rt.engine` the engine, `rt.snapshot()` its snapshot, `rt.galaxy()` the AI galaxy, `rt.talk(race)` sends talkTo.
+  const exposeDebug = (e: Engine): void => {
+    Object.assign(globalThis, {
+      rt: {
+        get state() {
+          return useGame.getState();
+        },
+        engine: e,
+        snapshot: () => e.snapshot(),
+        galaxy: () => e.debugGalaxy?.(),
+        talk: (race: number) => {
+          const r = e.dispatch({ type: "talkTo", race });
+          publish(); // the same path as the Start conversation button: the store gets the dialog
+          return r;
+        },
+      },
+    });
+  };
   let engine: Engine | null = null;
   let scenarioFile = "";
   let scene: ScnFull | null = null;
@@ -485,6 +503,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     view?: Cam,
   ) => {
     engine = e;
+    exposeDebug(e);
     sinceContactCheck = 0;
     resetMapState(); // a new / loaded game starts with a fresh map view
     startClock();
@@ -649,6 +668,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
           level?: string;
           view?: Cam;
         };
+        await loadScriptData().catch(() => {}); // the replay must run with the same AI scripts as the saved game: without them it diverges and the races do not talk
         const e = d.engine.restoreEngine(p.engine);
         adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets, p.view);
         return true;
@@ -699,6 +719,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         if (!p.engine) {
           throw new Error("This save cannot be read");
         }
+        await loadScriptData().catch(() => {}); // the replay must run with the same AI scripts as the saved game: without them it diverges and the races do not talk
         const e = d.engine.restoreEngine(p.engine);
         adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets, p.view);
         await autosave();

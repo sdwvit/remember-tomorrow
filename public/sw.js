@@ -16,6 +16,14 @@ async function answer(req, url) {
   const path = url.pathname.startsWith(base)
     ? "/" + url.pathname.slice(base.length)
     : url.pathname;
+  // The scenario list and files: the server (the dev server scans public/json/scenarios) wins over the copy made at install time, which lacks added
+  // scenarios and the Ukrainian titles; where there is no server for them (static hosting answers 404) the cached copy is used.
+  if (path.startsWith("/api/scenario")) {
+    try {
+      const live = await fetch(req);
+      if (live.ok) return live;
+    } catch {}
+  }
   const hit = await cache.match(path);
   if (!hit) return fetch(req);
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") || "");

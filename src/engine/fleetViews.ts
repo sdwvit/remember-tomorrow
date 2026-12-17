@@ -36,11 +36,23 @@ const positionOf = (f: Fleet, t: number): Point => {
   };
 };
 
-/** Ships per design id (class = design id, as the native save loader sets it); a fleet without groups takes the ship list of its init record. */
+/** The size category (index into SHIP_CLASSES) of a hull by its size index (HULL_CLASS_NAMES): 9 combat satellite, 10 orbital platform, 0-2 small, 3-4 large, 5-6 very large, 7-8 gigantic. */
+const sizeCategoryOf = (sizeIndex: number): number => {
+  if (sizeIndex >= 10) {
+    return 1;
+  }
+  if (sizeIndex === 9) {
+    return 0;
+  }
+  return sizeIndex < 3 ? 2 : sizeIndex < 5 ? 3 : sizeIndex < 7 ? 4 : 5;
+};
+
+/** Ships per size category (SHIP_CLASSES index) from the design bodies; a fleet without groups takes the ship list of its init record (class as the native save loader sets it). */
 const shipsOf = (f: Fleet, initShips: readonly { class: number; count: number }[] | undefined): Map<number, number> => {
   const ships = new Map<number, number>();
   for (const grp of f.groups) {
-    ships.set(grp.design.id, (ships.get(grp.design.id) ?? 0) + 1); // a group is one ship (its count is the hit points)
+    const cls = sizeCategoryOf(grp.design.sizeIndex);
+    ships.set(cls, (ships.get(cls) ?? 0) + 1); // a group is one ship (its count is the hit points)
   }
   if (f.groups.length === 0) {
     for (const s of initShips ?? []) {

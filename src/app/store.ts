@@ -609,5 +609,5 @@ watchFullscreen((on) =>
   useGame.setState((g) => (g.settings.fullscreen === on ? g : { settings: { ...g.settings, fullscreen: on } })),
 );
 
-// A reload brings the last game back (autosave); the menu then offers Continue straight into it.
-export const restored: Promise<boolean> = host.restore().catch((e) => (console.warn("restore", e), false));
+// A reload does not bring the last game back by itself (replaying a long save is slow): the menu offers Continue, which restores the autosave on demand.
+export const restored: Promise<boolean> = Promise.resolve(false);

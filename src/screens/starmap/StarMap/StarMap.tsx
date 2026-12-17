@@ -21,6 +21,7 @@ import { DEG_PER_PX, HOME, pan, project, rotate, unproject, wrapYaw, zoomAround,
 
 // Star map screen. Skins are the game's own art (assets/starmap/skins), nine-sliced in StarMap.css with the insets from rtui/skins_starmap.ui.
 import "./StarMap.css";
+import "../FleetPanel/FleetPanel.css";
 import { assetUrl } from "../../../lib/assetUrl";
 import { NEUTRAL_OWNER } from "../../../engine/nativeWords";
 
@@ -245,9 +246,9 @@ const Info = ({ s, t }: { s: Sys | undefined; t: (s: string) => string }): React
       )}
     </>
   ) : (
-    <Text size={16} className="starmap__hint">
-      {t("Select a star system")}
-    </Text>
+    <div className="fleetp">
+      <Text size={16}>{t("Select a star system")}</Text>
+    </div>
   );
 
 // The buttons of the native "Fleet formation" window (FleetContents, 004a57e0), in its order. The rows above them are the designs of the fleet.
