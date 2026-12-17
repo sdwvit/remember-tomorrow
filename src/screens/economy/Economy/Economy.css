@@ -363,39 +363,77 @@
   grid-area: 1 / 1;
   height: 180px;
   background-repeat: no-repeat;
+  /* the sheet is --cols x --rows frames: x steps through a row, y through the rows (a whole row of frames per y step), frame by frame, no JS */
+  animation:
+    shipprev-spin-x calc(var(--cols) * var(--frame)) steps(var(--cols), jump-none) infinite,
+    shipprev-spin-y calc(var(--cols) * var(--rows) * var(--frame)) steps(var(--rows), jump-none) infinite;
+}
+@keyframes shipprev-spin-x {
+  from {
+    background-position-x: 0%;
+  }
+  to {
+    background-position-x: 100%;
+  }
+}
+@keyframes shipprev-spin-y {
+  from {
+    background-position-y: 0%;
+  }
+  to {
+    background-position-y: 100%;
+  }
 }
 .shipprev__stats {
   grid-area: 1 / 1; /* over the picture, in the flow so that the view grows with it */
-  justify-self: start;
+  justify-self: stretch;
   align-self: start;
   position: relative;
   z-index: 1;
   margin: 4px 6px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr auto; /* name, value, name, value: the first pair is the stats' label and value columns; the two name columns come out equally wide, so both pairs have the same gap */
-  gap: 0 8px;
+  display: grid; /* label, value, label, value */
+  grid-template-columns: max-content 3.2em 1fr 3.2em; /* the first label column fits the longest label (no wrapping); the value columns are as wide as the amount box */
+  gap: 2px 8px;
+  align-items: center;
   font-size: 0.75em;
 }
-.shipprev__stats dd {
-  margin: 0;
+.shipprev__l {
+  grid-column: 1; /* a stat: its own row, the first pair */
+}
+.shipprev__stats > span {
+  white-space: nowrap;
+}
+.shipprev__v {
+  text-align: right;
+}
+.shipprev__v.is-stat {
+  grid-column: 2;
+}
+.shipprev__costhead {
+  grid-column: 1 / -1;
+  margin-top: 6px;
 }
 .shipprev__count {
-  position: absolute;
-  right: 6px;
-  top: 4px;
-  width: 3.2em;
+  display: block;
+  grid-column: 4; /* top right */
+  grid-row: 1;
+  width: 100%; /* the width of a value */
+  appearance: textfield;
+  -moz-appearance: textfield;
+  padding: 0 2px;
   box-sizing: border-box;
-  text-align: center;
+  font-size: inherit;
+  text-align: right;
   color: #dbe4e3;
   background: rgba(8, 12, 18, 0.88);
   border: 1px solid #5a4b40;
 }
-.shipprev__costhead {
-  grid-column: 1 / -1;
-}
-.shipprev__stats dd:not(.is-cost) {
-  grid-column: 2 / -1; /* a stat value fills the rest of the row; the costs use all four columns, two resources per row */
-}
 .shipprev__stats .is-missing {
   color: #f0a030; /* no scanner: yellowish orange, the value (0) stays */
+}
+
+.shipprev__count::-webkit-inner-spin-button,
+.shipprev__count::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }

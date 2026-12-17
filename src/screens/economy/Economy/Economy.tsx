@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import "./Economy.css";
 import { ListWindow } from "../../../components/ListWindow/ListWindow";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
@@ -74,13 +74,11 @@ type Sub = {
 // A hull turning: the battle sprite sheet of its body (8 x 8 frames, 64 headings), the platform (body 152) for the blank "new prototype"
 const PLATFORM = 152;
 const NO_SCANNER_RANGE = 0x200; // a design without a scanner item keeps the base range (createDesign starts the sum at 0x200)
+const SPIN_FRAME_MS = 80;
 const Spin = ({ body }: { body: number }) => {
-  const [f, setF] = useState(0);
   const [, ready] = useState(false);
   useEffect(() => {
     void spritesReady().then(() => ready(true));
-    const id = setInterval(() => setF((n) => (n + 1) % 64), 80);
-    return () => clearInterval(id);
   }, []);
   const sheet = bodySheet(body);
   if (!sheet) {
@@ -93,9 +91,68 @@ const Spin = ({ body }: { body: number }) => {
         aspectRatio: `${sheet.w} / ${sheet.h}`,
         backgroundImage: `url(${assetUrl(`/ui/battle/ships/${sheet.file}`)})`,
         backgroundSize: `${sheet.cols * 100}% ${(sheet.frames / sheet.cols) * 100}%`,
-        backgroundPosition: `${((f % sheet.cols) * 100) / (sheet.cols - 1)}% ${(Math.floor(f / sheet.cols) * 100) / (sheet.frames / sheet.cols - 1)}%`,
+        // CSS keyframes walk the sheet (see .shipprev__spin): the columns every SPIN_FRAME_MS, a row once per full row
+        ["--cols" as string]: sheet.cols,
+        ["--rows" as string]: sheet.frames / sheet.cols,
+        ["--frame" as string]: `${SPIN_FRAME_MS}ms`,
       }}
     />
+  );
+};
+
+// one grid of four columns (label, value, label, value): a stat takes the first pair of a row, the amount box sits in the last column of
+// the first row, the costs fill all four, two resources a row
+type Row = { label: string; value: ReactNode; missing?: boolean };
+const Cells = ({ rows, stat }: { rows: Row[]; stat?: boolean }) => (
+  <>
+    {rows.map((r) => [
+      <span key={`${r.label}l`} className={`${stat ? "shipprev__l " : ""}${r.missing ? "is-missing" : ""}`}>
+        {r.label}
+      </span>,
+      <span key={`${r.label}v`} className={`shipprev__v ${stat ? "is-stat " : ""}${r.missing ? "is-missing" : ""}`}>
+        {r.value}
+      </span>,
+    ])}
+  </>
+);
+const ShipStats = ({
+  d,
+  count,
+  setCount,
+}: {
+  d: NonNullable<ProjectItem["design"]>;
+  count: number;
+  setCount: Dispatch<SetStateAction<number>>;
+}) => {
+  const t = useT();
+  const stats: Row[] = [
+    { label: t("Time"), value: d.months ?? "–" },
+    { label: t("Speed"), value: d.speed },
+    { label: t("Range"), value: d.range },
+    { label: t("Armor"), value: Math.round(d.armor) },
+    { label: t("Scanner"), value: d.scanner, missing: d.scanner <= NO_SCANNER_RANGE },
+    ...(d.colony > 0 ? [{ label: t("Colony modules"), value: d.colony }] : []),
+    ...(d.descent > 0 ? [{ label: t("Descent modules"), value: d.descent }] : []),
+  ];
+  const costs: Row[] = RES.slice(0, 5)
+    .map((r) => ({ label: t(r.name), value: Math.round(d.costs[r.i] ?? 0) }))
+    .filter((r) => r.value > 0);
+  return (
+    <div className="shipprev__stats">
+      <input
+        className="shipprev__count"
+        type="number"
+        min={1}
+        max={99}
+        value={count}
+        aria-label={t("Amount")}
+        onChange={(ev) => setCount(Math.min(99, Math.max(1, Math.trunc(Number(ev.target.value)) || 1)))}
+        onWheel={(ev) => setCount((n) => Math.min(99, Math.max(1, n + (ev.deltaY < 0 ? 1 : -1))))}
+      />
+      <Cells rows={stats} stat />
+      <span className="shipprev__costhead">{t("Cost")}</span>
+      <Cells rows={costs} />
+    </div>
   );
 };
 
@@ -108,6 +165,7 @@ export const Economy = () => {
   const close = (w: Win) => setOpen((o) => o.filter((x) => x !== w));
   const raise = (w: Win) => setOpen((o) => (o[o.length - 1] === w ? o : [...o.filter((x) => x !== w), w]));
   const [sub, setSub] = useState<Sub | null>(null);
+  const [info, setInfo] = useState<{ title: string; text: string } | null>(null); // a building's description: its own window, so it closes no other
   const [subSel, setSubSel] = useState(""); // the ship picker's selected row: its preview window is open while it is
   const [count, setCount] = useState(1); // ships to queue: the number box on the preview, also turned by the wheel
   const countRef = useRef(1);
@@ -126,9 +184,9 @@ export const Economy = () => {
   const [rev, setRev] = useState(0); // bumped after each command so the menus are asked again
   const [amount, setAmount] = useState("");
   const winOpen = useRef(false);
-  winOpen.current = open.length > 0 || sub !== null || bld !== null;
-  const top = useRef({ sub: false, bld: false });
-  top.current = { sub: sub !== null, bld: bld !== null }; // the key handler is set up once, so it reads the open windows from here
+  winOpen.current = open.length > 0 || sub !== null || bld !== null || info !== null;
+  const top = useRef({ sub: false, bld: false, info: false });
+  top.current = { sub: sub !== null, bld: bld !== null, info: info !== null }; // the key handler is set up once, so it reads the open windows from here
   useEffect(() => {
     // the Constructor's saved designs become the player's ship designs of the engine (the ship picker lists them); saving replaces by name
     void listDesigns().then((ds) => ds.forEach((d) => game.saveDesign(d)));
@@ -146,6 +204,8 @@ export const Economy = () => {
     const escape = () => {
       if (!winOpen.current) {
         game.toStarMap();
+      } else if (top.current.info) {
+        setInfo(null);
       } else if (top.current.sub) {
         setSub(null);
       } else if (top.current.bld) {
@@ -231,14 +291,9 @@ export const Economy = () => {
       return;
     }
     if (action === "info") {
-      const info = game.buildingInfo(kind);
-      if (info) {
-        setSub({
-          title: info.title,
-          items: [],
-          pick: () => {},
-          text: t(info.text),
-        });
+      const b = game.buildingInfo(kind);
+      if (b) {
+        setInfo({ title: b.title, text: t(b.text) });
       }
       return;
     }
@@ -458,7 +513,6 @@ export const Economy = () => {
                 head={headFor(w)} // the header is drawn even when there are no rows
                 onHead={(k) => w === "planets" && setSort(game.nextPlanetSort(sort, k as PlanetListColumn))}
                 initial={WIN_START[w]}
-                layer={open.indexOf(w) + 1}
                 onFocus={() => raise(w)}
                 onPick={(k) => pick(w, k)}
                 onClose={() => close(w)}
@@ -472,7 +526,6 @@ export const Economy = () => {
               closeLabel={t("Close")}
               items={buildingItems(bld)}
               initial={{ x: -60, y: 40 }}
-              layer={9}
               onPick={(k) => buildingPick(bld, k as "info" | "destroy" | "destroyOne" | "destroyAll")}
               onClose={() => setBld(null)}
             />
@@ -485,68 +538,29 @@ export const Economy = () => {
               closeLabel={t("Close")}
               items={[]}
               initial={{ x: 360, y: 60 }}
-              layer={10}
               onPick={() => {}}
               onClose={() => setSubSel("")}
               footer={
                 <div className="shipprev__view">
-                  {sub.ship[subSel] && (
-                    <input
-                      className="shipprev__count"
-                      type="number"
-                      min={1}
-                      max={99}
-                      value={count}
-                      aria-label={t("Amount")}
-                      onChange={(ev) => setCount(Math.min(99, Math.max(1, Math.trunc(Number(ev.target.value)) || 1)))}
-                      onWheel={(ev) => setCount((n) => Math.min(99, Math.max(1, n + (ev.deltaY < 0 ? 1 : -1))))}
-                    />
-                  )}
                   <Spin body={sub.ship[subSel]?.bodyId ?? PLATFORM} />
                   {sub.ship[subSel] && (
-                    <dl className="shipprev__stats">
-                      <dt>{t("Time")}</dt>
-                      <dd>{sub.ship[subSel].months ?? "–"}</dd>
-                      <dt>{t("Speed")}</dt>
-                      <dd>{sub.ship[subSel].speed}</dd>
-                      <dt>{t("Range")}</dt>
-                      <dd>{sub.ship[subSel].range}</dd>
-                      <dt>{t("Armor")}</dt>
-                      <dd>{Math.round(sub.ship[subSel].armor)}</dd>
-                      <dt className={sub.ship[subSel].scanner > NO_SCANNER_RANGE ? undefined : "is-missing"}>
-                        {t("Scanner")}
-                      </dt>
-                      <dd className={sub.ship[subSel].scanner > NO_SCANNER_RANGE ? undefined : "is-missing"}>
-                        {sub.ship[subSel].scanner}
-                      </dd>
-                      {sub.ship[subSel].colony > 0 && (
-                        <>
-                          <dt>{t("Colony modules")}</dt>
-                          <dd>{sub.ship[subSel].colony}</dd>
-                        </>
-                      )}
-                      {sub.ship[subSel].descent > 0 && (
-                        <>
-                          <dt>{t("Descent modules")}</dt>
-                          <dd>{sub.ship[subSel].descent}</dd>
-                        </>
-                      )}
-                      <dt className="shipprev__costhead">{t("Cost")}</dt>
-                      {RES.slice(0, 5).flatMap((r) => {
-                        const c = Math.round(sub.ship?.[subSel]?.costs[r.i] ?? 0);
-                        return c > 0
-                          ? [
-                              <dt key={`${r.name}n`}>{t(r.name)}</dt>,
-                              <dd key={`${r.name}v`} className="is-cost">
-                                {c}
-                              </dd>,
-                            ]
-                          : [];
-                      })}
-                    </dl>
+                    <ShipStats d={sub.ship[subSel]} count={count} setCount={setCount} />
                   )}
                 </div>
               }
+            />
+          )}
+          {info && (
+            <ListWindow
+              key="info"
+              id="economy.info"
+              title={t(info.title)}
+              closeLabel={t("Close")}
+              items={[]}
+              initial={{ x: 40, y: 60 }}
+              onPick={() => {}}
+              onClose={() => setInfo(null)}
+              footer={<p className="listwin__text">{info.text}</p>}
             />
           )}
           {sub && (
@@ -557,7 +571,6 @@ export const Economy = () => {
               closeLabel={t("Close")}
               items={sub.items}
               initial={{ x: 40, y: 60 }}
-              layer={10}
               onPick={sub.pick}
               selected={sub.ship ? subSel : undefined}
               onSelect={sub.ship ? setSubSel : undefined}
