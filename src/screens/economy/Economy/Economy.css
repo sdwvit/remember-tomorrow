@@ -409,6 +409,9 @@
 .shipprev__v.is-stat {
   grid-column: 2;
 }
+.shipprev__stats .is-indent {
+  padding-left: 1ch; /* the costs' first column sits one character in from the heading */
+}
 .shipprev__costhead {
   grid-column: 1 / -1;
   margin-top: 6px;

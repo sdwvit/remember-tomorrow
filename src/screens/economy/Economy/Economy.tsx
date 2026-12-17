@@ -105,8 +105,11 @@ const Spin = ({ body }: { body: number }) => {
 type Row = { label: string; value: ReactNode; missing?: boolean };
 const Cells = ({ rows, stat }: { rows: Row[]; stat?: boolean }) => (
   <>
-    {rows.map((r) => [
-      <span key={`${r.label}l`} className={`${stat ? "shipprev__l " : ""}${r.missing ? "is-missing" : ""}`}>
+    {rows.map((r, i) => [
+      <span
+        key={`${r.label}l`}
+        className={`${stat ? "shipprev__l " : i % 2 === 0 ? "is-indent " : ""}${r.missing ? "is-missing" : ""}`}
+      >
         {r.label}
       </span>,
       <span key={`${r.label}v`} className={`shipprev__v ${stat ? "is-stat " : ""}${r.missing ? "is-missing" : ""}`}>
