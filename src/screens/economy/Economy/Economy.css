@@ -368,6 +368,12 @@
     shipprev-spin-x calc(var(--cols) * var(--frame)) steps(var(--cols), jump-none) infinite,
     shipprev-spin-y calc(var(--cols) * var(--rows) * var(--frame)) steps(var(--rows), jump-none) infinite;
 }
+.shipprev__spin--strip {
+  /* one row of 64 frames: only x moves */
+  height: 140px; /* smaller than a ship: the buildings are drawn large */
+  background-size: 6400% 100%;
+  animation: shipprev-spin-x calc(64 * var(--frame)) steps(64, jump-none) infinite;
+}
 @keyframes shipprev-spin-x {
   from {
     background-position-x: 0%;
@@ -411,6 +417,12 @@
 }
 .shipprev__stats .is-indent {
   padding-left: 1ch; /* the costs' first column sits one character in from the heading */
+}
+.shipprev__ruler {
+  display: block; /* takes the width of its text, no height: it only sizes the column */
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 .shipprev__costhead {
   grid-column: 1 / -1;

@@ -13,7 +13,7 @@ import { queueText } from "../../../lib/queueText";
 import { mapState } from "../../starmap/mapState";
 import { BUILDING_SPRITES, HUB_VIEW, HUB_VIEW_TOP } from "../../starmap/buildingSprites";
 import type { PlanetListColumn, PlanetListSort, ProjectItem } from "../../../engine";
-import { PLANET_TYPE } from "../../../engine/nativeWords";
+import { COST_LABELS, PLANET_TYPE } from "../../../engine/nativeWords";
 
 // Economy screen of one planet. Responsive CSS grid (no absolute positioning, no transform), frames drawn in CSS and inline SVG (no bitmap frame
 // art): left panel (planet name, date, resource table with gem icons), right column (four stats, three section buttons), the planet-type
@@ -100,10 +100,69 @@ const Spin = ({ body }: { body: number }) => {
   );
 };
 
+// A building turning: the strip of its 64 frames side by side (public/ui/economy/buildings/<slug>_spin.png), walked by CSS keyframes like the ship sheet.
+const BUILDING_SPIN: Record<string, [number, number]> = {
+  riidium: [215, 168],
+  plutonium: [217, 158],
+  iron: [224, 156],
+  organic: [174, 159],
+  transfer: [220, 136],
+  spaceport: [216, 168],
+  laboratory: [190, 168],
+  agrarian: [218, 132],
+  factory: [223, 150],
+  orbital: [223, 138],
+  academy: [224, 154],
+  extra: [217, 147],
+};
+const BuildingSpin = ({ slug }: { slug: string }) => {
+  const [w, h] = BUILDING_SPIN[slug] ?? [200, 150];
+  return (
+    <div
+      className="shipprev__spin shipprev__spin--strip"
+      style={{
+        aspectRatio: `${w} / ${h}`,
+        backgroundImage: `url(${assetUrl(`/ui/economy/buildings/${slug}_spin.png`)})`,
+        ["--frame" as string]: `${SPIN_FRAME_MS}ms`,
+      }}
+    />
+  );
+};
+// what the "Произв:" number of a building kind is: a resource name (RES), or a word for the other kinds
+const PRODUCES: Record<number, string> = {
+  0: "Riidium",
+  1: "Plutonium",
+  2: "Metal",
+  3: "Organics",
+  6: "Research",
+  7: "Provisions",
+  8: "Production",
+};
+const BuildingStats = ({ kind, info }: { kind: number; info: NonNullable<ReturnType<typeof game.projectInfo>> }) => {
+  const t = useT();
+  const stats: Row[] = [{ label: t("Time"), value: info.months ?? "–" }];
+  const yields: Row[] = [{ label: t(PRODUCES[kind] ?? "Output"), value: info.production }];
+  // the same full names as the ship preview (RES is in the native resource order); the native short names only for the kinds RES lacks
+  const costs: Row[] = info.costs.map((c) => ({
+    label: t(RES[COST_LABELS.indexOf(c.label as (typeof COST_LABELS)[number])]?.name ?? c.label),
+    value: c.amount,
+  }));
+  return (
+    <div className="shipprev__stats">
+      {/* the ship preview's longest label sets its first column: the same width here, so the values line up as there */}
+      <Cells rows={stats} stat ruler={t("Colony modules")} />
+      <span className="shipprev__costhead">{t("Production")}</span>
+      <Cells rows={yields} />
+      <span className="shipprev__costhead">{t("Cost")}</span>
+      <Cells rows={costs} />
+    </div>
+  );
+};
+
 // one grid of four columns (label, value, label, value): a stat takes the first pair of a row, the amount box sits in the last column of
 // the first row, the costs fill all four, two resources a row
 type Row = { label: string; value: ReactNode; missing?: boolean };
-const Cells = ({ rows, stat }: { rows: Row[]; stat?: boolean }) => (
+const Cells = ({ rows, stat, ruler }: { rows: Row[]; stat?: boolean; ruler?: string }) => (
   <>
     {rows.map((r, i) => [
       <span
@@ -111,6 +170,7 @@ const Cells = ({ rows, stat }: { rows: Row[]; stat?: boolean }) => (
         className={`${stat ? "shipprev__l " : i % 2 === 0 ? "is-indent " : ""}${r.missing ? "is-missing" : ""}`}
       >
         {r.label}
+        {i === 0 && ruler && <i className="shipprev__ruler">{ruler}</i>}
       </span>,
       <span key={`${r.label}v`} className={`shipprev__v ${stat ? "is-stat " : ""}${r.missing ? "is-missing" : ""}`}>
         {r.value}
@@ -165,11 +225,17 @@ export const Economy = () => {
   const systems = useGame((g) => g.systems);
   const [open, setOpen] = useState<Win[]>([]); // the floating windows of the section buttons, one per button, last = on top
   const toggle = (w: Win) => setOpen((o) => (o.includes(w) ? o.filter((x) => x !== w) : [...o, w]));
-  const close = (w: Win) => setOpen((o) => o.filter((x) => x !== w));
+  const close = (w: Win) => {
+    setOpen((o) => o.filter((x) => x !== w));
+    if (w === "projects") {
+      setProjSel("");
+    }
+  };
   const raise = (w: Win) => setOpen((o) => (o[o.length - 1] === w ? o : [...o.filter((x) => x !== w), w]));
   const [sub, setSub] = useState<Sub | null>(null);
   const [info, setInfo] = useState<{ title: string; text: string } | null>(null); // a building's description: its own window, so it closes no other
   const [subSel, setSubSel] = useState(""); // the ship picker's selected row: its preview window is open while it is
+  const [projSel, setProjSel] = useState(""); // the construction window's selected building row: its preview window is open while it is
   const [count, setCount] = useState(1); // ships to queue: the number box on the preview, also turned by the wheel
   const countRef = useRef(1);
   countRef.current = count;
@@ -278,6 +344,10 @@ export const Economy = () => {
       cells: [r.name, r.type, String(r.population), String(r.research), String(r.production), t(r.task)],
     }));
   };
+  const projInfo = pid !== null && projSel ? (void rev, game.projectInfo(pid, projSel)) : null;
+  const projSprite = BUILDING_SPRITES.find((s) => `kind:${s.kind}` === projSel);
+  const projSlug = projSprite?.slug;
+  const projKind = projSprite?.kind ?? -1;
   const buildings = useMemo(() => (pid === null ? null : game.planetBuildings(pid)), [pid, rev, systems]);
   const built = (kind: number) => buildings?.buildings.find((b) => b.kind === kind);
   const hasBuilt = (kind: number) => (built(kind)?.built ?? 0) > 0; // a sprite is drawn only for a finished building (native 00428290); a queued order has none
@@ -319,6 +389,9 @@ export const Economy = () => {
       // a fleet row: leave the economy screen, the star map opens centred on that fleet with it selected
       mapState.focusFleet = Number(key);
       return game.toStarMap();
+    }
+    if (w === "projects") {
+      setProjSel("");
     }
     const choices =
       key === "ship" || key === "automate" || key === "changeAutomaton" ? game.projectChoices(pid, key) : [];
@@ -518,9 +591,31 @@ export const Economy = () => {
                 initial={WIN_START[w]}
                 onFocus={() => raise(w)}
                 onPick={(k) => pick(w, k)}
+                selected={w === "projects" ? projSel : undefined}
+                onSelect={
+                  w === "projects" ? (k) => (k.startsWith("kind:") ? setProjSel(k) : pick(w, k)) : undefined
+                }
                 onClose={() => close(w)}
               />
             ))}
+          {open.includes("projects") && projInfo && projSlug && (
+            <ListWindow
+              key="bldprev"
+              id="economy.bldprev"
+              title={t(projInfo.name)}
+              closeLabel={t("Close")}
+              items={[]}
+              initial={{ x: 360, y: 60 }}
+              onPick={() => {}}
+              onClose={() => setProjSel("")}
+              footer={
+                <div className="shipprev__view">
+                  <BuildingSpin slug={projSlug} />
+                  <BuildingStats kind={projKind} info={projInfo} />
+                </div>
+              }
+            />
+          )}
           {bld !== null && (
             <ListWindow
               key={`b${bld}`}
