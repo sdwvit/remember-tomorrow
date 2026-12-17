@@ -5,8 +5,9 @@ import { MESSAGE_KINDS, notificationOn } from "../ai/messages";
 import { dialogView } from "./dialogView";
 import { playerDesignViews } from "./designViews";
 import type { EngineCtx } from "../context";
-import { incomeChangePerMonth, itemIncome, type EconPlanet, type TickOutTables } from "../economy/tickOutput";
+import { incomeChangePerMonth, planetRate, type EconPlanet, type TickOutTables } from "../economy/tickOutput";
 import { stepsPerSecond } from "../types";
+import { localFleetUpkeep } from "../economy/fleetUpkeep";
 import { fleetViews } from "../fleetViews";
 import { researchTotals, spreadTechScientists } from "../research";
 
@@ -15,7 +16,7 @@ const RESOURCE_KINDS = [4, 0, 2, 3, 1, 7];
 
 const econView = (p: EconPlanet, tables: TickOutTables | null): PlanetEconView => ({
   incomeChange: tables ? incomeChangePerMonth(tables, p) : [0, 0, 0, 0, 0, 0],
-  income: tables ? itemIncome(tables, p) : [0, 0, 0, 0, 0, 0],
+  income: tables ? planetRate(tables, p) : [0, 0, 0, 0, 0, 0],
   empire: p.empire,
   stock: Array.from({ length: 13 }, (_, k) => p.stock(k)),
   food: p.food,
@@ -55,6 +56,19 @@ export const clockView = (ctx: EngineCtx): Snapshot["clock"] => ({
   ticksPerSecond: stepsPerSecond(ctx.speed),
 });
 
+/** The local empire's fleet upkeep per month (kinds 0..5) and how fast it changed per month over the remembered window. */
+const fleetUpkeepView = (ctx: EngineCtx): Pick<Snapshot, "fleetUpkeep" | "fleetUpkeepChange"> => {
+  if (!ctx.econ) {
+    return {};
+  }
+  const now = localFleetUpkeep(ctx.galaxy, ctx.econ.localEmpire);
+  const old = ctx.fleetUpkeepHistory[0];
+  return {
+    fleetUpkeep: now,
+    fleetUpkeepChange: old ? now.map((v, k) => (v - (old[k] ?? 0)) / ctx.fleetUpkeepHistory.length) : now.map(() => 0),
+  };
+};
+
 /** The whole visible state (before it is frozen). */
 export function buildSnapshot(ctx: EngineCtx): Snapshot {
   ctx.refreshTotal();
@@ -84,6 +98,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
           },
         }
       : {}),
+    ...fleetUpkeepView(ctx),
     planets: ctx.planets.map((p) => {
       const e = ctx.econPlanets[p.id];
       return e ? { ...p, econ: econView(e, ctx.tables) } : p;

@@ -6,7 +6,8 @@ import { MsvcRng } from "./rng";
 import { economyBase } from "./economy/economyBase";
 import { tickEconomy, type TickEconomyOpts } from "./economy/tick";
 import { dumpPlanet, loadPlanet, loadPlannerData, loadTables } from "./economy/state";
-import type { EconPlanet, TickOutTables } from "./economy/tickOutput";
+import { INCOME_WINDOW_MONTHS, type EconPlanet, type TickOutTables } from "./economy/tickOutput";
+import { localFleetUpkeep } from "./economy/fleetUpkeep";
 import { StepTable } from "./ai/step";
 import { applyBars, barsFromScientists, DEFAULT_WEIGHT, DISCIPLINES } from "./research";
 import { genExtraPlanet } from "./economy/extraPlanets";
@@ -284,6 +285,7 @@ export function createEngine(init: EngineInit): Engine {
     paused: R ? R.scalars.paused : true,
     speed: R ? R.scalars.speed : 3,
     bonusPlanet: R ? R.scalars.bonusPlanet : undefined,
+    fleetUpkeepHistory: [],
     run: null,
     contactChecks: R ? R.scalars.contactChecks : 0,
   };
@@ -313,6 +315,10 @@ export function createEngine(init: EngineInit): Engine {
     const difficulty = ctx.aiGalaxy?.aiSkill ?? plannerData?.difficulty ?? 0;
     if (plannerData) {
       plannerData.difficulty = difficulty;
+    }
+    ctx.fleetUpkeepHistory.push(localFleetUpkeep(galaxy, econ.localEmpire));
+    if (ctx.fleetUpkeepHistory.length > INCOME_WINDOW_MONTHS) {
+      ctx.fleetUpkeepHistory.shift();
     }
     tickEconomy(tables, nativePlanets, {
       localEmpire: econ.localEmpire,

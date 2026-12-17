@@ -491,6 +491,13 @@
 .eco__table td.eco__rate2 {
   font-size: 0.95em;
 }
+/* a negative rate or change: yellow on the planet, orange for the whole empire */
+.eco__table td.eco__neg {
+  color: #e8d44a;
+}
+.eco__table td.eco__neg--global {
+  color: #f08a24;
+}
 .eco__table thead th {
   padding: 1px 2px;
 }

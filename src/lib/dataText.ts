@@ -709,8 +709,19 @@ export const D: Record<string, { uk: string }> = {
   Queue: { uk: "Черга" },
   Stock: { uk: "Запаси" },
   Global: { uk: "Загалом" },
-  Rate: { uk: "Дохід" },
-  Change: { uk: "Зміна за рік" },
+  Income: { uk: "Дохід" },
+  Growth: { uk: "Приріст" },
+  "Stock on this planet.": { uk: "Запаси на цій планеті." },
+  "Stock on every planet you own.": { uk: "Запаси на всіх ваших планетах." },
+  "How much this planet's stock gains or loses each month.": {
+    uk: "Скільки запаси цієї планети зростають чи зменшуються щомісяця.",
+  },
+  "How much the stock of every planet you own gains or loses each month, after fleet upkeep.": {
+    uk: "Скільки запаси всіх ваших планет зростають чи зменшуються щомісяця, з урахуванням утримання флотів.",
+  },
+  "How much Income / month rises or falls each month.": {
+    uk: "Наскільки Дохід / міс зростає чи падає щомісяця.",
+  },
   "Economy is not implemented for this scenario yet": {
     uk: "Для цього сценарію економіка ще не реалізована",
   },

@@ -301,6 +301,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     startStar ??= systems.find((s) => s.home)?.id ?? null;
     set({
       systems,
+      fleetUpkeep: snap.fleetUpkeep ? { rate: snap.fleetUpkeep, change: snap.fleetUpkeepChange ?? [] } : null,
       startStarId: startStar,
       mapUnit: mapUnitOf(snap, scene),
       fleets: toFleets(snap, scene),
@@ -778,6 +779,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         slotsMode: null,
         inGame: false,
         systems: [],
+        fleetUpkeep: null,
         fleets: [],
         research: undefined,
         tunnels: [],

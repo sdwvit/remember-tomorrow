@@ -63,6 +63,13 @@ export const addFleetUpkeep = (rows: Float64Array, fleets: readonly Fleet[]): vo
   }
 };
 
+/** What the empire's fleets cost per month of each resource kind 0..5 (the demand addFleetUpkeep loads for it). */
+export const localFleetUpkeep = (galaxy: Galaxy, empire: number): number[] => {
+  const rows = new Float64Array(81);
+  addFleetUpkeep(rows, galaxy.fleets);
+  return Array.from(rows.subarray(empire * KINDS, empire * KINDS + 6));
+};
+
 /** Takes `amount` off a demand that is still positive; the empire's count of unpaid kinds drops when it reaches zero. */
 const payBack = (rows: Float64Array, counts: number[], empire: number, kind: number, amount: number): void => {
   const at = empire * KINDS + kind;

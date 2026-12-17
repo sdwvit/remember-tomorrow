@@ -75,6 +75,8 @@ export type EngineCtx = {
   speed: number;
   /** The planet that got the month's random bonus, reported once in the next economyTick effect. */
   bonusPlanet: number | undefined;
+  /** The local empire's fleet upkeep (kinds 0..5) at the start of each of the last ticks, oldest first, at most INCOME_WINDOW_MONTHS (not saved). */
+  fleetUpkeepHistory: number[][];
   /** Command-log coalescing, see commands/research.ts. */
   run: { key: string; base: number[] } | null;
   /** How many times the first-contact rule ran (debug). */

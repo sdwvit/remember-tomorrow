@@ -14,7 +14,7 @@ import { KIND } from "./planetGen";
 import { addFleetUpkeep, disbandUnpaidFleets, type UpkeepEnv } from "./fleetUpkeep";
 import {
   INCOME_WINDOW_MONTHS,
-  itemIncome,
+  planetRate,
   tickPlanetOutput,
   type EconPlanet,
   type Item,
@@ -50,7 +50,7 @@ export function tickEconomy(
     p.total = 0;
   }
   for (const p of planets) {
-    p.incomeHistory.push(itemIncome(t, p)); // the rate before this tick: the economy screen shows how it changed over the last year
+    p.incomeHistory.push(planetRate(t, p)); // the rate before this tick: the economy screen shows how it changed over the last year
     if (p.incomeHistory.length > INCOME_WINDOW_MONTHS) {
       p.incomeHistory.shift();
     }

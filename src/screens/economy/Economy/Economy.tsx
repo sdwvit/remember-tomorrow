@@ -31,7 +31,7 @@ const RES = [
 ];
 const pct = (m: number) => `${m >= 1 ? "+" : "-"}${Math.abs(Math.round((m - 1) * 100))}%`;
 const num = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
-/** Signed income rate, e.g. "+12" or "−3"; the cell adds the "/ month" unit. */
+/** Signed income rate, e.g. "+12" or "−3"; the unit ("/ month") is in the column header. */
 const rate = (v: number, whole = false) => `${v < 0 ? "−" : "+"}${whole ? Math.round(Math.abs(v)) : num(Math.abs(v))}`;
 // PLANTYPE.INI order = native backdrop L<i> (0042b34b picks DAT_0050aa70[planet type index]): Rich 0, Poor 1, then the four "Normal" variants 2..5
 // (which variant a planet gets is not in the scenario file: by planet id, as the star panel does for the planet movie)
@@ -307,10 +307,12 @@ export const Economy = () => {
   }, [id, systems, mine]);
   const e = planet?.econ;
   // global pool: the stock of every planet the player owns, summed per resource
+  const fleetUpkeep = useGame((g) => g.fleetUpkeep);
   const pool = useMemo(() => {
     const sum: number[] = [];
-    const rate: number[] = [];
-    const change: number[] = [];
+    // the empire pays its fleets' upkeep from the planets' stock, so the global rate and change take it off
+    const rate: number[] = (fleetUpkeep?.rate ?? []).map((v) => -v);
+    const change: number[] = (fleetUpkeep?.change ?? []).map((v) => -v);
     for (const s of systems) {
       for (const p of s.planetEcon ?? []) {
         if (mine !== "" && s.planetList?.some((q) => q.id === p.id && q.owner === mine) === true) {
@@ -327,7 +329,7 @@ export const Economy = () => {
       }
     }
     return { sum, rate, change };
-  }, [systems, mine]);
+  }, [systems, mine, fleetUpkeep]);
   const pid = planet?.id ?? null;
   const headFor = (w: Win) => {
     if (w === "planets") {
@@ -367,7 +369,15 @@ export const Economy = () => {
     return game.planetList(sort).map((r) => ({
       key: String(r.planetId),
       label: r.name,
-      cells: [r.name, r.type, String(r.workers), String(r.population), String(r.research), String(r.production), t(r.task)],
+      cells: [
+        r.name,
+        r.type,
+        String(r.workers),
+        String(r.population),
+        String(r.research),
+        String(r.production),
+        t(r.task),
+      ],
     }));
   };
   const projInfo = pid !== null && projSel ? (void rev, game.projectInfo(pid, projSel)) : null;
@@ -568,9 +578,19 @@ export const Economy = () => {
               </tr>
               <tr>
                 {[0, 1].flatMap((g) =>
-                  ["Stock", "Rate", "Change"].map((h) => (
-                    <th key={`${g}${h}`} scope="col">
-                      {t(h)}
+                  [
+                    ["Stock", "", g ? "Stock on every planet you own." : "Stock on this planet."],
+                    [
+                      "Income",
+                      "/ month",
+                      g
+                        ? "How much the stock of every planet you own gains or loses each month, after fleet upkeep."
+                        : "How much this planet's stock gains or loses each month.",
+                    ],
+                    ["Growth", "/ month", "How much Income / month rises or falls each month."],
+                  ].map(([h, unit, tip]) => (
+                    <th key={`${g}${h}`} scope="col" title={t(tip)}>
+                      {unit ? `${t(h)} ${t(unit)}` : t(h)}
                     </th>
                   )),
                 )}
@@ -592,16 +612,22 @@ export const Economy = () => {
                     </span>
                   </th>
                   <td>{e ? num(e.stock[r.i] ?? 0) : ""}</td>
-                  <td className="eco__rate">{e ? `${rate(e.income?.[r.i] ?? 0)} ${t("/ month")}` : ""}</td>
-                  <td className="eco__rate eco__rate2">
-                    {e ? `${rate(e.incomeChange?.[r.i] ?? 0)} ${t("/ month²")}` : ""}
+                  <td className={`eco__rate${e && (e.income?.[r.i] ?? 0) < 0 ? " eco__neg" : ""}`}>
+                    {e ? rate(e.income?.[r.i] ?? 0) : ""}
+                  </td>
+                  <td className={`eco__rate eco__rate2${e && (e.incomeChange?.[r.i] ?? 0) < 0 ? " eco__neg" : ""}`}>
+                    {e ? rate(e.incomeChange?.[r.i] ?? 0) : ""}
                   </td>
                   <td>{mine !== "" ? Math.round(pool.sum[r.i] ?? 0) : ""}</td>
-                  <td className="eco__rate">
-                    {mine !== "" ? `${rate(pool.rate[r.i] ?? 0, true)} ${t("/ month")}` : ""}
+                  <td
+                    className={`eco__rate${mine !== "" && (pool.rate[r.i] ?? 0) < 0 ? " eco__neg eco__neg--global" : ""}`}
+                  >
+                    {mine !== "" ? rate(pool.rate[r.i] ?? 0, true) : ""}
                   </td>
-                  <td className="eco__rate eco__rate2">
-                    {mine !== "" ? `${rate(pool.change[r.i] ?? 0)} ${t("/ month²")}` : ""}
+                  <td
+                    className={`eco__rate eco__rate2${mine !== "" && (pool.change[r.i] ?? 0) < 0 ? " eco__neg eco__neg--global" : ""}`}
+                  >
+                    {mine !== "" ? rate(pool.change[r.i] ?? 0) : ""}
                   </td>
                 </tr>
               ))}

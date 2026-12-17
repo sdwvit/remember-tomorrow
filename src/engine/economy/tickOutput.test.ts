@@ -4,6 +4,8 @@ import {
   ftol,
   EconPlanet,
   tickPlanetOutput,
+  itemIncome,
+  planetRate,
   type CostNode,
   type TickOutTables,
 } from "./tickOutput";
@@ -95,4 +97,13 @@ describe("ftol", () => {
     expect([ftol(3e9), ftol(-3e9), ftol(NaN)]).toEqual([
       -2147483648, -2147483648, -2147483648,
     ]));
+});
+
+describe("planetRate", () => {
+  it("is the items' income less the provisions the population eats (ftol of +0x5c)", () => {
+    const t = tables();
+    const p = mk(1, 400);
+    expect(itemIncome(t, p)).toEqual([0, 0, 4, 0, 0, 100]);
+    expect(planetRate(t, p)).toEqual([0, 0, 4, 0, 0, 100 - 1000]);
+  });
 });

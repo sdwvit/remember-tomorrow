@@ -142,6 +142,7 @@ export const useGame = create<{
   startStarId: number | null; // the star of the player's home planet (first by file order): where a new game and Reset view centre the camera
   playerRace: string; // race name (as in the scenario) whose home planets are marked
   systems: StarSystem[]; // from engine.snapshot(); empty until a game is loaded
+  fleetUpkeep: { rate: number[]; change: number[] } | null; // snapshot.fleetUpkeep(Change): what the player's fleets cost per month of resource kinds 0..5
   revision: number | null; // engine revision (null: no game)
   scenarioName: string;
   scenarioFile: string; // e.g. TheKingOnAHill.SCN: picks the map backdrop
@@ -184,6 +185,7 @@ export const useGame = create<{
   },
   settingsOpen: initialRoute.settings,
   systems: [],
+  fleetUpkeep: null,
   fleets: [],
   techAllocation: 0.5,
   techLocks: [false, false, false, false],

@@ -47,7 +47,7 @@ export type PlannerState = "idle" | "queued" | "waiting";
 const PLANNER_STATES: readonly PlannerState[] = ["idle", "queued", "waiting"];
 export class EconPlanet {
   readonly slots = new Float64Array(0x40);
-  incomeHistory: number[][] = []; // itemIncome at the start of each of the last ticks, oldest first, at most INCOME_WINDOW_MONTHS (not in the native record, not saved)
+  incomeHistory: number[][] = []; // planetRate at the start of each of the last ticks, oldest first, at most INCOME_WINDOW_MONTHS (not in the native record, not saved)
   items: Item[] = []; // +0x58 list head (kept out of the byte record)
   getF = (off: number) => this.slots[off >> 2];
   setF = (off: number, v: number) => {
@@ -341,9 +341,17 @@ export const itemIncome = (t: TickOutTables, p: EconPlanet): number[] => {
   return out;
 };
 
-/** How much the income rate of each kind 0..5 changed per month over the remembered window (up to a year): (rate now - rate at the oldest remembered tick start) / months between them. */
+/** The planet's net rate of each kind 0..5 per tick: what its finished items add (itemIncome) less what it spends every month by itself,
+ *  the provisions (kind 5) its population eats (settleFood: ftol of the capacity +0x5c). Fleet upkeep is paid by the empire, not the planet. */
+export const planetRate = (t: TickOutTables, p: EconPlanet): number[] => {
+  const out = itemIncome(t, p);
+  out[5] -= ftol(p.population);
+  return out;
+};
+
+/** How much the net rate of each kind 0..5 changed per month over the remembered window (up to a year): (rate now - rate at the oldest remembered tick start) / months between them. */
 export const incomeChangePerMonth = (t: TickOutTables, p: EconPlanet): number[] => {
-  const now = itemIncome(t, p);
+  const now = planetRate(t, p);
   const old = p.incomeHistory[0];
   return old ? now.map((v, k) => (v - (old[k] ?? 0)) / p.incomeHistory.length) : now.map(() => 0);
 };

@@ -153,7 +153,7 @@ export type StarView = {
 export type PlanetEconView = {
   empire: number; // native empire id, 9 = neutral
   stock: number[]; // 13 floats at +0x34: kinds 0..4 resources, 5 food ... (kinds alias the named fields below)
-  income?: number[]; // 6 floats: what the planet's finished buildings add to resource kinds 0..5 per tick (month)
+  income?: number[]; // 6 floats: the planet's net rate of resource kinds 0..5 per tick (month): what its finished buildings add, less the provisions its population eats
   incomeChange?: number[]; // 6 floats: how fast that rate changed per month, averaged over the last year (or the months played)
   food: number; // +0x48
   reserve: number; // +0x4c (meaning not pinned down yet)
@@ -323,6 +323,8 @@ export type Snapshot = {
   };
   stars: StarView[]; // filled by the full scenario reader (Stage 0 step 2); empty in the stub
   knownStars?: number[]; // ids of the stars the local empire knows: its planets are there, or one of its fleets has been (a fleet entering orbit marks the star, also on the way along a route)
+  fleetUpkeep?: number[]; // 6 floats: what the local empire's fleets cost per month of resource kinds 0..5 (paid from its planets' stock)
+  fleetUpkeepChange?: number[]; // 6 floats: how fast that cost changed per month over the last year (or the months played)
   planets: PlanetView[];
   fleets: FleetView[]; // empty when the engine was created without fleet data
   diplomacy?: DiplomacyView; // relations of the local empire to every other empire
