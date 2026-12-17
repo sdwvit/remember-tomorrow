@@ -70,8 +70,8 @@ export const NATIVE_TEXT: Record<string, { en: string; uk: string }> = {
   "ТРАНСФЕР": { en: "TRANSFER", uk: "ТРАНСФЕР" },
   "Установка для добычи бурмитона.Для производства требуются все виды ресурсов. В качестве потребляемой энергии использует бурмитон.":
     {
-      en: "A plant for extracting burmiton. Production needs every kind of resource. It uses burmiton as its power.",
-      uk: "Установка для видобутку бурмітону. Для виробництва потрібні всі види ресурсів. Як енергію споживає бурмітон.",
+      en: "A plant for extracting burmiton. Production needs every kind of resource. Burmiton is widely used as an energy source.",
+      uk: "Установка для видобутку бурмітону. Для виробництва потрібні всі види ресурсів. Бурмітон широко використовується як джерело енергії.",
     },
   "КОСМОПОРТ": { en: "SPACEPORT", uk: "КОСМОПОРТ" },
   "Обеспечивает автоматическую доставку недостающих ресурсов с других колоний.": {

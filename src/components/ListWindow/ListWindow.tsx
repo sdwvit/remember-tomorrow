@@ -4,6 +4,8 @@ import "./ListWindow.css";
 // A floating window widget: a title bar with a close box and a scrollable list of choices (native "Выбор Проекта" window of the economy screen).
 // The parent centres it (grid/flex); dragging the title bar moves it from there (relative offset, kept inside the parent). The list scrolls when it has more rows than `rows`.
 const KEY = "rt.listwin.";
+let topZ = 0; // the highest stacking order handed out: a window opened or pressed takes the next one
+const SNAP = 12; // px: a dragged window sticks to the edge of another one this close
 const savedPos = (id?: string): { x: number; y: number } | null => {
   try {
     const v = id ? JSON.parse(localStorage.getItem(KEY + id) ?? "null") : null;
@@ -26,7 +28,6 @@ export const ListWindow = ({
   onClose,
   onFocus,
   initial,
-  layer,
   rows = 6,
   closeLabel = "×",
 }: {
@@ -42,10 +43,10 @@ export const ListWindow = ({
   onClose: () => void;
   onFocus?: () => void; // any press inside: the owner raises this window
   initial?: { x: number; y: number }; // starting offset from the centred place, px
-  layer?: number; // stacking order among several windows
   rows?: number;
   closeLabel?: string;
 }) => {
+  const [z, setZ] = useState(() => ++topZ);
   const [sel, setSel] = useState(items[0]?.key ?? "");
   const lit = selected ?? sel;
   const [pos, setPos] = useState(() => savedPos(id) ?? initial ?? { x: 0, y: 0 });
@@ -58,6 +59,8 @@ export const ListWindow = ({
     maxX: number;
     minY: number;
     maxY: number;
+    me: DOMRect;
+    others: DOMRect[]; // the other floating windows of the same parent, at the start of the drag
   } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const down = (e: PointerEvent<HTMLDivElement>) => {
@@ -76,6 +79,10 @@ export const ListWindow = ({
       maxX: pos.x + box.right - me.right,
       minY: pos.y + box.top - me.top,
       maxY: pos.y + box.bottom - me.bottom,
+      me,
+      others: [...root.current.parentElement.querySelectorAll<HTMLElement>(":scope > .listwin")]
+        .filter((o) => o !== root.current)
+        .map((o) => o.getBoundingClientRect()),
     };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -84,10 +91,42 @@ export const ListWindow = ({
     if (!d) {
       return;
     }
-    setPos({
-      x: Math.min(d.maxX, Math.max(d.minX, d.x + e.clientX - d.px)),
-      y: Math.min(d.maxY, Math.max(d.minY, d.y + e.clientY - d.py)),
-    });
+    let x = Math.min(d.maxX, Math.max(d.minX, d.x + e.clientX - d.px));
+    let y = Math.min(d.maxY, Math.max(d.minY, d.y + e.clientY - d.py));
+    // snap to the edges of the other windows (outer edge to outer edge, or flush on the same side) when within SNAP px
+    const l = d.me.left + x - d.x,
+      t = d.me.top + y - d.y,
+      r = l + d.me.width,
+      b = t + d.me.height;
+    let bx = SNAP + 1,
+      by = SNAP + 1;
+    let sx = 0,
+      sy = 0;
+    for (const o of d.others) {
+      if (b >= o.top - SNAP && t <= o.bottom + SNAP) {
+        for (const dx of [o.right - l, o.left - r, o.left - l, o.right - r]) {
+          if (Math.abs(dx) < bx) {
+            bx = Math.abs(dx);
+            sx = dx;
+          }
+        }
+      }
+      if (r >= o.left - SNAP && l <= o.right + SNAP) {
+        for (const dy of [o.bottom - t, o.top - b, o.top - t, o.bottom - b]) {
+          if (Math.abs(dy) < by) {
+            by = Math.abs(dy);
+            sy = dy;
+          }
+        }
+      }
+    }
+    if (bx <= SNAP) {
+      x = Math.min(d.maxX, Math.max(d.minX, x + sx));
+    }
+    if (by <= SNAP) {
+      y = Math.min(d.maxY, Math.max(d.minY, y + sy));
+    }
+    setPos({ x, y });
   };
   const up = () => {
     if (drag.current && id) {
@@ -111,10 +150,15 @@ export const ListWindow = ({
           "--cols": head?.length ?? items[0]?.cells?.length ?? 1,
           left: pos.x,
           top: pos.y,
-          zIndex: layer,
+          zIndex: z,
         } as React.CSSProperties
       }
-      onPointerDownCapture={onFocus}
+      onPointerDownCapture={() => {
+        if (z !== topZ) {
+          setZ(++topZ);
+        }
+        onFocus?.();
+      }}
     >
       <div className="listwin__bar" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <button type="button" className="listwin__close" aria-label={closeLabel} onClick={onClose} />
