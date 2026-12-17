@@ -120,6 +120,16 @@ export class Diplomacy {
     return ATTITUDE_NEUTRAL;
   }
 
+  /** The state this class owns besides the race rows (those belong to the galaxy): for a save. */
+  dump(): { attitude: number[]; changed: number[] } {
+    return { attitude: [...this.attitude], changed: [...this.changed] };
+  }
+  load(s: { attitude: number[]; changed: number[] }): void {
+    s.attitude.forEach((v, i) => (this.attitude[i] = v));
+    this.changed.clear();
+    s.changed.forEach((e) => this.changed.add(e));
+  }
+
   /** Empires whose race record lists `empire` as an ally (the rule of FUN_0048dcf0 for shared scientists); the empire itself is excluded. */
   alliesOf(empire: number): number[] {
     return EMPIRE_RACES.flatMap((_, e) => (e !== empire && this.rec[e].allies.has(empire) ? [e] : []));

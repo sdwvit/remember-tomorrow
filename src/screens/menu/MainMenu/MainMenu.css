@@ -105,9 +105,12 @@
 /* Narrow windows: the centre column (title, scenario list with its list, buttons) needs 340px; the pictures scale down with the window first. */
 /* one zoom factor for the pictures (set on the root by MainMenu.tsx: --menu-k), the race art and the slots hide when it gets too small */
 .menu__races,
-.menu__slots,
-.menu__levels {
+.menu__slots {
   zoom: var(--menu-k, 1);
+}
+/* the difficulty row is drawn at 2x the source art */
+.menu__levels {
+  zoom: calc(var(--menu-k, 1) * 2);
 }
 [data-menu-races="0"] .menu__races {
   display: none;
@@ -120,4 +123,9 @@
 }
 .menu__centre {
   --min-w: 340px;
+}
+
+.menu__levels img,
+.menu__levels canvas {
+  image-rendering: pixelated;
 }

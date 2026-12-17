@@ -350,7 +350,7 @@
   --cell-corner-size: 0.15; /* length of a corner mark, in cells */
   /* turret mounts: the wash over a loaded mount */
   --weapons-fill: transparent;
-  --load-label-tint: #50505082; /* the strip behind a mount's loadout picture and count */
+  --load-label-tint: #8a8a8acf; /* the strip behind a mount's loadout picture and count */
   --load-label-colour: #ffffff; /* the loadout count's text colour */
   --load-label-font-size: 6; /* the loadout count's font size, in px (a plain number) */
   position: absolute;
@@ -411,10 +411,10 @@
 }
 .constructor__clock {
   font-size: calc(var(--f) * 15);
+  display: flex;
+  align-items: center;
 }
 .constructor__clock .gameclock {
-  width: 100%;
-  height: 100%;
   box-sizing: border-box;
   padding: 0;
   display: flex;
@@ -444,7 +444,13 @@
   border: 1px solid #8a979c;
   color: #cfe3ea;
 }
-.constructor__zoom button:hover {
+.constructor__rotate {
+  top: calc(var(--u) * 8 + var(--u) * 32 * 2 + var(--u) * 4 * 2 + var(--u) * 4);
+}
+.constructor__zoom button:disabled {
+  opacity: 0.4;
+}
+.constructor__zoom button:hover:not(:disabled) {
   background: #3a444a;
 }
 

@@ -9,6 +9,7 @@ import type { Dipsav } from "../nativeTypes";
 import { Interpreter } from "./vm/interp";
 import { loadSavedWorld, racesWithRules } from "./vm/loadworld";
 import { parseRtqText } from "./vm/rtqtext";
+import type { RtqGen } from "./vm/rtqgen";
 
 /** The AI script text of the game (public/script/rtq.rtq, which replaces rtq.gen and rtq.pht); the host that loads the game files installs it once. */
 export type ScriptData = { text: string };
@@ -17,6 +18,8 @@ export const installScriptData = (data: ScriptData | null): void => {
   installed = data;
 };
 export const scriptDataInstalled = (): boolean => installed !== null;
+/** The installed script parsed once more, for a restore that has to decode its trigger nodes before the engine (and its VM) exists; null without script data. */
+export const parseInstalledScript = (): RtqGen | null => (installed ? parseRtqText(installed.text) : null);
 
 /** Order the native new game registers the races with the scripts (king_galaxy.json scriptLog); the order only decides scope creation, not results. */
 const REGISTRATION_ORDER = [8, 0, 1, 7, 6, 2, 5, 4, 3];
@@ -31,13 +34,15 @@ export function makeVmScriptHost(
   random: () => number,
   dialog?: ScriptDialog,
   saved?: Dipsav,
+  /** A save of this engine's own world (RT-199): installed instead of the new-game statements / the native world. */
+  restored?: { state: Record<string, unknown>; handles: object[]; gen: RtqGen },
 ): ScriptHost {
   if (!installed) {
     return unansweredScript;
   }
   const handles = new Handles();
   const vm = new Interpreter(
-    parseRtqText(installed.text),
+    restored?.gen ?? parseRtqText(installed.text),
     makeGalaxyScriptState(g, env && { ...env, random }, handles),
     random,
     dialog,
@@ -69,9 +74,13 @@ export function makeVmScriptHost(
     pendingDialog: () => vm.pendingDialog,
     answerDialog: (choice) => afterRun(vm.answerDialog(choice)),
     debugVm: vm,
+    world: { vm, handles },
     talkTo: (race) => afterRun(vm.callByName(race + FIRST_RACE_SCOPE, "MainConv")),
   };
-  if (saved) {
+  if (restored) {
+    handles.load(restored.handles);
+    vm.importState(restored.state);
+  } else if (saved) {
     for (const race of racesWithRules(saved)) {
       host.ask(`REGISTER RACE ${race}`);
     }

@@ -760,7 +760,8 @@ export const D: Record<string, { uk: string }> = {
   "Attack strength": { uk: "Сила атаки" },
   Health: { uk: "Міцність" },
   // the prototype facts of the shipyard list (Constructor)
-  "Construction {n}/{n} mo.": { uk: "Будівництво {n}/{n} міс." },
+  "Months to build: on the planet selected in the economy / on your fastest planet.": { uk: "Місяців на будівництво: на планеті, вибраній в економіці / на вашій найшвидшій планеті." },
+  "Construction {n}/{n} mo.": { uk: "Будівництво {n}/{n} місяців" },
   "Energy : {n}": { uk: "Енергія : {n}" },
   "Weight : {n}": { uk: "Вага : {n}" },
   "Speed : {n}": { uk: "Швидкість : {n}" },

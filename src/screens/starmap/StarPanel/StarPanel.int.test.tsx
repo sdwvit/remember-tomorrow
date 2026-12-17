@@ -20,6 +20,7 @@ const econ = (o: Partial<PlanetEconView>): PlanetEconView => ({
   popMod: 1.2,
   resources: [true, true, false, false, false, true],
   queue: [],
+  plannedProduction: 0,
   orders: 0,
   ...o,
 });

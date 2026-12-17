@@ -17,11 +17,16 @@ import { applyAiDesigns } from "./ai/racedesigns";
 import { applyAiTuning, freePaymentOf, skillOf, validateAiTuning } from "./ai/tuning";
 
 /** Builds the AI galaxy and registers the AI in the step table. Returns the economy's ship-finish hook, which needs the AI. */
-export function startAi(ctx: EngineCtx, g: Galaxy): TickEconomyOpts["finishShip"] {
+/** `restored`: the engine's own save is installed (RT-199): the galaxy, the AI state and the script world are already what they were, so nothing is initialised again. */
+export function startAi(
+  ctx: EngineCtx,
+  g: Galaxy,
+  restored?: { vm: { state: Record<string, unknown>; handles: object[]; gen: import("./ai/vm/rtqgen").RtqGen } | undefined },
+): TickEconomyOpts["finishShip"] {
   ctx.aiGalaxy = g;
   const { init, diplomacy, plannerData, tables, rng, steps } = ctx;
   let finishShip: TickEconomyOpts["finishShip"];
-  if (init.aiSkill !== undefined) {
+  if (init.aiSkill !== undefined && !restored) {
     g.aiSkill = init.aiSkill;
   } // a native save overrides it below (applyAiState)
   if (init.aiTuning) {
@@ -30,7 +35,9 @@ export function startAi(ctx: EngineCtx, g: Galaxy): TickEconomyOpts["finishShip"
     if (!checked.ok) {
       throw new Error(`aiTuning: ${checked.error}`);
     }
-    applyAiTuning(g, checked.tuning);
+    if (!restored) {
+      applyAiTuning(g, checked.tuning);
+    }
     if (plannerData) {
       plannerData.skillOf = (e) => skillOf(g, e);
       plannerData.freePaymentOf = (e) => freePaymentOf(g, e);
@@ -51,12 +58,15 @@ export function startAi(ctx: EngineCtx, g: Galaxy): TickEconomyOpts["finishShip"
     talkTo: (race) => vmScript.talkTo?.(race),
   };
   ctx.aiScript = script;
+  ctx.aiWorld = () => vmScript.world;
   const aiTurnHost = makeTurnHost(
     script,
     plannerData && tables ? { tables, planner: plannerData, rng } : undefined,
     ctx.battle,
   );
-  if (init.aiSave) {
+  if (restored) {
+    // the galaxy of the save already holds the designs, the science model and the fleets
+  } else if (init.aiSave) {
     const designs = installNativeAiState(g, init.aiSave);
     const dropped = installFleetGroups(
       g,
@@ -74,7 +84,7 @@ export function startAi(ctx: EngineCtx, g: Galaxy): TickEconomyOpts["finishShip"
     g.science = newGameScienceModel();
     openStartingTechs(g);
   } // a new game: the four core sciences and the techs that ask for no points are open at tick 0; designs are created lazily (00494df0)
-  if (init.aiDesigns) {
+  if (init.aiDesigns && !restored) {
     applyAiDesigns(g, init.aiDesigns);
   } // custom difficulty: after a native save's designs, so the override wins
   vmScript = makeVmScriptHost(
@@ -83,9 +93,11 @@ export function startAi(ctx: EngineCtx, g: Galaxy): TickEconomyOpts["finishShip"
     () => rng.rand() / 32768,
     undefined,
     init.aiSave?.dipsav,
+    restored?.vm,
   ); // a loaded native save brings its script world (dipsav.11); a new game runs the startup statements
   diplomacy.attitudeSource = (e) => script.ask(`GET RELATIONS VALUE ${e}`); // the player's attitude is script state (update_relation_value 0044f0e0)
   const wired = wireAi(steps, {
+    keepState: !!restored,
     g,
     host: aiTurnHost,
     script,

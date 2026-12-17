@@ -40,7 +40,8 @@ interface Trigger {
   patterns: ScriptNode[];
   cancelPatterns: ScriptNode[];
   body: ScriptNode | null; // null when `action` runs instead
-  action?: () => void;
+  /** A trigger that only forgets a sticky choice / run-once key when its event fires (data, so a save can hold it). */
+  forget?: { list: "decision" | "once"; key: string };
   remaining: number | null; // null = fires forever
   savedThis: number;
   savedObjRefs: Map<number, number>;
@@ -132,6 +133,22 @@ const toText = (v: Value): string => String(v);
 /** Native -1 means every race. */
 const raceFilter = (race: number): number | null => (race === -1 ? null : race);
 
+/** Every ScriptNode of a parsed script, depth first: the index of a node is stable for the same script text. */
+export function scriptNodeTable(gen: RtqGen): ScriptNode[] {
+  const out: ScriptNode[] = [];
+  const seen = new Set<ScriptNode>();
+  const walk = (n: ScriptNode): void => {
+    if (seen.has(n)) {
+      return;
+    }
+    seen.add(n);
+    out.push(n);
+    n.children.forEach(walk);
+  };
+  gen.tops.forEach((t) => walk(t.node));
+  return out;
+}
+
 export class Interpreter {
   readonly scopes = new Map<number, Scope>();
   readonly intVars = new Map<number, number>();
@@ -181,6 +198,51 @@ export class Interpreter {
 
   /** Remembered weighted choices (native list DAT_005b442c), keyed by this-object and node value. */
   private readonly decisions = new Map<string, number>();
+
+  // ---- save / load of the world (RT-199) ---------------------------------------------------------------------------------------
+  /** Whether the VM is between statements: no method frame, no parked conversation, no run waiting (the this-stack is state: the startup leaves entries on it). Only then is the world plain data. */
+  get idle(): boolean {
+    return this.frames.length === 0 && this.parked === null && this.waiting.length === 0;
+  }
+
+  /** Every ScriptNode of the loaded script by a stable index (the tree is parsed from the same text on load, so the index names the same node). */
+  nodeTable(): ScriptNode[] {
+    return scriptNodeTable(this.gen);
+  }
+
+  /** The mutable world as one plain object (maps and sets included; trigger patterns and bodies are ScriptNodes of the loaded script, kept out by the caller's codec). */
+  exportState(): Record<string, unknown> {
+    if (!this.idle) {
+      throw new Error("script VM is not idle");
+    }
+    return {
+      scopes: this.scopes,
+      intVars: this.intVars,
+      stringVars: this.stringVars,
+      ret: this.ret,
+      lists: this.lists,
+      objRefs: this.objRefs,
+      thisStack: this.thisStack,
+      triggers: this.triggers,
+      reply: this.reply,
+      stop: this.stop,
+      brk: this.brk,
+      done: this.done,
+      loopExit: this.loopExit,
+      methodNotFound: this.methodNotFound,
+      sayText: this.sayText,
+      sayParts: this.sayParts,
+      sayOptions: this.sayOptions,
+      onceKeys: this.onceKeys,
+      decisions: this.decisions,
+      warnings: this.warnings,
+    };
+  }
+
+  /** Replaces the world with an exported one (on a VM made by `new Interpreter` over the same script, before it runs anything). */
+  importState(state: Record<string, unknown>): void {
+    Object.assign(this, state);
+  }
 
   // ---- world setup -------------------------------------------------------------------------------------------------
   scope(id: number): Scope {
@@ -1376,9 +1438,7 @@ export class Interpreter {
         patterns: this.patternsOf(eventNode),
         cancelPatterns: [],
         body: null,
-        action: () => {
-          this.decisions.delete(key);
-        },
+        forget: { list: "decision", key },
         remaining: 1,
         savedThis: this.currentThis,
         savedObjRefs: new Map(this.objRefs),
@@ -1407,15 +1467,12 @@ export class Interpreter {
       this.onceKeys.add(key);
     }
     for (const t of timers) {
-      const forget = t.list === "decision" ? this.decisions : this.onceKeys;
       this.triggers.push({
         id: -0xfff0,
         patterns: [],
         cancelPatterns: [],
         body: null,
-        action: () => {
-          forget.delete(t.key);
-        },
+        forget: { list: t.list, key: t.key },
         remaining: 1,
         savedThis: Number(t.key.split(":")[0]),
         savedObjRefs: new Map(),
@@ -1528,9 +1585,7 @@ export class Interpreter {
         patterns: this.patternsOf(eventNode),
         cancelPatterns: [],
         body: null,
-        action: () => {
-          this.onceKeys.delete(key);
-        },
+        forget: { list: "once", key },
         remaining: 1,
         savedThis: this.currentThis,
         savedObjRefs: new Map(this.objRefs),
@@ -1652,8 +1707,8 @@ export class Interpreter {
         if (!fires(trigger)) {
           continue;
         }
-        if (trigger.action) {
-          trigger.action();
+        if (trigger.forget) {
+          (trigger.forget.list === "decision" ? this.decisions : this.onceKeys).delete(trigger.forget.key);
         } else {
           yield* this.execG(trigger.body!);
         }

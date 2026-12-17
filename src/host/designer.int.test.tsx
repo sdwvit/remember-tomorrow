@@ -126,7 +126,9 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
     },
   ];
   expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual(["Round trip"]);
-  expect(useGame.getState().playerDesigns[0].layers[0]).toEqual(layout);
+  const savedItems = useGame.getState().playerDesigns[0].layers[0];
+  expect(savedItems).toHaveLength(layout.length + 1);
+  expect(savedItems).toEqual(expect.arrayContaining([...layout, expect.objectContaining({ tech: "SCAALU" })])); // armour is preselected: Aluminum
   expect(useGame.getState().playerDesigns[0].stats.weight).toBeGreaterThan(0); // designStats ran on it
   expect(labels(a)).toContain("Round trip");
   expect(await screen.findByRole("option", { name: "Round trip" })).toBeTruthy();
@@ -137,7 +139,9 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
   const b = createHost({ fetchScenario: async () => bytes });
   expect(await b.loadFromSlot(1)).toBe(true);
   expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual(["Round trip"]);
-  expect(useGame.getState().playerDesigns[0].layers[0]).toEqual(layout); // the layout survives save / load
+  const saved = useGame.getState().playerDesigns[0].layers[0];
+  expect(saved).toHaveLength(layout.length + 1);
+  expect(saved).toEqual(expect.arrayContaining([...layout, expect.objectContaining({ tech: "SCAALU" })])); // the layout and the Aluminum armour survive save / load
   expect(labels(b)).toContain("Round trip");
 
   // delete it in the Constructor of the loaded game

@@ -9,10 +9,11 @@ import { game, useGame } from "../../../app/store";
 import { BODY_TYPE_NAMES } from "../../../engine/bodyTypes";
 import { slotOfName } from "../../../engine/races";
 import { BODY_TYPE_TECH } from "../../../engine/ai/designworld";
-import { EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, WEAPON_TURRET } from "../../../engine/ai/equip";
+import { EQUIP_ENGINE, EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, WEAPON_TURRET } from "../../../engine/ai/equip";
 import type { EquipItem } from "../../../engine/ai/equip";
 import {
   designStats,
+  footprint,
   ownHulls,
   placeableItems,
   placeCheck,
@@ -20,7 +21,7 @@ import {
   type PlacedItem,
   type PlaceFailure,
 } from "../../../engine/ai/designeditor";
-import { loadDesignData, loadCells, emptyDraft, itemOf, type DesignData, type Draft } from "../../../game/designData";
+import { loadDesignData, loadCells, emptyDraft, itemOf, withArmour, type DesignData, type Draft } from "../../../game/designData";
 import { listDesigns, saveDesign, deleteDesign } from "../../../game/designStore";
 import type { CellInfo } from "../../../game/cellinfo";
 import type { EquipKind } from "../../../game/equip";
@@ -36,6 +37,8 @@ const KIND_LABEL: Record<EquipKind, string> = {
   SHIELD: "Shields",
   SPECIAL: "Special equipment",
 };
+const CONSTRUCTION_HINT =
+  "Months to build: on the planet selected in the economy / on your fastest planet.";
 // the short explanation of each category tab, shown in the info line on hover
 const KIND_HINT: Record<EquipKind, string> = {
   WEAPON: "Turret mounts and the weapons loaded into them",
@@ -122,14 +125,8 @@ const cornerMarks = (g: CanvasRenderingContext2D, x: number, y: number, w: numbe
 const hitPart = (items: PlacedItem[], x: number, y: number): number => {
   for (let i = items.length - 1; i >= 0; i--) {
     const e = engineItem(items[i]);
-    if (
-      e &&
-      e.class !== 4 &&
-      x >= items[i].x &&
-      y >= items[i].y &&
-      x < items[i].x + e.cellsWH[0] &&
-      y < items[i].y + e.cellsWH[1]
-    ) {
+    const [w, h] = e ? footprint(e, items[i].rot) : [0, 0];
+    if (e && e.class !== 4 && x >= items[i].x && y >= items[i].y && x < items[i].x + w && y < items[i].y + h) {
       return i;
     }
   }
@@ -158,6 +155,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [tab, setTab] = useState<EquipKind>("WEAPON");
   const [folder, setFolder] = useState<number>(); // the open ship class (body type number) of the shipyard list
   const [pick, setPick] = useState<string>();
+  const [rotState, setRotState] = useState<{ tech: string; rot: boolean }>(); // the turn of the picked module; it belongs to the module it was set for
+  const rotOn = rotState?.tech === pick && !!rotState?.rot;
   const [weaponKind, setWeaponKind] = useState(WEAPON_IMPULSE); // the loadout list is split into tabs by weapon kind
   const [loadouts, setLoadouts] = useState(false); // the Weapons tab lists the turret mounts / pylons; with this on (the tab pressed again) it lists the weapons to load into them
   const [listSel, setListSel] = useState<string>(); // the selected entry of the shipyard list: a second click on it does its action
@@ -167,6 +166,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [zoom, setZoom] = useState({ s: 0, x: 0, y: 0 }); // the hull view: whole device pixels per native pixel (0 = the fitted size) and the pan offset (px) from the centred position
   const viewRef = useRef<HTMLDivElement>(null);
   const lastWheel = useRef(0);
+  const rotateRef = useRef<() => unknown>(() => {});
   const panned = useRef(false); // the middle button moved the view: that release is not a click
   const [grid, setGrid] = useState(true);
   const [hint, setHint] = useState<string>(); // the explanation of the button under the pointer
@@ -189,6 +189,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [hover, setHover] = useState<{ x: number; y: number }>();
   const [spins, setSpins] = useState<TechPics>({}); // frame counts of the spin strips, as the research screen loads them
   const playerRace = useGame((g) => g.playerRace);
+  const economyPlanetId = useGame((g) => g.economyPlanetId);
   const systems = useGame((g) => g.systems);
   const research = useGame((g) => g.research);
   const inGame = useGame((g) => g.inGame);
@@ -222,7 +223,13 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       .then((r) => r.json())
       .then((m) => live && setSpins(m))
       .catch(() => {});
-    const on = (e: KeyboardEvent) => e.key === "Escape" && (edit ? edit.onCancel() : game.toStarMap());
+    const on = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        edit ? edit.onCancel() : game.toStarMap();
+      } else if ((e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName)) {
+        rotateRef.current();
+      }
+    };
     window.addEventListener("keydown", on);
     return () => {
       live = false;
@@ -278,6 +285,13 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   }, [edit, urlRead, folder, draft?.name]);
 
   const hull = useMemo(() => data?.hulls.find((h) => h.id === draft?.bodyId), [data, draft?.bodyId]);
+  // armour is never left unselected: a design without any gets Aluminum of its hull class
+  useEffect(() => {
+    const d = draft && withArmour(draft);
+    if (draft && d !== draft) {
+      setDraft(d);
+    }
+  }, [draft]);
   useEffect(() => {
     setCells(undefined);
     if (!hull) {
@@ -376,8 +390,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     // cells under a fitted module take --cell-occupied-tint and --cell-occupied-grid instead of their type's colours (engine cells use --cell-engine-occupied-tint for the tint)
     const taken = new Set<string>();
     for (const it of draft?.layers[layer] ?? []) {
-      const size = engineItem(it)?.cellsWH;
-      if (size && engineItem(it)?.class !== 4) {
+      const ei = engineItem(it);
+      const size = ei && footprint(ei, it.rot);
+      if (size && ei.class !== 4) {
         for (let dy = 0; dy < size[1]; dy++) {
           for (let dx = 0; dx < size[0]; dx++) {
             taken.add(`${it.x + dx},${it.y + dy}`);
@@ -434,7 +449,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     };
     for (const it of draft.layers[layer] ?? []) {
       const e = itemOf(data.equip, it),
-        size = engineItem(it)?.cellsWH;
+        ei = engineItem(it),
+        size = ei && footprint(ei, it.rot);
       if (!e || !size || engineItem(it)?.class === 4) {
         continue;
       }
@@ -488,18 +504,18 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     // the ghost of the picked module under the cursor, green when it fits and red when not
     const pk = pick === undefined ? undefined : placeableItems(draft.bodyId, available).find((q) => q.tech === pick);
     if (pk && pk.class !== 4 && hover) {
-      const ok = placeCheck(draft.bodyId, layer, draft.layers[layer] ?? [], pk, hover.x, hover.y, available).ok;
+      const ok = placeCheck(draft.bodyId, layer, draft.layers[layer] ?? [], { ...pk, rot: rotOn }, hover.x, hover.y, available).ok;
       g.fillStyle = ok ? "#3c8c4a66" : "#a03c3c66";
       g.strokeStyle = ok ? "#7fe08a" : "#ff7f7f";
       g.lineWidth = 2 / res;
       const gx = hover.x * CELL,
         gy = hover.y * CELL,
-        gw = pk.cellsWH[0] * CELL,
-        gh = pk.cellsWH[1] * CELL;
+        gw = footprint(pk, rotOn)[0] * CELL,
+        gh = footprint(pk, rotOn)[1] * CELL;
       g.fillRect(gx, gy, gw, gh);
       g.strokeRect(gx + 1 / res, gy + 1 / res, gw - 2 / res, gh - 2 / res);
     }
-  }, [cells, layer, grid, hull, hullImg, res, draft, data, hover, pick, available, spriteTick, tempTick]);
+  }, [cells, layer, grid, hull, hullImg, res, draft, data, hover, pick, rotOn, available, spriteTick, tempTick]);
 
   const reload = (d: Draft) => {
     setDraft({ ...structuredClone(d), layers: d.layers.map(loaded) });
@@ -737,6 +753,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const art = (tech: string, forClass: number) => data.equip.find((x) => x.tech === tech && x.forClass === forClass);
   const placed = (l: number): PlacedItem[] => draft.layers[l] ?? [];
   const picked = pick === undefined ? undefined : placeableItems(draft.bodyId, available).find((e) => e.tech === pick);
+  // a module turns only when it is not square; engines, weapons (turret mounts too) and armour never turn
+  const canRotate =
+    !!picked && picked.class !== 4 && picked.class !== EQUIP_ENGINE && picked.class !== EQUIP_WEAPON && picked.cellsWH[0] !== picked.cellsWH[1];
+  const rotate = () => canRotate && pick !== undefined && setRotState({ tech: pick, rot: !rotOn });
+  rotateRef.current = rotate;
   const prev = pick;
   const prevClass = picked?.forClass;
   const prevItem =
@@ -796,7 +817,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   // the same rule the AI and the engine use (engine/ai/designeditor.ts); the UI only draws its answer
   const verdict =
     picked && hover && picked.class !== 4
-      ? placeCheck(draft.bodyId, layer, placed(layer), picked, hover.x, hover.y, available)
+      ? placeCheck(draft.bodyId, layer, placed(layer), { ...picked, rot: rotOn }, hover.x, hover.y, available)
       : undefined;
   const setLayer = (items: PlacedItem[]) =>
     setDraft({
@@ -815,8 +836,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         isMount(it) &&
         x >= it.x &&
         y >= it.y &&
-        x < it.x + (engineItem(it)?.cellsWH[0] ?? 1) &&
-        y < it.y + (engineItem(it)?.cellsWH[1] ?? 1),
+        x < it.x + (engineItem(it) ? footprint(engineItem(it)!, it.rot)[0] : 1) &&
+        y < it.y + (engineItem(it) ? footprint(engineItem(it)!, it.rot)[1] : 1),
     );
     if (mount && picked.class === EQUIP_WEAPON && picked.kind !== WEAPON_TURRET) {
       if (mountCapacity(mount, picked) < 1) {
@@ -830,8 +851,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       setLayer(here.map((it) => (it === mount ? { ...it, turret } : it)));
       return;
     }
-    if (placeCheck(draft.bodyId, layer, here, picked, x, y, available).ok) {
-      setLayer(loaded([...here, { x, y, tech: picked.tech, forClass: picked.forClass }]));
+    if (placeCheck(draft.bodyId, layer, here, { ...picked, rot: rotOn }, x, y, available).ok) {
+      setLayer(loaded([...here, { x, y, tech: picked.tech, forClass: picked.forClass, ...(rotOn ? { rot: true } : {}) }]));
     }
   };
   // clicks are hit-tested on the cells: a module under the cursor is selected, except a turret mount: with a weapon in hand the click loads it, otherwise it toggles the mounts/loadouts list; then the click places
@@ -851,6 +872,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       return;
     }
     if (it && ed && !isMount(it)) {
+      setRotState({ tech: it.tech, rot: !!it.rot });
       setPick(it.tech);
       setTab(ed.kind);
       setLoadouts(false);
@@ -866,6 +888,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const it = placed(layer)[hitPart(placed(layer), x, y)];
     const ed = it && itemOf(data.equip, it);
     if (it && ed) {
+      setRotState({ tech: it.tech, rot: !!it.rot });
       setPick(it.tech);
       setTab(ed.kind);
       setLoadouts(false);
@@ -892,8 +915,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             tech: it.tech,
             x: it.x,
             y: it.y,
-            w: e.cellsWH[0],
-            h: e.cellsWH[1],
+            w: footprint(e, it.rot)[0],
+            h: footprint(e, it.rot)[1],
             mount: isMount(it),
             load: it.turret?.count,
           },
@@ -951,13 +974,18 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const W = (cells?.w ?? hull.gridW) * CELL,
     H = (cells?.h ?? hull.gridH) * CELL;
   const statusText = verdict && !verdict.ok ? t(FAIL_LABEL[verdict.reason]) : "";
-  // The prototype's facts in the shipyard list, as the native game shows them. Construction months: the work (the design's capacity) over the monthly production of each own planet, shortest / longest.
+  // The prototype's facts in the shipyard list, as the native game shows them. Construction months (native 00431620): the design's capacity over what the queued items of each own planet produce per tick,
+  // first = the planet selected on the economy screen; second = the own planet with the most queued production (the fastest). A planet with nothing queued counts as one production point.
   const months = systems
     .flatMap((s) =>
       (s.planetEcon ?? []).filter((p) => s.planetList?.some((q) => q.id === p.id && q.owner === playerRace)),
     )
-    .filter((p) => p.econ.production > 0 && stats)
-    .map((p) => Math.trunc((stats?.capacity ?? 0) / p.econ.production + 1));
+    .map((p) => ({
+      id: p.id,
+      months: Math.trunc((stats?.capacity ?? 0) / Math.max(1, Math.trunc(p.econ.plannedProduction ?? 0))),
+    }));
+  const fastest = Math.min(...months.map((m) => m.months));
+  const selected = months.find((m) => m.id === economyPlanetId)?.months;
   // the distance the ship covers on its fuel: the sum of the fitted fuel tanks, over every deck
   const range = draft.layers.reduce(
     (sum, deck) =>
@@ -968,7 +996,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     0,
   );
   // The prototype's facts as the native shipyard list shows them: construction months, the numbers, the armour and its costs, the modules; a zero range is red.
-  const info: { label: string; value?: string; cls?: string }[] = [];
+  const info: { label: string; value?: string; cls?: string; hint?: string }[] = [];
   if (stats) {
     // a native line "Label : {n}" is two columns: the text before the first {n} on the left, the rest filled in on the right
     const fact = (k: string, ...v: number[]) => {
@@ -978,9 +1006,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         value: v.reduce((r, x) => r.replace("{n}", num(x)), t(k)).slice(head.length),
       };
     };
-    const row = (l: { label: string; value?: string }, cls?: string) => info.push({ ...l, cls });
+    const row = (l: { label: string; value?: string }, cls?: string, hint?: string) => info.push({ ...l, cls, hint });
     if (months.length) {
-      row(fact("Construction {n}/{n} mo.", Math.min(...months), Math.max(...months)));
+      row(fact("Construction {n}/{n} mo.", selected ?? fastest, fastest), undefined, t(CONSTRUCTION_HINT));
     }
     row(fact("Energy : {n}", stats.power), stats.power < 0 ? "is-bad" : undefined);
     row(fact("Weight : {n}", stats.weight));
@@ -1001,7 +1029,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         [3, "Organics"],
         [4, "Plutonium"],
       ] as const
-    ).forEach(([k, name]) => row({ label: t(name), value: stats.costs[k].toFixed(3) }));
+    ).forEach(([k, name]) => row({ label: t(name), value: stats.costs[k].toFixed(0) }));
     row(fact("Colony modules : {n}", stats.colonyModules));
     row(fact("Landing modules : {n}", stats.invasionModules));
     row(fact("Hangar size : {n}", stats.hangarLimit));
@@ -1139,6 +1167,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
               −
             </button>
           </div>
+          <div className="constructor__zoom constructor__rotate">
+            <button aria-label={t("Rotate module")} title={t("Rotate module")} disabled={!canRotate} onClick={rotate}>
+              ↻
+            </button>
+          </div>
           <div
             ref={shipRef}
             className="constructor__ship"
@@ -1181,6 +1214,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             role="option"
             aria-selected={factOn === i}
             className={`${l.cls ?? ""}${factOn === i ? " is-on" : ""}`.trim() || undefined}
+            title={l.hint}
             onClick={() => setFactOn(i)}
           >
             <span>{l.label}</span>

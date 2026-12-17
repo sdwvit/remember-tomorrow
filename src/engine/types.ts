@@ -158,6 +158,7 @@ export type PlanetEconView = {
   popMod: number; // +0xb4 population growth multiplier
   resources: boolean[]; // 6 resource kinds present on the planet (native g_0042fb50)
   queue: number[]; // every item of the planet in native order: built buildings (type < 0x6f), project orders (0x6f + kind) and ship orders (>= 1000)
+  plannedProduction: number; // what the queued items add up to per tick (native 004237c0): the divisor of the designer's build months, 0 = the sentinel 30000
   orders: number; // how many of them are still in progress (the rows of planetQueue / the star panel's current item): what "building" means to the player
 };
 export type PlanetView = {
@@ -345,6 +346,8 @@ export type SavedState = {
   newGameTick?: boolean; // the engine was created with the New-game economy tick applied
   playerRace?: string; // race the player chose; a scenario without a native economy regenerates its start economy from seed + this
   extraPlanets?: ExtraPlanet[]; // the extra planets the engine was created with
+  /** The state at the save point (RT-199): a restore installs it instead of replaying `commands`, which stay as the fallback for a save without it or of another version. */
+  state?: import("./snapshot/state").StateSnapshot;
 };
 
 export type { DialogRequest } from "./ai/script";
@@ -445,6 +448,8 @@ export type ExtraPlanet = {
 };
 
 export type EngineInit = {
+  /** restore only: the decoded state snapshot; the galaxy, economy planets, tables, research, AI and script world come from it (see snapshot/state.ts) */
+  restore?: import("./snapshot/state").RestoredState;
   revision0?: number; // restore only: revision before the first replayed command (the log can be shorter than the revision, see coalescing)
   extraPlanets?: ExtraPlanet[]; // see ExtraPlanet; saved in SavedState so a restore rebuilds the same planets
   scenario: Uint8Array; // the raw .SCN file

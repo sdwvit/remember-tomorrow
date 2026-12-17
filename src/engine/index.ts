@@ -5,7 +5,7 @@ import { MsvcRng } from "./rng";
 import { economyBase } from "./economy/economyBase";
 import { tickEconomy, type TickEconomyOpts } from "./economy/tick";
 import { dumpPlanet, loadPlanet, loadPlannerData, loadTables } from "./economy/state";
-import type { EconPlanet } from "./economy/tickOutput";
+import type { EconPlanet, TickOutTables } from "./economy/tickOutput";
 import { StepTable } from "./ai/step";
 import { applyBars, barsFromScientists, DEFAULT_WEIGHT, DISCIPLINES } from "./research";
 import { genExtraPlanet } from "./economy/extraPlanets";
@@ -24,6 +24,8 @@ import { barsOf } from "./commands/research";
 import { planetViews } from "./views/planetViews";
 import { fleetMenus } from "./views/fleetMenus";
 import { buildSnapshot, liveFleets } from "./views/snapshot";
+import { canSnapshot, dumpState, loadState, SNAPSHOT_VERSION } from "./snapshot/state";
+import { parseInstalledScript } from "./ai/vmhost";
 
 const b64 = {
   enc: (b: Uint8Array) => {
@@ -108,7 +110,8 @@ const planetViewsOf = (galaxy: Galaxy): PlanetView[] =>
 export function createEngine(init: EngineInit): Engine {
   const scn = parseScenarioFull(init.scenario);
   const header = scn.header;
-  const committed: Command[] = [];
+  const R = init.restore;
+  const committed: Command[] = R ? [...R.commands] : [];
   // economy state: planets by file planet id (matched to the snapshot by star index + slot), tables, prov totals
   // the caller's economy (a save's) is used as given; without one the start economy is constructed from the file
   // (economy/scenarioEconomy.ts). The constructed one is not stored in a save: a restore rebuilds it from seed + playerRace
@@ -125,18 +128,21 @@ export function createEngine(init: EngineInit): Engine {
     }
     return init.economy === false ? { economy: false as const } : {};
   };
-  const research: ResearchView | undefined = econ?.research ? initResearch(econ.research) : undefined;
-  const tables = econ ? loadTables(econ) : null;
+  const fresh = (): { research: ResearchView | undefined; tables: TickOutTables | null } => ({
+    research: econ?.research ? initResearch(econ.research) : undefined,
+    tables: econ ? loadTables(econ) : null,
+  });
+  const { research, tables } = R ? { research: R.research, tables: R.tables } : fresh();
   const plannerData = econ ? loadPlannerData(econ) : undefined;
   const extraRng = new MsvcRng((init.seed ^ 0x5017) >>> 0); // private stream: the main rng is untouched
   const localEmpire = econ?.localEmpire ?? localEmpireOf(scn, init.playerRace, 6);
   // The one native-layout galaxy of this engine: stars, links, fleets and (below) the planet array exist whether or not the AI runs (RT-188).
-  const galaxy = buildGalaxy(scn, init.fleets ?? [], localEmpire);
+  const galaxy = R ? R.galaxy : buildGalaxy(scn, init.fleets ?? [], localEmpire);
   const diplomacy = new Diplomacy(scn.races, localEmpire, galaxy.races); // a view of the galaxy's race table (DAT_00608c80): one set of rows
-  const { baseCount, extraOf } = registerPlanets(galaxy, scn, init);
+  const { baseCount, extraOf } = R ? { baseCount: 0, extraOf: new Map<number, { type: string }>() } : registerPlanets(galaxy, scn, init);
   const stars = starViewsOf(galaxy);
   const planets = planetViewsOf(galaxy);
-  const econPlanets: (EconPlanet | undefined)[] = planets.map((p) => {
+  const econPlanets: (EconPlanet | undefined)[] = R ? R.econPlanets : planets.map((p) => {
     if (!econ || !tables) {
       return undefined;
     }
@@ -148,7 +154,7 @@ export function createEngine(init: EngineInit): Engine {
     return j ? loadPlanet(j) : undefined;
   });
   // native order of the planet array: the dump's `index` (reverse star order), the balance phase scans planets in this order
-  for (const p of planets) {
+  for (const p of R ? [] : planets) {
     const e = econPlanets[p.id];
     if (!e) {
       continue;
@@ -157,24 +163,32 @@ export function createEngine(init: EngineInit): Engine {
     e.planetId = p.id;
     e.nativeIndex = econ?.planets.find((q) => q.star === p.starId && q.slot === slot)?.index ?? p.id;
   }
-  const nativePlanets: EconPlanet[] = econ
-    ? econPlanets.filter((e): e is EconPlanet => e !== undefined).sort((a, b) => a.nativeIndex - b.nativeIndex)
-    : [];
+  let nativePlanets: EconPlanet[] = [];
+  if (R) {
+    nativePlanets = galaxy.planets;
+  } else if (econ) {
+    nativePlanets = econPlanets.filter((e): e is EconPlanet => e !== undefined).sort((a, b) => a.nativeIndex - b.nativeIndex);
+  }
   // game clock: header Time = tick, year offset, ... (see GameDate); the economy tick runs at ticks that are multiples of 10
   const t0 = header.time?.[0] ?? 0;
   const y0 = header.time?.[1] ?? 0;
   const rng = new MsvcRng(init.seed);
-  if (econ) {
+  if (R) {
+    rng.load(R.rng);
+  } else if (econ) {
     rng.skip(econ.rngDraws ?? 0);
   }
 
-  for (const p of planets) {
+  for (const p of R ? [] : planets) {
     const e = econPlanets[p.id];
     if (e) {
       e.star = galaxy.stars[p.starId];
     }
   }
   galaxy.planets = nativePlanets;
+  if (R) {
+    diplomacy.load(R.diplomacy);
+  }
   const ctx: EngineCtx = {
     init,
     header,
@@ -253,16 +267,17 @@ export function createEngine(init: EngineInit): Engine {
     },
     aiGalaxy: undefined,
     aiScript: undefined,
+    aiWorld: undefined,
     aiContext: undefined,
     battle: { pending: null },
-    gameOver: null,
-    tick: t0,
-    revision: init.revision0 ?? 0, // restore: revision0 keeps the revision of the saved game although the replayed log is shorter
-    paused: true,
-    speed: 3,
-    bonusPlanet: undefined,
+    gameOver: R ? R.scalars.gameOver : null,
+    tick: R ? R.scalars.tick : t0,
+    revision: R ? R.scalars.revision : (init.revision0 ?? 0), // restore: revision0 keeps the revision of the saved game although the replayed log is shorter
+    paused: R ? R.scalars.paused : true,
+    speed: R ? R.scalars.speed : 3,
+    bonusPlanet: R ? R.scalars.bonusPlanet : undefined,
     run: null,
-    contactChecks: 0,
+    contactChecks: R ? R.scalars.contactChecks : 0,
   };
   // Total scientists, native rule (all names below are ours; the original addresses are in the comments):
   //  - a Laboratory (building type 6; name table at VA 0x4e1b68 runs backwards, 0 Riidium .. 6 Laboratory .. 10 Academy, 11 Colony Complex)
@@ -332,16 +347,18 @@ export function createEngine(init: EngineInit): Engine {
     c.rng.skip(skip);
   });
   if (init.ai && econ) {
-    finishShip = startAi(ctx, galaxy);
+    finishShip = startAi(ctx, galaxy, R && { vm: R.vm });
   }
   // (later steps move fleets, races and diplomacy onto ctx.galaxy; ctx.aiGalaxy is the same object once the AI runs)
-  if (init.newGameTick) {
-    runTick();
+  if (!R) {
+    if (init.newGameTick) {
+      runTick();
+    }
+    if (research) {
+      ctx.refreshTotal();
+    }
+    ctx.meetNeighbours();
   }
-  if (research) {
-    ctx.refreshTotal();
-  }
-  ctx.meetNeighbours();
   return {
     ...planetViews(ctx),
     ...fleetMenus(ctx),
@@ -366,6 +383,7 @@ export function createEngine(init: EngineInit): Engine {
       revision: ctx.revision,
       scenario: b64.enc(init.scenario),
       commands: [...committed],
+      ...(canSnapshot(ctx) ? { state: dumpState(ctx) } : {}),
       ...savedEconomy(),
       ...(init.fleets ? { fleets: init.fleets } : {}),
       ...(init.newGameTick ? { newGameTick: true } : {}),
@@ -379,24 +397,35 @@ export function createEngine(init: EngineInit): Engine {
   };
 }
 
+const initOf = (saved: SavedState): EngineInit => ({
+  scenario: b64.dec(saved.scenario),
+  seed: saved.seed,
+  economy: saved.economy,
+  playerRace: saved.playerRace,
+  fleets: saved.fleets,
+  newGameTick: saved.newGameTick,
+  ai: saved.ai ?? true,
+  aiSkill: saved.aiSkill,
+  aiTuning: saved.aiTuning,
+  aiDesigns: saved.aiDesigns,
+  winConditions: saved.winConditions,
+  extraPlanets: saved.extraPlanets,
+});
+
 export function restoreEngine(saved: SavedState): Engine {
   if (saved.version !== 1) {
     throw new Error(`unsupported save version ${String(saved.version)}`);
   }
+  if (saved.state && saved.state.version === SNAPSHOT_VERSION) {
+    const gen = parseInstalledScript();
+    if (!saved.state.hasVm || gen) {
+      const restore = { ...loadState(saved.state, gen), commands: saved.commands };
+      return createEngine({ ...initOf(saved), restore });
+    }
+  } // else the log below replays the game: a save of another version, or a script world whose script is not installed
   const e = createEngine({
+    ...initOf(saved),
     revision0: Math.max(0, (saved.revision ?? saved.commands.length) - saved.commands.length),
-    scenario: b64.dec(saved.scenario),
-    seed: saved.seed,
-    economy: saved.economy,
-    playerRace: saved.playerRace,
-    fleets: saved.fleets,
-    newGameTick: saved.newGameTick,
-    ai: saved.ai ?? true,
-    aiSkill: saved.aiSkill,
-    aiTuning: saved.aiTuning,
-    aiDesigns: saved.aiDesigns,
-    winConditions: saved.winConditions,
-    extraPlanets: saved.extraPlanets,
   });
   for (const c of saved.commands) {
     if ((c as { type: string }).type === "setContactCheckEvery") {

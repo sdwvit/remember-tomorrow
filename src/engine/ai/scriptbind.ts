@@ -112,6 +112,16 @@ export class Handles {
     }
     return id;
   }
+  /** The handed-out objects in handle order (handle n is entry n - 1): script variables hold these numbers, so a save keeps the order. */
+  list(): object[] {
+    return [...this.objects];
+  }
+  /** Restores the table of a save (on a fresh Handles). */
+  load(objects: object[]): void {
+    this.objects.length = 0;
+    this.objects.push(...objects);
+    objects.forEach((o, i) => this.ids.set(o, i + 1));
+  }
   get<T extends object>(handle: number): T | null {
     return (this.objects[handle - 1] as T | undefined) ?? null;
   }

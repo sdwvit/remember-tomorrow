@@ -23,11 +23,11 @@ const DIFF_ROW_H = 167; // the tallest difficulty picture
 
 // The pictures (race art, save slots, difficulty row) scale together by one factor k, applied as CSS zoom, so shapes, the 24 px corner clips and
 // ratios look the same at every size. k = 1 at full size (1344x840 and up); it follows the smaller of what the height and the width allow:
-//   height: slots column 720 (3 x 159 + 219 + gaps) + difficulty row 167 + 10 gap + 40 frame padding + about 60 of title and list minimum
-//   width: four 150 px columns + 4 gaps + the centre column 340 + 40 frame padding
+//   height: slots column 720 (3 x 159 + 219 + gaps) + difficulty row 334 + 10 gap + 40 frame padding + about 60 of title and list minimum
+//   width: the 2x difficulty row (about 1520) + 40 frame padding, or four 150 px columns + 4 gaps + the centre column 340 + 40 frame padding
 // Race art goes below k = 0.5 (about 720 px wide / 450 px high), the slots below k = 0.35 (about 580 px wide / 350 px high).
 export const menuScale = (w: number, h: number) => {
-  const k = Math.min(1, (h - 110) / 887, (w - 420) / 640);
+  const k = Math.min(1, (h - 110) / 1054, (w - 420) / 640, (w - 40) / 1560);
   return { k: Math.max(0.2, k), races: k >= 0.5, slots: k >= 0.35 };
 };
 const useMenuScale = () => {

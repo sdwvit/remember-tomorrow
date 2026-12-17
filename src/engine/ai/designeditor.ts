@@ -15,6 +15,7 @@ import { toShipDesign } from "./designs";
 export type ItemRef = { tech: string; forClass: number };
 /** One fitted item. `x`, `y` = top-left cell. A turret mount also names the weapon in it (`turret`: the weapon and how many of it, 1..5). */
 export type PlacedItem = ItemRef & {
+  rot?: boolean; // turned a quarter: the footprint's width and height swap
   x: number;
   y: number;
   turret?: { weapon: ItemRef; count: number };
@@ -105,6 +106,10 @@ export const itemRoles = (
   armour: items.filter(isArmour),
 });
 
+/** The footprint of an item as placed: width and height swap when it is turned. */
+export const footprint = (it: EquipItem, rot?: boolean): [number, number] =>
+  rot ? [it.cellsWH[1], it.cellsWH[0]] : it.cellsWH;
+
 /** Cells of the deck taken by the placed grid items. */
 const occupied = (body: BodyData, placed: readonly PlacedItem[]): Set<number> => {
   const cells = new Set<number>();
@@ -113,8 +118,9 @@ const occupied = (body: BodyData, placed: readonly PlacedItem[]): Set<number> =>
     if (it === undefined || !isGridItem(it)) {
       continue;
     }
-    for (let dy = 0; dy < it.cellsWH[1]; dy++) {
-      for (let dx = 0; dx < it.cellsWH[0]; dx++) {
+    const [w, h] = footprint(it, p.rot);
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
         cells.add((p.y + dy) * body.cliW + p.x + dx);
       }
     }
@@ -127,7 +133,7 @@ export const placeCheck = (
   bodyId: number,
   layer: number,
   placed: readonly PlacedItem[],
-  item: ItemRef,
+  item: ItemRef & { rot?: boolean },
   x: number,
   y: number,
   available: Availability = () => true,
@@ -149,11 +155,11 @@ export const placeCheck = (
   if (!available(it)) {
     return { ok: false, reason: "not-available" };
   }
-  const [w, h] = it.cellsWH;
+  const [w, h] = footprint(it, item.rot);
   if (x < 0 || y < 0 || x + w > body.cliW || y + h > body.cliH) {
     return { ok: false, reason: "outside" };
   }
-  return footprintFits(body, layer, occupied(body, placed), it, x, y);
+  return footprintFits(body, layer, occupied(body, placed), it, x, y, item.rot);
 };
 
 /** The cell rules of one placement against the cells already taken on the deck (the part of `placeCheck` after the item and hull are known). */
@@ -164,8 +170,9 @@ const footprintFits = (
   it: EquipItem,
   x: number,
   y: number,
+  rot?: boolean,
 ): PlaceResult => {
-  const [w, h] = it.cellsWH;
+  const [w, h] = footprint(it, rot);
   for (let cy = y; cy < y + h; cy++) {
     for (let cx = x; cx < x + w; cx++) {
       const kind = cellKind(body, cx, cy, layer);
@@ -399,7 +406,7 @@ export const designStats = (
     power,
     weight: rec.weight,
     costs: rec.costs,
-    speed: live ? (d.speed ?? 0) : 0,
+    speed: live ? rec.f44 : 0, // the designer list shows +0x44 (native 004113b0), not the +0x30 that is three times it
     attack: live ? d.attack : 0,
     defence: d.defence,
     health: d.health,

@@ -95,6 +95,7 @@ const fake = {
               popMod: 1,
               resources: [false, false, false, false, false, false],
               queue: id === 1 ? [3, 0x70] : [],
+              plannedProduction: 0,
               orders: id === 1 ? 1 : 0,
             },
           })),

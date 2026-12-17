@@ -1,5 +1,6 @@
 import type { PlanetEconView, Snapshot } from "../types";
 import { planetQueue } from "../economy/projects";
+import { plannedProduction } from "../economy/buildtime";
 import { MESSAGE_KINDS, notificationOn } from "../ai/messages";
 import { dialogView } from "./dialogView";
 import { playerDesignViews } from "./designViews";
@@ -27,6 +28,7 @@ const econView = (p: EconPlanet): PlanetEconView => ({
   popMod: p.popMod,
   resources: RESOURCE_KINDS.map((k) => p.kindCap(k) > 0),
   queue: p.items.map((it) => it.type),
+  plannedProduction: plannedProduction(p),
   orders: planetQueue(p).length,
 });
 

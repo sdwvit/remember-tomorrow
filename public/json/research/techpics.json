@@ -86,5 +86,7 @@
   "SCCL1": { "w": 210, "h": 145, "frames": 25 },
   "SCCL2": { "w": 210, "h": 145, "frames": 25 },
   "SCCL3": { "w": 210, "h": 145, "frames": 50 },
-  "SCCL4": { "w": 210, "h": 145, "frames": 25 }
+  "SCCL4": { "w": 210, "h": 145, "frames": 25 },
+  "SCCOLONY": { "w": 210, "h": 145, "frames": 60 },
+  "SCDESCENT": { "w": 210, "h": 145, "frames": 60 }
 }

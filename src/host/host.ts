@@ -281,6 +281,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
   let scene: ScnFull | null = null;
   let raceName = "";
   let levelCode = "NORM";
+  let startStar: number | null = null; // the star the game began on: fixed once, so that owning a planet elsewhere (or losing one) does not move the map's home and reset the camera
   let saving: Promise<void> = Promise.resolve();
   const set = (p: Partial<ReturnType<typeof useGame.getState>>) => useGame.setState(p); // lazy: store.ts and this file import each other
 
@@ -291,9 +292,10 @@ export function createHost(over: Partial<HostDeps> = {}) {
     const snap = engine.snapshot();
     const tunnels: Tunnel[] = scene?.tunnels ?? [];
     const systems = toSystems(snap, scene, raceName);
+    startStar ??= systems.find((s) => s.home)?.id ?? null;
     set({
       systems,
-      startStarId: systems.find((s) => s.home)?.id ?? null,
+      startStarId: startStar,
       fleets: toFleets(snap, scene),
       research: snap.research,
       ...(snap.research
@@ -506,6 +508,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     exposeDebug(e);
     sinceContactCheck = 0;
     resetMapState(); // a new / loaded game starts with a fresh map view
+    startStar = null;
     startClock();
     scenarioFile = file;
     scene = bytes ? applyExtraPlanets0(readScene(bytes), extra) : null;
@@ -733,6 +736,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     async terminate() {
       stopClock();
       resetMapState();
+      startStar = null;
       engine = null;
       scene = null;
       scenarioFile = "";

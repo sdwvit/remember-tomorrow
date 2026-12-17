@@ -40,6 +40,8 @@ export interface ScriptHost {
   talkTo?(race: number): void;
   /** Tests only: the interpreter behind the host (script attributes). */
   debugVm?: import("./vm/interp").Interpreter;
+  /** The script world for a save (RT-199): the VM and its handle table; absent for a host without a VM. */
+  world?: { vm: import("./vm/interp").Interpreter; handles: import("./scriptbind").Handles };
 }
 export const unansweredScript: ScriptHost = { ask: () => undefined };
 

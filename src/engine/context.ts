@@ -61,6 +61,8 @@ export type EngineCtx = {
   aiGalaxy: Galaxy | undefined;
   /** The script host of the AI: a run of it can wait on a player conversation. */
   aiScript: ScriptHost | undefined;
+  /** The script world (VM + handle table) of the AI, for a save (RT-199). */
+  aiWorld: (() => ScriptHost["world"]) | undefined;
   /** The AI context builder of the wiring: the player orders (ai/playerorders.ts) run the same battle / economy hosts. */
   aiContext: ((c: { tick: number; rng: MsvcRng }) => AiCtx) | undefined;
   /** The interactive battle the player has to play before time goes on (battle/pending.ts). */

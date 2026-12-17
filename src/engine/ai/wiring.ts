@@ -38,6 +38,8 @@ export type AiWiring = {
   onResult?: (result: DriverResult) => void;
   /** native 00434930: an empire lost its last presence. */
   killRace?: (empire: number) => void;
+  /** The AI state comes from a save of this engine: keep it, do not reset (RT-199). */
+  keepState?: boolean;
 };
 
 /** Registers the science model and the AI driver in the step table and resets the AI state (native 004a01d0) for a new game / load. */
@@ -45,7 +47,9 @@ export const wireAi = (
   steps: StepTable,
   w: AiWiring,
 ): { context: (c: { tick: number; rng: AiCtx["rng"] }) => AiCtx } => {
-  resetAiState(w.g);
+  if (!w.keepState) {
+    resetAiState(w.g);
+  }
   const ctxOf = (c: { tick: number; rng: AiCtx["rng"] }): AiCtx => {
     const design = makeDesignContext(w.g, c.rng, w.designHooks);
     designContext.current = w.world ? { ...design, world: w.world } : design; // designFor / createDesignDirect read it
