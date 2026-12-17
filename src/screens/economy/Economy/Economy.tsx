@@ -138,13 +138,14 @@ const PRODUCES: Record<number, string> = {
   7: "Provisions",
   8: "Production",
 };
+const COST_NAMES = [...RES.map((r) => r.name), "Special equipment", "Workers"];
 const BuildingStats = ({ kind, info }: { kind: number; info: NonNullable<ReturnType<typeof game.projectInfo>> }) => {
   const t = useT();
   const stats: Row[] = [{ label: t("Time"), value: info.months ?? "–" }];
-  const yields: Row[] = [{ label: t(PRODUCES[kind] ?? "Output"), value: info.production }];
-  // the same full names as the ship preview (RES is in the native resource order); the native short names only for the kinds RES lacks
+  const yields: Row[] = [{ label: t(PRODUCES[kind] ?? "Output"), value: `+${info.production} ${t("/ month")}` }];
+  // full names, never the native short ones (COST_LABELS order)
   const costs: Row[] = info.costs.map((c) => ({
-    label: t(RES[COST_LABELS.indexOf(c.label as (typeof COST_LABELS)[number])]?.name ?? c.label),
+    label: t(COST_NAMES[COST_LABELS.indexOf(c.label as (typeof COST_LABELS)[number])] ?? c.label),
     value: c.amount,
   }));
   return (

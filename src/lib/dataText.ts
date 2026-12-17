@@ -475,6 +475,7 @@ export const D: Record<string, { uk: string }> = {
   Population: { uk: "Населення" },
   "(not enough resources)": { uk: "(не вистачає ресурсів)" },
   "/yr": { uk: "/рік" },
+  "/ month": { uk: "/ міс" },
   Range: { uk: "Дальність" },
   Name: { uk: "Назва" },
   Order: { uk: "Наказ" },

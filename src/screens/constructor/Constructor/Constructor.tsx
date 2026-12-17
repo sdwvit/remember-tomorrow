@@ -992,14 +992,14 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     if (armour) {
       row({ label: t(armour.name) });
     }
-    // the five resource costs, scarcest first as natively: Burmiton, Riidium, Metal, Organics, Plutonium
+    // the five resource costs, in the stock order of the economy screen (costs[k] is resource k): Burmiton, Riidium, Metal, Organics, Plutonium
     (
       [
-        [4, "Burmiton"],
-        [3, "Riidium"],
+        [0, "Burmiton"],
+        [1, "Riidium"],
         [2, "Metal"],
-        [1, "Organics"],
-        [0, "Plutonium"],
+        [3, "Organics"],
+        [4, "Plutonium"],
       ] as const
     ).forEach(([k, name]) => row({ label: t(name), value: stats.costs[k].toFixed(3) }));
     row(fact("Colony modules : {n}", stats.colonyModules));
