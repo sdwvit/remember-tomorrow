@@ -276,31 +276,30 @@
 } /* clip-path clips the scroll track to the rounded corners too (overflow alone does not */
 .dip__row {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: stretch;
   align-self: stretch;
   min-height: 0;
   gap: 8px;
   grid-column: 1 / -1;
-}
+} /* the reply on top, the actions under it */
 .dip__row .dip__reply {
-  flex: 2 1 0;
-  min-width: 0;
+  flex: 1 1 0;
+  min-height: 0;
 }
 .dip__actions {
   gap: 6px;
-  flex: 1 1 0;
+  flex: none;
   min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: stretch;
   justify-content: center;
-} /* buttons keep their own height and sit in the vertical middle of the column; it never stretches them */
+} /* one row of buttons under the reply, equal widths, wrapping on narrow screens */
 .dip__action {
-  width: 100%;
-  flex-shrink: 0;
+  flex: 1 1 0;
+  min-width: 140px;
 }
 .dip .dip__hint {
   color: #8a8a92;

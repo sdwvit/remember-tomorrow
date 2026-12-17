@@ -128,8 +128,9 @@ const Audience = ({
   const t = useT();
   const lang = useGame((g) => g.settings.language);
   const exchange = useGame((g) => g.settings.scientificExchange);
+  const inDialog = useGame((g) => !!g.dialog); // no new audience while a game dialogue waits
   const say = (pieces: string[]) => pieces.map((p) => tr(lang, p)).join(""); // the script glues the pieces together
-  const [picked, setPicked] = useState<number | null>(null); // the chosen answer, sent by OK
+  const [picked, setPicked] = useState<number | null>(null); // the chosen answer, sent by a second click on it
   const dialogKey = script ? `${script.text}|${script.options.map((o) => o.value).join(",")}` : "";
   useEffect(() => setPicked(null), [dialogKey]);
   const info = empireOf(e.race);
@@ -155,7 +156,7 @@ const Audience = ({
                 type="button"
                 className={`dip__choice${picked === o.value ? " is-picked" : ""}`}
                 aria-pressed={picked === o.value}
-                onClick={() => setPicked(o.value)}
+                onClick={() => (picked === o.value ? game.answerDialog(o.value) : setPicked(o.value))} // a second click on the picked answer sends it
               >
                 {`— ${say(o.labelParts)}`}
               </button>
@@ -245,8 +246,8 @@ const Audience = ({
                 <PlateButton
                   className="dip__action"
                   h={34}
-                  disabled={script.waitForChoice && picked === null}
-                  onPress={() => game.answerDialog(script.waitForChoice ? (picked ?? 0) : 0)}
+                  disabled={script.waitForChoice} // a choice is confirmed by clicking the picked answer again; OK only moves a line without choices on
+                  onPress={() => game.answerDialog(0)}
                 >
                   {t("OK")}
                 </PlateButton>
@@ -256,7 +257,7 @@ const Audience = ({
                 <PlateButton
                   className="dip__action"
                   h={34}
-                  disabled={e.own || !e.met || e.status !== "neutral"}
+                  disabled={inDialog || e.own || !e.met || e.status !== "neutral"}
                   onPress={() =>
                     game.diplomacyCommand({
                       type: "proposeAlliance",
@@ -269,7 +270,7 @@ const Audience = ({
                 <PlateButton
                   className="dip__action"
                   h={34}
-                  disabled={e.own || !e.met || !(e.partner || e.status === "allied")}
+                  disabled={inDialog || e.own || !e.met || !(e.partner || e.status === "allied")}
                   onPress={() =>
                     game.diplomacyCommand({
                       type: "breakAgreement",
@@ -282,7 +283,7 @@ const Audience = ({
                 <PlateButton
                   className="dip__action"
                   h={34}
-                  disabled={e.own || !e.met || !e.sharedScience}
+                  disabled={inDialog || e.own || !e.met || !e.sharedScience}
                   onPress={() =>
                     game.diplomacyCommand({
                       type: "stopJointResearch",
@@ -292,7 +293,7 @@ const Audience = ({
                 >
                   {t("Stop joint scientific research")}
                 </PlateButton>
-                <PlateButton className="dip__action" h={34} onPress={onEnd}>
+                <PlateButton className="dip__action" h={34} disabled={inDialog} onPress={onEnd}>
                   {t("End conversation")}
                 </PlateButton>
               </div>
@@ -308,7 +309,7 @@ const Audience = ({
               </div>
             </ScrollBox>
             <div className="dip__actions">
-              <PlateButton className="dip__action" h={34} disabled={e.own || !e.met} onPress={onStart}>
+              <PlateButton className="dip__action" h={34} disabled={inDialog || e.own || !e.met} onPress={onStart}>
                 {t("Start conversation")}
               </PlateButton>
             </div>
