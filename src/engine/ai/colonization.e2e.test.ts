@@ -10,7 +10,8 @@ import { NO_EMPIRE } from "./model";
 import { RACES } from "../races";
 import { readScriptText } from "./vm/scriptFile";
 
-const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
+const scenario = () =>
+  new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
 const newGame = (seed = 5) =>
   createEngine({
     scenario: scenario(),
@@ -101,6 +102,31 @@ describe("colonization end to end", () => {
     expect(star.slots[idx].owner).toBe(g.player);
     expect(fleet.groups[0].descent).toBe(2);
     expect(e.snapshot().planets.find((p) => p.starId === star.id && p.econ?.empire === g.player)).toBeDefined();
+  });
+
+  it("an auto scout explores unknown stars and never runs out of fuel away from a refuelling star", () => {
+    const e = newGame();
+    const g = e.debugGalaxy!()!;
+    const home = g.stars.find((s) => s.presence.has(g.player))!;
+    const ship = group(g.player, 0);
+    ship.design.range = ship.range = 7000; // the tunnels of this map are about 3100 long: one out and back
+    ship.design.speed = 30;
+    const fleet = createFleet(g, [ship], home);
+    fleet.owner = g.player;
+    const known = () => g.stars.filter((s) => s.knownBy.has(g.player)).length;
+    const before = known();
+    expect(e.dispatch({ type: "fleetOrder", fleetId: fleet.id, order: "autoScout" }).ok).toBe(true);
+    expect(e.fleetMenu!(fleet.id)).toContain("cancelAutoScout");
+    for (let i = 0; i < 60; i++) {
+      if (e.snapshot().dialog) {
+        e.dispatch({ type: "answerDialog", choice: 0 });
+      }
+      e.dispatch({ type: "advanceTick" });
+      expect(fleet.groups[0].range).toBeGreaterThanOrEqual(0);
+    }
+    expect(known()).toBeGreaterThanOrEqual(before + 8); // the 8 stars one tunnel from home, back home after each
+    expect(e.dispatch({ type: "fleetOrder", fleetId: fleet.id, order: "cancelAutoScout" }).ok).toBe(true);
+    expect(fleet.autoScout).toBe(false);
   });
 
   it("AI empires colonize free planets within 40 game years (480 months)", () => {

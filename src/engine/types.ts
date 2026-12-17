@@ -77,6 +77,8 @@ export type Command =
         | "cancelRoute"
         | "autoColonize"
         | "cancelAutoColonize"
+        | "autoScout"
+        | "cancelAutoScout"
         | "boardColonists"
         | "boardTroops"
         | "attack"

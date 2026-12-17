@@ -19,12 +19,14 @@ import { GroupState as S } from "./model";
 export type FleetMenuItem =
   | "cancelRoute" // 004ddbac: abort the route
   | "cancelAutoColonize" // 004ddaac
+  | "cancelAutoScout" // not native
   | "route" // 004dda60 shortest and 004dda74 safe route: the native handler arms the same mode for both (see orderRoute)
   | "attack" // 004dda58
   | "landTroops" // 004dda48
   | "landColonists" // 004ddb98
   | "colonize" // 004dda88
   | "autoColonize" // 004dda98
+  | "autoScout" // not native: playerscout.ts
   | "boardColonists" // 004ddac8
   | "boardTroops"; // 004ddae4
 
@@ -52,6 +54,9 @@ export function fleetMenuItems(g: Galaxy, fleet: Fleet): FleetMenuItem[] {
     if (autoColonizing) {
       items.push("cancelAutoColonize");
     }
+    if (fleet.autoScout) {
+      items.push("cancelAutoScout");
+    }
     return items;
   }
   items.push("route");
@@ -67,8 +72,15 @@ export function fleetMenuItems(g: Galaxy, fleet: Fleet): FleetMenuItem[] {
   if (colonistsAboard(fleet) > 0 && hasFreeSlot(star)) {
     items.push("colonize");
   }
-  if (fleet.groups.length === 1 && colonistCapacity(fleet) > 0) {
-    items.push(fleet.groups[0].state === S.Free ? "autoColonize" : "cancelAutoColonize");
+  if (autoColonizing) {
+    items.push("cancelAutoColonize");
+  } else if (fleet.groups.length === 1 && colonistCapacity(fleet) > 0 && !fleet.autoScout) {
+    items.push("autoColonize");
+  }
+  if (fleet.autoScout) {
+    items.push("cancelAutoScout");
+  } else if (!autoColonizing && canScout(fleet)) {
+    items.push("autoScout");
   }
   if (colonistsAboard(fleet) < colonistCapacity(fleet) && hasSlotOf(star, fleet.owner)) {
     items.push("boardColonists");
@@ -78,6 +90,13 @@ export function fleetMenuItems(g: Galaxy, fleet: Fleet): FleetMenuItem[] {
   }
   return items;
 }
+
+/** Auto scouting (not native) needs every ship to have a fuel tank and an engine. */
+export const canScout = (fleet: Fleet): boolean =>
+  fleet.groups.length > 0 &&
+  fleet.groups.every(
+    (grp) => (grp.design.range ?? 0) > 0 && Number.isFinite(grp.design.speed) && grp.design.speed! > 0,
+  );
 
 /** 004aadd0: every group has a partner (level 2 or more) of its race present at the star, so the fleet gets its range back there. */
 export const refuelsAt = (g: Galaxy, star: Star, fleet: Fleet): boolean =>
@@ -139,6 +158,15 @@ export const startAutoColonize = (fleet: Fleet): void => {
 /** "Прервать авто-колонизацию" (004ddaac): 004aab20 + 004ada60. */
 export const cancelAutoColonize = (fleet: Fleet): void => {
   clearFleetOrders(fleet);
+  trimRoute(fleet);
+};
+
+/** Auto scouting (not native, playerscout.ts): the fleet explores unknown stars from the next step on; cancelling keeps the hop in progress, like cancelRoute. */
+export const startAutoScout = (fleet: Fleet): void => {
+  fleet.autoScout = true;
+};
+export const cancelAutoScout = (fleet: Fleet): void => {
+  fleet.autoScout = false;
   trimRoute(fleet);
 };
 

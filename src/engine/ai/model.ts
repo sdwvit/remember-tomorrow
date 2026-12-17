@@ -109,6 +109,7 @@ export type Fleet = {
   hopLength: number; // +0x48 length of the current hop (link dist)
   owner: Empire; // +0x4c
   owners: EmpireSet; // +0x50 the owners of the groups
+  autoScout?: boolean; // not native: the player's fleet explores unknown stars on its own (playerscout.ts)
 };
 
 /** One posted message as data. `star` / `fleet` are the object the native ref points at (a fleet that died has none, like 00490e50). */

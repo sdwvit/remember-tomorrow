@@ -688,6 +688,8 @@ export const D: Record<string, { uk: string }> = {
   "Cancel route": { uk: "Перервати маршрут" },
   "Cancel auto colonization": { uk: "Перервати авто-колонізацію" },
   "Auto colonization": { uk: "Авто-колонізація" },
+  "Auto scouting": { uk: "Авто-розвідка" },
+  "Cancel auto scouting": { uk: "Перервати авто-розвідку" },
   "Take colonists aboard": { uk: "Взяти колоністів на борт" },
   "Take troops aboard": { uk: "Взяти десант на борт" },
   "Exit menu": { uk: "Вийти з меню" },

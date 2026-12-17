@@ -5,6 +5,7 @@ import type { AiCtx } from "./aictx";
 import { removeFleet } from "./fleetops";
 import { type Empire, type Galaxy, NO_EMPIRE } from "./model";
 import { orderPlayerColonyFleets } from "./playercolony";
+import { orderPlayerScoutFleets } from "./playerscout";
 import { freeStarList } from "./starlists";
 import { groupStrength } from "./strength";
 import { EMPIRE_COUNT } from "../races";
@@ -64,6 +65,7 @@ export function runAiDriver(ctx: AiCtx, steps: DriverSteps): DriverResult {
       alive++;
       if (empire === g.player) {
         orderPlayerColonyFleets(ctx);
+        orderPlayerScoutFleets(ctx);
       } else {
         steps.empireTurn(ctx, empire);
       }

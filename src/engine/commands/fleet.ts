@@ -8,6 +8,8 @@ import {
   cancelRoute,
   startAutoColonize,
   cancelAutoColonize,
+  startAutoScout,
+  cancelAutoScout,
   boardColonists,
   boardTroops,
 } from "../ai/playerorders";
@@ -55,6 +57,10 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
     startAutoColonize(fleet);
   } else if (cmd.order === "cancelAutoColonize") {
     cancelAutoColonize(fleet);
+  } else if (cmd.order === "autoScout") {
+    startAutoScout(fleet);
+  } else if (cmd.order === "cancelAutoScout") {
+    cancelAutoScout(fleet);
   } else if (!(cmd.order === "boardColonists" ? boardColonists(g, fleet) : boardTroops(g, fleet))) {
     return fail(ctx, "refused", "nothing to load");
   }
