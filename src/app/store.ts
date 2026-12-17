@@ -10,6 +10,7 @@ import type {
   EventView,
   GameOutcome,
   WinCondition,
+  FleetCard,
   PlanetEconView,
   PlanetListSort,
   PlayerDesignView,
@@ -101,7 +102,9 @@ export type FleetMark = {
   model?: string;
   designSpeed?: number;
   fuelTank?: number;
+  fuelReserve?: number;
   colony?: { loaded: number; capacity: number };
+  cards?: FleetCard[];
 }; // flight data (engine FleetView)
 export type Tunnel = { a: number; b: number; cost: number }; // star ids
 export type LastCommand = {
@@ -148,6 +151,7 @@ export const useGame = create<{
   pausedByEvent: number | null; // snapshot.pausedByEvent: id of the journal event that stopped the clock (its kind has the pause setting on); the journal opens on it
   playerDesigns: PlayerDesignView[]; // snapshot.playerDesigns: the Constructor designs stored in the running game
   journalOpen: boolean;
+  techFocus?: string; // a tech id the journal sends the Tech screen to: its applied science opens with the tech selected; the screen clears it
   mapFocusN: number; // bumped when the journal sends the map to a star: Screen remounts the star map, which reads mapState
   gameOver: GameOutcome | null; // snapshot.gameOver: set once the engine ended the game (victory / failure); the game-over screen shows until the player clicks it away
   dialog: DialogView | null; // an open script conversation (snapshot.dialog): the game clock waits for the answer
@@ -317,6 +321,7 @@ export const game = {
   talkTo: (race: number) => host.dispatch({ type: "talkTo", race })?.ok ?? false, // the race script opens its talk menu as a conversation
   answerDialog: (choice: number) => host.dispatch({ type: "answerDialog", choice }),
   fleetMenu: (fleetId: number) => host.fleetMenu(fleetId),
+  routePreview: (fleetId: number, starId: number) => host.routePreview(fleetId, starId),
   spaceportFleets: (planetId: number) => host.spaceportFleets(planetId),
   planetStats: (planetId: number) => host.planetStats(planetId),
   planetList: (sort: PlanetListSort) => host.planetList(sort),
@@ -358,21 +363,21 @@ export const game = {
   },
   // A click on a journal entry (native Monitor): star -> the star map selects it, fleet -> the map centres on it with it selected; other kinds do nothing.
   openEvent: (e: EventView) => {
-    if (e.starId === undefined && e.fleetId === undefined) {
-      return;
     if (e.kind === 0) {
-      useGame.setState({ screen: "tech" }); // a research entry opens the tech screen
+      useGame.setState({ screen: "tech", techFocus: e.args[0] }); // a research entry opens the tech screen on that tech
       return;
     }
+    if (e.starId === undefined && e.fleetId === undefined) {
+      return;
     }
     if (e.fleetId !== undefined) {
       mapState.focusFleet = e.fleetId;
     } else if (e.starId !== undefined) {
       mapState.sel = [e.starId];
       mapState.star = e.starId;
+      mapState.focusStar = e.starId; // the map pans to it
     }
     useGame.setState((g) => ({
-      mapState.focusStar = e.starId; // the map pans to it
       screen: "starmap", // the journal stays open: it is only hidden off the star map
       mapFocusN: g.mapFocusN + 1,
     }));
@@ -388,6 +393,11 @@ export const game = {
     }));
     if (useGame.getState().research) {
       void host.dispatch({ type: "setTechLock", index: i, locked: v });
+    }
+  },
+  resetQuotas: (scope: "core" | "applied") => {
+    if (useGame.getState().research) {
+      void host.dispatch({ type: "resetQuotas", scope });
     }
   },
   // an applied tech's quota (weight 0..20, the engine rejects anything else); every move of its slider goes out (throttled per frame, like the other sliders).

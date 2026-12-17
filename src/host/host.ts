@@ -1,7 +1,8 @@
 // Browser host: owns the single engine instance, loads scenario bytes, feeds it commands, publishes its snapshot to the store and
 // keeps the autosave. The engine core (src/engine) knows nothing of fetch, IndexedDB or React; everything that does lives here.
 import { EMPIRE_RACES, RACES } from "../engine/races";
-import { resetMapState } from "../screens/starmap/mapState";
+import type { Cam } from "../screens/battle/camera";
+import { mapState, resetMapState } from "../screens/starmap/mapState";
 import * as realEngine from "../engine";
 import type {
   Command,
@@ -21,6 +22,7 @@ import type {
   BuildingInfo,
   SavedState,
   SpaceportRow,
+  RoutePreview,
   Snapshot,
 } from "../engine";
 import * as realPersist from "../app/persist";
@@ -156,7 +158,9 @@ export const toFleets = (snap: Snapshot, scn?: ScnFull | null): FleetMark[] => {
     model: f.model,
     designSpeed: f.designSpeed,
     fuelTank: f.fuelTank,
+    fuelReserve: f.fuelReserve,
     colony: f.colony,
+    cards: f.cards,
     x: 0.05 + (f.x - x0) * k,
     y: 0.05 + (f.y - y0) * k,
     z: (f.z - zmid) * k,
@@ -171,6 +175,7 @@ export const toSystems = (snap: Snapshot, scn?: ScnFull | null, race?: string): 
   const { x0, y0, k, zmid } = frame(base);
   const mine = race ?? scn?.playerRace ?? "";
   const races = raceNames(snap, scn);
+  const known = new Set(snap.knownStars ?? []);
   const econBy = new Map(
     (snap.planets ?? []).filter((p) => p.econ).map((p) => [p.id, { id: p.id, name: p.name, econ: p.econ! }]),
   );
@@ -202,7 +207,7 @@ export const toSystems = (snap: Snapshot, scn?: ScnFull | null, race?: string): 
         starType: sc.type,
         body: BODY[colour] ?? "#ffffff",
         size: SIZE[Math.max(0, SIZE_WORDS.indexOf(sizeWord))],
-        explored: mine !== "" && (sc.visited.includes(mine) || !!planetList?.some((p) => p.home)), // explored = the player's faction is in the star's `visited` list (race names as in the scenario), or he owns a planet here (PEPTIDE lists nobody as visited: without this his own home star would show as unexplored, owner and home mark hidden, 0 own planets)
+        explored: mine !== "" && (sc.visited.includes(mine) || known.has(s.id) || !!planetList?.some((p) => p.home)), // explored = the player's faction is in the star's `visited` list (race names as in the scenario), or he owns a planet here (PEPTIDE lists nobody as visited: without this his own home star would show as unexplored, owner and home mark hidden, 0 own planets)
         visitedBy: sc.visited,
         planetList,
         home: !!planetList?.some((p) => p.home),
@@ -365,14 +370,16 @@ export function createHost(over: Partial<HostDeps> = {}) {
     const state = engine.save();
     const meta = { scenario: scenarioFile, revision: state.revision };
     saving = saving.then(() =>
-      d.persist.saveAuto({ engine: state, scenarioFile, race: raceName, level: levelCode }, meta).then(
-        () => void set({ saveError: null }),
-        (e) => void set({ saveError: String(e?.message ?? e) }),
-      ),
+      d.persist
+        .saveAuto({ engine: state, scenarioFile, race: raceName, level: levelCode, view: mapState.view }, meta)
+        .then(
+          () => void set({ saveError: null }),
+          (e) => void set({ saveError: String(e?.message ?? e) }),
+        ),
     );
     return saving;
   };
-  // The game clock: while the engine is not paused, run advanceTick at clock.ticksPerSecond / 10 (a month per command). The timer wakes every 100 ms; a long gap
+  // The game clock: while the engine is not paused, run advanceTick at clock.ticksPerSecond / 10 (a month per command). The timer wakes every 50 ms; a long gap
   // (background tab, suspended laptop) is cut to MAX_CATCHUP ticks so the game does not burst. One publish per wake, autosave at most once a second.
   // How often the screen follows the clock, in steps: every step on the 4 slowest settings (3 days), twice a month on the 5th, once a month from the 6th on.
   const publishEvery = (speed: number) => {
@@ -384,7 +391,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     }
     return 10;
   };
-  const TICK_MS = 100,
+  const TICK_MS = 50,
     MAX_CATCHUP = 80,
     TICKS_PER_MONTH = 10; // ticksPerSecond counts native steps (3 game days each); the clock dispatches one advanceStep per step so the date moves every 3 days (a whole month = 10 steps)
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -450,7 +457,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
         publish();
         return;
       }
-      if (!ok || !due) {
+      // a fleet in flight makes the screen follow at every wake (20 a second), so its icon moves smoothly even at the fast speeds
+      const flying = !due && ok > 0 && engine.snapshot().fleets.some((f) => f.destStarId != null && f.starId == null);
+      if (!ok || (!due && !flying)) {
         return;
       } // the game runs every step, the screen follows at publishEvery(speed) steps
       const { screen, settings } = useGame.getState();
@@ -473,6 +482,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     race: string,
     level = "NORM",
     extra?: SavedState["extraPlanets"],
+    view?: Cam,
   ) => {
     engine = e;
     sinceContactCheck = 0;
@@ -489,6 +499,11 @@ export function createHost(over: Partial<HostDeps> = {}) {
       lastCommand: null,
     });
     publish();
+    if (view) {
+      // the saved map camera: the map takes it as kept, because it was centred on this game's starting star
+      mapState.view = view;
+      mapState.star = toSystems(e.snapshot(), scene, raceName).find((x) => x.home)?.id ?? null;
+    }
   };
 
   return {
@@ -547,6 +562,10 @@ export function createHost(over: Partial<HostDeps> = {}) {
     /** The context-menu entries of a player fleet (engine.fleetMenu); empty without an engine. */
     fleetMenu(fleetId: number): FleetMenuItem[] {
       return engine?.fleetMenu?.(fleetId) ?? [];
+    },
+    /** The route a route order to the star would give the fleet (engine.routePreview); null when unreachable. */
+    routePreview(fleetId: number, starId: number): RoutePreview | null {
+      return engine?.routePreview?.(fleetId, starId) ?? null;
     },
     /** The fleets standing at the planet's star (engine.spaceportFleets). */
     spaceportFleets(planetId: number): FleetTableRow[] {
@@ -628,9 +647,10 @@ export function createHost(over: Partial<HostDeps> = {}) {
           scenarioFile: string;
           race?: string;
           level?: string;
+          view?: Cam;
         };
         const e = d.engine.restoreEngine(p.engine);
-        adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets);
+        adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets, p.view);
         return true;
       } catch (e) {
         set({ engineError: String((e as Error)?.message ?? e) });
@@ -644,10 +664,15 @@ export function createHost(over: Partial<HostDeps> = {}) {
       }
       const state = engine.save();
       try {
-        await d.persist.saveSlot(n, { engine: state, scenarioFile, race: raceName, level: levelCode }, undefined, {
-          scenario: scenarioFile,
-          revision: state.revision,
-        });
+        await d.persist.saveSlot(
+          n,
+          { engine: state, scenarioFile, race: raceName, level: levelCode, view: mapState.view },
+          undefined,
+          {
+            scenario: scenarioFile,
+            revision: state.revision,
+          },
+        );
         set({ saveError: null });
         return true;
       } catch (e) {
@@ -669,12 +694,13 @@ export function createHost(over: Partial<HostDeps> = {}) {
           scenarioFile: string;
           race?: string;
           level?: string;
+          view?: Cam;
         };
         if (!p.engine) {
           throw new Error("This save cannot be read");
         }
         const e = d.engine.restoreEngine(p.engine);
-        adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets);
+        adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets, p.view);
         await autosave();
         return true;
       } catch (e) {

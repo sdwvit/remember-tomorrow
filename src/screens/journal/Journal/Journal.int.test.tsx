@@ -38,7 +38,7 @@ describe("message journal", () => {
     render(<Journal />);
     expect(document.querySelector(".journal")).toBeNull();
   });
-  it("the journal opens when an event stopped the clock (pausedByEvent); every event is listed, newest first; closing marks all read", () => {
+  it("the journal opens when an event stopped the clock (pausedByEvent); every event is listed, oldest first; closing marks all read", () => {
     const dispatch = vi.spyOn(host, "dispatch").mockReturnValue(null);
     useGame.setState({
       events: [ev(1, 5), ev(2, 10)],
@@ -47,8 +47,8 @@ describe("message journal", () => {
     });
     render(<Journal />);
     const rows = [...document.querySelectorAll(".journal__row")].map((r) => r.textContent);
-    expect(rows[0]).toContain("event 2");
-    expect(rows[1]).toContain("event 1");
+    expect(rows[0]).toContain("event 1");
+    expect(rows[1]).toContain("event 2");
     fireEvent.click(document.querySelector(".journal")!);
     expect(useGame.getState().journalOpen).toBe(true); // a click does not close it
     game.toggleJournal(); // the Journal button does
@@ -63,7 +63,7 @@ describe("message journal", () => {
     render(<Journal />);
     fireEvent.click(screen.getByText("event 1"));
     expect(mapState.sel).toEqual([7]);
-    expect(useGame.getState().journalOpen).toBe(true);
+    expect(useGame.getState().journalOpen).toBe(false); // a click on an entry also closes the journal
     act(() => useGame.setState({ journalOpen: true }));
     fireEvent.click(screen.getByText("event 2"));
     expect(mapState.focusFleet).toBe(3);

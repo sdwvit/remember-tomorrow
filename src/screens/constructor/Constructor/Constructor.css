@@ -368,6 +368,8 @@
 .constructor__list {
   flex: 1;
   min-height: 0;
+  display: flex; /* bounds the inner scroll box to the list's height, so a long list scrolls */
+  flex-direction: column;
   background: #000;
   overflow: hidden;
 }

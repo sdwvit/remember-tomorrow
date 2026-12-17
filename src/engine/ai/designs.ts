@@ -50,6 +50,7 @@ export const toShipDesign = (r: DesignRecord): ShipDesign => ({
   id: r.id,
   invasionModules: r.descentModules,
   colonyModules: r.colonyModules,
+  scannerRange: r.scannerRange,
   health: r.health,
   shieldReload: r.shieldReload,
   shipClass: r.body.class,

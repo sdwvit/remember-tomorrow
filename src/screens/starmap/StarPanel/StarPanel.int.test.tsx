@@ -20,6 +20,7 @@ const econ = (o: Partial<PlanetEconView>): PlanetEconView => ({
   popMod: 1.2,
   resources: [true, true, false, false, false, true],
   queue: [],
+  orders: 0,
   ...o,
 });
 const own: StarSystem = {
@@ -85,9 +86,10 @@ describe("StarPanel", () => {
     expect(screen.getByText("Science: -5%")).toBeTruthy();
     expect(screen.getByText("Growth: +4%")).toBeTruthy();
   });
-  it("unexplored enemy star: empty panel", () => {
+  it("unexplored enemy star: panel only says Unknown system", () => {
     render(<StarPanel system={{ ...enemy, explored: false }} playerRace="Земляне" />);
-    expect(document.querySelector(".starpanel")!.childElementCount).toBe(0);
+    expect(document.querySelector(".starpanel--empty")!.textContent).toBe("Unknown system");
+    expect(document.querySelector(".starpanel__planet")).toBeNull();
   });
   it("a planet sphere turns through a CSS animation on hover only (no JS timer)", () => {
     const css = readFileSync("src/screens/starmap/StarPanel/StarPanel.css", "utf8");

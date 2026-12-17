@@ -1,10 +1,10 @@
 // The UI's fleet list, read from the AI galaxy (the single fleet state of the engine once the AI runs).
 import type { Galaxy } from "./ai/model";
-import type { FleetIcon, FleetInit, FleetView } from "./types";
+import type { FleetCard, FleetIcon, FleetInit, FleetView } from "./types";
 import type { Fleet } from "./ai/model";
 import { slowestSpeed } from "./ai/fleetmove";
 import { HULL_CLASS_NAMES } from "./nativeWords";
-import { EQUIPMENT, EQUIP_SPECIAL, SPECIAL_FUEL } from "./ai/equip";
+import { fuelOf } from "./ai/equip";
 import type { ShipDesign } from "./ai/model";
 
 /** 004aac00: the fleet mark glyph. Over the groups of the fleet: a group whose design body has class (Ship_Type +0x20) above 1 makes the mark a warship (glyph 3), and one of body type (+0x24) 9 or 10
@@ -40,7 +40,7 @@ const positionOf = (f: Fleet, t: number): Point => {
 const shipsOf = (f: Fleet, initShips: readonly { class: number; count: number }[] | undefined): Map<number, number> => {
   const ships = new Map<number, number>();
   for (const grp of f.groups) {
-    ships.set(grp.design.id, (ships.get(grp.design.id) ?? 0) + grp.count);
+    ships.set(grp.design.id, (ships.get(grp.design.id) ?? 0) + 1); // a group is one ship (its count is the hit points)
   }
   if (f.groups.length === 0) {
     for (const s of initShips ?? []) {
@@ -73,13 +73,7 @@ const tankOf = (d: ShipDesign): number | undefined => {
   if (tankCache.has(d)) {
     return tankCache.get(d);
   }
-  let sum = 0;
-  for (const it of d.items) {
-    const e = EQUIPMENT.find((q) => q.class === EQUIP_SPECIAL && q.tech === it.tech && q.forClass === it.forClass);
-    if (e?.kind === SPECIAL_FUEL) {
-      sum += e.value as number;
-    }
-  }
+  const sum = fuelOf(d.items);
   const tank = sum > 0 ? sum : undefined;
   tankCache.set(d, tank);
   return tank;
@@ -90,24 +84,44 @@ const detailsOf = (f: Fleet) => {
   const counts = new Map<string, number>();
   let capacity = 0,
     loaded = 0;
-  const tanks: number[] = [];
+  const tanks: number[] = [],
+    reserves: number[] = [];
   for (const g of f.groups) {
-    counts.set(g.design.name, (counts.get(g.design.name) ?? 0) + g.count);
+    counts.set(g.design.name, (counts.get(g.design.name) ?? 0) + 1); // a group is one ship, its count is that ship's hit points
     capacity += (g.design.colonyModules ?? 0) * g.count;
-    loaded += g.modules;
+    loaded += g.modules * g.count; // same weighting as the capacity, so a fully loaded fleet reads n/n
     const tank = tankOf(g.design) ?? g.design.range;
     if (tank !== undefined) {
       tanks.push(tank);
+      // the tank is full while the group has its whole design range; flying burns the range, so the reserve falls in the same proportion
+      const full = g.design.range ?? 0;
+      reserves.push(full > 0 ? tank * Math.min(1, Math.max(0, (g.range ?? full) / full)) : tank);
     }
   }
   const names = [...counts];
   return {
-    hullClass: HULL_CLASS_NAMES[Math.min(Math.max(...f.groups.map((g) => g.design.sizeIndex)), HULL_CLASS_NAMES.length - 1)],
+    hullClass:
+      HULL_CLASS_NAMES[Math.min(Math.max(...f.groups.map((g) => g.design.sizeIndex)), HULL_CLASS_NAMES.length - 1)],
     model: names.length === 1 ? names[0][0] : names.map(([n, c]) => `${n} x${c}`).join(", "),
     designSpeed: slowestSpeed(f),
-    ...(tanks.length > 0 ? { fuelTank: Math.min(...tanks) } : {}),
+    ...(tanks.length > 0 ? { fuelTank: Math.min(...tanks), fuelReserve: Math.min(...reserves) } : {}),
     colony: { loaded: Math.floor(loaded / 300), capacity: Math.floor(capacity / 300) }, // shown per 300 ships
   };
+};
+
+/** One card per project (design) name and owner: the ships of that pair only, with the same details as the whole fleet. */
+const cardsOf = (f: Fleet): FleetCard[] => {
+  const byKey = new Map<string, Fleet["groups"]>();
+  for (const g of f.groups) {
+    const key = `${g.design.name}|${g.owner ?? f.owner}`;
+    byKey.set(key, [...(byKey.get(key) ?? []), g]);
+  }
+  return [...byKey.values()].map((groups) => ({
+    shipCount: groups.length,
+    hp: groups.reduce((n, g) => n + g.count, 0),
+    maxHp: groups.reduce((n, g) => n + g.design.health, 0),
+    ...detailsOf({ ...f, groups }),
+  }));
 };
 
 /** `initFleets` supplies the ship lists of fleets that have no groups yet (an engine without the AI has no design table to build groups from). */
@@ -135,6 +149,6 @@ export const fleetViews = (g: Galaxy, initFleets: readonly FleetInit[] = []): Fl
       shipCount: [...ships.values()].reduce((n, c) => n + c, 0),
       ships: [...ships].map(([cls, count]) => ({ class: cls, count })),
       name: f.name,
-      ...(f.groups.length > 0 ? { icon: fleetIcon(f), ...detailsOf(f) } : {}),
+      ...(f.groups.length > 0 ? { icon: fleetIcon(f), ...detailsOf(f), cards: cardsOf(f) } : {}),
     };
   });

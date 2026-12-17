@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadTech } from "../../../game/tech";
 import { journalText } from "../journalText";
 import "./Journal.css";
@@ -6,7 +6,7 @@ import { Text } from "../../../ui/Text";
 import { useT } from "../../../lib/i18n";
 import { useGame, game } from "../../../app/store";
 
-// The message journal (native EventsMonitor): every event the game posted, newest first; a click on an entry with a star or a fleet goes to it on the star map.
+// The message journal (native EventsMonitor): every event the game posted, oldest first, new ones at the bottom, the list scrolls (about 10 rows visible); a click on an entry with a star or a fleet goes to it on the star map.
 // Plain placeholder layout. Key J toggles it on the star map.
 export const Journal = () => {
   const open = useGame((g) => g.journalOpen);
@@ -43,6 +43,14 @@ export const Journal = () => {
       game.openJournal();
     }
   }, [pausedBy]); // an event of a pause-enabled kind stopped the game
+  const newest = events.length ? events[events.length - 1].id : -1;
+  const seen = useRef(newest);
+  useEffect(() => {
+    if (newest > seen.current) {
+      game.openJournal(); // any new notification opens the journal
+    }
+    seen.current = newest;
+  }, [newest]);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (open && screen === "starmap" && e.key === "Escape") {
@@ -66,17 +74,24 @@ export const Journal = () => {
     window.addEventListener("keydown", on, true);
     return () => window.removeEventListener("keydown", on, true);
   }, [open, screen]);
-  if (!open || screen !== "starmap") {
+  const listRef = useRef<HTMLUListElement>(null);
+  const shown = open && screen === "starmap";
+  useEffect(() => {
+    if (shown && listRef.current) {
+      listRef.current.scrollTop = listRef.current.scrollHeight; // keep the newest entry in view
+    }
+  }, [shown, events.length]);
+  if (!shown) {
     return null; // off the star map it is hidden, journalOpen is kept so it is back on return
   }
-  const rows = [...events].reverse();
+  const rows = events;
   return (
     <div className="journal" role="dialog">
       <div className="journal__panel">
         <Text size={16} bold>
           {t("Message journal")}
         </Text>
-        <ul className="journal__list">
+        <ul className="journal__list" ref={listRef}>
           {rows.length === 0 && (
             <li>
               <Text size={12}>{t("No messages")}</Text>
@@ -88,7 +103,10 @@ export const Journal = () => {
               <li
                 key={e.id}
                 className={`journal__row${go ? " journal__row--go" : ""}${e.read ? "" : " journal__row--new"}`}
-                onClick={() => game.openEvent(e)}
+                onClick={() => {
+                  game.openEvent(e);
+                  game.toggleJournal(); // a click on an entry also toggles the journal (closes it)
+                }}
               >
                 <Text
                   size={12}

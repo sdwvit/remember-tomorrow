@@ -9,6 +9,9 @@
   overflow: hidden;
   white-space: nowrap;
 }
+.fleetp--title {
+  align-items: center; /* the fleet name at the middle top of the side panel */
+}
 .fleetp__head {
   display: flex;
   justify-content: space-between;

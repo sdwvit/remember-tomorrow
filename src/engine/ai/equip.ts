@@ -73,15 +73,20 @@ export interface EquipItem {
 
 export const EQUIPMENT = equipJson as unknown as EquipItem[];
 
-export const equipOfClass = (cls: number): EquipItem[] =>
-  EQUIPMENT.filter((e) => e.class === cls);
+/** The fuel the fitted tanks hold (the Constructor's "Fuel tank volume"): the sum of the fuel specials' value. */
+export const fuelOf = (items: readonly { tech: string; forClass: number }[]): number => {
+  let sum = 0;
+  for (const it of items) {
+    const e = EQUIPMENT.find((q) => q.class === EQUIP_SPECIAL && q.tech === it.tech && q.forClass === it.forClass);
+    if (e?.kind === SPECIAL_FUEL) {
+      sum += e.value as number;
+    }
+  }
+  return sum;
+};
+
+export const equipOfClass = (cls: number): EquipItem[] => EQUIPMENT.filter((e) => e.class === cls);
 
 /** 0041ac00 style lookup by name for a hull class (the file lists one record per class under the same name). */
-export const findEquip = (
-  cls: number,
-  name: string,
-  forClass: number,
-): EquipItem | undefined =>
-  EQUIPMENT.find(
-    (e) => e.class === cls && e.name === name && e.forClass === forClass,
-  );
+export const findEquip = (cls: number, name: string, forClass: number): EquipItem | undefined =>
+  EQUIPMENT.find((e) => e.class === cls && e.name === name && e.forClass === forClass);

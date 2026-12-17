@@ -33,6 +33,7 @@ export type Command =
   | { type: "setTechWeight"; techId: string; weight: number }
   | { type: "setTechShare"; techId: string; share: number } // quota bar of an applied tech (0..1); the open applied techs' bars always sum to 100%
   | { type: "setTechLock"; index: number; locked: boolean }
+  | { type: "resetQuotas"; scope?: "core" | "applied" } // quotas back to the start of the game: the open applied techs to equal weights, the four core bars to their start values; no scope = both
   // The share (0..1) of the four core-science scientists a discipline gets (index 0..3: BIOLOGY, CHEMISTRY, MATHEMATICS, PHYSICS). The engine rescales the other unlocked
   // ones so the four stay a whole and leaves the locked ones (native FUN_0048de90); the result is ResearchView.disciplineShares. Built in engine/research.ts (native FUN_0048de90 / 0048f9f0 / 0048e090): the bar is capped by the locked ones, min 1/10000 for the others, the first unlocked other bar takes the remainder.
   | { type: "setDisciplineShare"; index: number; share: number }
@@ -85,6 +86,10 @@ export type Command =
       targetFleetId?: number;
       slot?: number;
     }
+  // "Fleet formation" > "Split fleet" (native 004a6b30): the ships of the named designs leave the player's fleet for a new fleet at the same star; the rest stays. Both parts must be non-empty.
+  | { type: "splitFleet"; fleetId: number; designs: string[] }
+  // "Fleet formation" > "Transfer to another fleet": the ships of the named designs join another player fleet at the same star; an emptied fleet is retired.
+  | { type: "transferShips"; fromFleetId: number; toFleetId: number; designs: string[] }
   // КОСМОПОРТ (native 0042b740): send `amount` of a resource kind (0..5) from one owned planet to another owned planet that has a spaceport; the destination gets amount / 1.2.
   | {
       type: "spaceportTransfer";
@@ -152,7 +157,8 @@ export type PlanetEconView = {
   sciMod: number; // +0xb0 science multiplier
   popMod: number; // +0xb4 population growth multiplier
   resources: boolean[]; // 6 resource kinds present on the planet (native g_0042fb50)
-  queue: number[]; // item types of the build queue in order (>= 0x6f = ship item)
+  queue: number[]; // every item of the planet in native order: built buildings (type < 0x6f), project orders (0x6f + kind) and ship orders (>= 1000)
+  orders: number; // how many of them are still in progress (the rows of planetQueue / the star panel's current item): what "building" means to the player
 };
 export type PlanetView = {
   id: PlanetId;
@@ -192,6 +198,11 @@ export type FleetInit = {
 };
 /** The mark of a fleet on the star map (native glyph 4 / 3 / 5 of 004aac00): only small ships; at least one ship of a hull class above 1; such a ship of body type 9 or 10 (the largest hulls). */
 export type FleetIcon = "small" | "warship" | "capital";
+/** One card of the own-fleet panel: the ships of one project (design) name, with the details of the whole-fleet fields below. */
+export type FleetCard = { hp: number; maxHp: number } & Pick<
+  FleetView,
+  "shipCount" | "hullClass" | "model" | "designSpeed" | "fuelReserve" | "fuelTank" | "colony"
+>;
 export type FleetView = {
   id: number;
   owner: EmpireId;
@@ -217,8 +228,10 @@ export type FleetView = {
   hullClass?: string; // the native hull class name of the largest ship (Корвет, Дредноут, ...)
   model?: string; // the design name (several designs: "Name x3, Other x1")
   designSpeed?: number; // the slowest group's design speed (at least 3)
+  fuelReserve?: number; // the fuel left: the tank scaled by the share of the design range the fleet has left (smallest over the groups)
   fuelTank?: number; // the smallest fuel capacity of the fitted tanks among the groups (the design range when the items are unknown)
   colony?: { loaded: number; capacity: number }; // colony modules on board / the designs' slots
+  cards?: FleetCard[]; // the panel shows one card per project name
 };
 
 // Game clock. The native counter (DAT_005a7288) ticks once per 3 game days: 10 ticks = 1 month, 120 = 1 year, day of month =
@@ -255,6 +268,8 @@ export type ResearchView = {
   disciplines: Record<Discipline, { points: number; scientists: number }>; // the four root sciences (bar fill is derived by the UI)
   techs: Record<string, TechState>; // by TECH.ALL id
   share: number; // scientists on the core sciences / all, 0..1 (native SABar value / 10000)
+  startShare?: number; // the quota each open applied tech had at the start of the game (an equal share): a double click on a quota slider sets it back to this
+  startDisciplineShares?: number[]; // the four core bars at the start of the game, the default of their sliders
   disciplineShares?: number[]; // the four core-science bars, fractions v/10000 after the native rule (sum 1); the UI renders these (engine/research.ts; the UI falls back to scientists / sum)
   scientistsTotal?: number; // all scientists of the race (core + the rest); core = round(share * scientistsTotal)
   totals?: { scientists: number; points: number; others: number }; // snapshot only: core window totals row (core scientists, sum of the four points) and the applied window's total (scientists outside the core)
@@ -297,6 +312,7 @@ export type Snapshot = {
     technologyScale: number;
   };
   stars: StarView[]; // filled by the full scenario reader (Stage 0 step 2); empty in the stub
+  knownStars?: number[]; // ids of the stars the local empire knows: its planets are there, or one of its fleets has been (a fleet entering orbit marks the star, also on the way along a route)
   planets: PlanetView[];
   fleets: FleetView[]; // empty when the engine was created without fleet data
   diplomacy?: DiplomacyView; // relations of the local empire to every other empire
@@ -368,6 +384,9 @@ import type { PlanetStats } from "./economy/planetStats";
 export type SpaceportRow = { id: number; label: string; stock?: number };
 
 // ---- the engine ---------------------------------------------------------------------------------------------------
+/** The route a route order would give a fleet: the star ids, the days it takes and the fuel (jump range) it needs between two refuelling stars. */
+export type RoutePreview = { stars: number[]; days: number; fuel: number };
+
 export interface Engine {
   dispatch(cmd: Command): CommandResult;
   snapshot(): Readonly<Snapshot>;
@@ -377,6 +396,8 @@ export interface Engine {
   /** The end of the game (victory / failure), null while it goes on. */
   gameOver?(): GameOutcome | null;
   fleetMenu?(fleetId: number): FleetMenuItem[];
+  /** The star ids of the route the "Shortest route" order would give the player fleet to the star (ai/playerorders.ts planRoute, range included); null when unreachable. */
+  routePreview?(fleetId: number, starId: number): RoutePreview | null;
   /** СПИСОК ПЛАНЕТ (native 0042b370): the local empire's planets as table rows in the order the sort asks for; the pick opens that planet's economy screen. Empty without an economy. */
   /** The four numbers of the economy screen with their growth per year (economy/planetStats.ts); undefined for an unknown planet or without an economy. */
   planetStats?(planetId: PlanetId): PlanetStats | undefined;

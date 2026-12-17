@@ -67,7 +67,13 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
   const row = (k: keyof typeof ROW, n: number) =>
     t(ROW[k]).replace("{n}", k === "pop" || k === "free" ? String(n) : sign(n));
   if (system.explored === false) {
-    return <ScrollBox className="starpanel starpanel--empty" />;
+    return (
+      <ScrollBox className="starpanel starpanel--empty">
+        <div className="starpanel__in">
+          <div className="text">{t("Unknown system")}</div>
+        </div>
+      </ScrollBox>
+    );
   }
   const planets = system.planetList ?? [];
   return (

@@ -30,6 +30,7 @@ const AppRow = memo(
     label,
     selected,
     weight,
+    equal,
     known,
     muted,
     sci,
@@ -40,6 +41,7 @@ const AppRow = memo(
     label: string;
     selected: boolean;
     weight: number;
+    equal: number; // the default quota: what the game started with
     known: boolean;
     muted: boolean;
     sci: string;
@@ -73,6 +75,7 @@ const AppRow = memo(
           step={0.001}
           disabled={!known || muted}
           onChange={(v) => game.setTechShare(id, v)}
+          onReset={() => game.setTechShare(id, equal)}
         />
         <span className="tech__stat tech__row-sci">{sci}</span>
         <span className="tech__stat tech__row-pts">{pts}</span>
@@ -142,6 +145,7 @@ const DisciplineGrid = ({
               step={0.0001}
               disabled={locked[i] || !research}
               onChange={(s) => game.setDisciplineShare(i, s)}
+              onReset={() => game.setDisciplineShare(i, research?.startDisciplineShares?.[i] ?? 0.25)}
             />
             <span className="tech__stat tech__stat-sci">{v ? v.scientists : ""}</span>
             <span className="tech__stat tech__stat-pts">{v ? v.points : ""}</span>
@@ -149,6 +153,16 @@ const DisciplineGrid = ({
         );
       })}
       <Text className="tech__hd tech__total-label">{t("Total")}</Text>
+      <PlateButton
+        className="tech__reset-core"
+        w={0}
+        h={25}
+        hint={t("Reset quotas to their start values")}
+        disabled={!research}
+        onPress={() => game.resetQuotas("core")}
+      >
+        {t("Reset quotas")}
+      </PlateButton>
       <span className="tech__stat tech__total-sci">
         {research ? (research.totals?.scientists ?? sci.reduce((a, b) => a + b, 0)) : ""}
       </span>
@@ -208,6 +222,23 @@ export const Tech = () => {
   // the bottom list: the fields the selected applied tech opens; a field that is not open yet explains what it still needs
   const fieldList = useMemo(() => (sel && data ? unlocks(data.techs, sel) : []), [sel, data]);
   const [picked, setPicked] = useState<string>(); // the available field last clicked: its spinning model is in the slot
+  const techFocus = useGame((g) => g.techFocus);
+  useEffect(() => {
+    if (!techFocus || !data) {
+      return;
+    }
+    // the journal sent us here: select the applied science that opens this tech (or the tech itself when it is applied) and pick the tech
+    const applied = data.techs.find(
+      (x) =>
+        x.category === "applied" && (x.id === techFocus || unlocks(data.techs, x.id).some((f) => f.id === techFocus)),
+    );
+    if (applied) {
+      setSel(applied.id);
+      setPicked(applied.id === techFocus ? undefined : techFocus);
+      setNeedId(undefined);
+    }
+    useGame.setState({ techFocus: undefined });
+  }, [techFocus, data]);
   const isOpen = (id: string) => !research || st(id)?.open === true;
   const pickField = (id: string) => {
     if (id === (needId ?? picked)) {
@@ -272,6 +303,9 @@ export const Tech = () => {
     (a, [id, x]) => (x.open && !DISC.some((d) => d.id === id) ? a + x.weight : a),
     0,
   );
+  const openCount = Object.entries(research?.techs ?? {}).filter(
+    ([id, x]) => x.open && !DISC.some((d) => d.id === id),
+  ).length;
   const appliedPoints = Object.entries(research?.techs ?? {}).reduce(
     (a, [id, x]) => (DISC.some((d) => d.id === id) ? a : a + x.points),
     0,
@@ -287,6 +321,7 @@ export const Tech = () => {
       label={name(e)}
       selected={e.id === sel}
       weight={shareOf(e.id)}
+      equal={research?.startShare ?? (openCount > 0 ? 1 / openCount : 0)}
       known={!!research}
       muted={rowMuted(e.id)}
       sci={research ? String(st(e.id)?.scientists ?? 0) : ""}
@@ -350,6 +385,15 @@ export const Tech = () => {
             <div className="tech__others-row">
               <span className="tech__app-gap" />
               <Text className="tech__hd tech__others-label">{t("Total")}</Text>
+              <PlateButton
+                className="tech__reset-quotas"
+                w={0}
+                h={25}
+                hint={t("Reset quotas to their start values")}
+                onPress={() => game.resetQuotas("applied")}
+              >
+                {t("Reset quotas")}
+              </PlateButton>
               <span className="tech__stat tech__others-sci" title={t("Scientists")}>
                 {research.totals.others}
               </span>

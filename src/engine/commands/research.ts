@@ -1,12 +1,12 @@
 import type { Command, CommandResult } from "../types";
 import type { EngineCtx } from "../context";
-import { applyBars, dragBar, dragWeights, DISCIPLINES } from "../research";
+import { applyBars, dragBar, dragWeights, DEFAULT_WEIGHT, DISCIPLINES } from "../research";
 import { fail } from "./result";
 
 type ResearchCommand = Extract<
   Command,
   {
-    type: "setScientistShare" | "setTechWeight" | "setTechShare" | "setTechLock" | "setDisciplineShare";
+    type: "setScientistShare" | "setTechWeight" | "setTechShare" | "setTechLock" | "setDisciplineShare" | "resetQuotas";
   }
 >;
 
@@ -88,6 +88,19 @@ export function researchCommand(ctx: EngineCtx, cmd: ResearchCommand): CommandRe
       return bad("weight must be an integer 0..20");
     }
     t.weight = cmd.weight;
+  } else if (cmd.type === "resetQuotas") {
+    for (const id of cmd.scope === "core" ? [] : appliedIds) {
+      const t = research.techs[id];
+      t.weight = t.open ? DEFAULT_WEIGHT : 0;
+    }
+    if (cmd.scope !== "applied") {
+      const start = research.startDisciplineShares ?? [0.25, 0.25, 0.25, 0.25];
+      applyBars(
+        research,
+        start.map((x) => Math.round(x * 10000)),
+        research.scientistsTotal!,
+      );
+    }
   } else {
     if (!Number.isInteger(cmd.index) || cmd.index < 0 || cmd.index > 3) {
       return bad("lock index must be 0..3");

@@ -394,20 +394,21 @@ export const designStats = (
     }
   }
   const d = toShipDesign(rec);
+  const live = power >= 0; // without the power the engines do not run, the turrets do not shoot, the scanners do not scan, the hangars do not open and the colony and descent modules do not work
   return {
     power,
     weight: rec.weight,
     costs: rec.costs,
-    speed: d.speed ?? 0,
-    attack: d.attack,
+    speed: live ? (d.speed ?? 0) : 0,
+    attack: live ? d.attack : 0,
     defence: d.defence,
     health: d.health,
     shields: rec.shields,
     capacity: d.capacity,
-    hangarLimit: rec.hangarLimit,
-    colonyModules: rec.colonyModules,
-    invasionModules: rec.descentModules,
-    scannerRange: rec.scannerRange,
+    hangarLimit: live ? rec.hangarLimit : 0,
+    colonyModules: live ? rec.colonyModules : 0,
+    invasionModules: live ? rec.descentModules : 0,
+    scannerRange: live ? rec.scannerRange : 0,
     engines,
     weapons,
     problems,

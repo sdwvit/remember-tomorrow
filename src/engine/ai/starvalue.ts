@@ -47,21 +47,23 @@ export const refreshSlotValues = (g: Galaxy, tick: number): void => {
     return;
   }
   g.valueTick = tick;
+  // One pass over the planets: the n-th record pointing at a star fills that star's n-th slot.
   for (const star of g.stars) {
-    for (let k = 0; k < star.slots.length; k++) {
-      let skip = k;
-      let queue: number[] | null = null;
-      for (const p of g.planets) {
-        if (p.star !== star) {
-          continue;
-        }
-        if (skip === 0) {
-          queue = p.queue;
-          break;
-        }
-        skip--;
+    for (const slot of star.slots) {
+      slot.value = 0;
+    }
+  }
+  const seen = new Map<unknown, number>();
+  for (const p of g.planets) {
+    const k = seen.get(p.star) ?? 0;
+    seen.set(p.star, k + 1);
+    const slot = p.star.slots[k];
+    if (slot !== undefined) {
+      let sum = 0;
+      for (const t of p.queue) {
+        sum += queuedItemScore(t);
       }
-      star.slots[k].value = queue === null ? 0 : queue.reduce((s, t) => s + queuedItemScore(t), 0);
+      slot.value = sum;
     }
   }
 };

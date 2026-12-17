@@ -339,7 +339,7 @@ describe("fleets", () => {
     expect(marks[0].getAttribute("style")).not.toBe(marks[1].getAttribute("style"));
     await u.click(marks[1]);
     expect(marks[1]).toHaveClass("starmap__fleet--selected");
-    expect(screen.getByText("Fleet 2")).toBeInTheDocument(); // own fleet panel: name and ship count
+    expect(screen.getByText("Fleet Fleet 2")).toBeInTheDocument(); // own fleet panel: name and ship count
     expect(document.querySelector(".fleetp--own")).toBeTruthy();
   });
   it("opens with the requested fleet selected (spaceport row click)", () => {
@@ -352,7 +352,7 @@ describe("fleets", () => {
     const marks = [...document.querySelectorAll<HTMLElement>(".starmap__fleet")];
     expect(marks[2]).toHaveClass("starmap__fleet--selected");
     expect(marks[0]).not.toHaveClass("starmap__fleet--selected");
-    expect(screen.getByText("Fleet 3")).toBeInTheDocument();
+    expect(screen.getByText("Fleet Fleet 3")).toBeInTheDocument();
     expect(mapState.focusFleet).toBeNull(); // a one-shot request
   });
   it("centres the requested fleet on a tilted, turned, zoomed map", () => {

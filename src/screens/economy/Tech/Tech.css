@@ -207,6 +207,17 @@
 .tech__others-pts {
   grid-column: 5;
 }
+.tech__reset-quotas {
+  grid-column: 3;
+  justify-self: stretch;
+}
+.tech__reset-core {
+  grid-column: 2;
+  grid-row: span 1;
+  justify-self: end;
+  align-self: stretch; /* the same height as the total boxes beside it */
+  min-width: 120px;
+}
 .tech__others-sci {
   grid-column: 4;
 }

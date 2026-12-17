@@ -145,6 +145,8 @@ export type ShipDesign = {
   colonyModules?: number; // +0x34 byte (optional until every design source fills it)
   health: number; // +0x48 int
   shipClass: number; // *(*(+0x74)+0xe0)+0x20 hull class of the design (2 = ship, 3 = heavy, else small), selects the strength scaling of 00499070
+  fuelTank?: number; // the fitted tanks' volume of a design that has no `items` (a stock design: summed from its layers)
+  scannerRange?: number; // +0x3c scanner range (0 = no scanner)
   speed?: number; // +0x30 uint (createDesign f30 = 3 * v): 004aa780 takes the minimum over a fleet's groups (optional until the design source fills it)
   range?: number; // +0x2c (optional until the ship cluster fills it) jump range (uint), copied into the groups of non-player fleets by 004ab220
   refs?: number; // +0xf0 (optional until the ship cluster fills it) number of ship groups using the design (004aa960 decrements it)

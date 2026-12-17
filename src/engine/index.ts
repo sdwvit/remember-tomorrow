@@ -7,7 +7,7 @@ import { tickEconomy, type TickEconomyOpts } from "./economy/tick";
 import { dumpPlanet, loadPlanet, loadPlannerData, loadTables } from "./economy/state";
 import type { EconPlanet } from "./economy/tickOutput";
 import { StepTable } from "./ai/step";
-import { applyBars, barsFromScientists, DISCIPLINES } from "./research";
+import { applyBars, barsFromScientists, DEFAULT_WEIGHT, DISCIPLINES } from "./research";
 import { genExtraPlanet } from "./economy/extraPlanets";
 import { Diplomacy } from "./diplomacy";
 import { buildScenarioEconomy, localEmpireOf } from "./economy/scenarioEconomy";
@@ -44,8 +44,18 @@ function initResearch(r: ResearchView): ResearchView {
   } as ResearchView;
   const s = DISCIPLINES.map((d) => out.disciplines[d].scientists);
   const core = s.reduce((a, b) => a + b, 0);
-  out.disciplineShares ??= barsFromScientists(s).map((x) => x / 10000);
+  out.disciplineShares = DISCIPLINES.map(() => 0.25); // a new game starts with equal core bars
+  out.startDisciplineShares = [...out.disciplineShares];
+  for (const [id, t] of Object.entries(out.techs)) {
+    if (!(DISCIPLINES as readonly string[]).includes(id)) {
+      t.weight = t.open ? DEFAULT_WEIGHT : 0; // and equal quotas for the open applied techs (a tech opened later gets the average, see unlockTechs)
+    }
+  }
   out.scientistsTotal ??= out.share > 0 ? Math.round(core / out.share) : core;
+  const openApplied = Object.entries(out.techs).filter(
+    ([id, t]) => t.open && !(DISCIPLINES as readonly string[]).includes(id),
+  ).length;
+  out.startShare = openApplied > 0 ? 1 / openApplied : 0;
   applyBars(
     out,
     out.disciplineShares.map((x) => Math.round(x * 10000)),

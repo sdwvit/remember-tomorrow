@@ -21,6 +21,8 @@ export const ListWindow = ({
   onHead,
   footer,
   onPick,
+  onSelect,
+  selected,
   onClose,
   onFocus,
   initial,
@@ -35,6 +37,8 @@ export const ListWindow = ({
   onHead?: (key: string) => void;
   footer?: ReactNode; // below the list (an input and an OK button)
   onPick: (key: string) => void;
+  onSelect?: (key: string) => void; // with `selected`: the first click on a row only selects it (the owner shows its preview), a click on the selected row picks it
+  selected?: string;
   onClose: () => void;
   onFocus?: () => void; // any press inside: the owner raises this window
   initial?: { x: number; y: number }; // starting offset from the centred place, px
@@ -43,6 +47,7 @@ export const ListWindow = ({
   closeLabel?: string;
 }) => {
   const [sel, setSel] = useState(items[0]?.key ?? "");
+  const lit = selected ?? sel;
   const [pos, setPos] = useState(() => savedPos(id) ?? initial ?? { x: 0, y: 0 });
   const drag = useRef<{
     px: number;
@@ -130,10 +135,13 @@ export const ListWindow = ({
             key={it.key}
             type="button"
             role="option"
-            aria-selected={it.key === sel}
-            className={`listwin__item${it.cells ? " is-row" : ""}${it.key === sel ? " is-selected" : ""}`}
-            onMouseEnter={() => setSel(it.key)}
+            aria-selected={it.key === lit}
+            className={`listwin__item${it.cells ? " is-row" : ""}${it.key === lit ? " is-selected" : ""}`}
+            onMouseEnter={() => !onSelect && setSel(it.key)}
             onClick={() => {
+              if (onSelect && it.key !== selected) {
+                return onSelect(it.key);
+              }
               setSel(it.key);
               onPick(it.key);
             }}

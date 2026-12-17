@@ -4,6 +4,7 @@ import { Text } from "../../../ui/Text";
 import { useT } from "../../../lib/i18n";
 import { SHIP_CLASSES, type ShipClass } from "../../../game/hulls";
 import type { FleetMark } from "../../../app/store";
+import type { FleetCard } from "../../../engine";
 
 // Fleet details of the star map's right panel, worded as the original (json/lang/en.json entries "{s} fleet." .. "Speed {n}").
 // Own fleet: name + ship count, a full bar, Model "..", Speed n. Other races' fleets are vague: a greeting, a refusal and one
@@ -79,6 +80,73 @@ export const compositionLines = (ships: { class: number; count: number }[]): str
   return ORDER.filter((w) => (n.get(w) ?? 0) > 0).map((w) => compositionKey(SHIP_CLASSES.indexOf(w), n.get(w)!));
 };
 
+const OwnCard = ({
+  f,
+  hp,
+  maxHp,
+  model,
+  speed,
+  arrival,
+}: {
+  f: FleetMark;
+  hp: number;
+  maxHp?: number;
+  model?: string;
+  speed?: number;
+  arrival: boolean;
+}) => {
+  const t = useT();
+  return (
+    <div className="fleetp fleetp--own">
+      <div className="fleetp__head">
+        <Text size={16}>{f.hullClass ? t(f.hullClass) : t("Fleet")}</Text>
+        <Text size={16}>
+          {hp}
+          {maxHp != null && <> / {maxHp}</>}
+        </Text>
+      </div>
+      <div className="fleetp__bar">
+        <i />
+      </div>
+      {(model ?? f.model) != null && (
+        <Text size={16}>
+          {t("Model")} "{t(model ?? f.model ?? "")}"
+        </Text>
+      )}
+      {(speed ?? f.designSpeed) != null && (
+        <Text size={16}>
+          {t("Speed")} {speed ?? f.designSpeed}
+        </Text>
+      )}
+      {f.fuelTank != null && (
+        <Text size={16}>
+          {t("Fuel tank volume")} {Math.round(f.fuelTank)}
+        </Text>
+      )}
+      {f.fuelReserve != null && (
+        <Text size={16}>
+          {t("Fuel reserve")} {Math.max(0, Math.round(f.fuelReserve))}
+        </Text>
+      )}
+      {f.colony != null && f.colony.capacity > 0 && (
+        <Text size={16}>
+          {t("Colony modules")} {f.colony.loaded}/{f.colony.capacity}
+        </Text>
+      )}
+      {arrival && f.moving && f.etaSteps != null && (
+        <Text size={16}>
+          {t("Arrives in")} {f.etaSteps * 3} {t("days")}
+        </Text>
+      )}
+      {arrival && f.moving && f.routeStarIds && f.routeStarIds.length > 1 && f.etaStepsTotal != null && (
+        <Text size={16}>
+          {t("Whole route")} {f.etaStepsTotal * 3} {t("days")}
+        </Text>
+      )}
+    </div>
+  );
+};
+
 export const FleetPanel = ({
   f,
   own,
@@ -92,54 +160,27 @@ export const FleetPanel = ({
 }) => {
   const t = useT();
   if (own) {
+    // one card per project (design) name; the arrival lines sit on the first card only
+    const cards: Partial<FleetCard>[] = f.cards && f.cards.length > 0 ? f.cards : [{ hp: f.shipCount }];
     return (
-      <div className="fleetp fleetp--own">
-        <div className="fleetp__head">
+      <>
+        <div className="fleetp fleetp--title">
           <Text size={16}>
-            {f.name || t("Fleet")}
-            {f.hullClass && <> · {t(f.hullClass)}</>}
+            {t("Fleet")} {f.name}
           </Text>
-          <Text size={16}>{f.shipCount}</Text>
         </div>
-        <div className="fleetp__bar">
-          <i />
-        </div>
-        {(model ?? f.model) != null && (
-          <Text size={16}>
-            {t("Model")} "{model ?? f.model}"
-          </Text>
-        )}
-        {(speed ?? f.designSpeed) != null && (
-          <Text size={16}>
-            {t("Speed")} {speed ?? f.designSpeed}
-          </Text>
-        )}
-        {f.fuelTank != null && (
-          <Text size={16}>
-            {t("Fuel tank volume")} {Math.round(f.fuelTank)}
-          </Text>
-        )}
-        {f.range != null && f.fuelTank != null && (
-          <Text size={16}>
-            {t("Fuel reserve")} {Math.max(0, Math.round(Math.min(f.range, f.fuelTank)))}
-          </Text>
-        )}
-        {f.colony != null && f.colony.capacity > 0 && (
-          <Text size={16}>
-            {t("Colony modules")} {f.colony.loaded}/{f.colony.capacity}
-          </Text>
-        )}
-        {f.moving && f.etaSteps != null && (
-          <Text size={16}>
-            {t("Arrives in")} {f.etaSteps * 3} {t("days")}
-          </Text>
-        )}
-        {f.moving && f.routeStarIds && f.routeStarIds.length > 1 && f.etaStepsTotal != null && (
-          <Text size={16}>
-            {t("Whole route")} {f.etaStepsTotal * 3} {t("days")}
-          </Text>
-        )}
-      </div>
+        {cards.map((c, i) => (
+          <OwnCard
+            key={c.model ?? i}
+            f={{ ...f, ...c }}
+            hp={c.hp ?? f.shipCount}
+            maxHp={c.maxHp}
+            model={model}
+            speed={speed}
+            arrival={i === 0}
+          />
+        ))}
+      </>
     );
   }
   return (

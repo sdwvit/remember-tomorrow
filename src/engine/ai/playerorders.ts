@@ -80,7 +80,7 @@ export function fleetMenuItems(g: Galaxy, fleet: Fleet): FleetMenuItem[] {
 }
 
 /** 004aadd0: every group has a partner (level 2 or more) of its race present at the star, so the fleet gets its range back there. */
-const refuelsAt = (g: Galaxy, star: Star, fleet: Fleet): boolean =>
+export const refuelsAt = (g: Galaxy, star: Star, fleet: Fleet): boolean =>
   fleet.groups.every((grp) => {
     const levels = g.races[grp.owner!].partners;
     return levels.length < 0x20 && levels.some((level, i) => level >= 2 && star.presence.has(i));

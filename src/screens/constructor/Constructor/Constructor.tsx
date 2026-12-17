@@ -160,6 +160,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [pick, setPick] = useState<string>();
   const [weaponKind, setWeaponKind] = useState(WEAPON_IMPULSE); // the loadout list is split into tabs by weapon kind
   const [loadouts, setLoadouts] = useState(false); // the Weapons tab lists the turret mounts / pylons; with this on (the tab pressed again) it lists the weapons to load into them
+  const [listSel, setListSel] = useState<string>(); // the selected entry of the shipyard list: a second click on it does its action
   const [factOn, setFactOn] = useState<number>(); // the selected line of the prototype facts
   const [deck, setDeck] = useState(0);
   const [cells, setCells] = useState<CellInfo>();
@@ -177,6 +178,14 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const id = setTimeout(() => setResetArmed(false), 2000); // an unconfirmed ask lapses after 2 s
     return () => clearTimeout(id);
   }, [resetArmed]);
+  const [delArmed, setDelArmed] = useState<string>(); // the list entry whose Delete was pressed once: the second press within 2 s deletes it
+  useEffect(() => {
+    if (delArmed === undefined) {
+      return;
+    }
+    const id = setTimeout(() => setDelArmed(undefined), 2000);
+    return () => clearTimeout(id);
+  }, [delArmed]);
   const [hover, setHover] = useState<{ x: number; y: number }>();
   const [spins, setSpins] = useState<TechPics>({}); // frame counts of the spin strips, as the research screen loads them
   const playerRace = useGame((g) => g.playerRace);
@@ -519,6 +528,14 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   ].filter((d) => hullIds.has(d.bodyId));
   const cur = (d: Draft) => d.bodyId === draft?.bodyId && d.name === draft?.name;
   // the shipyard list: the ship classes; a class opens like a folder whose first entry ".." goes back and the rest are its prototypes
+  const pickEntry = (key: string, act: () => void) => () => {
+    if (listSel === key) {
+      setListSel(undefined);
+      act();
+    } else {
+      setListSel(key);
+    }
+  };
   const shipyard = (
     <ScrollBox className="constructor__scroll">
       <div>
@@ -534,9 +551,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                 <button
                   key={h.typeNo}
                   role="option"
-                  aria-selected={false}
-                  className="constructor__design"
-                  onClick={() => setFolder(h.typeNo)}
+                  aria-selected={listSel === `c${h.typeNo}`}
+                  className={`constructor__design${listSel === `c${h.typeNo}` ? " is-on" : ""}`}
+                  onClick={pickEntry(`c${h.typeNo}`, () => setFolder(h.typeNo))}
                 >
                   {t(BODY_TYPE_NAMES[h.typeNo] ?? `Class ${h.typeNo}`)}
                 </button>
@@ -545,13 +562,13 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
               <button
                 key=".."
                 role="option"
-                aria-selected={false}
-                className="constructor__design"
-                onClick={() => {
+                aria-selected={listSel === ".."}
+                className={`constructor__design${listSel === ".." ? " is-on" : ""}`}
+                onClick={pickEntry("..", () => {
                   setFolder(undefined);
                   setDraft(undefined);
                   setPick(undefined);
-                }}
+                })}
               >
                 ..
               </button>,
@@ -561,9 +578,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                   <button
                     key={`${d.bodyId}/${d.name}`}
                     role="option"
-                    aria-selected={cur(d)}
-                    className={`constructor__design${cur(d) ? " is-on" : ""}`}
-                    onClick={() => reload(d)}
+                    aria-selected={listSel === `d${d.bodyId}/${d.name}` || cur(d)}
+                    className={`constructor__design${listSel === `d${d.bodyId}/${d.name}` || cur(d) ? " is-on" : ""}`}
+                    onClick={pickEntry(`d${d.bodyId}/${d.name}`, () => reload(d))}
                   >
                     {t(d.name)}
                   </button>
@@ -614,6 +631,56 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   );
   // no design chosen yet: an empty desk, only the ship classes are offered
   if (!draft || !hull) {
+    // Prototype inside an open class: a copy of the selected design, or an empty design of the class when none is selected
+    // Delete: enabled when the selected list entry is a saved design; the first press asks, the second one deletes
+    const selSaved = all.find(
+      (d) => listSel === `d${d.bodyId}/${d.name}` && stored.some((m) => m.name === d.name && m.bodyId === d.bodyId),
+    );
+    const delSelected = async () => {
+      if (!selSaved || !listSel) {
+        return;
+      }
+      if (delArmed !== listSel) {
+        setDelArmed(listSel);
+        return;
+      }
+      setDelArmed(undefined);
+      setListSel(undefined);
+      if (inGame) {
+        game.runCommand({ type: "deleteDesign", name: selSaved.name });
+      } else {
+        await deleteDesign(selSaved.name);
+        setMine(await listDesigns());
+      }
+    };
+    const newPrototype = async () => {
+      const src = all.find((d) => listSel === `d${d.bodyId}/${d.name}` && hullOf(d)?.typeNo === folder);
+      const h = src
+        ? undefined
+        : data.hulls.find((x) => x.id === ownHulls(race).find((o) => o.typeNo === folder)?.id);
+      const base = src ? { ...src } : h ? emptyDraft(h) : undefined;
+      if (!base) {
+        return;
+      }
+      // a fresh name: "<name> copy" of the selected design, or "New design" of an empty one
+      const taken = new Set(all.filter((d) => d.bodyId === base.bodyId).map((d) => d.name));
+      const stem = src ? `${src.name} copy` : t("New design");
+      let name = stem;
+      for (let n = 2; taken.has(name); n++) {
+        name = `${stem} ${n}`;
+      }
+      const d = { ...base, name };
+      // the new design is saved right away; only later edits need Save
+      setListSel(undefined);
+      if (inGame) {
+        const r = game.runCommand({ type: "saveDesign", draft: d });
+        setProblem(r && !r.ok ? r.error.message : undefined);
+      } else {
+        await saveDesign(d);
+        setMine(await listDesigns());
+      }
+      reload(d);
+    };
     return desk({
       tabs: TABS.map((k) => (
         <div key={k} className="constructor__slot constructor__tab">
@@ -632,6 +699,23 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         <div className="constructor__list" role="listbox">
           {shipyard}
         </div>
+      ),
+      // no design to work on yet: the same dials, all disabled
+      dials: (
+        <>
+          <PlateButton className="constructor__dialcell" h={36} hint={t("Switch to the next deck")} disabled onPress={() => {}}>
+            {`${t("Decks")} 1/1`}
+          </PlateButton>
+          <PlateButton className="constructor__dialcell" h={36} hint={t("Build a prototype to test the design")} disabled={folder === undefined} onPress={newPrototype}>
+            {t("Prototype")}
+          </PlateButton>
+          <PlateButton className="constructor__dialcell" h={36} hint={t("Remove every module from the design")} disabled onPress={() => {}}>
+            {t("Reset")}
+          </PlateButton>
+          <PlateButton className="constructor__dialcell" h={36} hint={t("Delete the saved design")} disabled={!selSaved} onPress={delSelected}>
+            {delArmed !== undefined && delArmed === listSel ? `${t("Delete")}?` : t("Delete")}
+          </PlateButton>
+        </>
       ),
       buttons: (
         <div className="constructor__slot">
@@ -838,38 +922,32 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     setDraft(undefined);
     setPick(undefined);
   };
-  const save = async () => {
+  // Save keeps the designer open; true when the design was stored
+  const save = async (): Promise<boolean> => {
     const name = draft.name.trim();
     if (!name) {
-      return;
+      return false;
     }
     const d = { ...draft, name };
     if (edit) {
       edit.onSave(d);
-      return;
+      return true;
     }
     if (inGame) {
       const r = game.runCommand({ type: "saveDesign", draft: d });
       setProblem(r && !r.ok ? r.error.message : undefined);
-      if (!r || r.ok) {
-        closeDesign();
-      }
-      return;
+      return !r || r.ok;
     }
     await saveDesign(d);
     setMine(await listDesigns());
-    closeDesign();
+    return true;
   };
-  const del = async () => {
-    if (inGame) {
-      game.runCommand({ type: "deleteDesign", name: draft.name });
-    } else {
-      await deleteDesign(draft.name);
-      setMine(await listDesigns());
+  // Back saves, then closes (an unnamed design has nothing to save; one the engine refuses stays open with the reason shown)
+  const saveAndClose = async () => {
+    if (!draft.name.trim() || (await save())) {
+      closeDesign();
     }
-    closeDesign(); // the deleted design is gone: back to the class folder
   };
-
   const W = (cells?.w ?? hull.gridW) * CELL,
     H = (cells?.h ?? hull.gridH) * CELL;
   const statusText = verdict && !verdict.ok ? t(FAIL_LABEL[verdict.reason]) : "";
@@ -1148,8 +1226,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           className="constructor__dialcell"
           h={36}
           hint={t("Delete the saved design")}
-          disabled={!stored.some((m) => m.name === draft.name && m.bodyId === draft.bodyId)}
-          onPress={del}
+          disabled // deleting is done from the shipyard list
+          onPress={() => {}}
         >
           {t("Delete")}
         </PlateButton>
@@ -1172,16 +1250,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           <PlateButton
             className="constructor__btn"
             h={32}
-            hint={t(edit ? "Close without saving" : "Back to the shipyard list")}
-            onPress={
-              edit
-                ? edit.onCancel
-                : () => {
-                    // from a prototype back to the shipyard list; from the list back to the star map
-                    setDraft(undefined);
-                    setPick(undefined);
-                  }
-            }
+            hint={t(edit ? "Close without saving" : "Save and go back to the shipyard list")}
+            onPress={edit ? edit.onCancel : saveAndClose}
           >
             {t("Back")}
           </PlateButton>

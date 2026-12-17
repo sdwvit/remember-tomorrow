@@ -95,6 +95,7 @@ const fake = {
               popMod: 1,
               resources: [false, false, false, false, false, false],
               queue: id === 1 ? [3, 0x70] : [],
+              orders: id === 1 ? 1 : 0,
             },
           })),
           fleets: [],
@@ -446,7 +447,7 @@ describe("host: the game clock", () => {
       expect(useGame.getState().revision).toBeLessThanOrEqual(60);
       vi.setSystemTime(Date.now() + 3_600_000); // an hour asleep
       vi.advanceTimersByTime(100);
-      expect(useGame.getState().revision).toBeLessThanOrEqual(60 + 80); // catch-up is capped
+      expect(useGame.getState().revision).toBeLessThanOrEqual(60 + 80 + 5); // catch-up is capped (80 for the first wake, a few more for the second 50 ms wake)
       const r = useGame.getState().revision!;
       await h.terminate();
       vi.advanceTimersByTime(2000);
@@ -507,7 +508,7 @@ describe("host: the game clock", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     try {
       for (const [speed, shown] of [
-        [3, 10],
+        [3, 20],
         [4, 6],
         [5, 3],
         [7, 3],
@@ -524,7 +525,7 @@ describe("host: the game clock", () => {
               }) as Snapshot;
             return e;
           },
-        }; // 30 steps in the second: 3 per wake
+        }; // 30 steps in the second: 1.5 per 50 ms wake
         const h = mk({ engine: eng });
         await h.newGame({ scenario: "TheKingOnAHill.SCN" });
         const seen: number[] = [];
@@ -537,7 +538,7 @@ describe("host: the game clock", () => {
         off();
         expect(Math.abs(seen.length - shown), `step ${speed + 1}: ${seen.length} screen updates`).toBeLessThanOrEqual(
           1,
-        ); // 30 steps / 1 (a wake each), 5, 10 steps per update
+        ); // 30 steps / 1 (a wake each, 20 a second), 5, 10 steps per update
         await h.terminate();
       }
     } finally {

@@ -67,8 +67,8 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
 
   vi.spyOn(game, "runCommand").mockImplementation((c) => a.dispatch(c));
   const first = render(<Constructor />);
-  await user.click(await screen.findByRole("option", { name: "Fighter" })); // the Fighter class folder
-  await user.click(await screen.findByRole("option", { name: "Fighter" })); // its stock prototype
+  await user.dblClick(await screen.findByRole("option", { name: "Fighter" })); // the Fighter class folder
+  await user.dblClick(await screen.findByRole("option", { name: "Fighter" })); // its stock prototype
   const name = await screen.findByPlaceholderText("Design name");
   // a real item: the first researched, placeable one of the open hull that fits a free cell (the engine's own rule picks it)
   const data = await loadDesignData();
@@ -116,6 +116,7 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
   await user.clear(name);
   await user.type(name, "Round trip");
   await user.click(screen.getByText("Save"));
+  await user.click(screen.getByText("Back")); // Save keeps the designer open: Back returns to the list
   const layout = [
     {
       x: spot!.x,
@@ -143,7 +144,8 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
   vi.mocked(game.runCommand).mockImplementation((c) => b.dispatch(c));
   render(<Constructor />);
   await user.click(await screen.findByRole("option", { name: "Round trip" }));
-  await user.click(screen.getByText("Delete"));
+  await user.click(screen.getByText("Delete")); // the first press asks
+  await user.click(screen.getByText("Delete?")); // the second one deletes
   await act(async () => {});
   expect(useGame.getState().playerDesigns).toEqual([]);
   expect(labels(b)).not.toContain("Round trip");

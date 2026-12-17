@@ -45,6 +45,9 @@ export const journalText = (
     if (e.kind === 8 || e.kind === 10 || e.kind === 11) {
       return raceLabel(t, a);
     }
+    if (e.kind === 7 || e.kind === 9 || e.kind === 12) {
+      return t(a); // a star name, translated like the star panel and the battle screen do
+    }
     return a;
   };
   if (e.kind !== 3 && e.kind !== 4 && e.args.length === 0) {

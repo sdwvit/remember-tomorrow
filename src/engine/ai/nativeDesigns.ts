@@ -8,6 +8,7 @@ import { BODY_TABLE } from "./bodyTable";
 import { DESIGNS_PER_RACE, DESIGNS_PER_TYPE, DESIGN_TYPES, designIndex } from "./designs";
 import { EMPIRE_COUNT } from "../races";
 import type { Galaxy, ShipDesign } from "./model";
+import { fuelOf } from "./equip";
 
 /** Hull capacity divisor of createDesign.ts (design mode = AISkill: 1, 2, else). */
 const capacityOf = (cargoCost: number, mode: number): number => {
@@ -35,6 +36,8 @@ export const shipDesignOf = (d: Design, mode: number): ShipDesign => {
     name: d.name,
     invasionModules: d.head[2],
     colonyModules: d.head[1],
+    scannerRange: d.head[0],
+    fuelTank: fuelOf(d.layers.flat().map((i) => i.ref)),
     health,
     shieldReload: d.s54,
     shipClass: body.class,

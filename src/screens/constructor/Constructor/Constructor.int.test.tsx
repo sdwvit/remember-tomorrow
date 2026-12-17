@@ -31,8 +31,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 // the screen opens on the ship classes; this opens the Fighter folder and its stock prototype
 const openFighter = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole("option", { name: "Fighter" }));
-  await user.click(await screen.findByRole("option", { name: "Fighter" }));
+  await user.dblClick(await screen.findByRole("option", { name: "Fighter" }));
+  await user.dblClick(await screen.findByRole("option", { name: "Fighter" }));
   await screen.findByPlaceholderText("Design name");
 };
 // the fitted modules live in the canvas: it publishes them as data-parts
@@ -68,20 +68,20 @@ describe("Constructor", () => {
     expect(
       Array.from(document.querySelectorAll<HTMLButtonElement>(".constructor__tab button")).every((b) => b.disabled),
     ).toBe(true);
-    await user.click(screen.getByRole("option", { name: "Fighter" }));
+    await user.dblClick(screen.getByRole("option", { name: "Fighter" }));
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["..", "Fighter"]); // one stock Fighter
-    await user.click(screen.getByRole("option", { name: "Fighter" }));
+    await user.dblClick(screen.getByRole("option", { name: "Fighter" }));
     expect(parts().length).toBeGreaterThan(0);
     expect((screen.getByPlaceholderText("Design name") as HTMLInputElement).value).toBe("Fighter");
     await user.click(screen.getByText("Back")); // from a prototype back to the class folder
-    await user.click(screen.getByRole("option", { name: ".." }));
+    await user.dblClick(screen.getByRole("option", { name: ".." }));
     expect(document.querySelector(".constructor__cells")).toBeNull();
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toContain("Corvette");
   });
   it("a Corvette folder lists its three stock prototypes", async () => {
     render(<Constructor />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("option", { name: "Corvette" }));
+    await user.dblClick(await screen.findByRole("option", { name: "Corvette" }));
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
       "..",
       "Colonial",
@@ -114,12 +114,14 @@ describe("Constructor", () => {
     await user.clear(name);
     await user.type(name, "My ship");
     await user.click(screen.getByText("Save"));
+    await user.click(screen.getByText("Back")); // Save keeps the designer open: Back returns to the list
     unmount();
     render(<Constructor />);
-    await user.click(await screen.findByRole("option", { name: "Fighter" }));
+    await user.dblClick(await screen.findByRole("option", { name: "Fighter" }));
     expect(await screen.findByRole("option", { name: "My ship" })).toBeTruthy();
     await user.click(screen.getByRole("option", { name: "My ship" }));
-    await user.click(screen.getByText("Delete"));
+    await user.click(screen.getByText("Delete")); // the first press asks
+    await user.click(screen.getByText("Delete?")); // the second one deletes
     expect(
       within(screen.getByRole("listbox")).queryByRole("option", {
         name: "My ship",
@@ -199,8 +201,8 @@ describe("Constructor", () => {
     useGame.setState({ inGame: true, playerDesigns: [] });
     render(<Constructor />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("option", { name: "Fighter" }));
-    await user.click(await screen.findByRole("option", { name: "Fighter" }));
+    await user.dblClick(await screen.findByRole("option", { name: "Fighter" }));
+    await user.dblClick(await screen.findByRole("option", { name: "Fighter" }));
     const name = await screen.findByPlaceholderText("Design name");
     await user.clear(name);
     await user.type(name, "Engine ship");
@@ -212,14 +214,8 @@ describe("Constructor", () => {
       }),
     );
     expect(screen.getByText("no engine")).toBeTruthy(); // the engine's refusal is shown
-    const saved = run.mock.calls[0][0] as unknown as { draft: { bodyId: number; layers: never[] } };
-    act(() => useGame.setState({ playerDesigns: [{ name: "Engine ship", ...saved.draft } as never] })); // as if the engine had kept it: only a saved design can be deleted
-    await user.click(screen.getByText("Delete"));
-    expect(run).toHaveBeenCalledWith({
-      type: "deleteDesign",
-      name: "Engine ship",
-    });
-    expect(await (await import("../../../game/designStore")).listDesigns()).toEqual([]);
+    // the designer itself has no Delete: it is disabled, deleting is done from the shipyard list
+    expect(screen.getByText("Delete").closest(".button")?.classList.contains("is-disabled")).toBe(true);
     run.mockRestore();
     useGame.setState({ inGame: false });
   });

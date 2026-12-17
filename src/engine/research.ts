@@ -93,20 +93,23 @@ export const dragBar = (v: number[], i: number, want: number, locks: boolean[]):
   return out;
 };
 
+/** The quota every open applied tech starts with, at the start of the game and when it opens; the bars show it as an equal share. */
+export const DEFAULT_WEIGHT = 500;
+
 /** Applied-tech quota bars: the shares of the open applied techs always sum to 1. `w` = the weights before the drag (in `ids` order), `open[k]` = the
  *  tech takes part (a closed or muted tech keeps its weight and takes no share). Tech `i` goes to `share` (0..1), the other open techs keep their
- *  proportions and share the rest (equal shares when they were all 0). Weights come out as integers summing to exactly WEIGHT_SUM over the open techs.
+ *  proportions and share the rest (equal shares when they were all 0). Weights come out as integers summing to exactly DEFAULT_WEIGHT per open tech, so equal shares are DEFAULT_WEIGHT each, the same as at the start.
  *  The native production (spreadTechScientists: floor(w * pool / sum w)) only uses the ratios, so it is unchanged. */
-export const WEIGHT_SUM = 1000;
 export const dragWeights = (w: number[], open: boolean[], i: number, share: number): number[] => {
   const others = w.map((_, k) => k).filter((k) => k !== i && open[k]);
   const out = w.slice();
-  const n = others.length ? Math.max(0, Math.min(WEIGHT_SUM, Math.round(share * WEIGHT_SUM))) : WEIGHT_SUM;
+  const total = DEFAULT_WEIGHT * (others.length + 1);
+  const n = others.length ? Math.max(0, Math.min(total, Math.round(share * total))) : total;
   out[i] = n;
   if (!others.length) {
     return out;
   }
-  const rest = WEIGHT_SUM - n,
+  const rest = total - n,
     den = others.reduce((a, k) => a + w[k], 0);
   let left = rest;
   for (const k of others) {
@@ -208,6 +211,9 @@ export function unlockTechs(r: ResearchView, tree: TechTree): string[] {
     }
     if (parents.every(([p, req]) => (r.techs[p]?.points ?? 0) >= req)) {
       t.open = true;
+      if (t.weight <= 0 && !(DISCIPLINES as readonly string[]).includes(id)) {
+        t.weight = DEFAULT_WEIGHT; // a newly opened tech starts funded, not at 0
+      }
       opened.push(id);
     }
   }

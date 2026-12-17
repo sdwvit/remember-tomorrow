@@ -10,8 +10,7 @@
 }
 .starmap__map {
   border-width: 22px 24px 6px 32px;
-  border-image: url(/ui/starmap/map.svg) 22 24 6 32 fill / 22px 24px 6px 32px
-    stretch;
+  border-image: url(/ui/starmap/map.svg) 22 24 6 32 fill / 22px 24px 6px 32px stretch;
   min-width: 560px;
   min-height: 400px;
   position: relative;
@@ -19,8 +18,7 @@
 }
 .starmap__status {
   border-width: 22px 24px 6px 32px;
-  border-image: url(/ui/starmap/bar.svg) 22 24 6 32 fill / 22px 24px 6px 32px
-    stretch; /* the control bar art */
+  border-image: url(/ui/starmap/bar.svg) 22 24 6 32 fill / 22px 24px 6px 32px stretch; /* the control bar art */
   min-width: 560px;
   min-height: 50px;
   height: 50px;
@@ -31,8 +29,7 @@
 .starmap__side,
 .starmap__buttons {
   border-width: 22px 10px 12px 10px;
-  border-image: url(/ui/starmap/side.svg) 22 10 12 10 fill / 22px 10px 12px 10px
-    stretch;
+  border-image: url(/ui/starmap/side.svg) 22 10 12 10 fill / 22px 10px 12px 10px stretch;
 }
 .starmap__side {
   min-width: 240px;
@@ -62,10 +59,7 @@
 .starmap__col--side {
   width: 240px;
   flex: none;
-  zoom: var(
-    --side-k,
-    1
-  ); /* the whole column (clock, panel, buttons) scales with the screen, see sideScale */
+  zoom: var(--side-k, 1); /* the whole column (clock, panel, buttons) scales with the screen, see sideScale */
 }
 
 .starmap__viewport {
@@ -268,9 +262,25 @@
   border: 1px solid #3a6a3a;
   padding: 2px;
 }
-.starmap .starmap__menu-title {
-  color: #9ad89a;
-  padding: 2px 6px;
+.starmap__menu-sub {
+  position: relative;
+}
+.starmap__menu--sub {
+  left: 100%;
+  top: -3px;
+}
+.starmap__menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.starmap__menu-row--on {
+  background: #1c3a1c;
+  color: #fff;
+}
+.starmap__menu-item:disabled {
+  opacity: 0.45;
 }
 .starmap__menu-item {
   font:
@@ -436,7 +446,7 @@
   left: var(--px);
   top: var(--py);
   transform: translate(-50%, -50%);
-  z-index: var(--z);
+  z-index: var(--z); /* 200..300: over every star (0..100), name and line, under the selection box (500) */
   display: flex;
   align-items: center;
   gap: 2px;
@@ -453,6 +463,7 @@
   mask: var(--g) no-repeat;
   image-rendering: pixelated;
   filter: drop-shadow(0 0 1px #000);
+  transform: rotate(var(--rot, 0deg));
 }
 .starmap__fleet-icon--g3 {
   --g: url(/ui/starmap/font/G003.png);
@@ -488,4 +499,66 @@
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='28'><path d='M1 1 L1 20 L6 15 L10 25 L13 24 L9 14 L16 14 Z' fill='%2340c0b0' stroke='%23105048'/></svg>")
       1 1,
     default;
+}
+
+/* "Shortest route" / "Safe route" armed: a target cursor in the vanilla gold, green over a star the fleet can reach (its route is lit) */
+.starmap__viewport.starmap__viewport--target,
+.starmap__viewport.starmap__viewport--target * {
+  cursor:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23b49c2c' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23b49c2c'/><path transform='rotate(45 10 10)' d='M10 1V5M10 15V19M1 10H5M15 10H19' stroke='%23b49c2c' stroke-width='1'/></svg>")
+      10 10,
+    crosshair;
+}
+.starmap__viewport.starmap__viewport--target.starmap__viewport--reach,
+.starmap__viewport.starmap__viewport--target.starmap__viewport--reach * {
+  cursor:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%2300e800'/><path d='M10 1V5M10 15V19M1 10H5M15 10H19' stroke='%2300e800' stroke-width='1'/></svg>")
+      10 10,
+    crosshair;
+}
+.starmap__tunnel.starmap__tunnel--route {
+  stroke: #80c8a0;
+  stroke-width: 2px;
+  stroke-dasharray: none;
+}
+
+/* "Transfer to another fleet": the small fleet icon that rides along with the target cursor */
+.starmap__transfer-icon {
+  position: fixed;
+  z-index: 1001;
+  pointer-events: none;
+}
+
+.starmap .starmap__sum {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.starmap .starmap__sum-row {
+  color: #9ad89a;
+}
+.starmap .starmap__sum-row.is-warn,
+.starmap .starmap__sum-star.is-warn {
+  color: #ffd24a;
+}
+.starmap .starmap__sum-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+  border-top: 1px solid #2f5a2f;
+}
+.starmap .starmap__sum-star {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  color: #9ad89a;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+}
+.starmap .starmap__sum-star:hover {
+  color: #fff;
 }

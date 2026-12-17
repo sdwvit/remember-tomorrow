@@ -21,6 +21,7 @@ export const ProgressSlider = ({
   className = "",
   disabled = false,
   cap = 1,
+  onReset,
 }: {
   value: number;
   onChange?: (v: number) => void; // every move
@@ -31,6 +32,7 @@ export const ProgressSlider = ({
   className?: string;
   disabled?: boolean; // not editable: the native input is disabled (no drag, no keys, no change event)
   cap?: number; // the most the value may reach (0..1); the thumb cannot pass it
+  onReset?: () => void; // a double click on the slider sets it back to its default value
 }) => {
   const max = Math.round(1 / step);
   const ref = useRef<HTMLInputElement>(null);
@@ -59,6 +61,11 @@ export const ProgressSlider = ({
         disabled={disabled}
         aria-disabled={disabled || undefined}
         aria-label={label}
+        onDoubleClick={() => {
+          if (!disabled) {
+            onReset?.();
+          }
+        }}
         onChange={(e) => {
           if (disabled) {
             return;

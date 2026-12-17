@@ -39,7 +39,7 @@ describe("journal rows in the UI language", () => {
   });
   it("every posted kind is rebuilt from kind + args", () => {
     const en = tt("en");
-    expect(journalText("en", en, row(9, ["Сол"]))).toBe("Planet captured: Сол"); // a star name is not translated
+    expect(journalText("en", en, row(9, ["Сол"]))).toBe("Planet captured: Сол"); // a star name goes through t (unknown names stay as they are)
     expect(journalText("en", en, row(8, ["Urgans"]))).toBe("Race destroyed: Urgans");
     expect(journalText("en", en, row(10, ["Vagalars"]))).toBe("Vagalars declared war on us!");
     expect(journalText("en", en, row(10, ["Vagalars", "Erians"]))).toBe("Vagalars and Erians went to war!");

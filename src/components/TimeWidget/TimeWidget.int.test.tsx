@@ -56,7 +56,7 @@ describe("FleetPanel", () => {
   };
   it("own fleet", () => {
     render(<FleetPanel f={f} own model="Small2" speed={24} />);
-    expect(screen.getByText("Earth Interceptor")).toBeTruthy();
+    expect(screen.getByText("Fleet Earth Interceptor")).toBeTruthy();
     expect(screen.getByText("49")).toBeTruthy();
     expect(screen.getByText('Model "Small2"')).toBeTruthy();
     expect(screen.getByText("Speed 24")).toBeTruthy();

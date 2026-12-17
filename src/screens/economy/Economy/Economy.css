@@ -341,3 +341,61 @@
   color: #e1efef;
   text-shadow: 0 2px 3px #13262d;
 }
+
+/* the ship picker's preview (a ListWindow whose footer is the picture): the hull on the blueprint grid, its numbers over it */
+.listwin__list:empty {
+  display: none;
+}
+.shipprev__view {
+  position: relative;
+  min-height: 180px; /* grows when the stats need more lines */
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(0deg, rgba(60, 130, 200, 0.35) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, rgba(60, 130, 200, 0.35) 0 1px, transparent 1px 18px), #08121e;
+}
+.shipprev__view img {
+  max-width: 80%;
+  max-height: 80%;
+}
+.shipprev__spin {
+  grid-area: 1 / 1;
+  height: 180px;
+  background-repeat: no-repeat;
+}
+.shipprev__stats {
+  grid-area: 1 / 1; /* over the picture, in the flow so that the view grows with it */
+  justify-self: start;
+  align-self: start;
+  position: relative;
+  z-index: 1;
+  margin: 4px 6px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto; /* name, value, name, value: the first pair is the stats' label and value columns; the two name columns come out equally wide, so both pairs have the same gap */
+  gap: 0 8px;
+  font-size: 0.75em;
+}
+.shipprev__stats dd {
+  margin: 0;
+}
+.shipprev__count {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  width: 3.2em;
+  box-sizing: border-box;
+  text-align: center;
+  color: #dbe4e3;
+  background: rgba(8, 12, 18, 0.88);
+  border: 1px solid #5a4b40;
+}
+.shipprev__costhead {
+  grid-column: 1 / -1;
+}
+.shipprev__stats dd:not(.is-cost) {
+  grid-column: 2 / -1; /* a stat value fills the rest of the row; the costs use all four columns, two resources per row */
+}
+.shipprev__stats .is-missing {
+  color: #f0a030; /* no scanner: yellowish orange, the value (0) stays */
+}

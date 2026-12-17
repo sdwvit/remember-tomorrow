@@ -126,3 +126,22 @@ const WIDTH_OF_TYPE = [32, 35, 38, 50, 640, 800, 960, 1200, 1760, 640, 1760];
 /** A ship's radius in field units: the engine's own when it sends one, else the native 2 + width / 64 of its body type (so the drawn size always keeps the class order). */
 export const radiusOf = (s: Pick<BattleShip, "race" | "hullClass" | "bodyId" | "radius">): number =>
   s.radius ?? 2 + WIDTH_OF_TYPE[(s.bodyId ?? s.race * 16 + GUESS_TYPE[s.hullClass]) % 16] / 64;
+
+/** The biggest sheet of a body (a preview turns it frame by frame), null while the manifest loads or when the body has none; the body maps as in `bodyOf`. */
+export const bodySheet = (bodyId: number): { file: string; w: number; h: number; cols: number; frames: number } | null => {
+  if (!manifest) {
+    void load();
+    return null;
+  }
+  const type = bodyId % 16;
+  const id = type === 9 ? bodyId - 5 : type === 10 ? bodyId - 3 : bodyId;
+  let best: Set | undefined;
+  for (const name of Object.values(manifest.bodies[String(id)] ?? {})) {
+    const set = manifest.sets[name];
+    if (set && (!best || set.w > best.w)) {
+      best = set;
+    }
+  }
+  return best ?? null;
+};
+export const spritesReady = (): Promise<void> => load();

@@ -3,7 +3,7 @@ import type { EngineCtx } from "../context";
 import { advance, answerDialog, checkContacts, setClock, talkTo } from "./clock";
 import { diplomacyCommand } from "./diplomacy";
 import { researchCommand } from "./research";
-import { fleetOrder } from "./fleet";
+import { fleetOrder, splitFleet, transferShips } from "./fleet";
 import {
   buildingActionCommand,
   cancelProjectCommand,
@@ -26,14 +26,32 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
   }
   if (
     ctx.aiScript?.pendingDialog?.() &&
-    (cmd.type === "advanceTick" || cmd.type === "advanceStep" || cmd.type === "fleetOrder")
+    (cmd.type === "advanceTick" ||
+      cmd.type === "advanceStep" ||
+      cmd.type === "fleetOrder" ||
+      cmd.type === "splitFleet" ||
+      cmd.type === "transferShips")
   ) {
     return fail(ctx, "refused", "a conversation is open: answer it first");
   } // native blocks in the menu
-  if (ctx.gameOver && (cmd.type === "advanceTick" || cmd.type === "advanceStep" || cmd.type === "fleetOrder")) {
+  if (
+    ctx.gameOver &&
+    (cmd.type === "advanceTick" ||
+      cmd.type === "advanceStep" ||
+      cmd.type === "fleetOrder" ||
+      cmd.type === "splitFleet" ||
+      cmd.type === "transferShips")
+  ) {
     return fail(ctx, "refused", `the game is over: ${ctx.gameOver}`);
   } // native leaves the main loop and terminates the game
-  if (ctx.battle.pending && (cmd.type === "advanceTick" || cmd.type === "advanceStep" || cmd.type === "fleetOrder")) {
+  if (
+    ctx.battle.pending &&
+    (cmd.type === "advanceTick" ||
+      cmd.type === "advanceStep" ||
+      cmd.type === "fleetOrder" ||
+      cmd.type === "splitFleet" ||
+      cmd.type === "transferShips")
+  ) {
     return fail(ctx, "refused", "a battle is waiting: play it first");
   } // native blocks in the battle screen
   switch (cmd.type) {
@@ -63,10 +81,15 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
     case "setTechWeight":
     case "setTechShare":
     case "setTechLock":
+    case "resetQuotas":
     case "setDisciplineShare":
       return researchCommand(ctx, cmd);
     case "fleetOrder":
       return fleetOrder(ctx, cmd);
+    case "splitFleet":
+      return splitFleet(ctx, cmd);
+    case "transferShips":
+      return transferShips(ctx, cmd);
     case "projectChoose":
       return projectChooseCommand(ctx, cmd);
     case "cancelProject":

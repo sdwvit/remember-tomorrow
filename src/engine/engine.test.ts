@@ -1,3 +1,4 @@
+import { DEFAULT_WEIGHT } from "./research";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -116,7 +117,9 @@ describe("engine stub", () => {
 });
 
 describe("start economy of a scenario without a native dump (PEPTIDE)", () => {
-  const peptide = new Uint8Array(readFileSync(new URL("../../public/json/scenarios/Polypeptide.scn.json", import.meta.url)));
+  const peptide = new Uint8Array(
+    readFileSync(new URL("../../public/json/scenarios/Polypeptide.scn.json", import.meta.url)),
+  );
   it("every planet has an economy, the chosen race owns its planet, ticks run, save/restore regenerates", () => {
     const e = createEngine({
       scenario: peptide,
@@ -151,7 +154,9 @@ describe("start economy of a scenario without a native dump (PEPTIDE)", () => {
 
 it("snapshot lists the stars and planets of TheKingOnAHill.SCN", () => {
   const e = createEngine({
-    scenario: new Uint8Array(readFileSync(new URL("../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url))),
+    scenario: new Uint8Array(
+      readFileSync(new URL("../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url)),
+    ),
     seed: 1,
   });
   const s = e.snapshot();
@@ -164,7 +169,9 @@ it("snapshot lists the stars and planets of TheKingOnAHill.SCN", () => {
 describe("fleets", () => {
   it("exposes fleets in the snapshot and keeps them across save/restore", async () => {
     const { readFileSync } = await import("node:fs");
-    const scn = new Uint8Array(readFileSync(new URL("../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url)));
+    const scn = new Uint8Array(
+      readFileSync(new URL("../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url)),
+    );
     const fleets = [
       { owner: 6, starId: 0, ships: [{ class: 1, count: 3 }] },
       {
@@ -200,14 +207,15 @@ describe("applied quota bars sum to 100% (setTechShare)", () => {
     const sum = () => open().reduce((a, [, t]) => a + t.weight, 0);
     const [first, second] = open().map(([id]) => id);
     expect(e.dispatch({ type: "setTechShare", techId: first, share: 0.4 }).ok).toBe(true);
-    expect(sum()).toBe(1000);
-    expect(e.snapshot().research!.techs[first].weight).toBe(400);
+    const total = DEFAULT_WEIGHT * open().length; // each open tech counts DEFAULT_WEIGHT, equal shares are the start weights
+    expect(sum()).toBe(total);
+    expect(e.snapshot().research!.techs[first].weight).toBe(0.4 * total);
     expect(e.dispatch({ type: "setTechShare", techId: second, share: 0.1 }).ok).toBe(true);
-    expect(sum()).toBe(1000);
+    expect(sum()).toBe(total);
     const n = e.save().commands.length;
     e.dispatch({ type: "setTechShare", techId: second, share: 0.2 }); // a drag coalesces
     expect(e.save().commands.length).toBe(n);
-    expect(e.snapshot().research!.techs[second].weight).toBe(200);
+    expect(e.snapshot().research!.techs[second].weight).toBe(0.2 * total);
     expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot().research).toEqual(e.snapshot().research);
     const closed = Object.entries(e.snapshot().research!.techs).find(
       ([id, t]) => !t.open && !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
@@ -289,16 +297,16 @@ describe("discipline bars (native FUN_0048de90 rules)", () => {
     expect(v(e)[0]).toBe(7000);
     expect(v(e).reduce((a, b) => a + b, 0)).toBe(10000);
     const after = sci(e);
-    expect(after[0]).toBe(8); // floor(7000*10/10000) = 7, plus the first +1 of the native rounding fixup (it starts at bar 0)
+    expect(after[0]).toBe(7); // floor(7000*10/10000) = 7 (the equal start bars leave no rounding remainder)
     expect(after.slice(1)).not.toEqual(before.slice(1));
     expect(after.reduce((a, b) => a + b, 0)).toBe(core(e));
-    expect(R(e).techs.BIOLOGY.scientists).toBe(8);
+    expect(R(e).techs.BIOLOGY.scientists).toBe(7);
   });
   it("first unlocked other bar gets the remainder, the others scale in proportion", () => {
-    const e = mk(); // 3000 3000 2000 2000 -> bar 3 to 9990: rest 10
+    const e = mk(); // 2500 2500 2500 2500 -> bar 3 to 9990: rest 10
     e.dispatch({ type: "setDisciplineShare", index: 3, share: 0.999 });
     expect(v(e)[3]).toBe(9990);
-    expect(v(e).slice(0, 3)).toEqual([5, 3, 2]); // bars 1,2 scale 3000:2000 of the rest 10, bar 0 (first unlocked) gets the remainder
+    expect(v(e).slice(0, 3)).toEqual([4, 3, 3]); // bars 1,2 scale 2500:2500 of the rest 10, bar 0 (first unlocked) gets the remainder
     expect(v(e).reduce((a, b) => a + b, 0)).toBe(10000);
   });
   it("locked bars are untouched and cap the dragged bar", () => {
@@ -306,12 +314,12 @@ describe("discipline bars (native FUN_0048de90 rules)", () => {
     e.dispatch({ type: "setTechLock", index: 1, locked: true });
     e.dispatch({ type: "setTechLock", index: 2, locked: true });
     e.dispatch({ type: "setDisciplineShare", index: 0, share: 1 });
-    expect(v(e)).toEqual([4999, 3000, 2000, 1]);
+    expect(v(e)).toEqual([4999, 2500, 2500, 1]);
     e.dispatch({ type: "setTechLock", index: 3, locked: true });
     e.dispatch({ type: "setDisciplineShare", index: 0, share: 0.1 }); // everything else locked: the bar holds the rest
-    expect(v(e)).toEqual([4999, 3000, 2000, 1]);
+    expect(v(e)).toEqual([4999, 2500, 2500, 1]);
     expect(v(e)[0]).toBe(4999);
-    expect(v(e)[1]).toBe(3000);
+    expect(v(e)[1]).toBe(2500);
   });
   it("the minimum of 1 for the other bars", () => {
     const e = mk();
@@ -492,7 +500,9 @@ describe("extra planets (web-only overlay)", () => {
 });
 
 describe("total scientists follows the native formula (Laboratory kind -1 nodes, FUN_0048dcf0)", () => {
-  const kingScn = new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json")));
+  const kingScn = new Uint8Array(
+    readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json")),
+  );
   const SCI = ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const;
   type Item = { type: number; costs: [number, number][] | null };
   /** KING economy with extra items on the local planet (index 25). */
@@ -524,7 +534,7 @@ describe("total scientists follows the native formula (Laboratory kind -1 nodes,
     for (const d of SCI) {
       expect(r.disciplines[d].scientists).toBe(0);
     }
-    expect(r.disciplineShares).toEqual([0.3, 0.3, 0.2, 0.2]); // the stored bars are kept
+    expect(r.disciplineShares).toEqual([0.25, 0.25, 0.25, 0.25]); // equal at the start
   });
   it("only kind -1 nodes count: Laboratories do, Academy and others do not; no fallback base then", () => {
     const e = mk(withItems([lab, lab, lab, { type: 10, costs: null }, { type: 11, costs: [[8, 0.5]] }]));

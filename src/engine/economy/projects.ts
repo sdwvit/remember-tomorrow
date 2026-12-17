@@ -1,6 +1,7 @@
 // The planet's "Выбор Проекта" window (native 0042ab90) and what its rows do (click handler 00429fa0, automaton type handler 00429db0,
 // ship picker "Выбор Корабля" 00429fa0 + 00429df0). The planet record keeps the automaton (planet +0x68 / +0x6c = chosen type + 1, a
 // 64-bit pair in the original) and the idle planner (planner.ts planetIdle, run by the economy tick) is what the automaton does each tick.
+import { fuelOf } from "../ai/equip";
 import { DESIGNS_PER_RACE } from "../ai/designs";
 import type { Galaxy, ShipDesign } from "../ai/model";
 import { loVal, newShipItem, type PlannerData } from "./planner";
@@ -26,7 +27,23 @@ import {
 import { isShipOrderType, PROJECT_ORDER_TYPE } from "./itemTypes";
 
 export { AUTOMATON_TYPES, PROJECT_KINDS };
-export type ProjectItem = { id: string; label: string; enabled: boolean };
+export type ProjectItem = {
+  id: string;
+  label: string;
+  enabled: boolean;
+  /** a ship picker row: what the preview of the picked design shows */
+  design?: {
+    bodyId: number;
+    speed: number;
+    range: number;
+    armor: number;
+    scanner: number;
+    colony: number;
+    descent: number;
+    months: number | null; // until built here: the planet's unpaid work plus the ship's, over its production, plus 1 (as monthsLeftOf)
+    costs: number[];
+  };
+};
 
 /** PTR_DAT_004e1b68[0..10]: the project kinds the window lists (index = item kind; the 12th table entry, Колониальный Комплекс, is never offered). */
 /** 004cb964..: the automaton types in menu order; the stored value is the index + 1 (00429db0). */
@@ -105,6 +122,17 @@ export const projectChoices = (g: Galaxy, p: EconPlanet, item: string): ProjectI
         id: `design:${index}`,
         label: design.name,
         enabled: true,
+        design: {
+          bodyId: design.bodyId ?? 0,
+          speed: design.speed ?? 0,
+          range: design.items ? fuelOf(design.items) : (design.fuelTank ?? design.range ?? 0), // the tanks' volume, not the map's link-length sum
+          armor: design.health,
+          scanner: design.scannerRange ?? 0,
+          colony: design.colonyModules ?? 0,
+          descent: design.invasionModules,
+          months: p.production > 0 ? Math.trunc((unpaidProduction(p) + design.capacity) / p.production + 1) : null,
+          costs: [...design.costs],
+        },
       })),
     ];
   }

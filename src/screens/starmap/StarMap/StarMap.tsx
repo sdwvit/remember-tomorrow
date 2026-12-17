@@ -6,6 +6,7 @@ import { raceLabel } from "../../../lib/raceLabel";
 import { Text } from "../../../ui/Text";
 import { ScrollBox } from "../../../ui/ScrollBox";
 import { TimeWidget } from "../../../components/TimeWidget/TimeWidget";
+import { SelectionSummary } from "./SelectionSummary";
 import { FleetPanel } from "../FleetPanel/FleetPanel";
 import { StarPanel, numeral } from "../StarPanel/StarPanel";
 import { game, useGame } from "../../../app/store";
@@ -249,6 +250,17 @@ const Info = ({ s, t }: { s: Sys | undefined; t: (s: string) => string }): React
     </Text>
   );
 
+// The buttons of the native "Fleet formation" window (FleetContents, 004a57e0), in its order. The rows above them are the designs of the fleet.
+// Split / Transfer / Destroy are enabled once a row is selected (004a5cc0); Put into hangar / Fill hangars need hangars to fill (not wired yet).
+const FORMATION_BUTTONS = [
+  { label: "Invert", needsSelection: false, wired: true },
+  { label: "Split fleet", needsSelection: true, wired: true },
+  { label: "Transfer to another fleet", needsSelection: true, wired: true },
+  { label: "Destroy", needsSelection: true, wired: false },
+  { label: "Put into hangar", needsSelection: true, wired: false },
+  { label: "Fill hangars", needsSelection: false, wired: false },
+] as const;
+
 export const StarMap = ({
   systems: systemsProp,
   date: dateProp,
@@ -327,6 +339,15 @@ export const StarMap = ({
     const { a, r } = ringSlot(mates.indexOf(f), mates.length);
     return { q, px: q.px + Math.cos(a) * r, py: q.py + Math.sin(a) * r };
   };
+  // the screen angle (deg, 0 = up) a moving fleet flies in: from its mark towards the star it heads for; 0 when parked
+  const fleetHeading = (f: FleetMark, px: number, py: number) => {
+    const dest = f.destStarId == null || f.starId != null ? undefined : systems.find((y) => y.id === f.destStarId);
+    if (!dest) {
+      return 0;
+    }
+    const d = toScreen(dest);
+    return d.px === px && d.py === py ? 0 : (Math.atan2(d.py - py, d.px - px) * 180) / Math.PI + 90;
+  };
   const kept = !preview && !systemsProp && mapState.star != null && mapState.star === useGame.getState().startStarId; // coming back to the same running game (e.g. from the economy screen)
   const [selIds, setSelIds] = useState<number[]>(preview || kept ? mapState.sel : []); // the selection: empty, one system, or a box-selected set
   const unread = useGame((g) => g.events.filter((e) => !e.read).length); // unread entries of the message journal
@@ -346,8 +367,9 @@ export const StarMap = ({
         cy: Math.max(-0.1, Math.min(1.1, start.y)),
       }
     : HOME; // Reset view: zoom and rotation reset, the pan centres the starting star
-  const [view, setView] = useState<View>(preview || kept ? mapState.view : homeView);
-  const centred = useRef<number | null>(preview || kept ? startStarId : null);
+  const asked = !preview && (mapState.focusFleet != null || mapState.focusStar != null); // a journal / spaceport request remounts the map: it keeps the camera it had, so a target already in the centre does not make the view jump
+  const [view, setView] = useState<View>(preview || kept || asked ? mapState.view : homeView);
+  const centred = useRef<number | null>(preview || kept || asked ? startStarId : null);
   useEffect(() => {
     if (!preview && start && centred.current !== start.id) {
       centred.current = start.id;
@@ -383,8 +405,21 @@ export const StarMap = ({
     }
     setSelIds([]);
     setSelFleets([f.id]);
-    setView((v) => centreOnPoint(v, f.x, f.y, f.z ?? 0));
+    setView((v) => {
+      // already near the centre (within 30% of the shorter side): leave the camera alone
+      const el = vp.current;
+      const w = Math.max(1, el?.clientWidth ?? size.w);
+      const h = Math.max(1, el?.clientHeight ?? size.h);
+      const p = project(v, Math.min(w, h) * 0.9 * v.zoom, f.x, f.y, f.z ?? 0);
+      return Math.hypot(p.sx, p.sy) <= Math.min(w, h) * 0.3 ? v : centreOnPoint(v, f.x, f.y, f.z ?? 0);
+    });
   }, []);
+  // the camera with the point (x, y, z) exactly at the viewport centre, tilt and turn kept: the centre is a point of the z = 0 plane, so the point's depth offset is undone; not clamped (a tilted close-up needs a centre outside the pan range)
+  const centreOnPoint = (v: View, x: number, y: number, z: number): View => {
+    const o = project({ ...v, cx: x, cy: y }, 1, x, y, z);
+    const c = unproject({ ...v, cx: x, cy: y }, 1, o.sx, o.sy);
+    return { ...v, cx: c?.x ?? x, cy: c?.y ?? y };
+  };
   const [winW, setWinW] = useState(() => window.innerWidth);
   useEffect(() => {
     const on = () => setWinW(window.innerWidth);
@@ -394,16 +429,15 @@ export const StarMap = ({
   const [pausedLocal, setPausedLocal] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const uiZoom = useGame((g) => (g.settings.doubleSize ? 2 : 1));
-  // the camera with the point (x, y, z) exactly at the viewport centre, tilt and turn kept: the centre is a point of the z = 0 plane, so the point's depth offset is undone; not clamped (a tilted close-up needs a centre outside the pan range)
-  const centreOnPoint = (v: View, x: number, y: number, z: number): View => {
-    const o = project({ ...v, cx: x, cy: y }, 1, x, y, z);
-    const c = unproject({ ...v, cx: x, cy: y }, 1, o.sx, o.sy);
-    return { ...v, cx: c?.x ?? x, cy: c?.y ?? y };
-  };
   const labels = useGame((g) => g.settings.starNames);
   const setLabels = (on: boolean) => game.setSetting("starNames", on);
   const [dragging, setDragging] = useState<"box" | "pan" | "rotate" | null>(null); // active drag mode: sets the cursor
+  const [formationOpen, setFormationOpen] = useState(false); // the "Fleet formation" submenu of the fleet menu
+  const [landOpen, setLandOpen] = useState(false); // the "Land colonists" submenu of the fleet menu: the planets of the star
+  const [formationRows, setFormationRows] = useState<Set<number>>(new Set()); // its selected design rows (index into the fleet's cards)
   const [routeArmed, setRouteArmed] = useState(false); // "Shortest route" / "Safe route" picked: the next star click gives the selected fleets their route (native DAT_005b451a)
+  const [transfer, setTransfer] = useState<{ fleetId: number; designs: string[] } | null>(null); // "Transfer to another fleet" picked: the next click on another own fleet at the same star takes the designs over
+  const [transferPos, setTransferPos] = useState<{ x: number; y: number } | null>(null); // where the small fleet icon rides along with the target cursor
   const [attackArmed, setAttackArmed] = useState(false); // "Attack" picked: the next click on an enemy fleet at the same star attacks it (native DAT_005b451e)
   const [slotPick, setSlotPick] = useState<{
     order: SlotOrder;
@@ -507,14 +541,14 @@ export const StarMap = ({
   // pitch wraps through edge-on like yaw (the camera's own rotate clamps it at +-80 degrees, which the battle view keeps); it slows down as the zoom grows (a close-up tilts finely) and as it shrinks (a far view must not whip around)
   const tilt = (v: Cam, dx: number, dy: number): Cam => ({
     ...rotate(v, dx, 0),
-    pitch: wrapYaw(v.pitch + ((dy * DEG_PER_PX * Math.PI) / 180) * (Math.max(0.25, Math.min(1, v.zoom)) / Math.max(1, v.zoom))),
+    pitch: wrapYaw(
+      v.pitch + ((dy * DEG_PER_PX * Math.PI) / 180) * (Math.max(0.25, Math.min(1, v.zoom)) / Math.max(1, v.zoom)),
+    ),
   });
   const rotateHeld = (axis: "yaw" | "pitch") => (sec: number) => {
     const d = ROTATE_SPEED * sec * rotateDir.current[axis] * (shiftDown.current ? -1 : 1);
     // held End tilts past the drag's +-80 degree clamp and wraps like yaw; picking returns null while the z = 0 plane is edge-on
-    setView((v) =>
-      tilt(v, axis === "yaw" ? d : 0, axis === "pitch" ? d : 0),
-    );
+    setView((v) => tilt(v, axis === "yaw" ? d : 0, axis === "pitch" ? d : 0));
   };
   useEffect(() => stopHold, []);
   const centerOn = (id: number | null) => {
@@ -536,7 +570,8 @@ export const StarMap = ({
       if (e.key === "Escape") {
         if (menu) {
           setMenu(null);
-        } else if (routeArmed || attackArmed || slotPick) {
+        } else if (routeArmed || attackArmed || slotPick || transfer) {
+          setTransfer(null);
           setRouteArmed(false);
           setAttackArmed(false);
           setSlotPick(null);
@@ -600,7 +635,13 @@ export const StarMap = ({
     const down = (e: KeyboardEvent) => {
       shiftDown.current = e.shiftKey;
       const el = e.target as HTMLElement | null;
-      if (e.ctrlKey || e.metaKey || e.altKey || useGame.getState().settingsOpen || el instanceof Element && el.closest("input, textarea, select")) {
+      if (
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        useGame.getState().settingsOpen ||
+        (el instanceof Element && el.closest("input, textarea, select"))
+      ) {
         return;
       }
       if (act(e.key) && !held.has(e.key)) {
@@ -791,7 +832,16 @@ export const StarMap = ({
       }
       return;
     }
-    if (d.button === 2) {
+    if (d.button === 2 && transfer) {
+      setTransfer(null); // armed: a right click leaves the transfer mode (no menu)
+    } else if (d.button === 2 && routeArmed) {
+      // armed: a right click on a reachable star sends the fleets there, anywhere else leaves the route mode (no menu)
+      if (routeHover && hover !== null) {
+        orderRoutes(hover);
+      } else {
+        setRouteArmed(false);
+      }
+    } else if (d.button === 2) {
       openContext(d.sys, e.clientX, e.clientY);
     } else if (d.button === 0 && e.target === e.currentTarget) {
       if (tappedTwice(e)) {
@@ -808,6 +858,25 @@ export const StarMap = ({
     const lists = ownSelected.map((id) => game.fleetMenu(id));
     return lists.length ? lists[0].filter((it) => lists.every((l) => l.includes(it))) : [];
   };
+  useEffect(() => {
+    if (routeArmed && ownSelected.length === 0) {
+      setRouteArmed(false);
+    }
+  }, [routeArmed, ownSelected.length]); // the fleets were deselected: the target cursor goes away
+  // the route a click on the hovered star would give: the first selected fleet that can reach it (null: unreachable)
+  const routeInfo = (() => {
+    if (!routeArmed || hover === null) {
+      return null;
+    }
+    for (const id of ownSelected) {
+      const r = game.routePreview(id, hover);
+      if (r) {
+        return r;
+      }
+    }
+    return null;
+  })();
+  const routeHover = routeInfo?.stars ?? null;
   const orderRoutes = (starId: number) => {
     setRouteArmed(false);
     for (const id of ownSelected) {
@@ -819,6 +888,14 @@ export const StarMap = ({
       });
     }
   };
+  useEffect(() => {
+    setFormationOpen(false);
+    setLandOpen(false);
+    setFormationRows(new Set());
+  }, [menu]);
+  const formationFleet = fleets.find((f) => f.id === ownSelected[0]);
+  const landFleet = formationFleet;
+  const formationCards = formationFleet?.cards ?? [];
   const FLEET_ORDERS: Record<
     Exclude<FleetMenuItem, "route">,
     {
@@ -894,18 +971,24 @@ export const StarMap = ({
   };
 
   const s = byId.get(sel ?? -1);
-  let slotPickTitle = "Colonize";
-  if (slotPick?.order === "landTroops") {
-    slotPickTitle = "Land troops";
-  } else if (slotPick?.order === "landColonists") {
-    slotPickTitle = "Land colonists";
-  }
   let statusName = t("Star map");
   if (s) {
     statusName = s.owner ? `${t(s.name)} - ${raceLabel(t, s.owner)}` : t(s.name);
   } else if (selIds.length > 1) {
     statusName = `${selIds.length} ${t("systems selected")}`;
   }
+  // route mode: the status line tells what a click would do
+  const routeStatus = transfer
+    ? t("Select the fleet to transfer to")
+    : !routeArmed
+      ? null
+      : hover === null
+        ? t("Select destination star")
+        : routeInfo
+          ? t("Need {days} days and {fuel} fuel")
+              .replace("{days}", String(routeInfo.days))
+              .replace("{fuel}", String(routeInfo.fuel))
+          : t("Route is unknown");
   const selFleetShown = selFleet != null ? fleets.find((f) => f.id === selFleet && fleetSeen(f)) : undefined;
   let sideContent: ReactNode;
   if (selFleet != null && selFleetShown) {
@@ -923,9 +1006,14 @@ export const StarMap = ({
     );
   } else if (selIds.length > 1) {
     sideContent = (
-      <Text size={16} className="starmap__hint">
-        {selIds.length} {t("systems selected")}
-      </Text>
+      <SelectionSummary
+        systems={selIds.flatMap((id) => byId.get(id) ?? [])}
+        fleets={fleets}
+        playerRace={playerRace}
+        canSee={fleetSeen}
+        onPick={select}
+        t={t}
+      />
     );
   } else {
     sideContent = <Info s={s} t={t} />;
@@ -939,16 +1027,20 @@ export const StarMap = ({
           <div
             ref={vp}
             onPointerDown={onDown}
-            onPointerMove={onMove}
+            onPointerMove={(e) => {
+              onMove(e);
+              if (transfer) {
+                setTransferPos({ x: e.clientX, y: e.clientY });
+              }
+            }}
             onPointerUp={onUp}
             onPointerCancel={() => {
               drag.current = null;
               setDragging(null);
               setBox(null);
             }}
-            onDoubleClick={() => setView(homeView)}
             onContextMenu={(e) => e.preventDefault()}
-            className={`starmap__viewport${background >= 0 ? " starmap__viewport--bg" : ""}${dragging ? ` starmap__viewport--${dragging}` : ""}`}
+            className={`starmap__viewport${background >= 0 ? " starmap__viewport--bg" : ""}${dragging ? ` starmap__viewport--${dragging}` : ""}${routeArmed || transfer ? " starmap__viewport--target" : ""}${routeHover ? " starmap__viewport--reach" : ""}`}
           >
             {file && background >= 0 && (
               <Backdrop
@@ -972,11 +1064,13 @@ export const StarMap = ({
                 const pa = toScreen(a),
                   pb = toScreen(b);
                 const known = a.explored && b.explored;
+                const ia = routeHover?.indexOf(l.a) ?? -1;
+                const onRoute = ia >= 0 && (routeHover?.[ia + 1] === l.b || routeHover?.[ia - 1] === l.b);
                 const dim = dimAt(Math.max(0, Math.min(1, 0.5 + (pa.depth + pb.depth) / 2 / (scale * 1.5))));
                 return (
                   <line
                     key={i}
-                    className={`starmap__tunnel${known ? " starmap__tunnel--known" : ""}`}
+                    className={`starmap__tunnel${known ? " starmap__tunnel--known" : ""}${onRoute ? " starmap__tunnel--route" : ""}`}
                     x1={pa.px}
                     y1={pa.py}
                     x2={pb.px}
@@ -1120,7 +1214,9 @@ export const StarMap = ({
                   <div
                     key={label}
                     className={`starmap__pan-${label.toLowerCase()}`}
-                    title={t(axis === "yaw" ? "Rotate (hold; each press reverses)" : "Tilt (hold; each press reverses)")}
+                    title={t(
+                      axis === "yaw" ? "Rotate (hold; each press reverses)" : "Tilt (hold; each press reverses)",
+                    )}
                     {...holdProps(rotateHeld(axis))}
                     onPointerDownCapture={() => flipRotate(axis)}
                   >
@@ -1179,6 +1275,25 @@ export const StarMap = ({
                       attackFleet(f.id);
                       return;
                     }
+                    if (transfer) {
+                      const from = fleets.find((q) => q.id === transfer.fleetId);
+                      if (
+                        f.id !== transfer.fleetId &&
+                        f.owner === playerRace &&
+                        f.starId != null &&
+                        f.starId === from?.starId
+                      ) {
+                        game.runCommand({
+                          type: "transferShips",
+                          fromFleetId: transfer.fleetId,
+                          toFleetId: f.id,
+                          designs: transfer.designs,
+                        });
+                        setTransfer(null);
+                        setSelFleets([f.id]);
+                      }
+                      return;
+                    }
                     if (tappedTwice(e)) {
                       setSelIds([]);
                       setSelFleets([f.id]);
@@ -1198,11 +1313,14 @@ export const StarMap = ({
                       "--px": `${fx}px`,
                       "--py": `${fy}px`,
                       "--c": color(f.owner, dimAt(near)),
-                      "--z": Math.round(near * 100) + 1,
+                      "--z": 200 + Math.round(near * 100),
                     } as CSSProperties
                   }
                 >
-                  <i className={`starmap__fleet-icon starmap__fleet-icon--g${fleetIconGen(f.icon)}`} />
+                  <i
+                    className={`starmap__fleet-icon starmap__fleet-icon--g${fleetIconGen(f.icon)}`}
+                    style={{ "--rot": `${fleetHeading(f, fx, fy).toFixed(1)}deg` } as CSSProperties}
+                  />
                 </div>
               );
             })}
@@ -1219,6 +1337,12 @@ export const StarMap = ({
                 }
               />
             )}
+            {transfer && transferPos && (
+              <i
+                className={`starmap__fleet-icon starmap__transfer-icon starmap__fleet-icon--g${fleetIconGen(fleets.find((q) => q.id === transfer.fleetId)?.icon)}`}
+                style={{ "--c": color(playerRace), left: transferPos.x + 12, top: transferPos.y + 12 } as CSSProperties}
+              />
+            )}
             {menu && (
               <div
                 className="starmap__menu"
@@ -1231,44 +1355,178 @@ export const StarMap = ({
                 }
                 role="menu"
               >
-                <Text size={13} className="starmap__menu-title">
-                  {menu.id == null
-                    ? fleets.find((f) => f.id === selFleet)?.name ||
-                      (selFleets.length > 1 ? `${selFleets.length} ${t("fleets selected")}` : t("Fleet"))
-                    : systems.find((q) => q.id === menu.id)?.name}
-                </Text>
                 {selFleets.length > 0
-                  ? fleetMenuItems().flatMap((it) =>
-                      it === "route"
-                        ? [
+                  ? [
+                      ...fleetMenuItems().flatMap((it) =>
+                        it === "landColonists"
+                          ? [
+                              <div key="landColonists" className="starmap__menu-sub">
+                                <button
+                                  role="menuitem"
+                                  aria-haspopup="menu"
+                                  aria-expanded={landOpen}
+                                  className="starmap__menu-item"
+                                  onClick={() => {
+                                    setFormationOpen(false);
+                                    setLandOpen((o) => !o);
+                                  }}
+                                >
+                                  {t(FLEET_ORDERS[it].label)} ▸
+                                </button>
+                                {landOpen && landFleet?.starId != null && (
+                                  <div className="starmap__menu starmap__menu--sub" role="menu">
+                                    {game.fleetSlots(landFleet.id, "landColonists").map((i) => (
+                                      <button
+                                        key={i}
+                                        role="menuitem"
+                                        className="starmap__menu-item"
+                                        onClick={() => {
+                                          game.runCommand({
+                                            type: "fleetOrder",
+                                            fleetId: landFleet.id,
+                                            order: "landColonists",
+                                            slot: i,
+                                          });
+                                          setMenu(null);
+                                        }}
+                                      >{`${t(byId.get(landFleet.starId!)?.name ?? "")}-${numeral(i)}`}</button>
+                                    ))}
+                                    <button
+                                      role="menuitem"
+                                      className="starmap__menu-item"
+                                      onClick={() => setLandOpen(false)}
+                                    >
+                                      {t("Exit menu")}
+                                    </button>
+                                  </div>
+                                )}
+                              </div>,
+                            ]
+                          : it === "route"
+                          ? [
+                              <button
+                                key="shortest"
+                                role="menuitem"
+                                className="starmap__menu-item"
+                                onClick={() => pickFleetItem("route")}
+                              >
+                                {t("Shortest route")}
+                              </button>,
+                              <button
+                                key="safe"
+                                role="menuitem"
+                                className="starmap__menu-item"
+                                onClick={() => pickFleetItem("route")}
+                              >
+                                {t("Safe route")}
+                              </button>,
+                            ]
+                          : [
+                              <button
+                                key={it}
+                                role="menuitem"
+                                className="starmap__menu-item"
+                                onClick={() => pickFleetItem(it)}
+                              >
+                                {t(FLEET_ORDERS[it].label)}
+                              </button>,
+                            ],
+                      ),
+                      <div key="formation" className="starmap__menu-sub">
+                        <button
+                          role="menuitem"
+                          aria-haspopup="menu"
+                          aria-expanded={formationOpen}
+                          className="starmap__menu-item"
+                          onClick={() => {
+                            setLandOpen(false);
+                            if (!formationOpen) {
+                              setFormationRows(new Set(formationCards.map((_, i) => i))); // every design starts selected
+                            }
+                            setFormationOpen((o) => !o);
+                          }}
+                        >
+                          {t("Fleet formation")} ▸
+                        </button>
+                        {formationOpen && (
+                          <div className="starmap__menu starmap__menu--sub" role="menu">
+                            {formationCards.map((c, i) => (
+                              <button
+                                key={i}
+                                role="menuitemcheckbox"
+                                aria-checked={formationRows.has(i)}
+                                className={`starmap__menu-item starmap__menu-row${formationRows.has(i) ? " starmap__menu-row--on" : ""}`}
+                                onClick={() =>
+                                  setFormationRows((r) => {
+                                    const n = new Set(r);
+                                    n.has(i) ? n.delete(i) : n.add(i);
+                                    return n;
+                                  })
+                                }
+                              >
+                                <span>
+                                  {t(c.model ?? "")}
+                                  {(c.shipCount ?? 0) > 1 ? ` x${c.shipCount}` : ""}
+                                </span>
+                                {formationRows.has(i) && (
+                                  <i
+                                    className={`starmap__fleet-icon starmap__fleet-icon--g${fleetIconGen(formationFleet?.icon)}`}
+                                    style={{ "--c": color(formationFleet?.owner ?? playerRace) } as CSSProperties}
+                                  />
+                                )}
+                              </button>
+                            ))}
+                            {FORMATION_BUTTONS.map(({ label, needsSelection, wired }) => (
+                              <button
+                                key={label}
+                                role="menuitem"
+                                className="starmap__menu-item"
+                                disabled={
+                                  !wired ||
+                                  (needsSelection && formationRows.size === 0) ||
+                                  (label === "Split fleet" && formationRows.size === formationCards.length)
+                                }
+                                onClick={() => {
+                                  if (label === "Invert") {
+                                    setFormationRows(
+                                      new Set(formationCards.map((_, i) => i).filter((i) => !formationRows.has(i))),
+                                    );
+                                  } else if (label === "Split fleet" && formationFleet) {
+                                    // the selected designs leave for a new fleet, the rest keeps this fleet
+                                    game.runCommand({
+                                      type: "splitFleet",
+                                      fleetId: formationFleet.id,
+                                      designs: formationCards
+                                        .filter((_, i) => formationRows.has(i))
+                                        .map((c) => c.model ?? ""),
+                                    });
+                                    setMenu(null);
+                                  } else if (label === "Transfer to another fleet" && formationFleet) {
+                                    setTransfer({
+                                      fleetId: formationFleet.id,
+                                      designs: formationCards
+                                        .filter((_, i) => formationRows.has(i))
+                                        .map((c) => c.model ?? ""),
+                                    });
+                                    setTransferPos(null);
+                                    setMenu(null);
+                                  }
+                                }}
+                              >
+                                {t(label)}
+                              </button>
+                            ))}
                             <button
-                              key="shortest"
                               role="menuitem"
                               className="starmap__menu-item"
-                              onClick={() => pickFleetItem("route")}
+                              onClick={() => setFormationOpen(false)}
                             >
-                              {t("Shortest route")}
-                            </button>,
-                            <button
-                              key="safe"
-                              role="menuitem"
-                              className="starmap__menu-item"
-                              onClick={() => pickFleetItem("route")}
-                            >
-                              {t("Safe route")}
-                            </button>,
-                          ]
-                        : [
-                            <button
-                              key={it}
-                              role="menuitem"
-                              className="starmap__menu-item"
-                              onClick={() => pickFleetItem(it)}
-                            >
-                              {t(FLEET_ORDERS[it].label)}
-                            </button>,
-                          ],
-                    )
+                              {t("Exit menu")}
+                            </button>
+                          </div>
+                        )}
+                      </div>,
+                    ]
                   : menu.id != null &&
                     starMenuPlanets(byId.get(menu.id)!).map((p, i) => (
                       <button
@@ -1293,9 +1551,6 @@ export const StarMap = ({
                 style={{ "--mx": "50%", "--my": "40%" } as CSSProperties}
                 role="menu"
               >
-                <Text size={13} className="starmap__menu-title">
-                  {t(slotPickTitle)}
-                </Text>
                 {slotPick.slots.map((i) => (
                   <button
                     key={i}
@@ -1313,13 +1568,21 @@ export const StarMap = ({
         </div>
         <div className="starmap__status">
           <Text size={14}>
-            {statusName} · {t("zoom")} {Math.round(view.zoom * 100)}% · {t("pan")} {view.cx.toFixed(3)}, {view.cy.toFixed(3)} · {t("pitch")}{" "}
-            {((view.pitch * 180) / Math.PI).toFixed(1)}° · {t("yaw")} {((view.yaw * 180) / Math.PI).toFixed(1)}°
+            {routeStatus ?? (
+              <>
+                {statusName} · {t("zoom")} {Math.round(view.zoom * 100)}% · {t("pan")} {view.cx.toFixed(3)},{" "}
+                {view.cy.toFixed(3)} · {t("pitch")} {((view.pitch * 180) / Math.PI).toFixed(1)}° · {t("yaw")}{" "}
+                {((view.yaw * 180) / Math.PI).toFixed(1)}°
+              </>
+            )}
           </Text>
         </div>
       </div>
       {/* right column: clock, side panel, four buttons */}
-      <div className="starmap__col starmap__col--side" style={{ "--side-k": sideScale(winW / uiZoom) } as CSSProperties}>
+      <div
+        className="starmap__col starmap__col--side"
+        style={{ "--side-k": sideScale(winW / uiZoom) } as CSSProperties}
+      >
         <TimeWidget paused={paused} date={date} onPause={setPaused} />
         <div className="starmap__side">
           {selFleets.length === 0 && selIds.length === 1 && s ? (

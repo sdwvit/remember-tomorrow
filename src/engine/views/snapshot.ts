@@ -1,4 +1,5 @@
 import type { PlanetEconView, Snapshot } from "../types";
+import { planetQueue } from "../economy/projects";
 import { MESSAGE_KINDS, notificationOn } from "../ai/messages";
 import { dialogView } from "./dialogView";
 import { playerDesignViews } from "./designViews";
@@ -26,6 +27,7 @@ const econView = (p: EconPlanet): PlanetEconView => ({
   popMod: p.popMod,
   resources: RESOURCE_KINDS.map((k) => p.kindCap(k) > 0),
   queue: p.items.map((it) => it.type),
+  orders: planetQueue(p).length,
 });
 
 /** The fleets to show: a read-only view of the galaxy's fleets (ship lists of group-less fleets come from the init). */
@@ -65,6 +67,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
       technologyScale: ctx.header.technologyScale,
     },
     stars: ctx.stars,
+    knownStars: ctx.galaxy.stars.filter((s) => s.knownBy.has(ctx.galaxy.player)).map((s) => s.id),
     diplomacy: ctx.diplomacy.view(),
     ...(research
       ? {

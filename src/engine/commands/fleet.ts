@@ -11,6 +11,7 @@ import {
   boardColonists,
   boardTroops,
 } from "../ai/playerorders";
+import { createFleet, removeFleet } from "../ai/fleetops";
 import { accepted, fail } from "./result";
 
 /** An order for one of the player's fleets at a star; it must be one the fleet menu offers. */
@@ -55,6 +56,70 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
     cancelAutoColonize(fleet);
   } else if (!(cmd.order === "boardColonists" ? boardColonists(g, fleet) : boardTroops(g, fleet))) {
     return fail(ctx, "refused", "nothing to load");
+  }
+  return accepted(ctx, cmd, "fleet");
+}
+
+/** 004a6b30 as the Split fleet button calls it: the groups of the picked designs go into a new fleet (004ab220 names it "N<n>") at the star, the old fleet keeps the others. */
+export function splitFleet(ctx: EngineCtx, cmd: Extract<Command, { type: "splitFleet" }>): CommandResult {
+  const g = ctx.aiGalaxy;
+  if (!g) {
+    return fail(ctx, "no-economy", "fleet orders need the AI galaxy");
+  }
+  const fleet = g.fleets.find((f) => f.id === cmd.fleetId);
+  if (!fleet || !fleet.star) {
+    return fail(ctx, "unknown-entity", `fleet ${cmd.fleetId}`);
+  }
+  if (fleet.owner !== g.player) {
+    return fail(ctx, "refused", "not the player's fleet");
+  }
+  if (fleet.route.length > 0 || fleet.star.transit.includes(fleet)) {
+    return fail(ctx, "refused", "the fleet is underway");
+  }
+  const picked = new Set(cmd.designs);
+  const moved = fleet.groups.filter((grp) => picked.has(grp.design.name));
+  if (moved.length === 0 || moved.length === fleet.groups.length) {
+    return fail(ctx, "refused", "pick some of the designs, not none or all");
+  }
+  fleet.groups = fleet.groups.filter((grp) => !picked.has(grp.design.name));
+  fleet.owners = new Set(fleet.groups.map((grp) => grp.owner ?? fleet.owner)); // +0x50
+  createFleet(g, moved, fleet.star);
+  return accepted(ctx, cmd, "fleet");
+}
+
+/** The Transfer to another fleet target click: the groups of the picked designs go over to the other fleet (the ship list is appended at its tail, as the native join of 0049d31f does); an emptied fleet is retired (004aa9b0). */
+export function transferShips(ctx: EngineCtx, cmd: Extract<Command, { type: "transferShips" }>): CommandResult {
+  const g = ctx.aiGalaxy;
+  if (!g) {
+    return fail(ctx, "no-economy", "fleet orders need the AI galaxy");
+  }
+  const from = g.fleets.find((f) => f.id === cmd.fromFleetId);
+  const to = g.fleets.find((f) => f.id === cmd.toFleetId);
+  if (!from || !to || !from.star || !to.star) {
+    return fail(ctx, "unknown-entity", `fleet ${cmd.fromFleetId} or ${cmd.toFleetId}`);
+  }
+  if (from === to) {
+    return fail(ctx, "refused", "pick another fleet");
+  }
+  if (from.owner !== g.player || to.owner !== g.player) {
+    return fail(ctx, "refused", "not the player's fleet");
+  }
+  if (from.star !== to.star || from.route.length > 0 || to.route.length > 0) {
+    return fail(ctx, "refused", "the fleets must rest at the same star");
+  }
+  const picked = new Set(cmd.designs);
+  const moved = from.groups.filter((grp) => picked.has(grp.design.name));
+  if (moved.length === 0) {
+    return fail(ctx, "refused", "no such ships in the fleet");
+  }
+  from.groups = from.groups.filter((grp) => !picked.has(grp.design.name));
+  to.groups.push(...moved);
+  const ownersOf = (f: typeof from) => new Set(f.groups.map((grp) => grp.owner ?? f.owner)); // +0x50
+  to.owners = ownersOf(to);
+  from.owners = ownersOf(from);
+  if (from.groups.length === 0) {
+    removeFleet(g, from);
+    g.fleets.splice(g.fleets.indexOf(from), 1); // not left for the next tick's sweep, the snapshot would still list it
   }
   return accepted(ctx, cmd, "fleet");
 }
