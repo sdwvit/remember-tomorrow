@@ -47,6 +47,7 @@ export type PlannerState = "idle" | "queued" | "waiting";
 const PLANNER_STATES: readonly PlannerState[] = ["idle", "queued", "waiting"];
 export class EconPlanet {
   readonly slots = new Float64Array(0x40);
+  incomeHistory: number[][] = []; // itemIncome at the start of each of the last ticks, oldest first, at most INCOME_WINDOW_MONTHS (not in the native record, not saved)
   items: Item[] = []; // +0x58 list head (kept out of the byte record)
   getF = (off: number) => this.slots[off >> 2];
   setF = (off: number, v: number) => {
@@ -308,6 +309,43 @@ const collectItemOutput = (t: TickOutTables, p: EconPlanet): number => {
     }
   }
   return sum5;
+};
+
+/** How many months the income-rate change on the economy screen looks back. */
+export const INCOME_WINDOW_MONTHS = 12;
+
+/** What the planet's finished items add to each resource kind 0..5 per tick (the same capacity rule as collectItemOutput, nothing is changed): the income rate the economy screen shows. */
+export const itemIncome = (t: TickOutTables, p: EconPlanet): number[] => {
+  const out = [0, 0, 0, 0, 0, 0];
+  let q = ftol(p.getF(0x5c));
+  for (const item of p.items) {
+    const nodes = item.costs;
+    if (nodes === null || nodes.length === 0) {
+      continue;
+    }
+    const type = item.type;
+    const f =
+      type < 0x6f
+        ? t.loVal[t.loIdx[type + p.empire * 12] * 0x6c + type]
+        : t.hiVal[t.hiIdx[type + p.empire * 12] * 0x6c + type];
+    q = ftol(q - f);
+    if (q < 0) {
+      continue;
+    }
+    for (const { kind, amt } of nodes) {
+      if (kind >= 0 && kind < 6) {
+        out[kind] += amt;
+      }
+    }
+  }
+  return out;
+};
+
+/** How much the income rate of each kind 0..5 changed per month over the remembered window (up to a year): (rate now - rate at the oldest remembered tick start) / months between them. */
+export const incomeChangePerMonth = (t: TickOutTables, p: EconPlanet): number[] => {
+  const now = itemIncome(t, p);
+  const old = p.incomeHistory[0];
+  return old ? now.map((v, k) => (v - (old[k] ?? 0)) / p.incomeHistory.length) : now.map(() => 0);
 };
 
 /** The planet grows (stock f50 and capacity f5c by r) while the food total `sum5` is below its capacity; an AI planet's total comes from its +0x98 count, at least 2000. */

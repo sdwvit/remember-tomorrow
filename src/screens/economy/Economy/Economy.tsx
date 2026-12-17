@@ -31,6 +31,8 @@ const RES = [
 ];
 const pct = (m: number) => `${m >= 1 ? "+" : "-"}${Math.abs(Math.round((m - 1) * 100))}%`;
 const num = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+/** Signed income rate, e.g. "+12" or "−3"; the cell adds the "/ month" unit. */
+const rate = (v: number, whole = false) => `${v < 0 ? "−" : "+"}${whole ? Math.round(Math.abs(v)) : num(Math.abs(v))}`;
 // PLANTYPE.INI order = native backdrop L<i> (0042b34b picks DAT_0050aa70[planet type index]): Rich 0, Poor 1, then the four "Normal" variants 2..5
 // (which variant a planet gets is not in the scenario file: by planet id, as the star panel does for the planet movie)
 const backdrop = (type: string, id: number) => {
@@ -303,6 +305,28 @@ export const Economy = () => {
     return (id === null ? all.find((p) => p.own) : all.find((p) => p.id === id)) ?? null; // no id (route /economy): the player's first planet; none when the player owns none
   }, [id, systems, mine]);
   const e = planet?.econ;
+  // global pool: the stock of every planet the player owns, summed per resource
+  const pool = useMemo(() => {
+    const sum: number[] = [];
+    const rate: number[] = [];
+    const change: number[] = [];
+    for (const s of systems) {
+      for (const p of s.planetEcon ?? []) {
+        if (mine !== "" && s.planetList?.some((q) => q.id === p.id && q.owner === mine) === true) {
+          p.econ.stock.forEach((v, i) => {
+            sum[i] = (sum[i] ?? 0) + v;
+          });
+          (p.econ.incomeChange ?? []).forEach((v, i) => {
+            change[i] = (change[i] ?? 0) + v;
+          });
+          (p.econ.income ?? []).forEach((v, i) => {
+            rate[i] = (rate[i] ?? 0) + v;
+          });
+        }
+      }
+    }
+    return { sum, rate, change };
+  }, [systems, mine]);
   const pid = planet?.id ?? null;
   const headFor = (w: Win) => {
     if (w === "planets") {
@@ -472,25 +496,65 @@ export const Economy = () => {
           <span className="eco__caption">{t("Time")}</span>
           <GameClock />
         </div>
-        <h2 className="eco__title">{t("Planetary resources")}</h2>
         <div className="eco__resources">
-          <div className="eco__icons" aria-hidden="true">
-            {RES.map((r) => (
-              <span
-                key={r.name}
-                className="eco__icon"
-                style={{
-                  backgroundImage: `url(/ui/planets/resource${r.i}_anim.png)`,
-                }}
-              />
-            ))}
-          </div>
           <table className="eco__table">
+            <colgroup>
+              <col style={{ width: "16%" }} />
+              {[0, 1].flatMap((g) => [
+                <col key={`${g}s`} style={{ width: "14.5%" }} />,
+                <col key={`${g}r`} style={{ width: "13.75%" }} />,
+                <col key={`${g}c`} style={{ width: "13.75%" }} />,
+              ])}
+            </colgroup>
+            <thead>
+              <tr>
+                <th rowSpan={2} scope="col">
+                  {t("Resource")}
+                </th>
+                <th colSpan={3} scope="colgroup">
+                  {t("Planet")}
+                </th>
+                <th colSpan={3} scope="colgroup">
+                  {t("Global")}
+                </th>
+              </tr>
+              <tr>
+                {[0, 1].flatMap((g) =>
+                  ["Stock", "Rate", "Change"].map((h) => (
+                    <th key={`${g}${h}`} scope="col">
+                      {t(h)}
+                    </th>
+                  )),
+                )}
+              </tr>
+            </thead>
             <tbody>
               {RES.map((r) => (
                 <tr key={r.name}>
-                  <th scope="row">{t(r.name)}</th>
+                  <th scope="row">
+                    <span className="eco__resname">
+                      <span
+                        className="eco__icon"
+                        aria-hidden="true"
+                        style={{
+                          backgroundImage: `url(/ui/planets/resource${r.i}_anim.png)`,
+                        }}
+                      />
+                      {t(r.name)}
+                    </span>
+                  </th>
                   <td>{e ? num(e.stock[r.i] ?? 0) : ""}</td>
+                  <td className="eco__rate">{e ? `${rate(e.income?.[r.i] ?? 0)} ${t("/ month")}` : ""}</td>
+                  <td className="eco__rate eco__rate2">
+                    {e ? `${rate(e.incomeChange?.[r.i] ?? 0)} ${t("/ month²")}` : ""}
+                  </td>
+                  <td>{mine !== "" ? Math.round(pool.sum[r.i] ?? 0) : ""}</td>
+                  <td className="eco__rate">
+                    {mine !== "" ? `${rate(pool.rate[r.i] ?? 0, true)} ${t("/ month")}` : ""}
+                  </td>
+                  <td className="eco__rate eco__rate2">
+                    {mine !== "" ? `${rate(pool.change[r.i] ?? 0)} ${t("/ month²")}` : ""}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -593,9 +657,7 @@ export const Economy = () => {
                 onFocus={() => raise(w)}
                 onPick={(k) => pick(w, k)}
                 selected={w === "projects" ? projSel : undefined}
-                onSelect={
-                  w === "projects" ? (k) => (k.startsWith("kind:") ? setProjSel(k) : pick(w, k)) : undefined
-                }
+                onSelect={w === "projects" ? (k) => (k.startsWith("kind:") ? setProjSel(k) : pick(w, k)) : undefined}
                 onClose={() => close(w)}
               />
             ))}
@@ -642,9 +704,7 @@ export const Economy = () => {
               footer={
                 <div className="shipprev__view">
                   <Spin body={sub.ship[subSel]?.bodyId ?? PLATFORM} />
-                  {sub.ship[subSel] && (
-                    <ShipStats d={sub.ship[subSel]} count={count} setCount={setCount} />
-                  )}
+                  {sub.ship[subSel] && <ShipStats d={sub.ship[subSel]} count={count} setCount={setCount} />}
                 </div>
               }
             />

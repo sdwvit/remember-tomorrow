@@ -30,7 +30,8 @@
   grid-row: 1 / 3;
   align-self: stretch;
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr); /* planet, clock, resources */
+  gap: var(--gap);
   z-index: 1;
   min-width: 0;
   padding: 9px 11px 16px 8px;
@@ -86,33 +87,27 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.eco__title {
-  margin: 8px 0 6px;
-  padding: 0 9px 6px;
-  color: #6e9bb4;
-  font-size: 0.82em;
-  border-bottom: 1px solid #5b504a;
-}
 .eco__resources {
   display: grid;
-  grid-template-columns: 2.6em minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(min-content, 1fr); /* fills the panel; rows keep --row and the box scrolls when they no longer fit */
+  align-content: stretch;
   gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  --row: 1.7em;
+  --hrow: 1.5em;
   padding: 9px 8px 9px 5px;
   border-radius: 10px;
   border: 1px solid #211e20;
   background: linear-gradient(135deg, #262326, #4b4240);
   box-shadow: inset 0 0 0 2px #514945;
 }
-.eco__icons {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  align-items: center;
-}
 /* native animation of the resource column (PICTURE.PKG MIN00..09): 10 frames of 30x16 per icon in a strip, a frame every 133.33 ms */
 .eco__icon {
   display: block;
-  width: 100%;
+  flex: none;
+  width: 2.4em;
   aspect-ratio: 30 / 16;
   background: no-repeat 0 0 / 1000% 100%;
   image-rendering: pixelated;
@@ -128,13 +123,15 @@
 }
 .eco__table {
   width: 100%;
-  height: 100%;
   border-collapse: collapse;
   table-layout: fixed;
   background: #080f13;
   border: 1px solid #377b80;
   font-size: 0.79em;
   line-height: 1.18;
+}
+.eco__table tbody tr {
+  height: 26px; /* every body row is exactly 26px; the table keeps its own height */
 }
 .eco__table th,
 .eco__table td {
@@ -150,13 +147,13 @@
   overflow-wrap: anywhere;
 }
 .eco__table td {
-  width: 34%;
   color: #e6eeeb;
   font-weight: 700;
   font-size: 1.15em;
   font-family: inherit;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  text-align: right;
 }
 .eco__right {
   grid-column: 2;
@@ -451,4 +448,35 @@
 .shipprev__count::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.eco__table td.eco__rate {
+  color: #8fc9a4;
+  font-size: 1.05em; /* values are 1.15em: x' one step lower, x'' two */
+  font-weight: 600;
+  padding: 3px 3px;
+  text-align: right;
+}
+.eco__table td.eco__rate2 {
+  font-size: 0.95em;
+}
+.eco__table thead th {
+  padding: 1px 2px;
+}
+
+/* header: two fixed rows (group, column) */
+.eco__resname {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.eco__table thead tr {
+  height: var(--hrow);
+}
+.eco__table thead th {
+  text-align: center;
+  font-size: 0.85em;
+  color: #6e9bb4;
+  padding: 1px 4px;
+  white-space: nowrap;
 }

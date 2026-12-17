@@ -54,8 +54,8 @@ it("a built player ship departs, moves and arrives through the host (store.fleet
   const pick = h.projectChoices(id, "ship").find((r) => r.label === "Flyer")!;
   expect(g({ type: "projectChoose", planetId: id, item: "ship", choice: pick.id })?.ok).toBe(true);
   let steps = 0;
-  while (st().fleets.length === 0 && steps < 2400) {
-    g({ type: "advanceStep" });
+  while (st().fleets.length === 0 && steps < 240) {
+    g({ type: "advanceTick" }); // a month (10 steps) per call: every host dispatch publishes a snapshot and writes an autosave
     steps++;
   }
   expect(st().fleets.length).toBeGreaterThan(0);
@@ -77,8 +77,8 @@ it("a built player ship departs, moves and arrives through the host (store.fleet
     y0 = mark().y;
   let moved = false,
     n = 0;
-  while (mark().starId === null && n < 800) {
-    g({ type: "advanceStep" });
+  while (mark().starId === null && n < 80) {
+    g({ type: "advanceTick" });
     n++;
     if (mark().x !== x0 || mark().y !== y0) {
       moved = true;

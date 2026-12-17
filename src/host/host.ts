@@ -400,7 +400,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     return saving;
   };
   // The game clock: while the engine is not paused, run advanceTick at clock.ticksPerSecond / 10 (a month per command). The timer wakes every 50 ms; a long gap
-  // (background tab, suspended laptop) is cut to MAX_CATCHUP ticks so the game does not burst. One publish per wake, autosave at most once a second.
+  // (background tab, suspended laptop) is cut to MAX_CATCHUP ticks so the game does not burst. One publish per wake, autosave at most once every AUTOSAVE_MS (the encode of a big world is the costliest thing the clock does); a hidden tab or a closing page saves at once.
   // How often the screen follows the clock, in steps: every step on the 4 slowest settings (3 days), twice a month on the 5th, once a month from the 6th on.
   const publishEvery = (speed: number) => {
     if (speed <= 3) {
@@ -411,6 +411,16 @@ export function createHost(over: Partial<HostDeps> = {}) {
     }
     return 10;
   };
+  const AUTOSAVE_MS = 8000;
+  const flushOnLeave = () => {
+    if (engine && (typeof document === "undefined" || document.visibilityState !== "visible")) {
+      void autosaveNow();
+    }
+  };
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", flushOnLeave);
+    addEventListener("pagehide", () => void (engine && autosaveNow()));
+  }
   const TICK_MS = 50,
     MAX_CATCHUP = 80,
     TICKS_PER_MONTH = 10; // ticksPerSecond counts native steps (3 game days each); the clock dispatches one advanceStep per step so the date moves every 3 days (a whole month = 10 steps)
@@ -487,7 +497,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       if (settings.followClock || (screen !== "economy" && screen !== "tech")) {
         publish();
       }
-      if (now - lastSave >= 1000) {
+      if (now - lastSave >= AUTOSAVE_MS) {
         lastSave = now;
         void autosave();
       }

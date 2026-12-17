@@ -132,6 +132,11 @@ const Audience = ({
   const dialogKey = script ? `${script.text}|${script.options.map((o) => o.value).join(",")}` : "";
   useEffect(() => setPicked(null), [dialogKey]);
   const info = empireOf(e.race);
+  const colonies = useGame((g) => {
+    const slot = slotOfName(e.race);
+    return g.systems.reduce((n, s) => n + (s.planetEcon?.filter((p) => p.econ.empire === slot).length ?? 0), 0);
+  });
+  const fleets = useGame((g) => g.fleets.filter((f) => f.owner === e.race).length);
   const raceColor = (race?: string) => RACES.find((x) => x.name === race)?.color;
   let replyBlock = null;
   if (script) {
@@ -184,8 +189,8 @@ const Audience = ({
             </Text>
           </div>
         </div>
-        {!e.own && (
-          <div className="dip__facts">
+        <div className="dip__facts">
+          {!e.own && (
             <div className="dip__col">
             <Text className="dip__label">{t("Attitude")}</Text>
             <ProgressSlider
@@ -199,14 +204,24 @@ const Audience = ({
             <Text className="dip__label">{t("Status")}</Text>
             <Text className="dip__value is-wide">{t(STATUS_LABEL[e.status])}</Text>
             </div>
+          )}
+          {!e.own && (
             <div className="dip__col">
-            <Text className="dip__label">{t("Military agreement")}</Text>
-            <Text className="dip__value is-wide">{t(e.partner ? "Yes" : "No")}</Text>
-            <Text className="dip__label">{t("Joint research")}</Text>
-            <Text className="dip__value is-wide">{t(e.sharedScience ? "Yes" : "No")}</Text>
+              <Text className="dip__label">{t("Military agreement")}</Text>
+              <Text className="dip__value is-wide">{t(e.partner ? "Yes" : "No")}</Text>
+              <Text className="dip__label">{t("Joint research")}</Text>
+              <Text className="dip__value is-wide">{t(e.sharedScience ? "Yes" : "No")}</Text>
             </div>
-          </div>
-        )}
+          )}
+          {(e.own || e.met) && (
+            <div className="dip__col">
+              <Text className="dip__label">{t("Colonies")}</Text>
+              <Text className="dip__value is-wide">{colonies}</Text>
+              <Text className="dip__label">{t("Fleets")}</Text>
+              <Text className="dip__value is-wide">{fleets}</Text>
+            </div>
+          )}
+        </div>
         {talking ? (
           <div className="dip__row">
             <ScrollBox className="dip__reply">{replyBlock}</ScrollBox>

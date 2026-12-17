@@ -5,7 +5,7 @@ import { MESSAGE_KINDS, notificationOn } from "../ai/messages";
 import { dialogView } from "./dialogView";
 import { playerDesignViews } from "./designViews";
 import type { EngineCtx } from "../context";
-import type { EconPlanet } from "../economy/tickOutput";
+import { incomeChangePerMonth, itemIncome, type EconPlanet, type TickOutTables } from "../economy/tickOutput";
 import { stepsPerSecond } from "../types";
 import { fleetViews } from "../fleetViews";
 import { researchTotals, spreadTechScientists } from "../research";
@@ -13,7 +13,9 @@ import { researchTotals, spreadTechScientists } from "../research";
 /** Native g_0042fb50: resource kinds 0..5 (icons MAINMIN0..5) show on the planet when the kind caps (+0x7c + 4 * kind) are > 0; they tell which of the six building-kind buttons the planet offers, in button order. */
 const RESOURCE_KINDS = [4, 0, 2, 3, 1, 7];
 
-const econView = (p: EconPlanet): PlanetEconView => ({
+const econView = (p: EconPlanet, tables: TickOutTables | null): PlanetEconView => ({
+  incomeChange: tables ? incomeChangePerMonth(tables, p) : [0, 0, 0, 0, 0, 0],
+  income: tables ? itemIncome(tables, p) : [0, 0, 0, 0, 0, 0],
   empire: p.empire,
   stock: Array.from({ length: 13 }, (_, k) => p.stock(k)),
   food: p.food,
@@ -81,7 +83,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
       : {}),
     planets: ctx.planets.map((p) => {
       const e = ctx.econPlanets[p.id];
-      return e ? { ...p, econ: econView(e) } : p;
+      return e ? { ...p, econ: econView(e, ctx.tables) } : p;
     }),
     fleets: liveFleets(ctx),
     ...(ctx.gameOver ? { gameOver: ctx.gameOver } : {}),

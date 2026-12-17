@@ -110,7 +110,8 @@ describe("Diplomacy screen", () => {
     expect(screen.queryByRole("region", { name: "Audience" })).toBeNull();
     const side = document.querySelector(".dip__panel") as HTMLElement;
     expect(side.textContent).toContain("Humans");
-    expect(side.querySelector(".dip__facts")).toBeNull(); // our own empire has no relations to show
+    expect(side.querySelector(".dip__facts")?.textContent).toMatch(/Colonies.*Fleets/); // our own empire shows its size, no relations
+    expect(side.textContent).not.toContain("Attitude");
     expect(side.textContent).not.toMatch(/\d\/\d/);
     expect(side.querySelector("input[type=range]")).toBeNull();
     expect(screen.queryByText("Propose alliance")).toBeNull(); // the actions come with a conversation

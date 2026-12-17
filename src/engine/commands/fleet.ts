@@ -12,6 +12,7 @@ import {
   boardTroops,
 } from "../ai/playerorders";
 import { createFleet, removeFleet } from "../ai/fleetops";
+import type { ShipGroup } from "../ai/model";
 import { accepted, fail } from "./result";
 
 /** An order for one of the player's fleets at a star; it must be one the fleet menu offers. */
@@ -60,6 +61,20 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
   return accepted(ctx, cmd, "fleet");
 }
 
+/** The groups (one per ship) of the picked designs: all of them, or only the first `counts[name]` ships of a design. */
+const pickedGroups = (groups: readonly ShipGroup[], designs: readonly string[], counts?: Record<string, number>) => {
+  const left = new Map(designs.map((n) => [n, counts?.[n] ?? Infinity]));
+  const moved = new Set<ShipGroup>();
+  for (const grp of groups) {
+    const n = left.get(grp.design.name) ?? 0;
+    if (n > 0) {
+      moved.add(grp);
+      left.set(grp.design.name, n - 1);
+    }
+  }
+  return moved;
+};
+
 /** 004a6b30 as the Split fleet button calls it: the groups of the picked designs go into a new fleet (004ab220 names it "N<n>") at the star, the old fleet keeps the others. */
 export function splitFleet(ctx: EngineCtx, cmd: Extract<Command, { type: "splitFleet" }>): CommandResult {
   const g = ctx.aiGalaxy;
@@ -76,12 +91,12 @@ export function splitFleet(ctx: EngineCtx, cmd: Extract<Command, { type: "splitF
   if (fleet.route.length > 0 || fleet.star.transit.includes(fleet)) {
     return fail(ctx, "refused", "the fleet is underway");
   }
-  const picked = new Set(cmd.designs);
-  const moved = fleet.groups.filter((grp) => picked.has(grp.design.name));
+  const picked = pickedGroups(fleet.groups, cmd.designs, cmd.counts);
+  const moved = fleet.groups.filter((grp) => picked.has(grp));
   if (moved.length === 0 || moved.length === fleet.groups.length) {
-    return fail(ctx, "refused", "pick some of the designs, not none or all");
+    return fail(ctx, "refused", "pick some of the ships, not none or all");
   }
-  fleet.groups = fleet.groups.filter((grp) => !picked.has(grp.design.name));
+  fleet.groups = fleet.groups.filter((grp) => !picked.has(grp));
   fleet.owners = new Set(fleet.groups.map((grp) => grp.owner ?? fleet.owner)); // +0x50
   createFleet(g, moved, fleet.star);
   return accepted(ctx, cmd, "fleet");
@@ -107,12 +122,12 @@ export function transferShips(ctx: EngineCtx, cmd: Extract<Command, { type: "tra
   if (from.star !== to.star || from.route.length > 0 || to.route.length > 0) {
     return fail(ctx, "refused", "the fleets must rest at the same star");
   }
-  const picked = new Set(cmd.designs);
-  const moved = from.groups.filter((grp) => picked.has(grp.design.name));
+  const picked = pickedGroups(from.groups, cmd.designs, cmd.counts);
+  const moved = from.groups.filter((grp) => picked.has(grp));
   if (moved.length === 0) {
     return fail(ctx, "refused", "no such ships in the fleet");
   }
-  from.groups = from.groups.filter((grp) => !picked.has(grp.design.name));
+  from.groups = from.groups.filter((grp) => !picked.has(grp));
   to.groups.push(...moved);
   const ownersOf = (f: typeof from) => new Set(f.groups.map((grp) => grp.owner ?? f.owner)); // +0x50
   to.owners = ownersOf(to);

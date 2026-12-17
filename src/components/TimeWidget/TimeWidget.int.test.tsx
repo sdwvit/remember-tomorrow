@@ -58,7 +58,7 @@ describe("FleetPanel", () => {
     render(<FleetPanel f={f} own model="Small2" speed={24} />);
     expect(screen.getByText("Fleet Earth Interceptor")).toBeTruthy();
     expect(screen.getByText("49")).toBeTruthy();
-    expect(screen.getByText('Model "Small2"')).toBeTruthy();
+    expect(screen.getByText('Model "Small2" x49')).toBeTruthy();
     expect(screen.getByText("Speed 24")).toBeTruthy();
   });
   it("enemy fleet is vague", () => {

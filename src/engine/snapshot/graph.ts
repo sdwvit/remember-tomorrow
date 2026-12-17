@@ -36,13 +36,18 @@ const specialName = (v: number): string => {
   return v > 0 ? "Inf" : "-Inf";
 };
 
+// A path is a linked list built per field and joined only for an error message: building the strings for every field of a big world dominated the encode.
+type Path = { up: Path | null; seg: string };
+const pathText = (p: Path | null): string => (p ? pathText(p.up) + p.seg : "");
+const sub = (up: Path | null, seg: string): Path => ({ up, seg });
+
 export function encodeGraph(roots: Record<string, unknown>, opts: GraphOpts = {}): EncodedGraph {
   const classes: ClassEntry[] = Object.entries(opts.classes ?? {}).map(([name, c]) => ({ name, proto: c.prototype }));
   const ids = new Map<object, number>();
   const objs: Json[] = [];
-  const queue: { o: object; id: number; path: string }[] = [];
+  const queue: { o: object; id: number; path: Path | null }[] = [];
 
-  const val = (v: unknown, path: string): Json => {
+  const val = (v: unknown, path: Path | null): Json => {
     switch (typeof v) {
       case "undefined":
         return { u: 1 };
@@ -57,9 +62,9 @@ export function encodeGraph(roots: Record<string, unknown>, opts: GraphOpts = {}
       case "bigint":
         return { b: v.toString() };
       case "function":
-        throw new Error(`snapshot: a function at ${path}`);
+        throw new Error(`snapshot: a function at ${pathText(path)}`);
       case "symbol":
-        throw new Error(`snapshot: a symbol at ${path}`);
+        throw new Error(`snapshot: a symbol at ${pathText(path)}`);
     }
     if (v === null) {
       return null;
@@ -75,31 +80,31 @@ export function encodeGraph(roots: Record<string, unknown>, opts: GraphOpts = {}
     return { r: id };
   };
 
-  const fields = (o: object, path: string, skipFns = false): Record<string, Json> => {
+  const fields = (o: object, path: Path | null, skipFns = false): Record<string, Json> => {
     const f: Record<string, Json> = {};
     for (const k of Object.keys(o)) {
       const v = (o as Record<string, unknown>)[k];
       if (skipFns && typeof v === "function") {
         continue;
       }
-      f[k] = val(v, `${path}.${k}`);
+      f[k] = val(v, sub(path, `.${k}`));
     }
     return f;
   };
 
-  const fill = (o: object, path: string): Json => {
+  const fill = (o: object, path: Path | null): Json => {
     const ext = opts.external?.(o);
     if (ext !== undefined) {
       return { x: ext };
     }
     if (Array.isArray(o)) {
-      return { a: o.map((x, i) => val(x, `${path}[${i}]`)) };
+      return { a: o.map((x, i) => val(x, sub(path, `[${i}]`))) };
     }
     if (o instanceof Map) {
-      return { m: [...o].map(([k, x], i) => [val(k, `${path}<key ${i}>`), val(x, `${path}<${String(k)}>`)]) };
+      return { m: [...o].map(([k, x], i) => [val(k, sub(path, `<key ${i}>`)), val(x, sub(path, `<${String(k)}>`))]) };
     }
     if (o instanceof Set) {
-      return { s: [...o].map((x, i) => val(x, `${path}{${i}}`)) };
+      return { s: [...o].map((x, i) => val(x, sub(path, `{${i}}`))) };
     }
     const t = isTyped(o);
     if (t) {
@@ -111,17 +116,17 @@ export function encodeGraph(roots: Record<string, unknown>, opts: GraphOpts = {}
     }
     const cls = classes.find((c) => c.proto === proto);
     if (!cls) {
-      throw new Error(`snapshot: an instance of ${proto.constructor?.name ?? "?"} at ${path} (register the class)`);
+      throw new Error(`snapshot: an instance of ${proto.constructor?.name ?? "?"} at ${pathText(path)} (register the class)`);
     }
     return { c: cls.name, o: fields(o, path, true) };
   };
 
   const out: Record<string, Json> = {};
   for (const [name, root] of Object.entries(roots)) {
-    out[name] = val(root, name);
+    out[name] = val(root, sub(null, name));
   }
-  while (queue.length) {
-    const { o, id, path } = queue.shift()!;
+  for (let i = 0; i < queue.length; i++) {
+    const { o, id, path } = queue[i];
     objs[id] = fill(o, path);
   }
   return { objs, roots: out };

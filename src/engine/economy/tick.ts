@@ -12,7 +12,14 @@ import { computeNeed, NeedTables, planetIdle, type PlannerData } from "./planner
 import { payItemSublist, shareStock } from "./tickQueue";
 import { KIND } from "./planetGen";
 import { addFleetUpkeep, disbandUnpaidFleets, type UpkeepEnv } from "./fleetUpkeep";
-import { tickPlanetOutput, type EconPlanet, type Item, type TickOutTables } from "./tickOutput";
+import {
+  INCOME_WINDOW_MONTHS,
+  itemIncome,
+  tickPlanetOutput,
+  type EconPlanet,
+  type Item,
+  type TickOutTables,
+} from "./tickOutput";
 import { isOrderType, isProjectOrderType, isShipOrderType, PROJECT_ORDER_TYPE } from "./itemTypes";
 
 export type TickEconomyOpts = {
@@ -41,6 +48,12 @@ export function tickEconomy(
   }
   for (const p of t.prov) {
     p.total = 0;
+  }
+  for (const p of planets) {
+    p.incomeHistory.push(itemIncome(t, p)); // the rate before this tick: the economy screen shows how it changed over the last year
+    if (p.incomeHistory.length > INCOME_WINDOW_MONTHS) {
+      p.incomeHistory.shift();
+    }
   }
   // per-planet queue pass (tick.c): each planet first grows its +0x10..+0x24 floats toward the cap of its planet type, and after
   // the item loop its +0x54 is cleared

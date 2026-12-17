@@ -87,9 +87,9 @@ export type Command =
       slot?: number;
     }
   // "Fleet formation" > "Split fleet" (native 004a6b30): the ships of the named designs leave the player's fleet for a new fleet at the same star; the rest stays. Both parts must be non-empty.
-  | { type: "splitFleet"; fleetId: number; designs: string[] }
+  | { type: "splitFleet"; fleetId: number; designs: string[]; counts?: Record<string, number> }
   // "Fleet formation" > "Transfer to another fleet": the ships of the named designs join another player fleet at the same star; an emptied fleet is retired.
-  | { type: "transferShips"; fromFleetId: number; toFleetId: number; designs: string[] }
+  | { type: "transferShips"; fromFleetId: number; toFleetId: number; designs: string[]; counts?: Record<string, number> }
   // КОСМОПОРТ (native 0042b740): send `amount` of a resource kind (0..5) from one owned planet to another owned planet that has a spaceport; the destination gets amount / 1.2.
   | {
       type: "spaceportTransfer";
@@ -146,6 +146,8 @@ export type StarView = {
 export type PlanetEconView = {
   empire: number; // native empire id, 9 = neutral
   stock: number[]; // 13 floats at +0x34: kinds 0..4 resources, 5 food ... (kinds alias the named fields below)
+  income?: number[]; // 6 floats: what the planet's finished buildings add to resource kinds 0..5 per tick (month)
+  incomeChange?: number[]; // 6 floats: how fast that rate changed per month, averaged over the last year (or the months played)
   food: number; // +0x48
   reserve: number; // +0x4c (meaning not pinned down yet)
   freeStock: number; // +0x50 stock a project or colony module is paid from ("Budget" / "Free")

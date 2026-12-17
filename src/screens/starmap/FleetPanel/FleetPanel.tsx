@@ -111,6 +111,7 @@ const OwnCard = ({
       {(model ?? f.model) != null && (
         <Text size={16}>
           {t("Model")} "{t(model ?? f.model ?? "")}"
+          {f.shipCount > 1 && !/ x\d+/.test(model ?? f.model ?? "") && <> x{f.shipCount}</>}
         </Text>
       )}
       {(speed ?? f.designSpeed) != null && (
