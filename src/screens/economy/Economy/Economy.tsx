@@ -477,6 +477,20 @@ export const Economy = () => {
     ) : (
       globalResearch
     );
+  // the whole empire: population and its yearly growth summed over the owned planets
+  const globalPop = (() => {
+    void rev;
+    if (pid === null) {
+      return "–";
+    }
+    let total = 0;
+    let perYear = 0;
+    for (const r of game.planetList(null)) {
+      total += r.population;
+      perYear += game.planetStats(r.planetId)?.populationPerYear ?? 0;
+    }
+    return `${total} ${yr(perYear)}`;
+  })();
   const researchTip = t("Laboratory scientists × the planet's research bonus. In brackets: base and bonus.");
   const row = (label: string, value: ReactNode, title?: string, engraving = true) => (
     <>
@@ -603,11 +617,16 @@ export const Economy = () => {
             researchTip,
             row("Global research", globalValue, undefined, false),
           )}
-          {stat("Population", st ? `${st.population} ${yr(st.populationPerYear)}` : "–")}
           {stat(
             "Production",
             st ? bonus(st.production, e?.prodMod) : "",
             t("Base × the planet's production bonus. In brackets: base and bonus."),
+          )}
+          {stat(
+            "Population",
+            st ? `${st.population} ${yr(st.populationPerYear)}` : "–",
+            undefined,
+            row("Global population", globalPop, undefined, false),
           )}
         </div>
         <nav className="eco__nav">

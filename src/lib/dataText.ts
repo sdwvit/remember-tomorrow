@@ -527,6 +527,7 @@ export const D: Record<string, { uk: string }> = {
     },
   "Military agreement": { uk: "Військова угода" },
   "Global research": { uk: "Загальні дослідження" },
+  "Global population": { uk: "Загальне населення" },
   "With a scientific agreement, a quarter of your best partner's research points is added to yours.": {
     uk: "Якщо є наукова угода, чверть очок досліджень найсильнішого партнера додається до ваших.",
   },
