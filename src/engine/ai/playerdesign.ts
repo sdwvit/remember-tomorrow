@@ -7,7 +7,8 @@ import { insertItem, type DesignList } from "./designList";
 import { EQUIPMENT, type EquipItem } from "./equip";
 import { toShipDesign } from "./designs";
 import type { Galaxy, ShipDesign } from "./model";
-import { autoLayout, availabilityOf, recordOfDecks, validateDecks, type PlacedItem } from "./designeditor";
+import { autoLayout, availabilityOf, recordOfDecks, validateDecks, withArmour, type PlacedItem } from "./designeditor";
+import stockJson from "../data/stock_designs.json";
 
 /** What the Constructor stores (game/designData.ts Draft): the hull body id and, per deck, the fitted items by tech id + hull class. */
 export type DesignDraft = {
@@ -153,6 +154,20 @@ export const addPlayerDesign = (g: Galaxy, draft: DesignDraft): DraftResult => {
     list.push(made.design);
   }
   return made;
+};
+
+/** The stock designs (game/DEFAULT.DS, public/json/design/default.json: four per race) as Constructor drafts, armour added as the Constructor shows them. */
+export const STOCK_DRAFTS: readonly DesignDraft[] = (stockJson as DesignDraft[]).map(withArmour);
+
+/** A new game: the player's race's stock designs become player designs, so the project window's ship picker lists them as the Constructor does.
+ * A stock design the player cannot build yet (an item not researched) is left out; the Constructor still shows it and saving it there adds it. */
+export const seedStockDesigns = (g: Galaxy): void => {
+  for (const draft of STOCK_DRAFTS) {
+    const body = BODY_TABLE.find((b) => b !== null && b.id === draft.bodyId);
+    if (body?.race === g.player && !(g.playerDesigns ?? []).some((d) => d.name === draft.name)) {
+      addPlayerDesign(g, structuredClone(draft) as DesignDraft);
+    }
+  }
 };
 
 /** The draft of an engine design (the editor's starting point): a Constructor design keeps its layout, any other gets a legal one from `autoLayout`; null when the hull is unknown or the items do not fit. */

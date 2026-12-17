@@ -14,6 +14,7 @@ public/ui/*/*
 !public/ui/common/
 !public/ui/menu/
 !public/ui/menu/slots/
+!public/ui/menu/levels/
 !public/ui/starmap/
 !public/ui/starmap/*.svg
 !public/ui/starmap/bg/

@@ -24,6 +24,7 @@ import { render, screen, act, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Screen } from "../../../components/Screen/Screen";
 import { useGame, game } from "../../../app/store";
+import { mapScene } from "../../../test/starMap";
 
 const S = (id: number) => ({
   id,
@@ -54,7 +55,7 @@ describe("Settings over the star map", () => {
     expect(useGame.getState().settingsOpen).toBe(true);
     const dlg = document.querySelector(".starmap .settings")!;
     expect(dlg).not.toBeNull();
-    expect(document.querySelectorAll(".starmap__system")).toHaveLength(2); // the map is still drawn underneath
+    expect(mapScene().stars).toHaveLength(2); // the map is still drawn underneath
     fireEvent.keyDown(window, { key: "Escape" });
     expect(useGame.getState().settingsOpen).toBe(false);
     expect(useGame.getState().screen).toBe("starmap"); // the Esc went to the dialog, not to the map's "back to menu"

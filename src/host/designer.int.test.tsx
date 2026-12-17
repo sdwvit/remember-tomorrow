@@ -50,6 +50,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The player race's stock designs (DEFAULT.DS) a new game starts with. */
+const STOCK = ["Fighter", "Colonial", "Battle corvette", "Carrier"];
+
 it("a design saved in the Constructor reaches the snapshot and the ship picker, survives save / load and is deleted again", async () => {
   const a = createHost({ fetchScenario: async () => bytes });
   expect(
@@ -125,11 +128,11 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
       forClass: spot!.item.forClass,
     },
   ];
-  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual(["Round trip"]);
-  const savedItems = useGame.getState().playerDesigns[0].layers[0];
+  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual([...STOCK, "Round trip"]);
+  const savedItems = useGame.getState().playerDesigns.find((d) => d.name === "Round trip")!.layers[0];
   expect(savedItems).toHaveLength(layout.length + 1);
   expect(savedItems).toEqual(expect.arrayContaining([...layout, expect.objectContaining({ tech: "SCAALU" })])); // armour is preselected: Aluminum
-  expect(useGame.getState().playerDesigns[0].stats.weight).toBeGreaterThan(0); // designStats ran on it
+  expect(useGame.getState().playerDesigns.find((d) => d.name === "Round trip")!.stats.weight).toBeGreaterThan(0); // designStats ran on it
   expect(labels(a)).toContain("Round trip");
   expect(await screen.findByRole("option", { name: "Round trip" })).toBeTruthy();
   first.unmount();
@@ -138,8 +141,8 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
   expect(await a.saveToSlot(1)).toBe(true);
   const b = createHost({ fetchScenario: async () => bytes });
   expect(await b.loadFromSlot(1)).toBe(true);
-  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual(["Round trip"]);
-  const saved = useGame.getState().playerDesigns[0].layers[0];
+  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual([...STOCK, "Round trip"]);
+  const saved = useGame.getState().playerDesigns.find((d) => d.name === "Round trip")!.layers[0];
   expect(saved).toHaveLength(layout.length + 1);
   expect(saved).toEqual(expect.arrayContaining([...layout, expect.objectContaining({ tech: "SCAALU" })])); // the layout and the Aluminum armour survive save / load
   expect(labels(b)).toContain("Round trip");
@@ -151,7 +154,7 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
   await user.click(screen.getByText("Delete")); // the first press asks
   await user.click(screen.getByText("Delete?")); // the second one deletes
   await act(async () => {});
-  expect(useGame.getState().playerDesigns).toEqual([]);
+  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual(STOCK);
   expect(labels(b)).not.toContain("Round trip");
 });
 
@@ -195,6 +198,6 @@ it("the engine refuses an illegal draft with its message and stores nothing", as
     },
   })!;
   expect(same.ok).toBe(false);
-  expect(useGame.getState().playerDesigns).toEqual([]);
+  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual(STOCK);
   expect(a.projectChoices(a.planetList(null)[0]!.planetId, "ship").map((r) => r.label)).not.toContain("Bad");
 });

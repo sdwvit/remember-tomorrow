@@ -3,6 +3,13 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
+  // happy-dom has no layout: the map reads its size from clientWidth/clientHeight and culls every star at 0 x 0
+  for (const k of ["clientWidth", "clientHeight"] as const) {
+    Object.defineProperty(HTMLElement.prototype, k, {
+      configurable: true,
+      get: () => (k === "clientWidth" ? 900 : 600),
+    });
+  }
 });
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -14,8 +21,11 @@ import { host } from "../../../host/host";
 import { useGame, game } from "../../../app/store";
 import { mapState } from "../mapState";
 import { HOME } from "../../battle/camera";
+import { clickStar, mapScene, sceneStar } from "../../../test/starMap";
 
-const KING = new Uint8Array(readFileSync(resolve(__dirname, "../../../../public/json/scenarios/TheKingOnAHill.scn.json")));
+const KING = new Uint8Array(
+  readFileSync(resolve(__dirname, "../../../../public/json/scenarios/TheKingOnAHill.scn.json")),
+);
 const base = { ...useGame.getState().settings };
 const fetched: string[] = [];
 const S = (id: number) => ({
@@ -30,7 +40,12 @@ const S = (id: number) => ({
   note: "",
   explored: true,
 });
-const stars = () => document.querySelectorAll(".settings__preview .starmap__system");
+const preview = () => document.querySelector(".settings__preview");
+// the stars the preview map drew (none while it has not drawn)
+const stars = () => {
+  const wrap = preview();
+  return wrap?.querySelector(".starmap__canvas") ? mapScene(wrap).stars : [];
+};
 
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -101,8 +116,8 @@ describe("Settings: map preview behind the dialog", () => {
     await u.click(screen.getByText("Map"));
     await waitFor(() => expect(stars().length).toBeGreaterThan(10));
     expect(getComputedStyle(document.querySelector(".settings__preview")!).pointerEvents).toBeDefined();
-    expect(document.querySelector(".settings__preview [data-sys]")).not.toBeNull();
-    expect(document.querySelectorAll(".settings__preview .starmap__system--selected")).toHaveLength(0);
+    expect(stars().length).toBeGreaterThan(0);
+    expect(stars().filter((y) => y.selected)).toHaveLength(0);
   });
 
   it("TheKingOnAHill.SCN missing: falls back to the first scenario of the list", async () => {
@@ -129,7 +144,7 @@ describe("Settings: map preview behind the dialog", () => {
     const u = await open();
     await u.click(screen.getByText("Map"));
     expect(stars()).toHaveLength(3);
-    expect(document.querySelector(".settings__preview")!.textContent).toContain("Real0");
+    expect(stars().map((y) => y.label)).toContain("Real0");
     expect(fetched).toEqual([]);
     expect(useGame.getState().systems).toHaveLength(3);
   });
@@ -145,17 +160,17 @@ describe("Settings: map preview behind the dialog", () => {
     mapState.sel = [1];
     const u = await open();
     await u.click(screen.getByText("Map"));
-    const pick = (i: number) => document.querySelector<HTMLElement>(`.settings__preview [data-sys="${i}"]`)!;
-    expect(pick(1).className).toMatch(/selected/);
-    expect(pick(0).className).not.toMatch(/selected/);
-    expect(pick(0).getAttribute("style")).not.toBe(pick(1).getAttribute("style"));
+    const pick = (i: number) => sceneStar(i, preview()!)!;
+    expect(pick(1).selected).toBe(true);
+    expect(pick(0).selected).toBe(false);
+    expect([pick(0).px, pick(0).py]).not.toEqual([pick(1).px, pick(1).py]);
   });
 
   it("the real map writes its camera and selection to the shared state", async () => {
     const { StarMap } = await import("../StarMap/StarMap");
     useGame.setState({ systems: [S(0), S(1)], tunnels: [] });
     const r = render(<StarMap />);
-    await userEvent.setup().click(r.container.querySelector<HTMLElement>('[data-sys="1"]')!);
+    clickStar(1, { root: r.container });
     expect(mapState.sel).toEqual([1]);
     r.unmount();
   });

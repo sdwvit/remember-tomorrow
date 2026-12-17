@@ -91,6 +91,15 @@ export const placeableItems = (bodyId: number, available: Availability = () => t
   const b = hullById(bodyId);
   return b === undefined ? [] : EQUIPMENT.filter((e) => e.forClass === b.class && available(e));
 };
+/** The design with Aluminum armour of its hull class when it carries no armour: armour is never left unselected (the Constructor's stock designs and new drafts). */
+export const withArmour = <D extends { bodyId: number; layers: (ItemRef & { x: number; y: number })[][] }>(d: D): D => {
+  const armour = placeableItems(d.bodyId).filter(isArmour);
+  const alu = armour.find((e) => e.tech === "SCAALU");
+  if (!alu || d.layers.length === 0 || d.layers.flat().some((i) => armour.some((e) => e.tech === i.tech && e.forClass === i.forClass))) {
+    return d;
+  }
+  return { ...d, layers: d.layers.map((l, i) => (i === 0 ? [...l, { x: 0, y: 0, tech: alu.tech, forClass: alu.forClass }] : l)) };
+};
 /** The same list split by use: free-standing items, mounts, the weapons for the mounts. */
 export const itemRoles = (
   items: readonly EquipItem[],

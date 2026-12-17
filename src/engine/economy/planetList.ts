@@ -1,5 +1,6 @@
 // The economy screen's СПИСОК ПЛАНЕТ and КОСМОПОРТ buttons (native click handlers 0042b370 and 0042bf00), without the drawing.
-import { BUILDING_NAMES } from "./projects";
+import { PROJECT_KINDS } from "../nativeWords";
+import { isShipOrderType, PROJECT_ORDER_TYPE } from "./itemTypes";
 import type { EconPlanet } from "./tickOutput";
 
 /** The item type of the spaceport building (hasType5 in tickBalance.ts). */
@@ -11,7 +12,7 @@ export const TRANSFER_LOSS = 1.2;
 /** The planet list window shows this many rows at most (planet_table.c ECON_ORDER_MAX). */
 const LIST_ROWS_MAX = 1000;
 
-export type PlanetListColumn = "name" | "type" | "population" | "research" | "production" | "task";
+export type PlanetListColumn = "name" | "type" | "workers" | "population" | "research" | "production" | "task";
 /** null = planet array order (native econ_sort_col = -1). */
 export type PlanetListSort = {
   column: PlanetListColumn;
@@ -21,6 +22,7 @@ export type PlanetListRow = {
   planetId: number;
   name: string;
   type: string;
+  workers: number;
   population: number;
   research: number;
   production: number;
@@ -45,6 +47,7 @@ const compareText = (a: string, b: string): number => {
 const COMPARE: Record<PlanetListColumn, (a: PlanetListRow, b: PlanetListRow) => number> = {
   name: (a, b) => compareText(a.name, b.name),
   type: (a, b) => compareText(a.type, b.type),
+  workers: (a, b) => a.workers - b.workers,
   population: (a, b) => a.population - b.population,
   research: (a, b) => a.research - b.research,
   production: (a, b) => a.production - b.production,
@@ -61,18 +64,19 @@ export function sortPlanetList(rows: readonly PlanetListRow[], sort: PlanetListS
   return list.sort((a, b) => (sort.descending ? cmp(b, a) : cmp(a, b))); // Array.sort is stable
 }
 
-/** The "Building" cell: the name of the head of the build queue, "-" when empty (planet_table.c task_name). */
+/** The "Building" cell: the first order still in progress (the top row of planetQueue), "-" when none. Built buildings (type < 0x6f) come first in the item list and are skipped. */
 export function taskName(planet: EconPlanet): string {
-  const head = planet.items[0];
-  const name = head ? (BUILDING_NAMES[head.type] ?? head.shipName ?? "") : "";
+  const head = planet.items.find((it) => it.type >= PROJECT_ORDER_TYPE);
+  const name = !head ? "" : isShipOrderType(head.type) ? (head.shipName ?? "") : (PROJECT_KINDS[head.type - PROJECT_ORDER_TYPE] ?? "");
   return name === "" ? "-" : name;
 }
 
-/** The row of one planet: population +0x5c, research +0x60, production +0x54, each truncated to int as the native table prints them. */
+/** The row of one planet: free workers +0x50, population +0x5c, research +0x60, production +0x54, each truncated to int as the native table prints them. */
 export const planetListRow = (planetId: number, name: string, type: string, planet: EconPlanet): PlanetListRow => ({
   planetId,
   name,
   type,
+  workers: Math.trunc(planet.freeStock),
   population: Math.trunc(planet.population),
   research: Math.trunc(planet.research),
   production: Math.trunc(planet.production),

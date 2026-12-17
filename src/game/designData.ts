@@ -5,7 +5,9 @@ import { findEquip, type Design, type DesignItem } from "./designs";
 import { parseHulls, type Hull } from "./hulls";
 import { cellInfoFromJson, type CellInfo, type CellInfoJson } from "./cellinfo";
 import { assetUrl } from "../lib/assetUrl";
-import { placeableItems } from "../engine/ai/designeditor";
+import { withArmour } from "../engine/ai/designeditor";
+
+export { withArmour };
 
 export interface DraftItem {
   x: number;
@@ -72,16 +74,6 @@ export const loadCells = (file: string) => {
     );
   }
   return p;
-};
-
-/** The design with Aluminum armour of its hull class when it carries no armour: armour is never left unselected. */
-export const withArmour = (d: Draft): Draft => {
-  const armour = placeableItems(d.bodyId).filter((e) => e.class === 4);
-  const alu = armour.find((e) => e.tech === "SCAALU");
-  if (!alu || d.layers.length === 0 || d.layers.flat().some((i) => armour.some((e) => e.tech === i.tech && e.forClass === i.forClass))) {
-    return d;
-  }
-  return { ...d, layers: d.layers.map((l, i) => (i === 0 ? [...l, { x: 0, y: 0, tech: alu.tech, forClass: alu.forClass }] : l)) };
 };
 
 export const emptyDraft = (hull: Hull, name = ""): Draft =>

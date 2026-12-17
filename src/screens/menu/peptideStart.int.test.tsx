@@ -27,8 +27,10 @@ import { Screen } from "../../components/Screen/Screen";
 import { createHost, RACE_NAME } from "../../host/host";
 import { useGame } from "../../app/store";
 import * as realPersist from "../../app/persist";
+import { mapScene, rightClickStar } from "../../test/starMap";
 
 // PEPTIDE for every race the menu offers: what the player sees must show exactly one own planet (the race's home), end to end through the real host.
+
 const bytes = readFileSync(resolve(__dirname, "../../../public/json/scenarios/Polypeptide.scn.json"));
 const RACES = ["SHARA", "ERIAN", "GAVAK", "MAGEL", "HUMAN", "VAGAL"] as const;
 
@@ -55,25 +57,14 @@ describe("PEPTIDE: the chosen race starts with its home planet", () => {
 
       useGame.setState({ screen: "starmap" });
       const { container } = render(<Screen />);
-      expect(container.querySelectorAll(".starmap__system--home")).toHaveLength(1);
+      const homes = mapScene(container).stars.filter((y) => y.home);
+      expect(homes).toHaveLength(1);
       // select the home star, its panel lists the planet and clicking it opens the economy screen on it
-      const homeEl = container.querySelector<HTMLElement>(".starmap__system--home")!;
-      fireEvent.pointerDown(homeEl, {
-        button: 2,
-        clientX: 400,
-        clientY: 300,
-        pointerId: 1,
-      });
-      fireEvent.pointerUp(homeEl, {
-        button: 2,
-        clientX: 400,
-        clientY: 300,
-        pointerId: 1,
-      });
+      rightClickStar(homes[0], { root: container });
       const planets = Array.from(container.querySelectorAll<HTMLElement>(".starpanel__planet"));
       expect(planets.length).toBeGreaterThan(0);
       expect(container.querySelectorAll(".starpanel__planet.is-own")).toHaveLength(1); // the panel marks the own planet (a link)
-      expect(container.querySelector(".starmap__owner")).not.toBeNull(); // the home star shows its owner mark
+      expect(mapScene(container).stars.find((y) => y.home)!.owners.length).toBeGreaterThan(0); // the home star shows its owner mark
       expect(container.querySelector(".starpanel__leader")).not.toBeNull(); // econ known: the empire's leader picture
       for (const p of planets) {
         fireEvent.click(p);

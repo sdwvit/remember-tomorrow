@@ -418,7 +418,7 @@ export interface Engine {
   /** СПИСОК ПЛАНЕТ (native 0042b370): the local empire's planets as table rows in the order the sort asks for; the pick opens that planet's economy screen. Empty without an economy. */
   /** The four numbers of the economy screen with their growth per year (economy/planetStats.ts); undefined for an unknown planet or without an economy. */
   planetStats?(planetId: PlanetId): PlanetStats | undefined;
-  /** КОСМОПОРТ window: the player's fleets standing at the planet's star (ai/fleettable.ts); empty without the AI galaxy. Columns: FLEET_TABLE_COLUMNS. */
+  /** КОСМОПОРТ window: all the player's fleets, docked or flying (ai/fleettable.ts); empty without the AI galaxy. Columns: FLEET_TABLE_COLUMNS. */
   spaceportFleets?(planetId: PlanetId): FleetTableRow[];
   planetList?(sort: PlanetListSort): PlanetListRow[];
   /** КОСМОПОРТ (native 0042bf00 / 0042ba20): without `resource` the resources of the planet with stock > 0 (empty when the empire owns no other planet); with it the other owned planets that have a spaceport. */

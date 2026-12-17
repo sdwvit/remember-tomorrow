@@ -28,6 +28,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { Screen } from "../components/Screen/Screen";
 import { useGame, game } from "../app/store";
 import * as realPersist from "../app/persist";
+import { mapScene, rightClickStar } from "../test/starMap";
 
 const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 
@@ -202,31 +203,24 @@ describe("star map state across the economy screen", () => {
     await vi.waitFor(() => expect(useGame.getState().revision).not.toBeNull());
     useGame.setState({ screen: "starmap" });
     const vpEl = () => container.querySelector(".starmap__viewport")!;
-    await vi.waitFor(() => expect(container.querySelector(".starmap__system--home")).not.toBeNull());
-    fireEvent.wheel(vpEl(), { deltaY: -300, clientX: 100, clientY: 100 });
+    const home = () => mapScene(container).stars.find((y) => y.home);
+    const selected = () => mapScene(container).stars.find((y) => y.selected);
+    await vi.waitFor(() => expect(home()).toBeDefined());
+    // happy-dom's WheelEvent has no clientX/clientY: give them, or the zoom centre is NaN
+    const wheel = new WheelEvent("wheel", { deltaY: -300, bubbles: true, cancelable: true });
+    Object.defineProperties(wheel, { clientX: { value: 100 }, clientY: { value: 100 } });
+    fireEvent(vpEl(), wheel);
     const zoom = container.textContent!.match(/zoom (\d+)%/)![1];
     expect(zoom).not.toBe("100");
-    const dot = container.querySelector(".starmap__system--home")!;
-    fireEvent.pointerDown(dot, {
-      button: 2,
-      clientX: 400,
-      clientY: 300,
-      pointerId: 1,
-    }); // right click selects the system
-    fireEvent.pointerUp(dot, {
-      button: 2,
-      clientX: 400,
-      clientY: 300,
-      pointerId: 1,
-    });
-    expect(container.querySelector(".starmap__system--selected")).not.toBeNull();
-    const sel = container.querySelector(".starmap__system--selected")!.getAttribute("class");
+    rightClickStar(home()!, { root: container }); // right click selects the system
+    expect(selected()).toBeDefined();
+    const sel = selected()!.id;
     useGame.setState({ screen: "economy", economyPlanetId: 0 });
     await vi.waitFor(() => expect(container.querySelector(".starmap__viewport")).toBeNull());
     useGame.setState({ screen: "starmap" });
     await vi.waitFor(() => expect(container.querySelector(".starmap__viewport")).not.toBeNull());
     expect(container.textContent).toContain(`zoom ${zoom}%`);
-    expect(container.querySelector(".starmap__system--selected")?.getAttribute("class")).toBe(sel);
+    expect(selected()?.id).toBe(sel);
     // a new game (started from the menu) starts fresh
     useGame.setState({ screen: "menu" });
     await vi.waitFor(() => expect(container.querySelector(".starmap__viewport")).toBeNull());
@@ -240,7 +234,7 @@ describe("star map state across the economy screen", () => {
     ).toBe(true);
     useGame.setState({ screen: "starmap" });
     await vi.waitFor(() => expect(container.querySelector(".starmap__viewport")).not.toBeNull());
-    expect(container.querySelector(".starmap__system--selected")).toBeNull();
+    expect(selected()).toBeUndefined();
     expect(container.textContent).toContain("zoom 100%");
     unmount();
     vi.unstubAllGlobals();

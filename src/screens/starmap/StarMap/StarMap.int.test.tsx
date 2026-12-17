@@ -25,9 +25,23 @@ vi.hoisted(() => {
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Screen } from "../../../components/Screen/Screen";
-import { bgIndex, sideScale } from "./StarMap";
+import { bgIndex, bgSrc, sideScale } from "./StarMap";
 import { useGame, game } from "../../../app/store";
 import { mapState } from "../mapState";
+import { image } from "./mapCanvas";
+import {
+  clickAt,
+  clickFleet,
+  clickStar,
+  hoverStar,
+  loadImage,
+  mapCanvas,
+  mapLabels,
+  mapScene,
+  mapStar,
+  rightClickStar,
+  sceneFleet,
+} from "../../../test/starMap";
 
 const SYSTEMS = [
   {
@@ -111,21 +125,14 @@ const SYSTEMS = [
   },
 ];
 const viewport = () => document.querySelector(".starmap__viewport") as HTMLElement;
-// the menu title repeats the name, so look at the map labels only
-const sysEl = (name: string) =>
-  screen
-    .getAllByText(name)
-    .find((e) => e.closest(".starmap__system"))!
-    .closest(".starmap__system") as HTMLElement;
+const selected = (name: string) => mapStar(name).selected;
+const anySelected = () => mapScene().stars.some((y) => y.selected);
+const pos = (name: string) => [mapStar(name).px, mapStar(name).py];
 const press = (el: Element, button: number, x = 0, y = 0) =>
   fireEvent.pointerDown(el, { button, clientX: x, clientY: y, pointerId: 1 });
 const move = (el: Element, x: number, y: number) => fireEvent.pointerMove(el, { clientX: x, clientY: y, pointerId: 1 });
 const release = (el: Element, button: number, x = 0, y = 0) =>
   fireEvent.pointerUp(el, { button, clientX: x, clientY: y, pointerId: 1 });
-const rightClick = (el: Element, x = 400, y = 300) => {
-  press(el, 2, x, y);
-  release(el, 2, x, y);
-};
 const setLang = (language: "en" | "uk") => useGame.setState((g) => ({ settings: { ...g.settings, language } }));
 
 beforeEach(() => {
@@ -142,9 +149,9 @@ beforeEach(() => {
 describe("star map right click", () => {
   it("suppresses the browser menu, selects the system and opens the menu listing its owned planets", () => {
     render(<Screen />);
-    expect(fireEvent.contextMenu(sysEl("Sol"))).toBe(false); // false = default prevented
-    rightClick(sysEl("Sol"));
-    expect(sysEl("Sol")).toHaveClass("starmap__system--selected");
+    expect(fireEvent.contextMenu(mapCanvas())).toBe(false); // false = default prevented
+    rightClickStar("Sol");
+    expect(selected("Sol")).toBe(true);
     const menu = screen.getByRole("menu");
     expect(
       within(menu)
@@ -154,30 +161,30 @@ describe("star map right click", () => {
   });
   it("a star without a planet of the player gets no menu, even when several other races share it", () => {
     render(<Screen />);
-    rightClick(sysEl("Vega"));
-    expect(sysEl("Vega")).toHaveClass("starmap__system--selected");
+    rightClickStar("Vega");
+    expect(selected("Vega")).toBe(true);
     expect(screen.queryByRole("menu")).toBeNull();
-    rightClick(sysEl("Alpha Centauri")); // Aliens and Eryans, no Earth planet
+    rightClickStar("Alpha Centauri"); // Aliens and Eryans, no Earth planet
     expect(screen.queryByRole("menu")).toBeNull();
   });
   it("right click on empty space clears the selection and closes the menu", () => {
     render(<Screen />);
-    rightClick(sysEl("Sol"));
+    rightClickStar("Sol");
     expect(screen.getByRole("menu")).toBeInTheDocument();
     expect(fireEvent.contextMenu(viewport())).toBe(false);
-    rightClick(viewport());
+    clickAt(5, 5, 2); // open space
     expect(screen.queryByRole("menu")).toBeNull();
-    expect(sysEl("Sol")).not.toHaveClass("starmap__system--selected");
+    expect(selected("Sol")).toBe(false);
   });
 
   it("Esc closes the menu first, a second Esc leaves for the main menu; an outside press closes it too", async () => {
     const u = userEvent.setup();
     render(<Screen />);
-    rightClick(sysEl("Sol"));
+    rightClickStar("Sol");
     await u.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).toBeNull();
     expect(useGame.getState().screen).toBe("starmap");
-    rightClick(sysEl("Sirius"));
+    rightClickStar("Sirius");
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("menu")).toBeNull();
     await u.keyboard("{Escape}");
@@ -187,7 +194,7 @@ describe("star map right click", () => {
   it("a planet in the menu opens the economy screen of that planet", async () => {
     const u = userEvent.setup();
     render(<Screen />);
-    rightClick(sysEl("Sol"));
+    rightClickStar("Sol");
     await u.click(screen.getByRole("menuitem", { name: "Sol-II" }));
     expect(useGame.getState().screen).toBe("economy");
     expect(useGame.getState().economyPlanetId).toBe(12);
@@ -252,7 +259,7 @@ describe("panel buttons", () => {
 });
 
 describe("star bitmaps", () => {
-  const src = (n: string) => sysEl(n).querySelector("img")!.getAttribute("src")!;
+  const src = (n: string) => mapStar(n).img;
   const num = (n: string) => Number(/STGL(\d{3})\.png/.exec(src(n))![1]);
   it("each system uses a native STGL picture: colour row (kind), size block, depth step; pixelated", () => {
     render(<Screen />);
@@ -278,36 +285,30 @@ describe("star bitmaps", () => {
 });
 
 describe("star labels never move the node", () => {
-  const nodes = () =>
-    [...document.querySelectorAll<HTMLElement>(".starmap__system")].map((e) =>
-      e.getAttribute("style")!.replace(/--near[^;]*;|--z[^;]*;/g, ""),
-    );
+  const nodes = () => mapScene().stars.map((y) => [y.id, y.px, y.py]);
   it("node positions are the same with names on and off, hover, selection, and long or short names", async () => {
     const u = userEvent.setup();
     render(<Screen />);
     const on = nodes();
     await u.click(screen.getByText("Aa"));
     expect(nodes()).toEqual(on);
-    const sol = document.querySelector<HTMLElement>('[data-sys="1"]')!;
-    await u.hover(sol);
-    fireEvent.click(sol);
+    hoverStar("Sol");
+    expect(mapStar("Sol").hover).toBe(true);
+    clickStar("Sol");
+    expect(selected("Sol")).toBe(true);
     expect(nodes()).toEqual(on);
   });
   it("long and short names give the same position", () => {
     const sys = (name: string) => [{ ...SYSTEMS[0], name }, ...SYSTEMS.slice(1)];
     useGame.setState({ systems: sys("X") });
     const { unmount } = render(<Screen />);
-    const a = nodes()[0];
+    const a = nodes().find(([id]) => id === 1);
     unmount();
     useGame.setState({
       systems: sys("An extremely long star system name indeed"),
     });
     render(<Screen />);
-    expect(nodes()[0]).toBe(a);
-  });
-  it("the label is out of the node's layout box (absolutely positioned in the stylesheet)", () => {
-    const css = readFileSync(`${process.cwd()}/src/screens/starmap/StarMap/StarMap.css`, "utf8");
-    expect(css).toMatch(/\.starmap__label \{[^}]*position: absolute/);
+    expect(nodes().find(([id]) => id === 1)).toEqual(a);
   });
 });
 
@@ -324,21 +325,21 @@ describe("fleets", () => {
     y: 0.5,
     z: 0,
   });
-  it("draws a marker per fleet with a tooltip, and a click shows it in the panel", async () => {
+  it("draws a marker per fleet with a tooltip, and a click shows it in the panel", () => {
     useGame.setState({
       playerRace: "Humans",
       fleets: [F(1, 0, 3, 0.4), F(2, 0, 5, 0.4), F(3, null, 7, 0.6)],
     });
-    const u = userEvent.setup();
     render(<Screen />);
-    const marks = [...document.querySelectorAll<HTMLElement>(".starmap__fleet")];
-    expect(marks).toHaveLength(3);
-    expect(marks[0].title).toContain("3 ships");
-    expect(marks[2]).toHaveClass("starmap__fleet--moving");
+    expect(mapScene().fleets).toHaveLength(3);
+    expect(sceneFleet(1)!.title).toContain("3 ships");
+    expect(sceneFleet(3)!.moving).toBe(true);
     // two fleets at one star do not sit on the same pixel
-    expect(marks[0].getAttribute("style")).not.toBe(marks[1].getAttribute("style"));
-    await u.click(marks[1]);
-    expect(marks[1]).toHaveClass("starmap__fleet--selected");
+    expect([sceneFleet(1)!.px, sceneFleet(1)!.py]).not.toEqual([sceneFleet(2)!.px, sceneFleet(2)!.py]);
+    fireEvent.pointerMove(mapCanvas(), { clientX: sceneFleet(1)!.px, clientY: sceneFleet(1)!.py });
+    expect(mapCanvas().title).toContain("3 ships"); // the tooltip of the fleet under the pointer
+    clickFleet(2);
+    expect(sceneFleet(2)!.selected).toBe(true);
     expect(screen.getByText("Fleet Fleet 2")).toBeInTheDocument(); // own fleet panel: name and ship count
     expect(document.querySelector(".fleetp--own")).toBeTruthy();
   });
@@ -349,9 +350,8 @@ describe("fleets", () => {
     });
     mapState.focusFleet = 3;
     render(<Screen />);
-    const marks = [...document.querySelectorAll<HTMLElement>(".starmap__fleet")];
-    expect(marks[2]).toHaveClass("starmap__fleet--selected");
-    expect(marks[0]).not.toHaveClass("starmap__fleet--selected");
+    expect(sceneFleet(3)!.selected).toBe(true);
+    expect(sceneFleet(1)!.selected).toBe(false);
     expect(screen.getByText("Fleet Fleet 3")).toBeInTheDocument();
     expect(mapState.focusFleet).toBeNull(); // a one-shot request
   });
@@ -365,9 +365,8 @@ describe("fleets", () => {
     mapState.star = 1;
     mapState.focusFleet = 3;
     render(<Screen />);
-    const m = document.querySelector<HTMLElement>('[data-fleet="3"]')!;
-    expect(m.style.getPropertyValue("--px")).toBe("450px");
-    expect(m.style.getPropertyValue("--py")).toBe("300px");
+    expect(sceneFleet(3)!.px).toBeCloseTo(450);
+    expect(sceneFleet(3)!.py).toBeCloseTo(300);
     expect(mapState.view.pitch).toBeCloseTo(1.75); // tilt and turn are kept
   });
   it("a drag box takes the fleets inside it and no stars; the player's fleets win over others; right click then opens the menu anywhere", () => {
@@ -380,13 +379,16 @@ describe("fleets", () => {
     press(vp, 0, 1, 1);
     move(vp, 899, 599);
     release(vp, 0, 899, 599);
-    const picked = [...document.querySelectorAll(".starmap__fleet--selected")].map((e) => e.getAttribute("data-fleet"));
-    expect(picked.sort()).toEqual(["1", "3"]); // the other race's fleet 2 stays out
-    expect(document.querySelector(".starmap__system--selected")).toBeNull();
+    const picked = () =>
+      mapScene()
+        .fleets.filter((f) => f.selected)
+        .map((f) => f.id);
+    expect(picked().sort()).toEqual([1, 3]); // the other race's fleet 2 stays out
+    expect(anySelected()).toBe(false);
     press(vp, 2, 5, 5);
     release(vp, 2, 5, 5); // open space
     expect(screen.getByRole("menu")).toBeInTheDocument();
-    expect(document.querySelectorAll(".starmap__fleet--selected")).toHaveLength(2);
+    expect(picked()).toHaveLength(2);
   });
   it("a drag box with no fleet in it selects stars", () => {
     useGame.setState({ playerRace: "Humans", fleets: [] });
@@ -395,12 +397,12 @@ describe("fleets", () => {
     press(vp, 0, 1, 1);
     move(vp, 899, 599);
     release(vp, 0, 899, 599);
-    expect(document.querySelector(".starmap__system--selected")).not.toBeNull();
+    expect(anySelected()).toBe(true);
   });
   it("none without fleet data", () => {
     useGame.setState({ fleets: [] });
     render(<Screen />);
-    expect(document.querySelector(".starmap__fleet")).toBeNull();
+    expect(mapScene().fleets).toEqual([]);
   });
 });
 
@@ -428,21 +430,21 @@ describe("what the player may know", () => {
     y: 0.5,
     z: 0,
   });
-  it("an unexplored enemy star is grey, no owner in tip, panel or status, no home mark; an explored one shows them", async () => {
+  it("an unexplored enemy star is grey, no owner in tip, panel or status, no home mark; an explored one shows them", () => {
     useGame.setState({
       playerRace: "Humans",
       systems: [E(0, true), E(1, false)],
     });
-    const u = userEvent.setup();
     render(<Screen />);
-    const c = (n: string) => document.querySelector<HTMLElement>(`[data-sys="${n}"]`)!.style.getPropertyValue("--c");
-    expect(c("0")).not.toBe(c("1"));
-    expect(c("1")).toMatch(/^#([0-9a-f]{2})\1\1$/i); // grey: equal r, g, b
-    expect(document.querySelector('[data-sys="1"]')).not.toHaveClass("starmap__system--home");
-    await u.click(document.querySelector('[data-sys="1"]')!);
+    const c = (id: number) => mapStar(id).color;
+    expect(c(0)).not.toBe(c(1));
+    expect(c(1)).toMatch(/^#([0-9a-f]{2})\1\1$/i); // grey: equal r, g, b
+    expect(mapStar(1).home).toBe(false);
+    expect(mapStar(0).home).toBe(true);
+    clickStar(1);
     expect(screen.queryByText(/Vagalars/)).toBeNull();
     expect(screen.queryByText(/★/)).toBeNull();
-    await u.click(document.querySelector('[data-sys="0"]')!);
+    clickStar(0);
     expect(screen.getAllByText(/Vagalars/).length).toBeGreaterThan(0);
   });
 
@@ -453,7 +455,11 @@ describe("what the player may know", () => {
       fleets: [f(1, "Vagalars", 0), f(2, "Vagalars", 1), f(3, "Vagalars", null), f(4, "Humans", null)],
     });
     render(<Screen />);
-    expect([...document.querySelectorAll("[data-fleet]")].map((e) => e.getAttribute("data-fleet"))).toEqual(["1", "4"]);
+    expect(
+      mapScene()
+        .fleets.map((x) => x.id)
+        .sort(),
+    ).toEqual([1, 4]);
   });
 });
 
@@ -476,10 +482,41 @@ describe("tunnel lines", () => {
       ],
     });
     render(<Screen />);
-    const lines = [...document.querySelectorAll(".starmap__tunnels line")];
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).not.toHaveClass("starmap__tunnel--known");
-    expect(lines[1]).toHaveClass("starmap__tunnel--known");
+    const lines = mapScene().lanes;
+    expect(lines.map((l) => [l.a, l.b, l.known])).toEqual([
+      [1, 2, false],
+      [2, 3, true],
+    ]);
+  });
+
+  it("the stretch within 500 scenario units of an owned star takes its owners' colours, never past the middle", () => {
+    const S = (id: number, owners: string[]) => ({
+      ...SYSTEMS[0],
+      id,
+      name: `S${id}`,
+      x: 0.2 + id * 0.2,
+      y: 0.5,
+      explored: true,
+      owner: owners[0] ?? "Free",
+      planetList: [...owners, "Neutral"].map((owner, i) => ({ id: i, type: "Normal1", n: 1, owner, home: false })),
+    });
+    // one map unit = 2000 scenario units: each 0.2 lane is 400 long, so 500 covers half of it from each end
+    useGame.setState({
+      mapUnit: 1 / 2000,
+      systems: [S(0, ["Human", "Faeyan"]), S(1, []), S(2, ["Human"])],
+      tunnels: [
+        { a: 0, b: 1, cost: 1 },
+        { a: 1, b: 2, cost: 1 },
+      ],
+    });
+    render(<Screen />);
+    const [l01, l12] = mapScene().lanes;
+    expect([l01.ownersA.length, l01.ownersB.length, l12.ownersA.length, l12.ownersB.length]).toEqual([2, 0, 0, 1]);
+    expect(l01.reach).toBe(0.5);
+    act(() => useGame.setState({ mapUnit: 1 / 4000 })); // now 800 long: 500 is 5/8, still stops at the middle
+    expect(mapScene().lanes[0].reach).toBe(0.5);
+    act(() => useGame.setState({ mapUnit: 1 / 10000 })); // 2000 long: a quarter from each end
+    expect(mapScene().lanes[0].reach).toBeCloseTo(0.25);
   });
 });
 
@@ -487,7 +524,7 @@ describe("backdrop", () => {
   it("one of the nine pictures is picked by the scenario file name, the same for the same file", () => {
     useGame.setState({ scenarioFile: "TheKingOnAHill.SCN" });
     render(<Screen />);
-    const src = document.querySelector(".starmap__bg img")!.getAttribute("src")!;
+    const src = mapScene().bg!.src;
     expect(src).toMatch(/^\/ui\/starmap\/bg\/[1-9]\.jpg$/);
     expect(src).toBe(`/ui/starmap/bg/${bgIndex("thekingonahill.scn") + 1}.jpg`);
     for (const f of ["TheKingOnAHill.SCN", "Sphere.SCN", "X.SCN"]) {
@@ -498,26 +535,19 @@ describe("backdrop", () => {
   it("moves 0.03 x the pan, in the same direction as the stars", () => {
     useGame.setState({ scenarioFile: "TheKingOnAHill.SCN" });
     render(<Screen />);
-    const img = document.querySelector<HTMLElement>(".starmap__bg")!;
-    const pic = img.querySelector("img")!;
-    Object.defineProperty(pic, "naturalWidth", { value: 1920 });
-    Object.defineProperty(pic, "naturalHeight", { value: 1200 });
-    fireEvent.load(pic);
-    expect(img.style.getPropertyValue("--bx")).toBe("0px");
+    loadImage(image(bgSrc("TheKingOnAHill.SCN", 0)), 1920, 1200);
+    expect(mapScene().bg!.w).toBeGreaterThan(0);
+    expect(mapScene().bg!.dx).toBeCloseTo(0);
     press(viewport(), 1, 300, 300);
     move(viewport(), 340, 300);
     release(viewport(), 1, 340, 300);
-    expect(parseFloat(img.style.getPropertyValue("--bx"))).toBeCloseTo(40 * 0.03, 1);
+    expect(mapScene().bg!.dx).toBeCloseTo(40 * 0.03, 1);
   });
 });
 
 const viewButton = (title: string) => screen.getByTitle(title).querySelector(".button")!;
 
 describe("view buttons beside Journal", () => {
-  const pos = (n: string) => {
-    const st = sysEl(n).style;
-    return [st.getPropertyValue("--px"), st.getPropertyValue("--py")];
-  };
   const zoomPct = () => Number(/zoom (\d+)%/.exec(screen.getByText(/zoom \d+%/).textContent!)![1]);
   beforeEach(() => vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] }));
   afterEach(() => vi.useRealTimers());
@@ -543,11 +573,11 @@ describe("view buttons beside Journal", () => {
   });
   it("a held arrow button pans the map and Reset view brings it back", () => {
     render(<Screen />);
-    const before = sysEl("Vega").style.getPropertyValue("--px");
+    const before = mapStar("Vega").px;
     hold("Pan left", 300);
-    expect(sysEl("Vega").style.getPropertyValue("--px")).not.toBe(before);
+    expect(mapStar("Vega").px).not.toBe(before);
     fireEvent.click(viewButton("Reset view"));
-    expect(sysEl("Vega").style.getPropertyValue("--px")).toBe(before);
+    expect(mapStar("Vega").px).toBe(before);
   });
   it("the arrow keys, + / - and Home / End act like the buttons while held", () => {
     render(<Screen />);
@@ -586,13 +616,13 @@ describe("star names toggle", () => {
     const u = userEvent.setup();
     render(<Screen />);
     expect(useGame.getState().settings.starNames).toBe(true);
-    const n = document.querySelectorAll(".starmap__label").length;
+    const n = mapLabels().length;
     expect(n).toBeGreaterThan(0);
     await u.click(screen.getByText("Aa"));
     expect(useGame.getState().settings.starNames).toBe(false);
-    expect(document.querySelectorAll(".starmap__label").length).toBe(0);
+    expect(mapLabels()).toEqual([]);
     await u.click(screen.getByText("Aa"));
-    expect(document.querySelectorAll(".starmap__label").length).toBe(n);
+    expect(mapLabels().length).toBe(n);
   });
 
   it("its tooltip follows the language", () => {
@@ -603,11 +633,6 @@ describe("star names toggle", () => {
 });
 
 describe("camera drags", () => {
-  const pos = (n: string) => {
-    const st = sysEl(n).style;
-    return [st.getPropertyValue("--px"), st.getPropertyValue("--py")];
-  };
-
   it("right drag rotates and does not open the menu or change the selection", () => {
     render(<Screen />);
     const before = pos("Vega");
@@ -616,24 +641,25 @@ describe("camera drags", () => {
     release(viewport(), 2, 380, 330);
     expect(screen.queryByRole("menu")).toBeNull();
     expect(pos("Vega")).not.toEqual(before);
-    expect(document.querySelector(".starmap__system--selected")).toBeNull();
+    expect(anySelected()).toBe(false);
   });
 
   it("a right press that moves under 4 px is still a click", () => {
     render(<Screen />);
-    press(sysEl("Sol"), 2, 300, 300);
-    move(viewport(), 302, 301);
-    release(sysEl("Sol"), 2, 302, 301);
+    const [x, y] = pos("Sol");
+    press(mapCanvas(), 2, x, y);
+    move(mapCanvas(), x + 2, y + 1);
+    release(mapCanvas(), 2, x + 2, y + 1);
     expect(screen.getByRole("menu")).toBeInTheDocument();
   });
 
   it("middle drag pans, by the pointer distance", () => {
     render(<Screen />);
-    const [x0, y0] = pos("Sol").map(parseFloat);
+    const [x0, y0] = pos("Sol");
     press(viewport(), 1, 300, 300);
     move(viewport(), 340, 280);
     release(viewport(), 1, 340, 280);
-    const [x1, y1] = pos("Sol").map(parseFloat);
+    const [x1, y1] = pos("Sol");
     expect(x1 - x0).toBeCloseTo(40);
     expect(y1 - y0).toBeCloseTo(-20);
     expect(screen.queryByRole("menu")).toBeNull();
@@ -642,35 +668,35 @@ describe("camera drags", () => {
   it("left drag draws a rubber band and selects the stars inside it, without panning", () => {
     render(<Screen />);
     const before = pos("Sol");
-    const [sx, sy] = before.map(parseFloat);
-    const [vx, vy] = pos("Vega").map(parseFloat);
+    const [sx, sy] = before;
+    const [vx, vy] = pos("Vega");
     press(viewport(), 0, sx - 6, sy - 6);
     move(viewport(), sx + 6, sy + 6);
-    expect(document.querySelector(".starmap__box")).not.toBeNull();
+    expect(mapScene().box).not.toBeNull();
     release(viewport(), 0, sx + 6, sy + 6);
-    expect(document.querySelector(".starmap__box")).toBeNull();
+    expect(mapScene().box).toBeNull();
     expect(pos("Sol")).toEqual(before);
-    expect(sysEl("Sol")).toHaveClass("starmap__system--selected");
-    expect(sysEl("Vega")).not.toHaveClass("starmap__system--selected");
+    expect(selected("Sol")).toBe(true);
+    expect(selected("Vega")).toBe(false);
     // a box over an own star and a foreign one selects only the own star
     press(viewport(), 0, Math.min(sx, vx) - 6, Math.min(sy, vy) - 6);
     move(viewport(), Math.max(sx, vx) + 6, Math.max(sy, vy) + 6);
     release(viewport(), 0, Math.max(sx, vx) + 6, Math.max(sy, vy) + 6);
-    expect(sysEl("Sol")).toHaveClass("starmap__system--selected");
-    expect(sysEl("Vega")).not.toHaveClass("starmap__system--selected");
+    expect(selected("Sol")).toBe(true);
+    expect(selected("Vega")).toBe(false);
     // a box over two own stars selects both and the panel shows a count
-    const [tx, ty] = pos("Tau Ceti").map(parseFloat);
+    const [tx, ty] = pos("Tau Ceti");
     press(viewport(), 0, Math.min(sx, tx) - 6, Math.min(sy, ty) - 6);
     move(viewport(), Math.max(sx, tx) + 6, Math.max(sy, ty) + 6);
     release(viewport(), 0, Math.max(sx, tx) + 6, Math.max(sy, ty) + 6);
-    expect(sysEl("Sol")).toHaveClass("starmap__system--selected");
-    expect(sysEl("Tau Ceti")).toHaveClass("starmap__system--selected");
+    expect(selected("Sol")).toBe(true);
+    expect(selected("Tau Ceti")).toBe(true);
     expect(screen.getAllByText(/\d+ systems selected/).length).toBe(2); // panel and status line
     // an empty box clears; a plain click on empty space clears too
     press(viewport(), 0, 5, 5);
     move(viewport(), 15, 15);
     release(viewport(), 0, 15, 15);
-    expect(document.querySelector(".starmap__system--selected")).toBeNull();
+    expect(anySelected()).toBe(false);
   });
 
   it("the markers are positioned by the same projection after a rotation, and picking still works", () => {
@@ -678,8 +704,8 @@ describe("camera drags", () => {
     press(viewport(), 2, 300, 300);
     move(viewport(), 400, 300);
     release(viewport(), 2, 400, 300);
-    fireEvent.click(sysEl("Vega"));
-    expect(sysEl("Vega")).toHaveClass("starmap__system--selected");
+    clickStar("Vega");
+    expect(selected("Vega")).toBe(true);
     expect(screen.getByText(/Vega - /)).toBeInTheDocument(); // status line names the picked system
   });
 
@@ -695,26 +721,22 @@ describe("camera drags", () => {
 });
 
 describe("vanilla starfield layer", () => {
-  it("is muted by a viewport class while a background picture is shown, full strength with background off", () => {
+  it("is muted while a background picture is shown, full strength with background off", () => {
+    useGame.setState({ scenarioFile: "TheKingOnAHill.SCN" });
     render(<Screen />);
     const vp = () => document.querySelector(".starmap__viewport")!;
     act(() => game.setSetting("background", 0));
     expect(vp().className).toContain("starmap__viewport--bg");
     act(() => game.setSetting("background", -1));
     expect(vp().className).not.toContain("starmap__viewport--bg");
-    expect(readFileSync(`${process.cwd()}/src/screens/starmap/StarMap/StarMap.css`, "utf8")).toMatch(
-      /\.starmap__viewport--bg \.starmap__sky \{\s*opacity: 0\.25;\s*\}/,
-    );
+    expect(mapScene().sky.alpha).toBe(1);
     act(() => game.setSetting("background", 0));
+    expect(mapScene().sky.alpha).toBe(0.25);
   });
 
   it("slides with rotation and pan, by less than the overscan", () => {
     render(<Screen />);
-    const sky = () => document.querySelector<HTMLElement>(".starmap__sky")!;
-    const shift = () => [
-      parseFloat(sky().style.getPropertyValue("--sx")),
-      parseFloat(sky().style.getPropertyValue("--sy")),
-    ];
+    const shift = () => [mapScene().sky.sx + 0, mapScene().sky.sy + 0]; // no -0
     expect(shift()).toEqual([0, 0]);
     press(viewport(), 2, 300, 300);
     move(viewport(), 380, 330);
@@ -731,10 +753,7 @@ describe("vanilla starfield layer", () => {
 
 describe("starting star", () => {
   const home = { ...SYSTEMS[0], x: 0.8, y: 0.2, home: true };
-  const px = (id: number) => {
-    const st = document.querySelector<HTMLElement>(`[data-sys="${id}"]`)!.style;
-    return [parseFloat(st.getPropertyValue("--px")), parseFloat(st.getPropertyValue("--py"))];
-  };
+  const px = (id: number) => [mapStar(id).px, mapStar(id).py];
   const cx = () => [
     parseFloat(document.querySelector<HTMLElement>(".starmap__viewport")!.clientWidth as unknown as string) / 2,
     300,
@@ -760,7 +779,7 @@ describe("starting star", () => {
     useGame.setState({ systems: SYSTEMS, startStarId: null });
     render(<Screen />);
     fireEvent.click(viewButton("Reset view"));
-    expect(document.querySelector(".starmap__system")).not.toBeNull();
+    expect(mapScene().stars.length).toBeGreaterThan(0);
   });
 });
 
@@ -788,11 +807,6 @@ describe("right column scale", () => {
     expect(readFileSync(`${process.cwd()}/src/screens/starmap/StarMap/StarMap.css`, "utf8")).toMatch(
       /\.starmap__col--side \{[^}]*zoom: var\(\s*--side-k,\s*1\s*\)/,
     );
-  });
-
-  it("the sky is the shared Starfield canvas inside the sliding layer", () => {
-    render(<Screen />);
-    expect(document.querySelector(".starmap__sky > canvas.starfield")).not.toBeNull();
   });
 
   it("the Journal button shows the unread count and opens the message journal", () => {
@@ -826,7 +840,7 @@ describe("right column scale", () => {
       }),
     );
     render(<Screen />);
-    await u.click(sysEl("Sirius"));
+    clickStar("Sirius");
     expect(screen.getByText(/Sirius - Sharatars/)).toBeTruthy();
     act(() => setLang("uk"));
     expect(screen.getByText(/Sirius - Шаратари/)).toBeTruthy();

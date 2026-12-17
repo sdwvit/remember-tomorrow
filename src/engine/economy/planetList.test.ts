@@ -19,10 +19,11 @@ const planet = (floats: Record<number, number>, types: number[] = []) =>
 
 describe("planet list (native 0042b370, planet_table.c)", () => {
   const row = (id: number, name: string, pop: number, task: number[] = []) =>
-    planetListRow(id, name, "Normal", planet({ 0x5c: pop + 0.9 }, task));
-  it("truncates the numbers and names the queue head, '-' when empty", () => {
-    expect(row(0, "a", 12)).toMatchObject({ population: 12, task: "-" });
-    expect(taskName(planet({}, [6, 5]))).toBe("Лаборатория");
+    planetListRow(id, name, "Normal", planet({ 0x50: pop * 2 + 0.9, 0x5c: pop + 0.9 }, task));
+  it("truncates the numbers and names the first order in progress, '-' when none", () => {
+    expect(row(0, "a", 12)).toMatchObject({ workers: 24, population: 12, task: "-" });
+    expect(taskName(planet({}, [9, 6, 5]))).toBe("-"); // built buildings only: nothing in progress
+    expect(taskName(planet({}, [9, 6, 0x6f + 6, 0x6f + 5]))).toBe("Лаборатория");
   });
   it("a header click sorts ascending, again descending; ties keep array order (stable)", () => {
     const rows = [row(0, "b", 5), row(1, "a", 5), row(2, "c", 1)];

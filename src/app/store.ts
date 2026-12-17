@@ -138,6 +138,7 @@ export const useGame = create<{
   techAllocation: number; // share of scientists on the core (fundamental) sciences 0..1, the rest on applied studies; native SABar_state/10000, default 0.5
   research?: ResearchView; // player research state from engine.snapshot().research (undefined until the engine has it)
   tunnels: Tunnel[]; // hyperlinks between stars
+  mapUnit: number; // map units (0..1) per scenario unit: star coordinates are normalized, this turns a scenario distance into a map one
   startStarId: number | null; // the star of the player's home planet (first by file order): where a new game and Reset view centre the camera
   playerRace: string; // race name (as in the scenario) whose home planets are marked
   systems: StarSystem[]; // from engine.snapshot(); empty until a game is loaded
@@ -191,6 +192,7 @@ export const useGame = create<{
   speedStep: 3,
   tunnels: [],
   startStarId: null as number | null,
+  mapUnit: 0,
   playerRace: "",
   revision: null,
   scenarioName: "",

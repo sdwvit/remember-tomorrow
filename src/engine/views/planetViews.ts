@@ -53,10 +53,9 @@ export function planetViews(ctx: EngineCtx): PlanetViewMethods {
       const bonus = partnerBonus(ctx.galaxy.races, totals, ctx.econ.localEmpire, !!ctx.galaxy.scientificExchange);
       return planetStats(ctx.tables, p, ctx.econ.localEmpire, bonus);
     },
-    spaceportFleets(planetId) {
+    spaceportFleets() {
       const g = ctx.aiGalaxy;
-      const star = g?.stars.find((s) => s.id === ctx.planets[planetId]?.starId);
-      return g && star ? fleetTable(g.fleets, star, g.player) : [];
+      return g ? fleetTable(g.fleets, g.player) : [];
     },
     planetList(sort: PlanetListSort) {
       return sortPlanetList(

@@ -22,6 +22,7 @@ vi.hoisted(() => {
 import { act, render } from "@testing-library/react";
 import { Screen } from "../../components/Screen/Screen";
 import { useGame, game } from "../../app/store";
+import { mapScene, mapStar } from "../../test/starMap";
 import { bgDim, depthIndex, dimFactor, laneWidth, liftColor, shadeColor } from "../starmap/mapStyle";
 
 const S = (id: number, z: number, owner = "Humans") => ({
@@ -40,7 +41,7 @@ const set = <K extends keyof ReturnType<typeof useGame.getState>["settings"]>(
   k: K,
   v: ReturnType<typeof useGame.getState>["settings"][K],
 ) => act(() => game.setSetting(k, v));
-const sys = (i: number) => document.querySelectorAll<HTMLElement>(".starmap__system")[i];
+const sys = (i: number) => mapStar(i); // star S<i> as drawn (the scene is ordered by depth, not by id)
 
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -81,21 +82,19 @@ describe("mapStyle (native formulas)", () => {
 describe("depth shade setting", () => {
   it("far stars dim by the setting, near ones never; 0 turns it off", () => {
     render(<Screen />);
-    const dim = (i: number) => parseFloat(sys(i).style.getPropertyValue("--dim"));
+    const dim = (i: number) => sys(i).dim;
     const farFirst = [0, 1].sort((a, b) => dim(a) - dim(b));
     expect(dim(farFirst[0])).toBeLessThan(dim(farFirst[1]));
     set("depthShade", 100);
     expect(dim(farFirst[0])).toBeLessThan(dimFactor(0, 100) * 0.9);
     set("depthShade", 0);
     expect([dim(0), dim(1), dim(2)]).toEqual([1, 1, 1]);
-    expect(document.querySelector<HTMLElement>(".starmap__tunnels line")!.style.getPropertyValue("--lane")).toBe(
-      "#b060ff",
-    ); // lanes follow: undimmed at shade 0
+    expect(mapScene().lanes[0].color).toBe("#b060ff"); // lanes follow: undimmed at shade 0
   });
 });
 
 describe("map contrast setting", () => {
-  const lane = () => document.querySelector<HTMLElement>(".starmap__tunnels line")!.style;
+  const lane = () => mapScene().lanes[0];
   const hex = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
   const lum = (h: string) =>
     hex(h)
@@ -106,13 +105,11 @@ describe("map contrast setting", () => {
   it("the lift is applied to the final dimmed colour: a far dim star differs between Off, Medium and High", () => {
     render(<Screen />);
     set("depthShade", 100);
-    const far = [0, 1, 2].sort(
-      (a, b) => parseFloat(sys(a).style.getPropertyValue("--dim")) - parseFloat(sys(b).style.getPropertyValue("--dim")),
-    )[0];
-    const dim = parseFloat(sys(far).style.getPropertyValue("--dim"));
+    const far = [0, 1, 2].sort((a, b) => sys(a).dim - sys(b).dim)[0];
+    const dim = sys(far).dim;
     const col = (lvl: number) => {
       set("mapContrast", lvl);
-      return sys(far).style.getPropertyValue("--c");
+      return sys(far).color;
     };
     const [off, med, high] = [col(0), col(1), col(2)];
     expect(off).toBe(shadeColor("#7dff7d", dim, 0));
@@ -130,37 +127,35 @@ describe("map contrast setting", () => {
       systems: [S(0, 0.3), { ...S(1, -0.3), explored: false }, S(2, 0)],
     });
     render(<Screen />);
-    const dim1 = parseFloat(sys(1).style.getPropertyValue("--dim"));
+    const dim1 = sys(1).dim;
     set("mapContrast", 0);
-    expect(sys(1).style.getPropertyValue("--c")).toBe(shadeColor("#c8c8c8", dim1, 0)); // unexplored: neutral grey, not the owner colour
-    const labelColour = () => sys(1).style.getPropertyValue("--c");
+    expect(sys(1).color).toBe(shadeColor("#c8c8c8", dim1, 0)); // unexplored: neutral grey, not the owner colour
+    const labelColour = () => sys(1).color;
     const offL = labelColour(),
-      offLane = lane().getPropertyValue("--lane");
-    expect(lane().getPropertyValue("--lw")).toBe("1px");
-    expect(document.querySelector<HTMLElement>(".starmap__bg")!.style.getPropertyValue("--shade")).toBe(
-      String(bgDim(0)),
-    );
+      offLane = lane().color;
+    expect(lane().width).toBe(1);
+    expect(mapScene().bg!.shade).toBe(bgDim(0));
     set("mapContrast", 1);
     expect(labelColour()).not.toBe(offL);
-    expect(document.querySelector<HTMLElement>(".starmap__bg")!.style.getPropertyValue("--shade")).toBe("0.7");
+    expect(mapScene().bg!.shade).toBe(0.7);
     set("mapContrast", 2);
-    expect(lane().getPropertyValue("--lw")).toBe("1.5px");
-    expect(document.querySelector<HTMLElement>(".starmap__bg")!.style.getPropertyValue("--shade")).toBe("0.8");
-    expect(lane().getPropertyValue("--lane")).not.toBe(offLane);
+    expect(lane().width).toBe(1.5);
+    expect(mapScene().bg!.shade).toBe(0.8);
+    expect(lane().color).not.toBe(offLane);
   });
 });
 
 describe("background setting", () => {
-  const img = () => document.querySelector<HTMLImageElement>(".starmap__bg img");
+  const img = () => mapScene().bg?.src ?? null;
   it("off = none, a number = that picture, auto = the scenario hash", () => {
     render(<Screen />);
-    const auto = img()!.getAttribute("src");
+    const auto = img();
     expect(auto).toMatch(/\/starmap\/bg\/[1-9]\.jpg$/);
     set("background", 5);
-    expect(img()!.getAttribute("src")).toBe("/ui/starmap/bg/5.jpg");
+    expect(img()).toBe("/ui/starmap/bg/5.jpg");
     set("background", -1);
     expect(img()).toBeNull();
     set("background", 0);
-    expect(img()!.getAttribute("src")).toBe(auto);
+    expect(img()).toBe(auto);
   });
 });

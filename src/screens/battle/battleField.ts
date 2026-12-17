@@ -382,7 +382,7 @@ export const drawField = (
     }
   }
   ctx.globalAlpha = 1;
-  // The selection marker is the star map's (StarMap.css .starmap__system--selected / .starmap__fleet--selected): white 1 px corner brackets with 5 px arms, 2 px outside the mark.
+  // The selection marker is the star map's (mapCanvas.ts brackets): white 1 px corner brackets with 5 px arms, 2 px outside the mark.
   if (sel.size) {
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 1;

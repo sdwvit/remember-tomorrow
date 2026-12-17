@@ -12,6 +12,9 @@ import {
 } from "./ai/designeditor";
 import { createEngine, restoreEngine } from "./index";
 
+/** The player race's stock designs (DEFAULT.DS) a new game starts with. */
+const STOCK = ["Fighter", "Colonial", "Battle corvette", "Carrier"];
+
 const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json")));
 const start = () => {
   const e = createEngine({
@@ -76,7 +79,7 @@ describe("the player's Constructor designs in the engine", () => {
   it("saveDesign validates placement, stores the design and shows it in the snapshot", () => {
     const { e, g } = start();
     const { hull, decks } = smallDesign(g);
-    expect(e.snapshot().playerDesigns).toEqual([]);
+    expect(e.snapshot().playerDesigns.map((d) => d.name)).toEqual(STOCK);
     expect(
       e.dispatch({
         type: "saveDesign",
@@ -84,15 +87,16 @@ describe("the player's Constructor designs in the engine", () => {
       }).ok,
     ).toBe(true);
     const view = e.snapshot().playerDesigns;
-    expect(view).toHaveLength(1);
-    expect(view[0]).toMatchObject({
+    expect(view.map((d) => d.name)).toEqual([...STOCK, "Mk1"]);
+    const mk1 = view.find((d) => d.name === "Mk1")!;
+    expect(mk1).toMatchObject({
       name: "Mk1",
       bodyId: hull.id,
       layers: decks,
     });
-    expect(view[0].stats.engines).toBe(1);
-    expect(view[0].stats.weight).toBeGreaterThan(0);
-    expect(view[0].stats.problems).not.toContain("empty");
+    expect(mk1.stats.engines).toBe(1);
+    expect(mk1.stats.weight).toBeGreaterThan(0);
+    expect(mk1.stats.problems).not.toContain("empty");
     // the same name replaces the design
     expect(
       e.dispatch({
@@ -100,7 +104,23 @@ describe("the player's Constructor designs in the engine", () => {
         draft: { name: "Mk1", bodyId: hull.id, layers: decks },
       }).ok,
     ).toBe(true);
-    expect(e.snapshot().playerDesigns).toHaveLength(1);
+    expect(e.snapshot().playerDesigns).toHaveLength(STOCK.length + 1);
+  });
+
+  it("a new game starts with the race's stock designs, listed in the ship picker without saving them first", () => {
+    const { e, planet } = start();
+    const view = e.snapshot().playerDesigns;
+    expect(view.map((d) => d.name)).toEqual(STOCK);
+    for (const d of view) {
+      expect(d.stats.weight).toBeGreaterThan(0);
+      expect(d.layers.flat().some((i) => i.tech === "SCAALU")).toBe(true); // the armour the Constructor shows them with
+    }
+    const labels = e.projectChoices!(planet.planetId, "ship").map((r) => r.label);
+    for (const name of ["Fighter", "Colonial"]) {
+      expect(labels).toContain(name); // small hulls: no orbital factory needed
+    }
+    const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));
+    expect(back.snapshot().playerDesigns.map((d) => d.name)).toEqual(STOCK); // a restored game does not add them twice
   });
 
   it("refuses illegal drafts and keeps the state", () => {
@@ -121,7 +141,7 @@ describe("the player's Constructor designs in the engine", () => {
       ).ok,
     ).toBe(false); // another race's hull
     expect(save(decks, hull.id, "  ").ok).toBe(false);
-    expect(e.snapshot().playerDesigns).toEqual([]);
+    expect(e.snapshot().playerDesigns.map((d) => d.name)).toEqual(STOCK);
   });
 
   it("an unresearched item is refused", () => {
@@ -169,7 +189,7 @@ describe("the player's Constructor designs in the engine", () => {
     expect(back.snapshot().playerDesigns).toEqual(e.snapshot().playerDesigns);
     expect(back.projectChoices!(id, "ship").some((r) => r.label === "Mk1")).toBe(true);
     expect(e.dispatch({ type: "deleteDesign", name: "Mk1" }).ok).toBe(true);
-    expect(e.snapshot().playerDesigns).toEqual([]);
+    expect(e.snapshot().playerDesigns.map((d) => d.name)).toEqual(STOCK);
     expect(itemOf(decks[0][0])).toBeDefined();
   });
 });

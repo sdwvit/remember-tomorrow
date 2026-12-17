@@ -58,7 +58,7 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   render(<MainMenu />);
   const user = userEvent.setup();
   await user.click(screen.getByText("The King On a Hill"));
-  const norm = document.querySelector('img[src*="MNORM"]')!;
+  const norm = document.querySelector('img[src*="levels/NORM"]')!;
   await user.keyboard("{Shift>}");
   await user.click(norm);
   await user.keyboard("{/Shift}");

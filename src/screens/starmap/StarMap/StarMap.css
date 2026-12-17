@@ -81,105 +81,20 @@
 .starmap__viewport--rotate {
   cursor: move;
 }
+/* the whole map (backdrop, starfield, tunnels, stars, fleets, rubber band) is one canvas, see mapCanvas.ts */
+.starmap__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
 .starmap__viewport--pan *,
 .starmap__viewport--rotate *,
 .starmap__viewport--box * {
   cursor: inherit;
 }
-.starmap__sky {
-  position: absolute;
-  isolation: isolate; /* the shared canvas has z-index -1: keep it inside this layer */
-  left: -8%;
-  top: -8%;
-  width: 116%;
-  height: 116%;
-  transform: translate(var(--sx, 0px), var(--sy, 0px));
-}
-/* a nebula picture has its own stars: the vanilla starfield is muted so they are not doubled */
-.starmap__viewport--bg .starmap__sky {
-  opacity: 0.25;
-}
 
-.starmap__system {
-  position: absolute;
-  left: var(--px);
-  top: var(--py);
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  cursor: default;
-  padding: 4px;
-  z-index: var(--z, 0);
-}
-/* the vanilla star bitmap; the owner colour is the ring and glow around it (never a recolour) */
-.starmap__dot {
-  position: relative;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-}
-/* the sprites are sparse clusters of a few pixels around the star: centred over the ring, whatever their size */
-.starmap__dot::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  margin: -2px 0 0 -2px;
-  border-radius: 50%;
-  background: #fff;
-}
-/* vanilla: no ring; the owner shows as a "*" beside the star */
-.starmap__owner {
-  position: absolute;
-  left: calc(
-    50% + 5px
-  ); /* from the dot centre (the selected dot is bigger, the mark must not move); centred between the star centre and the first fleet icon (12..20 px) */
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  pointer-events: none;
-}
-.starmap__mark {
-  display: block;
-  width: 6px;
-  height: 12px;
-  background: var(--c);
-  -webkit-mask: url(/ui/starmap/font/G042.png) no-repeat;
-  mask: url(/ui/starmap/font/G042.png) no-repeat;
-  image-rendering: pixelated;
-}
-.starmap__star {
-  opacity: var(--dim, 1);
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  image-rendering: pixelated;
-}
-/* selection: white corner brackets */
-.starmap__system--selected .starmap__dot {
-  --b: #fff;
-  background:
-    linear-gradient(var(--b), var(--b)) 0 0 / 5px 1px,
-    linear-gradient(var(--b), var(--b)) 0 0 / 1px 5px,
-    linear-gradient(var(--b), var(--b)) 100% 0 / 5px 1px,
-    linear-gradient(var(--b), var(--b)) 100% 0 / 1px 5px,
-    linear-gradient(var(--b), var(--b)) 0 100% / 5px 1px,
-    linear-gradient(var(--b), var(--b)) 0 100% / 1px 5px,
-    linear-gradient(var(--b), var(--b)) 100% 100% / 5px 1px,
-    linear-gradient(var(--b), var(--b)) 100% 100% / 1px 5px;
-  background-repeat: no-repeat;
-  border-radius: 0;
-  width: 20px;
-  height: 20px;
-  margin: -2px;
-}
 .starmap__clock {
   position: relative;
   width: 240px;
@@ -223,25 +138,11 @@
   grid-column: 1 / 3;
 }
 
-/* the label hangs below the node outside its layout box: the node stays exactly at its projected point whatever the label says */
-.starmap .starmap__label {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.starmap .starmap__label,
-.starmap .starmap__system--hover .starmap__label,
-.starmap .starmap__system--selected .starmap__label {
-  color: #fff;
-}
 .starmap .starmap__note {
   color: #9ad89a;
 }
 .starmap .starmap__hint {
-  color: #6aa66a;
+  color: #9fc8ff; /* the fleet panel's colour (.fleetp) */
 }
 .starmap .starmap__date {
   color: #7dff7d;
@@ -314,43 +215,11 @@
   color: #ff6a6a;
 }
 
-/* tunnels: hyperlinks between stars, under the markers */
-.starmap__tunnels {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-}
-.starmap__tunnel {
-  stroke: var(--lane, #6a3a9a);
-  stroke-width: var(--lw, 1px);
-  stroke-dasharray: 3 3;
-}
-.starmap__tunnel--known {
-  stroke: var(--lane, #b060ff);
-  stroke-dasharray: none;
-}
-.starmap__dot::before {
-  display: none;
-}
 .starmap .starmap__planet {
   color: #9ad89a;
 }
 .starmap .starmap__planet.is-home {
   color: #ffe36a;
-}
-
-/* rubber-band selection rectangle */
-.starmap__box {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--w);
-  height: var(--h);
-  border: 1px solid #7dffd8;
-  background: rgba(125, 255, 216, 0.12);
-  pointer-events: none;
-  z-index: 500;
 }
 
 /* bottom-left names toggle, over the map */
@@ -418,41 +287,6 @@
   grid-area: 2 / 3;
 }
 
-/* backdrop picture (native rtd_bg_draw): centred, sized by --bw/--bh, shifted by --bx/--by, dimmed 60% */
-.starmap__bg {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-.starmap__bg img {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--bw);
-  height: var(--bh);
-  max-width: none;
-  transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by)));
-}
-.starmap__bg::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, var(--shade, 0.6));
-}
-
-/* fleets: a small ship chevron in the owner colour with the ship count */
-.starmap__fleet {
-  position: absolute;
-  left: var(--px);
-  top: var(--py);
-  transform: translate(-50%, -50%);
-  z-index: var(--z); /* 200..300: over every star (0..100), name and line, under the selection box (500) */
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  cursor: pointer;
-  color: var(--c);
-}
 /* the native fleet mark: font glyph 3 (a fleet with ships above the smallest class) or 4, tinted with the owner colour (g_004aac00) */
 .starmap__fleet-icon {
   display: block;
@@ -473,24 +307,6 @@
 }
 .starmap__fleet-icon--g5 {
   --g: url(/ui/starmap/font/G005.png);
-}
-/* selection: the same white corner brackets as a selected star */
-.starmap__fleet--selected::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  pointer-events: none;
-  --b: #fff;
-  background:
-    linear-gradient(var(--b), var(--b)) 0 0 / 5px 1px,
-    linear-gradient(var(--b), var(--b)) 0 0 / 1px 5px,
-    linear-gradient(var(--b), var(--b)) 100% 0 / 5px 1px,
-    linear-gradient(var(--b), var(--b)) 100% 0 / 1px 5px,
-    linear-gradient(var(--b), var(--b)) 0 100% / 5px 1px,
-    linear-gradient(var(--b), var(--b)) 0 100% / 1px 5px,
-    linear-gradient(var(--b), var(--b)) 100% 100% / 5px 1px,
-    linear-gradient(var(--b), var(--b)) 100% 100% / 1px 5px;
-  background-repeat: no-repeat;
 }
 
 /* the vanilla teal arrow cursor over the map */
@@ -516,26 +332,20 @@
       10 10,
     crosshair;
 }
-.starmap__tunnel.starmap__tunnel--route {
-  stroke: #80c8a0;
-  stroke-width: 2px;
-  stroke-dasharray: none;
-}
-
-/* "Transfer to another fleet": the small fleet icon that rides along with the target cursor */
-.starmap__transfer-icon {
-  position: fixed;
-  z-index: 1001;
-  pointer-events: none;
-}
 
 .starmap .starmap__sum {
+  container-type: inline-size; /* sized in cqw like .fleetp */
+  color: #9fc8ff; /* the fleet panel's colour (.fleetp) */
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-.starmap .starmap__sum-row {
-  color: #9ad89a;
+.starmap .starmap__sum > *,
+.starmap .starmap__sum .text,
+.starmap .starmap__sum .starmap__sum-star {
+  font-family: PTN77F, sans-serif;
+  font-size: calc(6.237cqw * 0.9); /* the fleet panel's font size (.fleetp) */
+  line-height: 1.25;
 }
 .starmap .starmap__sum-row.is-warn,
 .starmap .starmap__sum-star.is-warn {
@@ -553,9 +363,7 @@
   padding: 2px 0;
   background: none;
   border: 0;
-  color: #9ad89a;
-  font: inherit;
-  font-size: 14px;
+  color: inherit;
   cursor: pointer;
   text-align: left;
 }

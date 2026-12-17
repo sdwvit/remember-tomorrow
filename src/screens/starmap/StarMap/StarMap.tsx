@@ -1,6 +1,5 @@
 import { RACES } from "../../../engine/races";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Starfield } from "../../../ui/Starfield";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { raceLabel } from "../../../lib/raceLabel";
 import { Text } from "../../../ui/Text";
@@ -24,8 +23,22 @@ import "./StarMap.css";
 import "../FleetPanel/FleetPanel.css";
 import { assetUrl } from "../../../lib/assetUrl";
 import { NEUTRAL_OWNER } from "../../../engine/nativeWords";
+import {
+  drawScene,
+  hitAt,
+  image,
+  images,
+  onImageLoad,
+  preloadStars,
+  sceneOf,
+  SKY_OVER,
+  type Hit,
+  type Scene,
+} from "./mapCanvas";
 
 type Dest = Exclude<ScreenName, "menu" | "starmap">;
+const owned = (o: string) => !!o && o !== NEUTRAL_OWNER && o !== "Free";
+const OWNED_REACH = 500; // scenario units: how far along a lane its star's owner colours reach
 const DESTS: { dest: Dest; label: string }[] = [
   { dest: "design", label: "Constructor" },
   { dest: "diplomacy", label: "Diplomacy" },
@@ -50,19 +63,6 @@ const starSrc = (y: Sys, depth: number) =>
   assetUrl(
     `/ui/starmap/stars/STGL${String(30 * ((((y.kind ?? y.id) % 8) + 8) % 8) + 10 * (2 - Math.max(0, Math.min(2, y.sizeClass ?? 1))) + Math.max(0, Math.min(9, depth))).padStart(3, "0")}.png`,
   );
-// Every depth step of every star picture, decoded once: a tilt sweeps stars through all 10 steps, and loading them on first use stalls the rotation (worst edge-on, where depth spans widest).
-let starsPreloaded = false;
-const preloadStars = () => {
-  if (starsPreloaded) {
-    return;
-  }
-  starsPreloaded = true;
-  for (let i = 0; i < 240; i++) {
-    const img = new Image();
-    img.src = assetUrl(`/ui/starmap/stars/STGL${String(i).padStart(3, "0")}.png`);
-    img.decode?.().catch(() => {});
-  }
-};
 // Race colours (ring, label, owner line); stars nobody owns are grey.
 const OWNER: Record<string, string> = {
   Earth: "#7dff7d",
@@ -71,7 +71,7 @@ const OWNER: Record<string, string> = {
   [NEUTRAL_OWNER]: "#c8c8c8",
   ...Object.fromEntries(RACES.map((r) => [r.name, r.color])),
 };
-const fleetIconGen = (icon?: string) => {
+const fleetIconGen = (icon?: string): 3 | 4 | 5 => {
   if (icon === "capital") {
     return 5;
   }
@@ -106,21 +106,17 @@ const CommandPanel = ({ t }: { t: (s: string) => string }) => {
 };
 
 // The vanilla starfield: a layer 16 % larger than the map (overscan) that slides with the camera like the nebula picture, at half its factor (it is the farther layer).
-const SKY_OVER = 0.08;
-const Sky = ({ view, scale, w }: { view: View; scale: number; w: number }) => {
+const skyShift = (view: View, scale: number, w: number) => {
   const m = SKY_OVER * w,
     lim = (v: number) => Math.max(-0.9 * m, Math.min(0.9 * m, v));
-  const sx = lim(-(view.cx - HOME.cx) * scale * 0.015) - 0.3 * m * Math.sin(view.yaw);
-  const sy = lim(-(view.cy - HOME.cy) * scale * 0.015) - 0.3 * m * Math.sin(view.pitch);
-  return (
-    <div className="starmap__sky" style={{ "--sx": `${sx}px`, "--sy": `${sy}px` } as CSSProperties}>
-      <Starfield />
-    </div>
-  ); // the shared sky, slid like the far layer
+  return {
+    sx: lim(-(view.cx - HOME.cx) * scale * 0.015) - 0.3 * m * Math.sin(view.yaw),
+    sy: lim(-(view.cy - HOME.cy) * scale * 0.015) - 0.3 * m * Math.sin(view.pitch),
+  };
 };
 
 // Map backdrop of the native build (display.c rtd_bg_*): one of the assets/bg pictures, picked by FNV-1a of the scenario file name, scaled to cover the map
-// at 1.15x, slid by 0.03 x the pan and by 0.6 x the half-overscan x sin(camera angle), dimmed 60% black (the dimming is in CSS).
+// at 1.15x, slid by 0.03 x the pan and by 0.6 x the half-overscan x sin(camera angle), dimmed 60% black.
 export const BG_COUNT_WEB = 9;
 export const bgIndex = (file: string, n = BG_COUNT_WEB) => {
   let h = 2166136261;
@@ -129,57 +125,23 @@ export const bgIndex = (file: string, n = BG_COUNT_WEB) => {
   }
   return h % n;
 };
-const Backdrop = ({
-  file,
-  pick,
-  view,
-  scale,
-  w,
-  h,
-  level,
-}: {
-  level: number;
-  file: string;
-  pick: number;
-  view: View;
-  scale: number;
-  w: number;
-  h: number;
-}) => {
-  const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
-  const src = assetUrl(`/ui/starmap/bg/${pick > 0 ? pick : bgIndex(file) + 1}.jpg`); // 0 auto (hash of the scenario), 1..9 a fixed picture
+export const bgSrc = (file: string, pick: number) =>
+  assetUrl(`/ui/starmap/bg/${pick > 0 ? pick : bgIndex(file) + 1}.jpg`); // 0 auto (hash of the scenario), 1..9 a fixed picture
+const bgPlace = (src: string, view: View, scale: number, w: number, h: number, level: number): Scene["bg"] => {
+  const img = image(src);
+  const nat = img.naturalWidth > 0 ? { w: img.naturalWidth, h: img.naturalHeight } : null;
   const s = nat ? 1.15 * Math.max(w / nat.w, h / nat.h) : 1.15;
   const mx = nat ? (nat.w * s - w) / 2 : 0,
     my = nat ? (nat.h * s - h) / 2 : 0;
   const lim = (v: number, m: number) => Math.max(-0.4 * m, Math.min(0.4 * m, v));
-  const dx = lim(-(view.cx - HOME.cx) * scale * 0.03, mx) - 0.6 * mx * Math.sin(view.yaw);
-  const dy = lim(-(view.cy - HOME.cy) * scale * 0.03, my) - 0.6 * my * Math.sin(view.pitch);
-  return (
-    <div
-      className="starmap__bg"
-      style={
-        {
-          "--bw": `${nat ? nat.w * s : 0}px`,
-          "--bh": `${nat ? nat.h * s : 0}px`,
-          "--bx": `${dx}px`,
-          "--by": `${dy}px`,
-          "--shade": bgDim(level),
-        } as CSSProperties
-      }
-    >
-      <img
-        src={src}
-        alt=""
-        draggable={false}
-        onLoad={(e) =>
-          setNat({
-            w: e.currentTarget.naturalWidth,
-            h: e.currentTarget.naturalHeight,
-          })
-        }
-      />
-    </div>
-  );
+  return {
+    src,
+    w: nat ? nat.w * s : 0,
+    h: nat ? nat.h * s : 0,
+    dx: lim(-(view.cx - HOME.cx) * scale * 0.03, mx) - 0.6 * mx * Math.sin(view.yaw),
+    dy: lim(-(view.cy - HOME.cy) * scale * 0.03, my) - 0.6 * my * Math.sin(view.pitch),
+    shade: bgDim(level),
+  };
 };
 
 // The native ring of fleet marks at a star (g_00493560): ring k has radius 16 + 12k and round(pi / asin(6 / radius)) marks.
@@ -275,6 +237,7 @@ export const StarMap = ({
   const t = useT();
   const storeSystems = useGame((g) => g.systems);
   const storeTunnels = useGame((g) => g.tunnels);
+  const mapUnit = useGame((g) => g.mapUnit);
   const tunnels = tunnelsProp ?? storeTunnels;
   const storeFile = useGame((g) => g.scenarioFile);
   const file = scenarioFile ?? storeFile;
@@ -318,6 +281,11 @@ export const StarMap = ({
     }
     return owners.filter((o) => !fleets.some((f) => f.starId === y.id && f.owner === o));
   };
+  // Every race owning a planet at the star (guarded or not): the lanes leaving it take their colours
+  const starOwners = (y: Sys): string[] =>
+    y.planetList
+      ? [...new Set(y.planetList.map((p) => p.owner).filter(owned))]
+      : [y.owner].filter(owned);
   // stars the player can see into: explored ones, and those one tunnel away from an explored star (a route leads there; visited or not)
   const seeableIds = useMemo(() => {
     const ids = new Set(systems.filter((y) => y.explored !== false).map((y) => y.id));
@@ -596,6 +564,31 @@ export const StarMap = ({
     return () => window.removeEventListener("keydown", on);
   });
   useEffect(preloadStars, []);
+  // the canvas: repainted after every render, and when a picture it waits for has decoded (a backdrop picture changes the layout: render again)
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<Scene | null>(null);
+  const [, setBgLoads] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const off = onImageLoad((src) => {
+      if (src.includes("/ui/starmap/bg/")) {
+        setBgLoads((n) => n + 1);
+        return;
+      }
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          if (canvasRef.current && sceneRef.current) {
+            drawScene(canvasRef.current, sceneRef.current);
+          }
+        });
+      }
+    });
+    return () => {
+      off();
+      cancelAnimationFrame(raf);
+    };
+  }, []);
   // Held keys do what the view buttons do: arrows pan, + / - zoom, all smoothly until released.
   const heldView = useRef({ panHeld, zoomHeld, rotateHeld, flipRotate });
   heldView.current = { panHeld, zoomHeld, rotateHeld, flipRotate };
@@ -712,6 +705,12 @@ export const StarMap = ({
     return () => el.removeEventListener("wheel", on);
   });
 
+  // what lies under a pointer: the scene last drawn is what the player sees
+  const hitFrom = (e: { clientX: number; clientY: number }): Hit => {
+    const r = vp.current!.getBoundingClientRect();
+    return hitAt(sceneOf(canvasRef.current) ?? sceneRef.current ?? undefined, e.clientX - r.left, e.clientY - r.top);
+  };
+  const downHit = useRef<Hit>(null); // a click counts only when press and release are on the same mark
   const onDown = (e: React.PointerEvent) => {
     if (e.button > 2) {
       return;
@@ -719,14 +718,18 @@ export const StarMap = ({
     if (e.button === 1) {
       e.preventDefault();
     } // no browser autoscroll on a middle press
-    const sys = (e.target as Element).closest?.("[data-sys]")?.getAttribute("data-sys");
+    const hit = e.target === canvasRef.current ? hitFrom(e) : null;
+    downHit.current = hit;
+    if (e.button === 0 && hit) {
+      return; // a left press on a star or fleet is a click on it, not a rubber band
+    }
     drag.current = {
       button: e.button,
       x: e.clientX,
       y: e.clientY,
       from: view,
       moved: false,
-      sys: sys == null ? null : Number(sys),
+      sys: hit?.kind === "star" ? hit.id : null,
     };
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };
@@ -849,13 +852,97 @@ export const StarMap = ({
       }
     } else if (d.button === 2) {
       openContext(d.sys, e.clientX, e.clientY);
-    } else if (d.button === 0 && e.target === e.currentTarget) {
+    } else if (d.button === 0 && (e.target === e.currentTarget || e.target === canvasRef.current)) {
       if (tappedTwice(e)) {
         openContext(null, e.clientX, e.clientY);
       } else {
         select(null);
       }
-    } // empty space deselects (a double tap opens the menu); systems handle their own clicks
+    } // empty space deselects (a double tap opens the menu); stars and fleets take clicks (onClick)
+  };
+  const clickStar = (id: number, e: React.MouseEvent) => {
+    if (routeArmed) {
+      orderRoutes(id);
+      return;
+    }
+    if (tappedTwice(e)) {
+      openContext(id, e.clientX, e.clientY);
+      return;
+    }
+    select(selIds.includes(id) && selIds.length === 1 ? null : id);
+  };
+  const clickFleet = (id: number, e: React.MouseEvent) => {
+    if (attackArmed) {
+      attackFleet(id);
+      return;
+    }
+    if (transfer) {
+      const from = fleets.find((q) => q.id === transfer.fleetId);
+      const f = fleets.find((q) => q.id === id);
+      if (f && f.id !== transfer.fleetId && f.owner === playerRace && f.starId != null && f.starId === from?.starId) {
+        game.runCommand({
+          type: "transferShips",
+          fromFleetId: transfer.fleetId,
+          toFleetId: f.id,
+          designs: transfer.designs,
+        });
+        setTransfer(null);
+        setSelFleets([f.id]);
+      }
+      return;
+    }
+    if (tappedTwice(e)) {
+      const r = vp.current!.getBoundingClientRect();
+      setSelIds([]);
+      setSelFleets([id]);
+      setMenu({
+        id: null,
+        x: Math.min(e.clientX - r.left, size.w - 140),
+        y: Math.min(e.clientY - r.top, size.h - 130),
+      });
+      return;
+    }
+    setSelIds([]);
+    setSelFleets(selFleets.length === 1 && selFleets[0] === id ? [] : [id]);
+  };
+  const onClick = (e: React.MouseEvent) => {
+    const was = downHit.current;
+    downHit.current = null;
+    if (e.target !== canvasRef.current) {
+      return;
+    }
+    const hit = hitFrom(e);
+    if (!hit || !was || was.kind !== hit.kind || was.id !== hit.id) {
+      return;
+    }
+    if (hit.kind === "star") {
+      clickStar(hit.id, e);
+    } else {
+      clickFleet(hit.id, e);
+    }
+  };
+  const onDoubleClick = (e: React.MouseEvent) => {
+    const hit = e.target === canvasRef.current ? hitFrom(e) : null;
+    if (hit?.kind !== "star" || performance.now() - lastDoubleTap.current < 600) {
+      return;
+    }
+    select(hit.id);
+    centerOn(hit.id);
+  };
+  // hover: the star under the pointer (names, route preview); a fleet's tooltip is the canvas title
+  const onHover = (e: React.PointerEvent) => {
+    const hit = e.target === canvasRef.current ? hitFrom(e) : null;
+    const id = hit?.kind === "star" ? hit.id : null;
+    if (id !== hover) {
+      setHover(id);
+    }
+    const c = canvasRef.current;
+    if (c) {
+      const title = hit?.kind === "fleet" ? (sceneRef.current?.fleets.find((f) => f.id === hit.id)?.title ?? "") : "";
+      if (c.title !== title) {
+        c.title = title;
+      }
+    }
   };
 
   // The fleet context menu (native 004a51e0) acts on every selected fleet of the player that offers the entry (RT-62 sends the other selected fleets the same order).
@@ -1016,9 +1103,11 @@ export const StarMap = ({
     );
   } else if (selFleets.length > 1) {
     sideContent = (
-      <Text size={16} className="starmap__hint">
-        {selFleets.length} {t("fleets selected")}
-      </Text>
+      <div className="starmap__sum">
+        <Text size={16} className="starmap__hint">
+          {selFleets.length} {t("fleets selected")}
+        </Text>
+      </div>
     );
   } else if (selIds.length > 1) {
     sideContent = (
@@ -1034,6 +1123,121 @@ export const StarMap = ({
   } else {
     sideContent = <Info s={s} t={t} />;
   }
+  // ---- the scene drawn on the canvas, far things first
+  const bgShown = !!file && background >= 0;
+  const visibleStars = systems.flatMap((y) => {
+    const { px, py, depth } = toScreen(y);
+    if (px < -80 || py < -40 || px > size.w + 80 || py > size.h + 40) {
+      return [];
+    }
+    const near = Math.max(0, Math.min(1, 0.5 + depth / (scale * 1.5)));
+    const f = dimAt(near) * (y.explored === false ? 0.45 : 1);
+    const on = selIds.includes(y.id),
+      hv = hover === y.id;
+    return [
+      {
+        id: y.id,
+        label: t(y.name),
+        showLabel: labels || on || hv,
+        px,
+        py,
+        near,
+        img: starSrc(y, depthIndex(near)),
+        dim: f,
+        color: color(y.owner, f),
+        owners: unprotected(y).map((o) => color(o, f)),
+        selected: on,
+        hover: hv,
+        home: !!y.home,
+        unexplored: y.explored === false,
+      },
+    ];
+  });
+  const scene: Scene = {
+    w: size.w,
+    h: size.h,
+    bg: bgShown ? bgPlace(bgSrc(file, background), view, scale, size.w, size.h, mapContrast) : null,
+    sky: { ...skyShift(view, scale, size.w), alpha: bgShown ? 0.25 : 1 }, // a nebula picture has its own stars: the vanilla starfield is muted so they are not doubled
+    lanes: tunnels.flatMap((l) => {
+      const a = byId.get(l.a),
+        b = byId.get(l.b);
+      if (!a || !b || (!a.explored && !b.explored)) {
+        return []; // a lane is known when the player has explored one of its ends
+      }
+      const pa = toScreen(a),
+        pb = toScreen(b);
+      const known = !!a.explored && !!b.explored;
+      const ia = routeHover?.indexOf(l.a) ?? -1;
+      const dim = dimAt(Math.max(0, Math.min(1, 0.5 + (pa.depth + pb.depth) / 2 / (scale * 1.5))));
+      // the stretch of the lane within OWNED_REACH scenario units of each end takes that star's owner colours, never past the middle
+      // (no scenario scale, e.g. the settings preview: a third of the lane)
+      const len = Math.hypot(a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0));
+      const reach = mapUnit > 0 && len > 0 ? Math.min(0.5, (OWNED_REACH * mapUnit) / len) : 1 / 3;
+      return [
+        {
+          a: l.a,
+          b: l.b,
+          x1: pa.px,
+          y1: pa.py,
+          x2: pb.px,
+          y2: pb.py,
+          known,
+          route: ia >= 0 && (routeHover?.[ia + 1] === l.b || routeHover?.[ia - 1] === l.b),
+          color: shadeColor(known ? "#b060ff" : "#6a3a9a", dim, mapContrast),
+          width: laneWidth(mapContrast),
+          reach,
+          ownersA: starOwners(a).map((o) => color(o, dim)),
+          ownersB: starOwners(b).map((o) => color(o, dim)),
+        },
+      ];
+    }),
+    stars: visibleStars.sort((a, b) => a.near - b.near),
+    fleets: fleets
+      .filter(fleetSeen)
+      .flatMap((f) => {
+        const { q, px, py } = fleetAt(f);
+        if (q.px < -40 || q.py < -40 || q.px > size.w + 40 || q.py > size.h + 40) {
+          return [];
+        }
+        const near = Math.max(0, Math.min(1, 0.5 + q.depth / (scale * 1.5)));
+        return [
+          {
+            id: f.id,
+            title: `${f.name || t("Fleet")} · ${raceLabel(t, f.owner)} · ${f.shipCount} ${t("ships")}`,
+            px,
+            py,
+            near,
+            color: color(f.owner, dimAt(near)),
+            glyph: fleetIconGen(f.icon),
+            rot: fleetHeading(f, px, py),
+            selected: selFleets.includes(f.id),
+            moving: f.destStarId != null && f.starId == null,
+          },
+        ];
+      })
+      .sort((a, b) => a.near - b.near),
+    box: box && {
+      x: Math.min(box.x0, box.x1),
+      y: Math.min(box.y0, box.y1),
+      w: Math.abs(box.x1 - box.x0),
+      h: Math.abs(box.y1 - box.y0),
+    },
+    transfer:
+      transfer && transferPos && vp.current
+        ? {
+            x: transferPos.x + 12 - vp.current.getBoundingClientRect().left,
+            y: transferPos.y + 12 - vp.current.getBoundingClientRect().top,
+            glyph: fleetIconGen(fleets.find((q) => q.id === transfer.fleetId)?.icon),
+            color: color(playerRace),
+          }
+        : null,
+  };
+  sceneRef.current = scene;
+  useLayoutEffect(() => {
+    if (canvasRef.current) {
+      drawScene(canvasRef.current, scene);
+    }
+  });
   return (
     <div className="starmap">
       {!preview && <Settings />}
@@ -1043,8 +1247,12 @@ export const StarMap = ({
           <div
             ref={vp}
             onPointerDown={onDown}
+            onClick={onClick}
+            onDoubleClick={onDoubleClick}
+            onPointerLeave={() => setHover(null)}
             onPointerMove={(e) => {
               onMove(e);
+              onHover(e);
               if (transfer) {
                 setTransferPos({ x: e.clientX, y: e.clientY });
               }
@@ -1058,126 +1266,7 @@ export const StarMap = ({
             onContextMenu={(e) => e.preventDefault()}
             className={`starmap__viewport${background >= 0 ? " starmap__viewport--bg" : ""}${dragging ? ` starmap__viewport--${dragging}` : ""}${routeArmed || transfer ? " starmap__viewport--target" : ""}${routeHover ? " starmap__viewport--reach" : ""}`}
           >
-            {file && background >= 0 && (
-              <Backdrop
-                file={file}
-                pick={background}
-                level={mapContrast}
-                view={view}
-                scale={scale}
-                w={size.w}
-                h={size.h}
-              />
-            )}
-            <Sky view={view} scale={scale} w={size.w} />
-            <svg className="starmap__tunnels" width={size.w} height={size.h}>
-              {tunnels.map((l, i) => {
-                const a = byId.get(l.a),
-                  b = byId.get(l.b);
-                if (!a || !b || (!a.explored && !b.explored)) {
-                  return null;
-                } // a lane is known when the player has explored one of its ends
-                const pa = toScreen(a),
-                  pb = toScreen(b);
-                const known = a.explored && b.explored;
-                const ia = routeHover?.indexOf(l.a) ?? -1;
-                const onRoute = ia >= 0 && (routeHover?.[ia + 1] === l.b || routeHover?.[ia - 1] === l.b);
-                const dim = dimAt(Math.max(0, Math.min(1, 0.5 + (pa.depth + pb.depth) / 2 / (scale * 1.5))));
-                return (
-                  <line
-                    key={i}
-                    className={`starmap__tunnel${known ? " starmap__tunnel--known" : ""}${onRoute ? " starmap__tunnel--route" : ""}`}
-                    x1={pa.px}
-                    y1={pa.py}
-                    x2={pb.px}
-                    y2={pb.py}
-                    style={
-                      {
-                        "--lane": shadeColor(known ? "#b060ff" : "#6a3a9a", dim, mapContrast),
-                        "--lw": `${laneWidth(mapContrast)}px`,
-                      } as CSSProperties
-                    }
-                  />
-                );
-              })}
-            </svg>
-            {systems.map((y) => {
-              const { px, py, depth } = toScreen(y);
-              if (px < -80 || py < -40 || px > size.w + 80 || py > size.h + 40) {
-                return null;
-              }
-              const on = selIds.includes(y.id),
-                hv = hover === y.id;
-              const near = Math.max(0, Math.min(1, 0.5 + depth / (scale * 1.5))); // 0 far .. 1 near: brightness and stacking
-              return (
-                <div
-                  key={y.id}
-                  data-sys={y.id}
-                  onPointerDown={(e) => {
-                    if (e.button === 0) {
-                      e.stopPropagation();
-                    }
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (routeArmed) {
-                      orderRoutes(y.id);
-                      return;
-                    }
-                    if (tappedTwice(e)) {
-                      openContext(y.id, e.clientX, e.clientY);
-                      return;
-                    }
-                    select(on && selIds.length === 1 ? null : y.id);
-                  }}
-                  onDoubleClick={(e) => {
-                    e.stopPropagation();
-                    if (performance.now() - lastDoubleTap.current < 600) {
-                      return;
-                    }
-                    select(y.id);
-                    centerOn(y.id);
-                  }}
-                  onMouseEnter={() => setHover(y.id)}
-                  onMouseLeave={() => setHover(null)}
-                  className={`starmap__system${on ? " starmap__system--selected" : ""}${hv ? " starmap__system--hover" : ""}${y.explored === false ? " starmap__system--unexplored" : ""}${y.home ? " starmap__system--home" : ""}`}
-                  style={
-                    {
-                      "--px": `${px}px`,
-                      "--py": `${py}px`,
-                      "--c": color(y.owner, dimAt(near) * (y.explored === false ? 0.45 : 1)),
-                      "--dim": dimAt(near) * (y.explored === false ? 0.45 : 1),
-                      "--size": y.size ?? 1,
-                      "--z": Math.round(near * 100),
-                    } as CSSProperties
-                  }
-                >
-                  <div className="starmap__dot">
-                    <img className="starmap__star" src={starSrc(y, depthIndex(near))} alt="" draggable={false} />
-                    {unprotected(y).length > 0 && (
-                      <span className="starmap__owner">
-                        {unprotected(y).map((o) => (
-                          <i
-                            key={o}
-                            className="starmap__mark"
-                            style={
-                              {
-                                "--c": color(o, dimAt(near) * (y.explored === false ? 0.45 : 1)),
-                              } as CSSProperties
-                            }
-                          />
-                        ))}
-                      </span>
-                    )}
-                  </div>
-                  {(labels || on || hv) && (
-                    <Text size={13} className="starmap__label">
-                      {t(y.name)}
-                    </Text>
-                  )}
-                </div>
-              );
-            })}
+            <canvas ref={canvasRef} className="starmap__canvas" />
             <div
               className="starmap__names-toggle"
               role="switch"
@@ -1267,98 +1356,6 @@ export const StarMap = ({
                 </PlateButton>
               </div>
             </div>
-            {fleets.filter(fleetSeen).map((f) => {
-              const { q, px: fx, py: fy } = fleetAt(f);
-              if (q.px < -40 || q.py < -40 || q.px > size.w + 40 || q.py > size.h + 40) {
-                return null;
-              }
-              const near = Math.max(0, Math.min(1, 0.5 + q.depth / (scale * 1.5)));
-              return (
-                <div
-                  key={f.id}
-                  data-fleet={f.id}
-                  role="button"
-                  aria-label={f.name}
-                  title={`${f.name || t("Fleet")} · ${raceLabel(t, f.owner)} · ${f.shipCount} ${t("ships")}`}
-                  onPointerDown={(e) => {
-                    if (e.button === 0) {
-                      e.stopPropagation();
-                    }
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (attackArmed) {
-                      attackFleet(f.id);
-                      return;
-                    }
-                    if (transfer) {
-                      const from = fleets.find((q) => q.id === transfer.fleetId);
-                      if (
-                        f.id !== transfer.fleetId &&
-                        f.owner === playerRace &&
-                        f.starId != null &&
-                        f.starId === from?.starId
-                      ) {
-                        game.runCommand({
-                          type: "transferShips",
-                          fromFleetId: transfer.fleetId,
-                          toFleetId: f.id,
-                          designs: transfer.designs,
-                        });
-                        setTransfer(null);
-                        setSelFleets([f.id]);
-                      }
-                      return;
-                    }
-                    if (tappedTwice(e)) {
-                      setSelIds([]);
-                      setSelFleets([f.id]);
-                      setMenu({
-                        id: null,
-                        x: Math.min(e.clientX - vp.current!.getBoundingClientRect().left, size.w - 140),
-                        y: Math.min(e.clientY - vp.current!.getBoundingClientRect().top, size.h - 130),
-                      });
-                      return;
-                    }
-                    setSelIds([]);
-                    setSelFleets(selFleets.length === 1 && selFleets[0] === f.id ? [] : [f.id]);
-                  }}
-                  className={`starmap__fleet${selFleets.includes(f.id) ? " starmap__fleet--selected" : ""}${f.destStarId != null && f.starId == null ? " starmap__fleet--moving" : ""}`}
-                  style={
-                    {
-                      "--px": `${fx}px`,
-                      "--py": `${fy}px`,
-                      "--c": color(f.owner, dimAt(near)),
-                      "--z": 200 + Math.round(near * 100),
-                    } as CSSProperties
-                  }
-                >
-                  <i
-                    className={`starmap__fleet-icon starmap__fleet-icon--g${fleetIconGen(f.icon)}`}
-                    style={{ "--rot": `${fleetHeading(f, fx, fy).toFixed(1)}deg` } as CSSProperties}
-                  />
-                </div>
-              );
-            })}
-            {box && (
-              <div
-                className="starmap__box"
-                style={
-                  {
-                    "--x": `${Math.min(box.x0, box.x1)}px`,
-                    "--y": `${Math.min(box.y0, box.y1)}px`,
-                    "--w": `${Math.abs(box.x1 - box.x0)}px`,
-                    "--h": `${Math.abs(box.y1 - box.y0)}px`,
-                  } as CSSProperties
-                }
-              />
-            )}
-            {transfer && transferPos && (
-              <i
-                className={`starmap__fleet-icon starmap__transfer-icon starmap__fleet-icon--g${fleetIconGen(fleets.find((q) => q.id === transfer.fleetId)?.icon)}`}
-                style={{ "--c": color(playerRace), left: transferPos.x + 12, top: transferPos.y + 12 } as CSSProperties}
-              />
-            )}
             {menu && (
               <div
                 className="starmap__menu"

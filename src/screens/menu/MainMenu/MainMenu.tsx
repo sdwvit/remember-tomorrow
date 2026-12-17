@@ -5,7 +5,7 @@ import { Text } from "../../../ui/Text";
 import { Button } from "../../../ui/Button";
 import { ScrollBox } from "../../../ui/ScrollBox";
 import { Frame } from "../../../ui/Frame";
-import { ArtButton, SlotButton } from "../../../components/ArtButton/ArtButton";
+import { ArtButton, LevelButton, SlotButton } from "../../../components/ArtButton/ArtButton";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { CustomDifficulty } from "../CustomDifficulty/CustomDifficulty";
@@ -19,15 +19,15 @@ import { assetUrl } from "../../../lib/assetUrl";
 const SLOT_W = 130;
 const SLOT_H = 159; // 130 x 159 keeps the 80:98 ratio
 const SLOT_H_TALL = SLOT_H + 60; // slots 4 and 8 (the bottom ones, with the big cut corner) are taller
-const DIFF_ROW_H = 167; // the tallest difficulty picture
+const DIFF_ROW_H = 160; // every difficulty picture is this tall (the width keeps its ratio)
 
 // The pictures (race art, save slots, difficulty row) scale together by one factor k, applied as CSS zoom, so shapes, the 24 px corner clips and
 // ratios look the same at every size. k = 1 at full size (1344x840 and up); it follows the smaller of what the height and the width allow:
-//   height: slots column 720 (3 x 159 + 219 + gaps) + difficulty row 334 + 10 gap + 40 frame padding + about 60 of title and list minimum
-//   width: the 2x difficulty row (about 1520) + 40 frame padding, or four 150 px columns + 4 gaps + the centre column 340 + 40 frame padding
+//   height: slots column 720 (3 x 159 + 219 + gaps) + difficulty row 320 + 10 gap + 40 frame padding + about 60 of title and list minimum
+//   width: the 2x difficulty row (about 1880) + 40 frame padding, or four 150 px columns + 4 gaps + the centre column 340 + 40 frame padding
 // Race art goes below k = 0.5 (about 720 px wide / 450 px high), the slots below k = 0.35 (about 580 px wide / 350 px high).
 export const menuScale = (w: number, h: number) => {
-  const k = Math.min(1, (h - 110) / 1054, (w - 420) / 640, (w - 40) / 1560);
+  const k = Math.min(1, (h - 110) / 1040, (w - 420) / 640, (w - 40) / 1880);
   return { k: Math.max(0.2, k), races: k >= 0.5, slots: k >= 0.35 };
 };
 const useMenuScale = () => {
@@ -106,7 +106,6 @@ export function MainMenu() {
         <Row className="menu__main" shrink>
           <Col className="menu__races">
             <ArtButton
-              art="MHUMAN"
               className="art--cut-br-50"
               photo={assetUrl("/ui/races/HUMAN.jpg")}
               w={143}
@@ -118,7 +117,6 @@ export function MainMenu() {
               onPress={() => setRace("HUMAN")}
             />
             <ArtButton
-              art="MVAGAL"
               className="art--cut-tr-50"
               photo={assetUrl("/ui/races/VAGAL.jpg")}
               flip
@@ -131,7 +129,6 @@ export function MainMenu() {
               onPress={() => setRace("VAGAL")}
             />
             <ArtButton
-              art="MSHARA"
               className="art--cut-br-100"
               labelTop
               photo={assetUrl("/ui/races/SHARA.jpg")}
@@ -239,7 +236,6 @@ export function MainMenu() {
           </Col>
           <Col className="menu__races">
             <ArtButton
-              art="MMAGEL"
               className="art--cut-bl-50"
               photo={assetUrl("/ui/races/MAGEL.png")}
               w={146}
@@ -251,7 +247,6 @@ export function MainMenu() {
               onPress={() => setRace("MAGEL")}
             />
             <ArtButton
-              art="MERIAN"
               className="art--cut-tl-50"
               photo={assetUrl("/ui/races/ERIAN.jpg")}
               w={130}
@@ -263,7 +258,6 @@ export function MainMenu() {
               onPress={() => setRace("ERIAN")}
             />
             <ArtButton
-              art="MGAVAK"
               className="art--cut-bl-100"
               labelTop
               photo={assetUrl("/ui/races/GAVAK.jpg")}
@@ -278,35 +272,42 @@ export function MainMenu() {
           </Col>
         </Row>
         <Row className="menu__levels" shrink>
-          <ArtButton
-            art="MEASY"
+          <LevelButton
+            pic="EASY"
+            label={t("Weak enemies")}
+            labelLeft="5%"
+            indent={[1.5, 0]}
             of={DIFF_ROW_H}
             inert={live ? shownLevel !== "EASY" : scenario === null}
             disabled={live || modal}
-            w={223}
-            h={167}
+            w={214}
+            h={160}
             selected={shownLevel === "EASY"}
             onPress={() => setLevel("EASY")}
             onShiftPress={() => openCustom("EASY")}
           />
-          <ArtButton
-            art="MNORM"
+          <LevelButton
+            pic="NORM"
+            label={t("Experienced enemies")}
+            indent={[0, 2]}
             of={DIFF_ROW_H}
             inert={live ? shownLevel !== "NORM" : scenario === null}
             disabled={live || modal}
-            w={296}
-            h={98}
+            w={483}
+            h={160}
             selected={shownLevel === "NORM"}
             onPress={() => setLevel("NORM")}
             onShiftPress={() => openCustom("NORM")}
           />
-          <ArtButton
-            art="MIMPS"
+          <LevelButton
+            pic="HARD"
+            label={t("Real enemies")}
+            labelRight="5%"
             of={DIFF_ROW_H}
             inert={live ? shownLevel !== "HARD" : scenario === null}
             disabled={live || modal}
-            w={223}
-            h={161}
+            w={222}
+            h={160}
             selected={shownLevel === "HARD"}
             onPress={() => setLevel("HARD")}
             onShiftPress={() => openCustom("HARD")}

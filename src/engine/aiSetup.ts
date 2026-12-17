@@ -14,6 +14,7 @@ import { newGameScienceModel, openStartingTechs } from "./ai/science";
 import { RACES } from "./races";
 import { DEFAULT_WIN_CONDITIONS, validateWinConditions } from "./winConditions";
 import { applyAiDesigns } from "./ai/racedesigns";
+import { seedStockDesigns } from "./ai/playerdesign";
 import { applyAiTuning, freePaymentOf, skillOf, validateAiTuning } from "./ai/tuning";
 
 /** Builds the AI galaxy and registers the AI in the step table. Returns the economy's ship-finish hook, which needs the AI. */
@@ -83,6 +84,7 @@ export function startAi(
   } else {
     g.science = newGameScienceModel();
     openStartingTechs(g);
+    seedStockDesigns(g);
   } // a new game: the four core sciences and the techs that ask for no points are open at tick 0; designs are created lazily (00494df0)
   if (init.aiDesigns && !restored) {
     applyAiDesigns(g, init.aiDesigns);

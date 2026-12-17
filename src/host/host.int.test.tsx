@@ -15,12 +15,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { IDBFactory } from "fake-indexeddb";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { createHost, toSystems, NO_ECONOMY, type Persistence } from "./host";
 import { tr } from "../lib/i18n";
 import { Screen } from "../components/Screen/Screen";
 import { useGame, game } from "../app/store";
 import * as realPersist from "../app/persist";
+import { clickStar, mapLabels } from "../test/starMap";
 import type { Command, CommandResult, Engine, EngineInit, SavedState, Snapshot } from "../engine";
 
 // A small engine with real-looking data, so the host is tested against the API shape (src/engine/types.ts), not against the stub.
@@ -169,9 +169,7 @@ describe("host: New game -> star map shows engine systems", () => {
     expect(await h.newGame({ scenario: "TheKingOnAHill.SCN" })).toBe(true);
     expect(seen[0]).toEqual(new Uint8Array([1, 2, 3]));
     render(<Screen />);
-    for (const n of ["Alpha", "Beta", "Gamma"]) {
-      expect(screen.getAllByText(n).length).toBeGreaterThan(0);
-    }
+    expect(mapLabels().sort()).toEqual(["Alpha", "Beta", "Gamma"]);
     expect(useGame.getState().revision).toBe(0);
   });
 
@@ -239,7 +237,7 @@ describe("advanceTick on the map", () => {
       expect(screen.getByText(part)).toBeInTheDocument();
     } // the TIME box shows the engine's date
     expect(screen.queryByText("Tick output")).toBeNull();
-    await userEvent.setup().click(screen.getAllByText("Alpha")[0]);
+    clickStar("Alpha");
     act(() => void h.dispatch({ type: "advanceTick" }));
     expect(useGame.getState().revision).toBe(1);
     for (const part of ["1", "February", "2030"]) {

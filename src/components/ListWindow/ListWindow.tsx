@@ -1,5 +1,75 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import {
+  ClientSideRowModelModule,
+  ColumnAutoSizeModule,
+  GridStateModule,
+  RowStyleModule,
+  themeQuartz,
+  type AutoSizeStrategy,
+  type ColDef,
+  type GridState,
+} from "ag-grid-community";
+import { AgGridReact } from "ag-grid-react";
 import "./ListWindow.css";
+
+const GRID_MODULES = [ClientSideRowModelModule, RowStyleModule, ColumnAutoSizeModule, GridStateModule];
+// columns fit their contents, then grow to fill the window; redone when the rows, columns or window size change
+const AUTO_SIZE: AutoSizeStrategy = { type: "fitCellContents", scaleUpToFitGridWidth: true, continuous: true };
+const ROW_H = 26; // px, one table row
+// the bronze/dark look of the window, given to the grid's theme
+const gridTheme = themeQuartz.withParams({
+  backgroundColor: "rgba(8, 12, 18, 0.88)",
+  foregroundColor: "#e6eeeb",
+  headerBackgroundColor: "#2a2a2d",
+  headerTextColor: "#6e9bb4",
+  headerFontWeight: 700,
+  borderColor: "#5a4b40",
+  rowHoverColor: "rgba(217, 222, 222, 0.08)",
+  accentColor: "#6e9bb4",
+  fontFamily: "inherit",
+  fontSize: 13,
+  rowHeight: ROW_H,
+  headerHeight: ROW_H,
+  spacing: 4,
+  wrapperBorderRadius: 0,
+  wrapperBorder: { color: "#1d1b1d" },
+});
+type Row = { key: string; cells: string[] };
+// the grid state of a table (column order, scroll, ...), per window id (kept apart from the positions, which a viewport change drops).
+// Only the widths the user dragged are kept: a width restored through the state counts as user-sized, so the auto-size strategy leaves
+// that column alone and keeps sizing the others; saving the auto-sized widths too would freeze every column.
+const STATE_KEY = "rt.liststate.";
+const OLD_COLS_KEY = "rt.listcols."; // the column order alone, saved before the whole state was
+const savedState = (id?: string): GridState | undefined => {
+  if (!id) {
+    return undefined;
+  }
+  try {
+    const v = JSON.parse(localStorage.getItem(STATE_KEY + id) ?? "null");
+    if (v && typeof v === "object") {
+      return v as GridState;
+    }
+    const cols = JSON.parse(localStorage.getItem(OLD_COLS_KEY + id) ?? "null");
+    return Array.isArray(cols)
+      ? { columnOrder: { orderedColIds: cols.filter((k) => typeof k === "string") } }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+const saveState = (id: string, state: GridState, userSized: ReadonlySet<string>) => {
+  const { columnSizing, ...keep } = state;
+  const sized = columnSizing?.columnSizingModel.filter((c) => userSized.has(c.colId)) ?? [];
+  try {
+    localStorage.setItem(
+      STATE_KEY + id,
+      JSON.stringify(sized.length > 0 ? { ...keep, columnSizing: { columnSizingModel: sized } } : keep),
+    );
+    localStorage.removeItem(OLD_COLS_KEY + id);
+  } catch {
+    /* storage unavailable: the state is kept while the window is open */
+  }
+};
 
 // A floating window widget: a title bar with a close box and a scrollable list of choices (native "Выбор Проекта" window of the economy screen).
 // The parent centres it (grid/flex); dragging the title bar moves it from there (relative offset, kept inside the parent). The list scrolls when it has more rows than `rows`.
@@ -10,6 +80,17 @@ const savedPos = (id?: string): { x: number; y: number } | null => {
   try {
     const v = id ? JSON.parse(localStorage.getItem(KEY + id) ?? "null") : null;
     return v && Number.isFinite(v.x) && Number.isFinite(v.y) ? { x: v.x, y: v.y } : null;
+  } catch {
+    return null;
+  }
+};
+
+// the size the user gave a resizable (table) window, per window id; kept across viewport changes (CSS max-width / max-height still cap it)
+const SIZE_KEY = "rt.listsize.";
+const savedSize = (id?: string): { w: number; h: number } | null => {
+  try {
+    const v = id ? JSON.parse(localStorage.getItem(SIZE_KEY + id) ?? "null") : null;
+    return v && v.w > 0 && v.h > 0 ? { w: v.w, h: v.h } : null;
   } catch {
     return null;
   }
@@ -79,6 +160,61 @@ export const ListWindow = ({
     others: DOMRect[]; // the other floating windows of the same parent, at the start of the drag
   } | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const [size] = useState(() => (head ? savedSize(id) : null));
+  const posRef = useRef(pos);
+  posRef.current = pos;
+  // a resize from the corner grip: the top-left corner where it started; the window is moved back there whenever the new size shifted it
+  const resize = useRef<{ left: number; top: number } | null>(null);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || !head || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const ro = new ResizeObserver(() => {
+      const r = resize.current;
+      if (!r) {
+        return;
+      }
+      const box = el.getBoundingClientRect(),
+        dx = box.left - r.left,
+        dy = box.top - r.top;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
+        return;
+      }
+      const next = { x: posRef.current.x - dx, y: posRef.current.y - dy };
+      el.style.left = `${next.x}px`; // at once, so the next measurement already sees it
+      el.style.top = `${next.y}px`;
+      posRef.current = next;
+      setPos(next);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [head]);
+  const resizeDown = (e: PointerEvent<HTMLDivElement>) => {
+    // the CSS resize grip belongs to the window box itself: a press on the window element, not on its content
+    if (!head || e.target !== root.current) {
+      return;
+    }
+    const box = root.current.getBoundingClientRect();
+    resize.current = { left: box.left, top: box.top };
+    const end = () => {
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      resize.current = null;
+      const el = root.current;
+      if (!el || !id) {
+        return;
+      }
+      try {
+        localStorage.setItem(SIZE_KEY + id, JSON.stringify({ w: el.offsetWidth, h: el.offsetHeight }));
+        localStorage.setItem(KEY + id, JSON.stringify(posRef.current));
+      } catch {
+        /* storage unavailable: the size is only kept for this open window */
+      }
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
   const home = useRef(initial);
   home.current = initial;
   useEffect(() => {
@@ -155,6 +291,24 @@ export const ListWindow = ({
     }
     setPos({ x, y });
   };
+  const [gridState] = useState(() => (head ? savedState(id) : undefined));
+  // the columns whose width the user dragged (saved ones included): only their widths are saved
+  const userSized = useRef<Set<string>>(
+    new Set(gridState?.columnSizing?.columnSizingModel.map((c) => c.colId) ?? []),
+  );
+  const cols = useMemo<ColDef<Row>[]>(
+    () =>
+      (head ?? []).map((h, i): ColDef<Row> => ({
+        colId: h.key,
+        headerName: h.label,
+        valueGetter: (p) => p.data?.cells[i] ?? "",
+        minWidth: 40,
+        sortable: false,
+        resizable: false,
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `head` is rebuilt on every render; its keys and labels are what matter
+    [head?.map((h) => `${h.key}:${h.label}`).join("|")],
+  );
   const up = () => {
     if (drag.current && id) {
       try {
@@ -178,8 +332,10 @@ export const ListWindow = ({
           left: pos.x,
           top: pos.y,
           zIndex: z,
+          ...(size ? { width: size.w, height: size.h } : {}),
         } as React.CSSProperties
       }
+      onPointerDown={resizeDown}
       onPointerDownCapture={() => {
         if (z !== topZ) {
           setZ(++topZ);
@@ -191,36 +347,71 @@ export const ListWindow = ({
         <button type="button" className="listwin__close" aria-label={closeLabel} onClick={onClose} />
         <span className="listwin__title">{title}</span>
       </div>
-      {head && (
-        <div className="listwin__head">
-          {head.map((h) => (
-            <button key={h.key} type="button" className="listwin__headcell" onClick={() => onHead?.(h.key)}>
-              {h.label}
+      {head ? (
+        <div className="listwin__grid">
+          <AgGridReact<Row>
+            modules={GRID_MODULES}
+            theme={gridTheme}
+            columnDefs={cols}
+            autoSizeStrategy={AUTO_SIZE}
+            rowData={items.map((it) => ({ key: it.key, cells: it.cells ?? [it.label] }))}
+            getRowId={(p) => p.data.key}
+            rowClassRules={{ "is-selected": (p) => p.data?.key === lit }}
+            suppressCellFocus
+            suppressDragLeaveHidesColumns
+            initialState={gridState}
+            onStateUpdated={(e) => id && saveState(id, e.state, userSized.current)}
+            onColumnResized={(e) => {
+              if (!e.finished || e.source !== "uiColumnResized" || !id) {
+                return;
+              }
+              for (const c of e.columns ?? []) {
+                userSized.current.add(c.getColId());
+              }
+              saveState(id, e.api.getState(), userSized.current);
+            }}
+            onColumnHeaderClicked={(e) => {
+              const id = "getColId" in e.column ? e.column.getColId() : undefined;
+              if (id) {
+                onHead?.(id);
+              }
+            }}
+            onRowClicked={(e) => {
+              const k = e.data?.key;
+              if (k === undefined) {
+                return;
+              }
+              if (onSelect && k !== selected) {
+                return onSelect(k);
+              }
+              setSel(k);
+              onPick(k);
+            }}
+          />
+        </div>
+      ) : (
+        <div className="listwin__list" role="listbox">
+          {items.map((it) => (
+            <button
+              key={it.key}
+              type="button"
+              role="option"
+              aria-selected={it.key === lit}
+              className={`listwin__item${it.cells ? " is-row" : ""}${it.key === lit ? " is-selected" : ""}`}
+              onMouseEnter={() => !onSelect && setSel(it.key)}
+              onClick={() => {
+                if (onSelect && it.key !== selected) {
+                  return onSelect(it.key);
+                }
+                setSel(it.key);
+                onPick(it.key);
+              }}
+            >
+              {it.cells ? it.cells.map((c, i) => <span key={i}>{c}</span>) : it.label}
             </button>
           ))}
         </div>
       )}
-      <div className="listwin__list" role="listbox">
-        {items.map((it) => (
-          <button
-            key={it.key}
-            type="button"
-            role="option"
-            aria-selected={it.key === lit}
-            className={`listwin__item${it.cells ? " is-row" : ""}${it.key === lit ? " is-selected" : ""}`}
-            onMouseEnter={() => !onSelect && setSel(it.key)}
-            onClick={() => {
-              if (onSelect && it.key !== selected) {
-                return onSelect(it.key);
-              }
-              setSel(it.key);
-              onPick(it.key);
-            }}
-          >
-            {it.cells ? it.cells.map((c, i) => <span key={i}>{c}</span>) : it.label}
-          </button>
-        ))}
-      </div>
       {footer}
     </div>
   );

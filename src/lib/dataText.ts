@@ -300,6 +300,9 @@ export const D: Record<string, { uk: string }> = {
   Magellans: { uk: "Магеланці" },
   Erians: { uk: "Еріанці" },
   Gavaks: { uk: "Гавакени" },
+  "Weak enemies": { uk: "Слабкі вороги" },
+  "Experienced enemies": { uk: "Досвідчені вороги" },
+  "Real enemies": { uk: "Справжні вороги" },
   // main menu
   Scenarios: { uk: "Сценарії" },
   Empty: { uk: "Порожньо" },

@@ -28,6 +28,7 @@ import { parseScenarioFull } from "../game/scenarioFull";
 import { useGame } from "../app/store";
 import { Screen } from "../components/Screen/Screen";
 import { toFleets, toSystems } from "./host";
+import { mapScene } from "../test/starMap";
 
 const dump = JSON.parse(readFileSync(`${process.cwd()}/src/engine/fixtures/king_fleets.json`, "utf8"));
 const late = dump.snapshots.at(-1).fleets as {
@@ -83,6 +84,6 @@ describe("fleets from the native dump", () => {
       scenarioFile: "TheKingOnAHill.SCN",
     });
     render(<Screen />);
-    expect(document.querySelectorAll(".starmap__fleet").length).toBeGreaterThan(0); // those inside the viewport
+    expect(mapScene().fleets.length).toBeGreaterThan(0); // those inside the viewport
   });
 });

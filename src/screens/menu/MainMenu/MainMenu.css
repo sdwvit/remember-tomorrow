@@ -6,6 +6,7 @@
 .menu__main {
   --grow: 1;
   --gap: 10px;
+  --justify: center; /* the space the centre column leaves goes to both outer edges */
 }
 .menu__races {
   --w: 150px;
@@ -16,7 +17,8 @@
   --gap: 8px;
 } /* slot width 130 + 20 */
 .menu__centre {
-  --grow: 1;
+  --grow: 0.8; /* from a zero basis: 80% of the width the side columns leave */
+  --w: 0;
   --gap: 10px;
 }
 
@@ -99,7 +101,7 @@
   --gap: 10px;
   --justify: center;
   --align: center;
-  --h: 167px;
+  --h: 160px;
 }
 
 /* Narrow windows: the centre column (title, scenario list with its list, buttons) needs 340px; the pictures scale down with the window first. */
@@ -108,7 +110,7 @@
 .menu__slots {
   zoom: var(--menu-k, 1);
 }
-/* the difficulty row is drawn at 2x the source art */
+/* the difficulty row is drawn at 2x its layout size (the pictures are 4x, for sharp HiDPI) */
 .menu__levels {
   zoom: calc(var(--menu-k, 1) * 2);
 }
@@ -123,9 +125,4 @@
 }
 .menu__centre {
   --min-w: 340px;
-}
-
-.menu__levels img,
-.menu__levels canvas {
-  image-rendering: pixelated;
 }

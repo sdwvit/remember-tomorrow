@@ -257,7 +257,7 @@ describe("MainMenu language", () => {
 describe("menu picture scale", () => {
   it("is 1 at full size, follows the smaller of height and width, and hides the art when too small", () => {
     expect(menuScale(1920, 1200).k).toBe(1);
-    expect(menuScale(1344, 840).k).toBeCloseTo(0.69, 1);
+    expect(menuScale(1344, 840).k).toBeCloseTo(0.69, 2);
     expect(menuScale(1024, 600).k).toBeLessThan(0.6);
     expect(menuScale(1024, 700).races).toBe(true);
     expect(menuScale(1280, 720).k).toBeGreaterThan(menuScale(1024, 600).k);

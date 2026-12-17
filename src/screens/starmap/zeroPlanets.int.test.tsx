@@ -27,10 +27,17 @@ import { Screen } from "../../components/Screen/Screen";
 import { createHost } from "../../host/host";
 import { useGame } from "../../app/store";
 import * as realPersist from "../../app/persist";
+import { mapScene, rightClickStar } from "../../test/starMap";
 
 // A game where the player owns no planet at all (a new game with 0 owned planets): the real TheKingOnAHill.SCN stars, the player race is one nobody has.
-const scn = (f: string) => readFileSync(resolve(__dirname, "../../../public/json/scenarios", f.replace(/\.scn$/i, ".scn.json")));
+const scn = (f: string) =>
+  readFileSync(resolve(__dirname, "../../../public/json/scenarios", f.replace(/\.scn$/i, ".scn.json")));
 const junk = (el: HTMLElement) => el.textContent!.match(/NaN|undefined|\[object|Infinity/g);
+// the map is a canvas: its names and positions are checked in the scene it drew
+const sceneJunk = (root: ParentNode) =>
+  mapScene(root).stars.filter(
+    (y) => /NaN|undefined|\[object|Infinity/.test(y.label) || !Number.isFinite(y.px + y.py + y.dim),
+  );
 
 const setup = async (explored: boolean, file = "TheKingOnAHill.SCN") => {
   const h = createHost({ fetchScenario: async () => scn(file) });
@@ -68,23 +75,14 @@ describe("a player with 0 owned planets", () => {
       const h = await setup(explored, file);
       useGame.setState({ screen: "starmap" });
       const { container } = render(<Screen />);
-      expect(container.querySelectorAll(".starmap__system").length).toBeGreaterThan(5);
-      expect(container.querySelector(".starmap__system--home")).toBeNull();
+      expect(mapScene(container).stars.length).toBeGreaterThan(5);
+      expect(mapScene(container).stars.find((y) => y.home)).toBeUndefined();
       expect(junk(container)).toBeNull();
+      expect(sceneJunk(container)).toEqual([]);
       // select every star in turn (right click selects), click every planet in its panel: nothing opens, nothing breaks
-      for (const el of Array.from(container.querySelectorAll<HTMLElement>(".starmap__system")).slice(0, 40)) {
-        fireEvent.pointerDown(el, {
-          button: 2,
-          clientX: 400,
-          clientY: 300,
-          pointerId: 1,
-        });
-        fireEvent.pointerUp(el, {
-          button: 2,
-          clientX: 400,
-          clientY: 300,
-          pointerId: 1,
-        });
+      for (const star of mapScene(container).stars.slice(0, 40)) {
+        rightClickStar(star, { root: container });
+        expect(mapScene(container).stars.find((y) => y.selected)?.id).toBe(star.id);
         for (const p of Array.from(container.querySelectorAll<HTMLElement>(".starpanel__planet"))) {
           fireEvent.click(p);
         }
@@ -114,21 +112,12 @@ describe("the PEPTIDE scenario as it starts (the player's own planet or none)", 
     await h.newGame({ scenario: "Polypeptide.SCN", race: "HUMAN", level: "NORM" });
     useGame.setState({ screen: "starmap" });
     const { container } = render(<Screen />);
-    expect(container.querySelectorAll(".starmap__system").length).toBeGreaterThan(100);
+    expect(mapScene(container).stars.length).toBeGreaterThan(100);
     expect(junk(container)).toBeNull();
-    for (const el of Array.from(container.querySelectorAll<HTMLElement>(".starmap__system")).slice(0, 60)) {
-      fireEvent.pointerDown(el, {
-        button: 2,
-        clientX: 400,
-        clientY: 300,
-        pointerId: 1,
-      });
-      fireEvent.pointerUp(el, {
-        button: 2,
-        clientX: 400,
-        clientY: 300,
-        pointerId: 1,
-      });
+    expect(sceneJunk(container)).toEqual([]);
+    for (const star of mapScene(container).stars.slice(0, 60)) {
+      rightClickStar(star, { root: container });
+      expect(mapScene(container).stars.find((y) => y.selected)?.id).toBe(star.id);
       expect(junk(container)).toBeNull();
     }
     act(() => useGame.setState({ screen: "economy", economyPlanetId: null }));

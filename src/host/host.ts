@@ -167,6 +167,12 @@ export const toFleets = (snap: Snapshot, scn?: ScnFull | null): FleetMark[] => {
   }));
 };
 
+// map units per scenario unit (0: no stars)
+export const mapUnitOf = (snap: Snapshot, scn?: ScnFull | null): number => {
+  const base = baseStars(snap, scn);
+  return base.length ? frame(base).k : 0;
+};
+
 export const toSystems = (snap: Snapshot, scn?: ScnFull | null, race?: string): StarSystem[] => {
   const base = baseStars(snap, scn);
   if (!base.length) {
@@ -296,6 +302,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     set({
       systems,
       startStarId: startStar,
+      mapUnit: mapUnitOf(snap, scene),
       fleets: toFleets(snap, scene),
       research: snap.research,
       ...(snap.research
@@ -613,7 +620,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     routePreview(fleetId: number, starId: number): RoutePreview | null {
       return engine?.routePreview?.(fleetId, starId) ?? null;
     },
-    /** The fleets standing at the planet's star (engine.spaceportFleets). */
+    /** All the player's fleets, docked or flying (engine.spaceportFleets). */
     spaceportFleets(planetId: number): FleetTableRow[] {
       return engine?.spaceportFleets?.(planetId) ?? [];
     },
@@ -781,6 +788,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         scenarioName: "",
         scenarioFile: "",
         startStarId: null,
+        mapUnit: 0,
         playerDesigns: [],
         playerRace: "",
         paused: true,

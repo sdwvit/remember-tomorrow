@@ -58,6 +58,7 @@ const WIN_START: Record<Win, { x: number; y: number }> = {
 const PLANET_COLS: [PlanetListColumn, string][] = [
   ["name", "Planet"],
   ["type", "Type"],
+  ["workers", "Workers"],
   ["population", "Population"],
   ["research", "Research"],
   ["production", "Production"],
@@ -366,7 +367,7 @@ export const Economy = () => {
     return game.planetList(sort).map((r) => ({
       key: String(r.planetId),
       label: r.name,
-      cells: [r.name, r.type, String(r.population), String(r.research), String(r.production), t(r.task)],
+      cells: [r.name, r.type, String(r.workers), String(r.population), String(r.research), String(r.production), t(r.task)],
     }));
   };
   const projInfo = pid !== null && projSel ? (void rev, game.projectInfo(pid, projSel)) : null;
