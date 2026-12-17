@@ -610,4 +610,17 @@ watchFullscreen((on) =>
 );
 
 // A reload does not bring the last game back by itself (replaying a long save is slow): the menu offers Continue, which restores the autosave on demand.
-export const restored: Promise<boolean> = Promise.resolve(false);
+// A dev hot reload / full reload is not a page load by the player: the autosave is restored then, so the router keeps the current screen instead of sending the player to "/".
+const HMR_FLAG = "rt-hmr-reload";
+if (import.meta.hot) {
+  const mark = () => sessionStorage.setItem(HMR_FLAG, "1");
+  import.meta.hot.on("vite:beforeFullReload", mark);
+  import.meta.hot.dispose(mark);
+}
+export const restored: Promise<boolean> = (async () => {
+  if (!import.meta.hot || !sessionStorage.getItem(HMR_FLAG)) {
+    return false;
+  }
+  sessionStorage.removeItem(HMR_FLAG);
+  return host.restore().catch(() => false);
+})();

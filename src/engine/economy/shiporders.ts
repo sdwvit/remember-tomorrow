@@ -270,9 +270,9 @@ const shipBuilt = (env: ShipOrderEnv, serial: number, ship: ShipGroup, star: Sta
     ship.dpn = node.dpn;
   }
   if (owner === g.player) {
-    // 004ae480 (reduced): join a resting player fleet of the same hull class, else a new fleet
+    // 004ae480 (reduced): join a resting player fleet whose slot 0 ship is of the same kind (same design), else a new fleet
     const mate = star.fleets.find(
-      (f) => f.owner === owner && f.route.length === 0 && f.groups[0]?.design.shipClass === ship.design.shipClass,
+      (f) => f.owner === owner && f.route.length === 0 && f.groups[0]?.design === ship.design,
     );
     if (mate) {
       mate.groups.unshift(ship);
