@@ -5,6 +5,7 @@ import { NO_EMPIRE } from "./model";
 import { starIsReachable } from "./reach";
 import { buildSortedStarList } from "./starlists";
 import { GroupState as S } from "./model";
+import { firstPlanetIndex } from "./planetindex";
 
 const f32 = Math.fround;
 
@@ -17,7 +18,7 @@ export const evaluateStar = (g: Galaxy, star: Star, e: Empire): { index: number;
   if (n === 0 || !star.slots.some((s) => s.owner === NO_EMPIRE)) {
     return { index: -1, value: 0 };
   }
-  let first = g.planets.findIndex((p) => p.star === star);
+  let first = firstPlanetIndex(g, star);
   if (first < 0) {
     first = 0;
   }

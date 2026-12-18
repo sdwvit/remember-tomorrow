@@ -10,6 +10,7 @@ import { clearFleetOrders } from "./ordercancel";
 import type { MsvcRng } from "../rng";
 import { GroupKind as K, GroupState as S } from "./model";
 import { intersects, isOnly } from "./empireSet";
+import { firstPlanetIndex } from "./planetindex";
 
 /** What the native arrival handlers call outside the AI: the economy (planet takeover), the script event queue (war), the idle-hold reset and the UI. */
 export interface OrderHost {
@@ -70,7 +71,7 @@ export const descentLoaded = (fleet: Fleet): number => {
 
 /** The planets of a star as the native loops see them: from the first planet record of that star on, while the record is still of that star. */
 export const planetRun = (g: Galaxy, star: Star): PlanetMods[] => {
-  const first = g.planets.findIndex((p) => p.star === star);
+  const first = firstPlanetIndex(g, star);
   const run: PlanetMods[] = [];
   if (first < 0) {
     return run;

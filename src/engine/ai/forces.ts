@@ -9,13 +9,14 @@ import { starIsReachable } from "./reach";
 import { fleetStrength, groupStrength, shipStrength } from "./strength";
 import { GroupKind as K, GroupState as S } from "./model";
 import { intersects } from "./empireSet";
+import { firstPlanetIndex } from "./planetindex";
 
 const f32 = Math.fround;
 
 /** 004975c0(star, e): the star's value for e: over the slots, those of e or of an enemy of e count the slot value and the planet base value (each at least 0), free slots (owner 9) only the base value;
  *  the planet index starts at the first planet record of the star and advances per slot; a star with more than two links adds 30 per link beyond the first. */
 export const starDefenceValue = (g: Galaxy, star: Star, e: Empire): number => {
-  let idx = g.planets.findIndex((p) => p.star === star);
+  let idx = firstPlanetIndex(g, star);
   if (idx < 0) {
     idx = 0;
   }

@@ -280,28 +280,61 @@ const seedDistNodes = (g: Galaxy, start: Star): StarNode | null => {
   return rem;
 };
 
-/** Takes the nearest node out of the remaining list: returns it with the list that is left, or null when every remaining node is unreached. */
-const takeNearest = (rem: StarNode): { min: StarNode; rest: StarNode | null } | null => {
-  let best = UNREACHED;
-  let minPrev: StarNode | null = null;
-  let prev: StarNode | null = null;
-  for (let p: StarNode | null = rem; p !== null; p = p.next) {
-    if (p.dist < best) {
-      best = p.dist;
-      minPrev = prev;
+/** A min-heap of the remaining nodes by (distance, position in the seed list): the first node of the remaining list with the least distance is what the native
+ *  takes next (00498110 scans the list for it, which made one search stars^2), and among equal distances the earlier position is the earlier list node.
+ *  A node is pushed again when its distance drops; the older entry is skipped when popped. */
+class NearestHeap {
+  private dist: number[] = [];
+  private pos: number[] = [];
+  get size(): number {
+    return this.pos.length;
+  }
+  private less(i: number, j: number): boolean {
+    return this.dist[i] < this.dist[j] || (this.dist[i] === this.dist[j] && this.pos[i] < this.pos[j]);
+  }
+  private swap(i: number, j: number): void {
+    [this.dist[i], this.dist[j]] = [this.dist[j], this.dist[i]];
+    [this.pos[i], this.pos[j]] = [this.pos[j], this.pos[i]];
+  }
+  push(dist: number, pos: number): void {
+    this.dist.push(dist);
+    this.pos.push(pos);
+    for (let i = this.pos.length - 1; i > 0; ) {
+      const up = (i - 1) >> 1;
+      if (!this.less(i, up)) {
+        break;
+      }
+      this.swap(i, up);
+      i = up;
     }
-    prev = p;
   }
-  if (best === UNREACHED) {
-    return null;
+  pop(): { dist: number; pos: number } {
+    const top = { dist: this.dist[0], pos: this.pos[0] };
+    const lastDist = this.dist.pop()!;
+    const lastPos = this.pos.pop()!;
+    if (this.pos.length > 0) {
+      this.dist[0] = lastDist;
+      this.pos[0] = lastPos;
+      for (let i = 0; ; ) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < this.pos.length && this.less(l, m)) {
+          m = l;
+        }
+        if (r < this.pos.length && this.less(r, m)) {
+          m = r;
+        }
+        if (m === i) {
+          break;
+        }
+        this.swap(i, m);
+        i = m;
+      }
+    }
+    return top;
   }
-  if (minPrev === null) {
-    return { min: rem, rest: rem.next };
-  }
-  const min = minPrev.next!;
-  minPrev.next = min.next;
-  return { min, rest: rem };
-};
+}
 
 export const buildDistList = (g: Galaxy, start: Star, e: Empire): StarNode | null => {
   const hit = g.distCache.findIndex((h) => h.star === start);
@@ -314,22 +347,27 @@ export const buildDistList = (g: Galaxy, start: Star, e: Empire): StarNode | nul
     return h;
   }
   buildSortedStarList(g, e);
-  let rem = seedDistNodes(g, start);
+  const order: StarNode[] = []; // the seed list in its order: a node's position breaks distance ties
+  for (let n = seedDistNodes(g, start); n !== null; n = n.next) {
+    order.push(n);
+  }
+  const taken = new Uint8Array(order.length);
+  const posOf = new Map<StarNode, number>(order.map((n, i) => [n, i]));
+  const heap = new NearestHeap();
+  order.forEach((n, i) => {
+    if (n.dist < UNREACHED) {
+      heap.push(n.dist, i);
+    }
+  });
   let result: StarNode | null = null;
   let last: StarNode | null = null; // last emitted node
-  while (rem !== null) {
-    const taken = takeNearest(rem);
-    if (taken === null) {
-      // the rest cannot be reached: it goes on the end unsorted
-      if (last === null) {
-        freeStarList(g, result);
-        result = rem;
-      } else {
-        last.next = rem;
-      }
-      break;
+  while (heap.size > 0) {
+    const { dist, pos } = heap.pop();
+    const min = order[pos];
+    if (taken[pos] === 1 || min.dist !== dist) {
+      continue; // taken already, or an entry from before its distance dropped
     }
-    const { min, rest } = taken;
+    taken[pos] = 1;
     if (last !== null) {
       last.next = min;
     } else {
@@ -340,12 +378,28 @@ export const buildDistList = (g: Galaxy, start: Star, e: Empire): StarNode | nul
         const nb = edge.node;
         if (nb.flags !== 1 && ((edge.dist + min.dist) | 0) < nb.dist) {
           nb.dist = edge.dist + min.dist;
+          if (nb.dist < UNREACHED) {
+            heap.push(nb.dist, posOf.get(nb)!);
+          }
         }
       }
     }
     min.flags = 1;
-    rem = rest;
     last = min;
+  }
+  // the rest cannot be reached: it goes on the end unsorted (in list order)
+  let rest: StarNode | null = null;
+  for (let i = order.length - 1; i >= 0; i--) {
+    if (taken[i] === 0) {
+      order[i].next = rest;
+      rest = order[i];
+    }
+  }
+  if (last === null) {
+    freeStarList(g, result);
+    result = rest;
+  } else {
+    last.next = rest;
   }
   g.distCache.unshift(result!);
   g.lastListHead = result;

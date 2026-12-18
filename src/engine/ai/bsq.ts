@@ -12,6 +12,7 @@ import type { ScriptHost } from "./script";
 import { averageSlotValue, buildSortedStarList, freeStarList } from "./starlists";
 import { groupStrength, shipStrength } from "./strength";
 import { intersects, type EmpireSet } from "./empireSet";
+import { firstPlanetIndex } from "./planetindex";
 
 const f32 = Math.fround;
 
@@ -56,7 +57,7 @@ const slotValueSum = (g: Galaxy, star: Star, e: Empire): number => {
   const row = g.races[e];
   let idx = Math.max(
     0,
-    g.planets.findIndex((p) => p.star === star),
+    firstPlanetIndex(g, star),
   );
   let sum = 0;
   for (const slot of star.slots) {

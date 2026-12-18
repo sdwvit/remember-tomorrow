@@ -26,6 +26,7 @@ import { EMPIRE_COUNT } from "../races";
 import { GroupState as S } from "./model";
 import { intersects } from "./empireSet";
 import { HULL_CLASS_NAMES, RESOURCE_NAMES } from "../nativeWords";
+import { firstPlanetIndex } from "./planetindex";
 
 /** Both directions of a pair mask, as the native cases write them. */
 const setBoth = (
@@ -167,7 +168,7 @@ const makeContext = (g: Galaxy, env: ScriptStateEnv | undefined, handles: Handle
     handles,
     ownedPlanets,
     planetAt: (h) => g.planets[h],
-    starIdx: (star) => g.planets.findIndex((p) => p.star === star),
+    starIdx: (star) => firstPlanetIndex(g, star),
     wanted: (race, filter) => active(race) && (filter === SCRIPT_RACE_ANY || filter === race),
     designOwner: (d) => {
       const i = g.designs.indexOf(d);

@@ -26,6 +26,7 @@ import { buildDistList, nearestOwnStar, UNREACHED } from "./starlists";
 import { pickTargetStar } from "./targets";
 import { secondaryAttackOf } from "./tuning";
 import { intersects, othersOf } from "./empireSet";
+import { firstPlanetIndex } from "./planetindex";
 
 /** The largest distance a reachable list node can have: the native loops stop at `0x7ffffffe < dist`. */
 const LAST_REACHABLE = UNREACHED - 1;
@@ -128,13 +129,23 @@ export const findInvasionStar = (ctx: AiCtx, from: Star, e: Empire): Star | null
   const { g } = ctx;
   const enemies = g.races[e].enemies;
   const list = buildDistList(g, from, e);
+  // invaderHeadingTo for every star at once: the stars e's invader fleets are heading for (nothing below changes a fleet), gathered on first need
+  let invaded: Set<Star | null> | undefined;
+  const invaderGoes = (star: Star): boolean => {
+    invaded ??= new Set(
+      g.fleets
+        .filter((f) => f.owner === e && f.groups[0].kind === GroupKind.Invader && f.groups[0].state === S.Attack)
+        .map((f) => f.groups[0].target),
+    );
+    return invaded.has(star);
+  };
   for (let node = list; node !== null && node.dist <= LAST_REACHABLE; node = node.next) {
     const star = node.star;
     if (
       intersects(star.presence, enemies) &&
       !intersects(star.fleetOwners, enemies) &&
       star.fleetOwners.has(e) &&
-      !invaderHeadingTo(ctx, star, e)
+      !invaderGoes(star)
     ) {
       return star;
     }
@@ -144,7 +155,7 @@ export const findInvasionStar = (ctx: AiCtx, from: Star, e: Empire): Star | null
     if (
       intersects(star.presence, enemies) &&
       !intersects(star.fleetOwners, enemies) &&
-      !invaderHeadingTo(ctx, star, e)
+      !invaderGoes(star)
     ) {
       return star;
     }
@@ -167,7 +178,7 @@ export const findPayingStar = (ctx: AiCtx, from: Star, flag: number, e: Empire, 
     if (flag === 0 ? canPayColony(g, star, e) : canPayDescent(g, star, e)) {
       return star;
     }
-    const first = g.planets.findIndex((p) => p.star === star);
+    const first = firstPlanetIndex(g, star);
     const firstIndex = first >= 0 ? first : 0;
     star.slots.forEach((slot, k) => {
       if (slot.owner !== e) {
