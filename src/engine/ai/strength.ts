@@ -55,6 +55,29 @@ export function groupStrength(group: ShipGroup): Strength {
   return { attack, defence };
 }
 
+/** groupStrength(group).attack without the defence and the result objects (the driver sums it over every group of every fleet each step).
+ *  The same float32 steps and the same child clamp write-back. */
+export function groupAttack(group: ShipGroup): number {
+  let attack = f(f(group.count * shipAttack(group.design)) / group.design.health);
+  for (const child of group.children) {
+    const hp = child.design.health;
+    if (hp < child.count) {
+      child.count = hp;
+    }
+    attack = f(f(f(child.count * shipAttack(child.design)) / hp) + attack);
+  }
+  return attack;
+}
+
+/** shipStrength(design).attack */
+function shipAttack(design: ShipDesign): number {
+  return design.shipClass === 2
+    ? f(design.attack)
+    : design.shipClass === 3
+      ? f(design.attack * HEAVY_ATTACK)
+      : f(design.attack / SMALL_ATTACK_DIVISOR);
+}
+
 /** 004991c0(fleet, outAttack(EBX), outDefence(EDI)): strength of a whole fleet (every group of +0x34 with its children). */
 export function fleetStrength(fleet: Fleet): Strength {
   let attack = 0;

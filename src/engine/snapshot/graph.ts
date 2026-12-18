@@ -161,7 +161,9 @@ export function decodeGraph(g: EncodedGraph, opts: GraphOpts = {}): Record<strin
       }
       return new (c as new () => object)();
     }
-    return {};
+    // a copy of the encoded field record, whose values the second pass replaces: the object gets all its fields at once (one map, in-object
+    // storage, as the parsed record has), where adding them one by one to {} left every restored star, fleet and design slower to read
+    return { ...(d.o as object) };
   });
   const val = (j: Json): unknown => {
     if (j === null || typeof j !== "object") {

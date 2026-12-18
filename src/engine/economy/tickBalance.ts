@@ -7,6 +7,27 @@ const hasType5 = (p: EconPlanet) => p.items.some((it) => it.type === 5);
 
 export function tickFoodBalance(planets: EconPlanet[]): void {
   const count = planets.length;
+  // the planets with a type-5 item, in index order, per empire: neither changes inside the loop (only food, deficit, population and stock do),
+  // so the list is built once per call, the first time a planet needs food
+  let stores: Map<number, number[]> | undefined;
+  const storesOf = (empire: number): number[] => {
+    if (!stores) {
+      stores = new Map();
+      for (let j = 0; j < count; j++) {
+        const o = planets[j];
+        if (hasType5(o)) {
+          const e = o.empire;
+          const list = stores.get(e);
+          if (list) {
+            list.push(j);
+          } else {
+            stores.set(e, [j]);
+          }
+        }
+      }
+    }
+    return stores.get(empire) ?? [];
+  };
   for (let i = 0; i < count; i++) {
     const p = planets[i];
     if (!(p.population > 1000)) {
@@ -17,10 +38,11 @@ export function tickFoodBalance(planets: EconPlanet[]): void {
       continue;
     }
     if (p.items.length > 0 && hasType5(p)) {
+      const own = storesOf(p.empire);
       let best = -1;
-      for (let j = 0; j < count; j++) {
+      for (const j of own) {
         const o = planets[j];
-        if (i === j || o.empire !== p.empire || !hasType5(o)) {
+        if (i === j) {
           continue;
         }
         if (!mulLE(d, 1.2, o.food)) {
@@ -37,9 +59,9 @@ export function tickFoodBalance(planets: EconPlanet[]): void {
         continue;
       }
       let paid = false;
-      for (let j = 0; j < count; j++) {
+      for (const j of own) {
         const o = planets[j];
-        if (i === j || o.empire !== p.empire || !hasType5(o)) {
+        if (i === j) {
           continue;
         }
         if (mulLE(d, 1.2, o.food)) {

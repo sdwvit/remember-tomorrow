@@ -214,16 +214,26 @@ export const loadDescentModules = (g: Galaxy, fleet: Fleet, race: Empire): boole
 /** 004aad70(star, fleet): every group whose race has a partner level above 1 towards an empire present at the star gets its jump range back from the design (+0x18 = design +0x2c). */
 export const applyPartnerRange = (g: Galaxy, star: Star, fleet: Fleet): void => {
   const presence = star.presence;
+  // the answer depends only on the group's owner (a fleet's groups mostly share one): kept for the last owner asked within this call
+  let lastOwner: Empire | undefined;
+  let lastPartnered = false;
   for (const grp of fleet.groups) {
-    const levels = g.races[grp.owner!].partners;
-    if (levels.length >= 0x20) {
-      continue;
-    }
-    for (let i = 0; i < levels.length; i++) {
-      if (levels[i] > 1 && presence.has(i)) {
-        grp.range = grp.design.range!;
-        break;
+    const owner = grp.owner!;
+    if (owner !== lastOwner) {
+      lastOwner = owner;
+      lastPartnered = false;
+      const levels = g.races[owner].partners;
+      if (levels.length < 0x20) {
+        for (let i = 0; i < levels.length; i++) {
+          if (levels[i] > 1 && presence.has(i)) {
+            lastPartnered = true;
+            break;
+          }
+        }
       }
+    }
+    if (lastPartnered) {
+      grp.range = grp.design.range!;
     }
   }
 };

@@ -28,6 +28,17 @@ export function truncSubDiv(a: number, b: number, c: number): number {
 
 // a * c <= y exactly (a int, c and y doubles)
 export function mulLE(a: number, c: number, y: number): boolean {
+  // the double product is within 2^-53 relative of the exact one: away from y by more than 2^-50 of it, its comparison is the exact one
+  const p = a * c;
+  if (Number.isInteger(a) && Number.isFinite(p) && Number.isFinite(y) && (p === 0 || Math.abs(p) > 2 ** -1000)) {
+    const tol = Math.abs(p) * 2 ** -50;
+    if (p < y - tol) {
+      return true;
+    }
+    if (p > y + tol) {
+      return false;
+    }
+  }
   const [cn, cd] = toRat(c),
     [yn, yd] = toRat(y);
   return BigInt(a) * cn * yd <= yn * cd;

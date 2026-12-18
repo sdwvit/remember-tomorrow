@@ -7,7 +7,7 @@ import { type Empire, type Galaxy, NO_EMPIRE } from "./model";
 import { orderPlayerColonyFleets } from "./playercolony";
 import { orderPlayerScoutFleets } from "./playerscout";
 import { freeStarList } from "./starlists";
-import { groupStrength } from "./strength";
+import { groupAttack } from "./strength";
 import { EMPIRE_COUNT } from "../races";
 
 /** What the driver needs from the rest of the game. */
@@ -35,7 +35,7 @@ function sumFleetStrengths(g: Galaxy): void {
       continue;
     }
     for (const group of fleet.groups) {
-      g.ai[fleet.owner].strength += groupStrength(group).attack;
+      g.ai[fleet.owner].strength += groupAttack(group);
     }
   }
 }
