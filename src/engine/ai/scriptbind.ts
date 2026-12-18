@@ -8,6 +8,7 @@ import { designFor, designIndex } from "./designs";
 import { releaseGroupRefs, removeFleet } from "./fleetops";
 import { deleteInvasion } from "./invasionlist";
 import { addPlan } from "./plans";
+import { isTechResearched } from "./designworld";
 import { fleetStrength, shipStrength, winProbability } from "./strength";
 import {
   NO_EMPIRE,
@@ -471,7 +472,10 @@ const pairBindings = (g: Galaxy): Partial<ScriptEngineState> => {
     setResearchGoal: (race, name) => {
       g.science.target[race] = techByName(g, name);
     },
-    hasTechnology: (race, name) => techByName(g, name)?.open[race] === true,
+    hasTechnology: (race, name) => {
+      const t = techByName(g, name);
+      return !!t && isTechResearched(g, t.id, race);
+    },
     setNoHeavyShips: (race, on) => {
       g.races[race].noHeavyShips = on;
     },

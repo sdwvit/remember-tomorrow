@@ -353,6 +353,11 @@
   --load-label-tint: #8a8a8acf; /* the strip behind a mount's loadout picture and count */
   --load-label-colour: #ffffff; /* the loadout count's text colour */
   --load-label-font-size: 6; /* the loadout count's font size, in px (a plain number) */
+  /* the rect under the cursor while a weapon loadout is picked: its wash and its border over a turret or pylon that takes it (place), and anywhere else (noplace) */
+  --loadout-place-tint: #3c8c4a66;
+  --loadout-place-grid: #7fe08a;
+  --loadout-noplace-tint: #a03c3c66;
+  --loadout-noplace-grid: #ff7f7f;
   position: absolute;
   left: 0;
   top: 0;

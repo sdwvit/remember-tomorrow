@@ -25,6 +25,7 @@ export function startAi(
   restored?: { vm: { state: Record<string, unknown>; handles: object[]; gen: import("./ai/vm/rtqgen").RtqGen } | undefined },
 ): TickEconomyOpts["finishShip"] {
   ctx.aiGalaxy = g;
+  g.playerResearch = ctx.research ?? null; // one record of the player's research (a restored save already has it, the same object)
   const { init, diplomacy, plannerData, tables, rng, steps } = ctx;
   let finishShip: TickEconomyOpts["finishShip"];
   if (init.aiSkill !== undefined && !restored) {

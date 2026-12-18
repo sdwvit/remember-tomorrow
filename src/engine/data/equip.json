@@ -24,7 +24,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -53,7 +54,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -82,7 +84,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -111,7 +114,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -138,7 +142,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -168,7 +173,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -197,7 +203,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -226,7 +233,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -253,7 +261,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -280,7 +289,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -309,7 +319,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -336,7 +347,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -363,7 +375,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -390,7 +403,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -417,7 +431,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -444,7 +459,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -471,7 +487,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -498,7 +515,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -525,7 +543,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -552,7 +571,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -579,7 +599,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -606,7 +627,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -633,7 +655,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -660,7 +683,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -687,7 +711,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -714,7 +739,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -741,7 +767,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -768,7 +795,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -795,7 +823,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -822,7 +851,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -849,7 +879,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -876,7 +907,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -903,7 +935,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -930,7 +963,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -957,7 +991,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -987,7 +1022,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1016,7 +1052,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1043,7 +1080,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 3,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1072,7 +1110,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -1099,7 +1138,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -1126,7 +1166,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 10,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -1153,7 +1194,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 15,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -1182,7 +1224,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -1209,7 +1252,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1236,7 +1280,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1263,7 +1308,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 3,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -1290,7 +1336,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -1317,7 +1364,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -1344,7 +1392,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 10,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -1371,7 +1420,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 15,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -1398,7 +1448,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -1425,7 +1476,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -1452,7 +1504,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -1479,7 +1532,8 @@
     "weightCapacity": null,
     "behType": 5,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -1506,7 +1560,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1533,7 +1588,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1560,7 +1616,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 3,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -1587,7 +1644,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -1614,7 +1672,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -1641,7 +1700,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 10,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -1668,7 +1728,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 15,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -1695,7 +1756,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -1722,7 +1784,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -1749,7 +1812,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -1776,7 +1840,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 50
+    "acaf": 50,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -1803,7 +1868,8 @@
     "weightCapacity": null,
     "behType": 5,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "class": 1,
@@ -1830,7 +1896,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1857,7 +1924,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1884,7 +1952,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1911,7 +1980,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -1938,7 +2008,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 6,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -1965,7 +2036,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 6,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -1992,7 +2064,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2019,7 +2092,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -2046,7 +2120,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -2073,7 +2148,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 10,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "class": 1,
@@ -2100,7 +2176,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2127,7 +2204,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2154,7 +2232,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2181,7 +2260,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2208,7 +2288,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 6,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2235,7 +2316,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 6,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -2262,7 +2344,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -2289,7 +2372,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -2316,7 +2400,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -2343,7 +2428,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 10,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 1,
@@ -2370,7 +2456,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2397,7 +2484,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2424,7 +2512,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2451,7 +2540,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2478,7 +2568,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 6,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2505,7 +2596,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 6,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2532,7 +2624,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2559,7 +2652,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 1,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2586,7 +2680,8 @@
     "weightCapacity": null,
     "behType": 0,
     "components": 1,
-    "acaf": 100
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "class": 1,
@@ -2613,7 +2708,8 @@
     "weightCapacity": null,
     "behType": 1,
     "components": 10,
-    "acaf": 0
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "class": 2,

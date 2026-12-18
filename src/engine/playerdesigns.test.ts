@@ -11,6 +11,7 @@ import {
   type PlacedItem,
 } from "./ai/designeditor";
 import { createEngine, restoreEngine } from "./index";
+import { STOCK_DRAFTS } from "./ai/playerdesign";
 import { SHIP_ORDER_TYPE } from "./economy/itemTypes";
 
 /** The player race's stock designs (DEFAULT.DS) a new game starts with. */
@@ -106,6 +107,27 @@ describe("the player's Constructor designs in the engine", () => {
       }).ok,
     ).toBe(true);
     expect(e.snapshot().playerDesigns).toHaveLength(STOCK.length + 1);
+  });
+
+  it("a turret weapon the player researched is accepted: the player's research is the one record the save checks", () => {
+    const { e, g } = start();
+    const stock = STOCK_DRAFTS.find((d) => hullById(d.bodyId)?.race === g.player && d.layers.flat().some((p) => p.turret))!;
+    const layers = stock.layers.map((l) =>
+      l.map((p) => (p.turret ? { ...p, turret: { weapon: { tech: "SCWBL2", forClass: p.turret.weapon.forClass }, count: 1 } } : p)),
+    );
+    const save = () => e.dispatch({ type: "saveDesign", draft: { name: "Heavy", bodyId: stock.bodyId, layers } });
+    expect(save().ok).toBe(false); // Heavy blaster not researched yet
+    g.playerResearch!.techs.SCWBL2.open = true; // the player researched it (the research the snapshot shows)
+    expect(e.snapshot().research!.techs.SCWBL2.open).toBe(true);
+    expect(save()).toMatchObject({ ok: true });
+  });
+
+  it("the restored game keeps one record of the player's research", () => {
+    const { e } = start();
+    const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));
+    const g = back.debugGalaxy!()!;
+    g.playerResearch!.techs.SCWBL2.open = true;
+    expect(back.snapshot().research!.techs.SCWBL2.open).toBe(true);
   });
 
   it("a design ships were built from shows its instance count and cannot be changed; a copy can be saved", () => {

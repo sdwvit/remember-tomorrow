@@ -7,6 +7,7 @@ import {
   themeQuartz,
   type AutoSizeStrategy,
   type ColDef,
+  type GridOptions,
   type GridState,
 } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
@@ -35,6 +36,14 @@ const gridTheme = themeQuartz.withParams({
   wrapperBorder: { color: "#1d1b1d" },
 });
 type Row = { key: string; cells: string[] };
+// the options every table window shares (planet list, spaceport); each window adds only its columns, rows and saved state
+const TABLE_OPTIONS: GridOptions<Row> = {
+  autoSizeStrategy: AUTO_SIZE,
+  defaultColDef: { minWidth: 40, sortable: false, resizable: false },
+  getRowId: (p) => p.data.key,
+  suppressCellFocus: true,
+  suppressDragLeaveHidesColumns: true,
+};
 // the grid state of a table (column order, scroll, ...), per window id (kept apart from the positions, which a viewport change drops).
 // Only the widths the user dragged are kept: a width restored through the state counts as user-sized, so the auto-size strategy leaves
 // that column alone and keeps sizing the others; saving the auto-sized widths too would freeze every column.
@@ -302,9 +311,6 @@ export const ListWindow = ({
         colId: h.key,
         headerName: h.label,
         valueGetter: (p) => p.data?.cells[i] ?? "",
-        minWidth: 40,
-        sortable: false,
-        resizable: false,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `head` is rebuilt on every render; its keys and labels are what matter
     [head?.map((h) => `${h.key}:${h.label}`).join("|")],
@@ -351,14 +357,11 @@ export const ListWindow = ({
         <div className="listwin__grid">
           <AgGridReact<Row>
             modules={GRID_MODULES}
-            theme={gridTheme}
+            gridOptions={TABLE_OPTIONS}
+            theme={gridTheme} // a prop of its own: given through gridOptions the grid is drawn unstyled
             columnDefs={cols}
-            autoSizeStrategy={AUTO_SIZE}
             rowData={items.map((it) => ({ key: it.key, cells: it.cells ?? [it.label] }))}
-            getRowId={(p) => p.data.key}
             rowClassRules={{ "is-selected": (p) => p.data?.key === lit }}
-            suppressCellFocus
-            suppressDragLeaveHidesColumns
             initialState={gridState}
             onStateUpdated={(e) => id && saveState(id, e.state, userSized.current)}
             onColumnResized={(e) => {

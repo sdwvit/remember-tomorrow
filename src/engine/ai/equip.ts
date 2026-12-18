@@ -60,6 +60,8 @@ export interface EquipItem {
   behType?: number;
   components?: number;
   acaf?: number | null;
+  /** A loadout's mount class: the class of the smallest turret or pylon of its hull class that takes it (gen_equip.py add_mount_classes; not native) */
+  mountClass?: number;
   // engine
   output?: number;
   // armour / shield

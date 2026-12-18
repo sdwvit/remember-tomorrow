@@ -174,8 +174,29 @@ def parse():
     return out
 
 
+def add_mount_classes(recs):
+    """mountClass of a weapon loadout (not a mount): the class of the smallest mount of its hull class that takes at least one of it. A mount's class
+    is its rank by WeightCapacity among the mounts of its own sort for that hull class: the square turrets (Class 1..4 turret) and the long pylons
+    (Light, Medium, Heavy lug) rank apart. A mount takes a weapon when its capacity reaches the whole-number weight (00405a90). A weapon too heavy
+    for every mount gets the largest class. Not a native field: the Constructor shows it as the loadout's N x N size."""
+    for r in recs:
+        if r['class'] != 1 or r['kind'] == 200:
+            continue
+        mounts = [m for m in recs if m['class'] == 1 and m['kind'] == 200 and m['forClass'] == r['forClass']]
+        w = math.trunc(r['weight'])
+        best, most = None, 1
+        for square in (True, False):
+            caps = sorted(m['weightCapacity'] for m in mounts if (m['cellsWH'][0] == m['cellsWH'][1]) == square)
+            i = next((k for k, c in enumerate(caps) if c >= w), None)
+            if i is not None:
+                best = i + 1 if best is None else min(best, i + 1)
+            most = max(most, len(caps))
+        r['mountClass'] = best if best is not None else most
+    return recs
+
+
 if __name__ == '__main__':
-    recs = parse()
+    recs = add_mount_classes(parse())
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w') as fh:
         json.dump(recs, fh, indent=0)

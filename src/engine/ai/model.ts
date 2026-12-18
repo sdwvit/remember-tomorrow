@@ -244,7 +244,10 @@ export type Galaxy = {
   planets: EconPlanet[]; // DAT_0050aba8 planet array in NATIVE order (stars in reverse file order, planets of a star contiguous in slot order); filled by the engine
   reach: ReachState; // 004af0b0 / 004aeb80 / 004aed80 globals
   messages: MessageLog; // 00491900 ring
-  science: ScienceModel; // the tech list / scientists of 0048bb80 (science.ts); the engine fills it from science.dat (buildScienceModel)
+  science: ScienceModel; // the tech list / scientists of 0048bb80 (science.ts); the engine fills it from science.dat (buildScienceModel). Its player slots are not read: see playerResearch
+  /** The player's research (the economy's ResearchView, the same object as EngineCtx.research): the one record of what the player researched. The player's slots of
+   *  `science` (+0x90/+0xb4/+0xd8[player]) are not kept up to date, so every "is it researched" question for the player goes through isTechResearched. */
+  playerResearch?: import("../types").ResearchView | null;
   nextDesignId: number; // DAT_005b4050: id of the next created design (createDesign env.nextId; the step glue increments it)
   designGeneration: number[]; // DAT_00501328[race * 11 + bodyType]: design generation counter per body (env.generation, name suffix G%d)
   fleetCounter: number; // DAT_004dd5c4 ("N%i" fleet names, +2 per created fleet)

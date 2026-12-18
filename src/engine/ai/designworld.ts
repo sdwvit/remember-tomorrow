@@ -35,9 +35,12 @@ export type DesignHooks = {
   raceName: (race: Empire) => string;
 };
 
-/** Is the tech researched (native byte tech + 0xd8 + race)? Unknown techs and an empty science model read as "not researched". */
+/** Is the tech researched (native byte tech + 0xd8 + race)? The player's research is the economy's (g.playerResearch), the AI races' the science model.
+ *  Unknown techs and an empty science model read as "not researched". */
 export const isTechResearched = (g: Galaxy, techId: string, race: Empire): boolean =>
-  g.science.techs.find((t) => t.id === techId)?.open[race] === true;
+  race === g.player && g.playerResearch
+    ? g.playerResearch.techs[techId]?.open === true
+    : g.science.techs.find((t) => t.id === techId)?.open[race] === true;
 
 /** Body table (DAT_005094c8) and tech flags of the galaxy's science model. */
 export const makeDesignWorld = (g: Galaxy): DesignWorld => {

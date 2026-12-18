@@ -67,6 +67,18 @@ const MAX_MOUNT_WEAPONS = 5;
 /** Weapons one mount takes (native 00405a90): the mount's weight capacity over the whole-number weapon weight, at most 5. 0 = the weapon is too heavy for it. */
 const mountCapacity = (it: PlacedItem, weapon: { weight: number }): number =>
   Math.min(MAX_MOUNT_WEAPONS, Math.trunc((engineItem(it)?.weightCapacity ?? 0) / Math.trunc(weapon.weight)));
+/** A weapon loadout's square side in cells, from its mount class: class 1 is 3×3, class 2 4×4, class 3 5×5 (the size of the Class N turret). */
+const loadoutSide = (mountClass: number): number => mountClass + 2;
+/** What a mount's load becomes when the weapon is clicked onto it: one more of the same weapon (up to the mount's capacity), or one of a different weapon in
+ * place of the old load. Undefined when the click changes nothing: the weapon is too heavy for the mount, or the mount is already full of it. */
+const loadInto = (mount: PlacedItem, weapon: { tech: string; forClass: number; weight: number }): PlacedItem["turret"] | undefined => {
+  const cap = mountCapacity(mount, weapon);
+  const same = mount.turret?.weapon.tech === weapon.tech;
+  if (cap < 1 || (same && mount.turret!.count >= cap)) {
+    return undefined;
+  }
+  return { weapon: { tech: weapon.tech, forClass: weapon.forClass }, count: same ? mount.turret!.count + 1 : 1 };
+};
 const PROBLEM_LABEL = {
   empty: "Design is empty",
   "no-engine": "No engine",
@@ -195,10 +207,10 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const inGame = useGame((g) => g.inGame);
   const playerDesigns = useGame((g) => g.playerDesigns);
   const [problem, setProblem] = useState<string>(); // why the engine refused the last save
-  // In a game only the open techs of the player's race are offered (the engine's isTechResearched reads the same flag); outside a game, and for a tech the
-  // research model does not list, everything of the hull class is offered.
+  // In a game only the open techs of the player's race are offered: the player's research is the one record, the engine's isTechResearched reads the same flag.
+  // Outside a game everything of the hull class is offered.
   const available = useCallback(
-    (e: EquipItem) => !!edit || !research || research.techs[e.tech] === undefined || research.techs[e.tech].open,
+    (e: EquipItem) => !!edit || !research || research.techs[e.tech]?.open === true,
     [research, edit],
   );
   const slot = slotOfName(playerRace);
@@ -440,12 +452,21 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       }
       return im.complete && im.naturalWidth ? im : undefined;
     };
-    // object-fit: contain
-    const contain = (im: HTMLImageElement, x: number, y: number, w: number, h: number) => {
-      const k = Math.min(w / im.naturalWidth, h / im.naturalHeight),
+    // object-fit: contain; a turned module's picture is turned a quarter clockwise with it
+    const contain = (im: HTMLImageElement, x: number, y: number, w: number, h: number, rot?: boolean) => {
+      const [bw, bh] = rot ? [h, w] : [w, h],
+        k = Math.min(bw / im.naturalWidth, bh / im.naturalHeight),
         iw = im.naturalWidth * k,
         ih = im.naturalHeight * k;
-      g.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+      if (!rot) {
+        g.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+        return;
+      }
+      g.save();
+      g.translate(x + w / 2, y + h / 2);
+      g.rotate(Math.PI / 2);
+      g.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+      g.restore();
     };
     for (const it of draft.layers[layer] ?? []) {
       const e = itemOf(data.equip, it),
@@ -460,7 +481,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         h = size[1] * CELL;
       const im = sprite(e.picture);
       if (im) {
-        contain(im, x, y, w, h);
+        contain(im, x, y, w, h, it.rot);
       }
       g.lineWidth = 1 / res;
       if (it.turret) {
@@ -505,13 +526,33 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const pk = pick === undefined ? undefined : placeableItems(draft.bodyId, available).find((q) => q.tech === pick);
     if (pk && pk.class !== 4 && hover) {
       const ok = placeCheck(draft.bodyId, layer, draft.layers[layer] ?? [], { ...pk, rot: rotOn }, hover.x, hover.y, available).ok;
-      g.fillStyle = ok ? "#3c8c4a66" : "#a03c3c66";
-      g.strokeStyle = ok ? "#7fe08a" : "#ff7f7f";
+      // a weapon loadout is loaded into a mount rather than placed on cells: over a turret or pylon that takes it, its ghost takes
+      // --loadout-place-tint and --loadout-place-grid; anywhere else --loadout-noplace-tint and --loadout-noplace-grid
+      const loadout = pk.class === EQUIP_WEAPON && pk.kind !== WEAPON_TURRET;
+      const fitsMount =
+        loadout &&
+        (draft.layers[layer] ?? []).some((it) => {
+          const ei = engineItem(it);
+          if (!isMount(it) || !ei) {
+            return false;
+          }
+          const [mw, mh] = footprint(ei, it.rot);
+          return hover.x >= it.x && hover.y >= it.y && hover.x < it.x + mw && hover.y < it.y + mh && !!loadInto(it, pk);
+        });
+      if (loadout) {
+        g.fillStyle = colour(fitsMount ? "--loadout-place-tint" : "--loadout-noplace-tint");
+        g.strokeStyle = colour(fitsMount ? "--loadout-place-grid" : "--loadout-noplace-grid");
+      } else {
+        g.fillStyle = ok ? "#3c8c4a66" : "#a03c3c66";
+        g.strokeStyle = ok ? "#7fe08a" : "#ff7f7f";
+      }
       g.lineWidth = 2 / res;
+      // a loadout's rect is the square of its mount class (as on its list card), not its native footprint
+      const [fw, fh] = loadout && pk.mountClass ? [loadoutSide(pk.mountClass), loadoutSide(pk.mountClass)] : footprint(pk, rotOn);
       const gx = hover.x * CELL,
         gy = hover.y * CELL,
-        gw = footprint(pk, rotOn)[0] * CELL,
-        gh = footprint(pk, rotOn)[1] * CELL;
+        gw = fw * CELL,
+        gh = fh * CELL;
       g.fillRect(gx, gy, gw, gh);
       g.strokeRect(gx + 1 / res, gy + 1 / res, gw - 2 / res, gh - 2 / res);
     }
@@ -681,9 +722,12 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   // no design chosen yet: an empty desk, only the ship classes are offered
   if (!draft || !hull) {
     // Prototype inside an open class: a copy of the selected design, or an empty design of the class when none is selected
-    // Delete: enabled when the selected list entry is a saved design; the first press asks, the second one deletes
+    // Delete: enabled when the selected list entry is a saved design no ship is built or queued of; the first press asks, the second one deletes
     const selSaved = all.find(
-      (d) => listSel === `d${d.bodyId}/${d.name}` && stored.some((m) => m.name === d.name && m.bodyId === d.bodyId),
+      (d) =>
+        listSel === `d${d.bodyId}/${d.name}` &&
+        instancesOf(d) === 0 &&
+        stored.some((m) => m.name === d.name && m.bodyId === d.bodyId),
     );
     const delSelected = async () => {
       if (!selSaved || !listSel) {
@@ -847,14 +891,10 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         y < it.y + (engineItem(it) ? footprint(engineItem(it)!, it.rot)[1] : 1),
     );
     if (mount && picked.class === EQUIP_WEAPON && picked.kind !== WEAPON_TURRET) {
-      if (mountCapacity(mount, picked) < 1) {
+      const turret = loadInto(mount, picked);
+      if (!turret) {
         return;
       }
-      const same = mount.turret?.weapon.tech === picked.tech;
-      const turret = {
-        weapon: { tech: picked.tech, forClass: picked.forClass },
-        count: same ? Math.min(mountCapacity(mount, picked), mount.turret!.count + 1) : 1,
-      };
       setLayer(here.map((it) => (it === mount ? { ...it, turret } : it)));
       return;
     }
@@ -876,6 +916,15 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       setTab(ed.kind);
       setLoadouts(open);
       if (open) setPick(undefined); // opening the loadouts never carries a weapon in: it has to be chosen in the list
+      return;
+    }
+    // a loadout clicked on a mount it cannot go into (too heavy, or the mount is already full of it: the red ghost) leaves the loadouts
+    // and picks that mount for placing instead
+    if (it && ed && isMount(it) && loading && !loadInto(it, picked)) {
+      setRotState({ tech: it.tech, rot: !!it.rot });
+      setPick(it.tech);
+      setTab(ed.kind);
+      setLoadouts(false);
       return;
     }
     if (it && ed && !isMount(it)) {
@@ -1146,7 +1195,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                   onClick={() => choose(e)}
                 >
                   {a0?.listPicture && <img src={pic(a0.listPicture)} alt="" loading="lazy" />}
-                  <i className="constructor__item-size" title={t("Size in cells")}>{`${e.cellsWH[0]}×${e.cellsWH[1]}`}</i>
+                  <i className="constructor__item-size" title={t("Size in cells")}>{e.mountClass ? `${loadoutSide(e.mountClass)}×${loadoutSide(e.mountClass)}` : `${e.cellsWH[0]}×${e.cellsWH[1]}`}</i>
                 </button>
               );
             })}
