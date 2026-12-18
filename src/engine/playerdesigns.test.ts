@@ -11,6 +11,7 @@ import {
   type PlacedItem,
 } from "./ai/designeditor";
 import { createEngine, restoreEngine } from "./index";
+import { SHIP_ORDER_TYPE } from "./economy/itemTypes";
 
 /** The player race's stock designs (DEFAULT.DS) a new game starts with. */
 const STOCK = ["Fighter", "Colonial", "Battle corvette", "Carrier"];
@@ -105,6 +106,23 @@ describe("the player's Constructor designs in the engine", () => {
       }).ok,
     ).toBe(true);
     expect(e.snapshot().playerDesigns).toHaveLength(STOCK.length + 1);
+  });
+
+  it("a design ships were built from shows its instance count and cannot be changed; a copy can be saved", () => {
+    const { e, g, planet } = start();
+    const { hull, decks } = smallDesign(g);
+    const save = (name: string) => e.dispatch({ type: "saveDesign", draft: { name, bodyId: hull.id, layers: decks } });
+    expect(save("Mk1").ok).toBe(true);
+    expect(e.snapshot().playerDesigns.find((d) => d.name === "Mk1")!.instances).toBe(0);
+    // a fleet of the player's carries a group of a race table design of the same name, and a planet has one queued: both count
+    const design = { ...g.playerDesigns!.find((d) => d.name === "Mk1")! }; // another object of the same name
+    const group = { kind: 1, state: 0, target: null, design, count: 1, modules: 0, owner: g.player, loaded: 0, children: [] };
+    g.fleets.push({ id: -1, name: "", groups: [group], star: null, dest: null, route: [], progress: 0, hopLength: 0, owner: g.player, owners: 0 } as unknown as (typeof g.fleets)[number]);
+    planet.items.push({ type: SHIP_ORDER_TYPE + hull.id, shipName: "Mk1", costs: null } as (typeof planet.items)[number]);
+    expect(e.snapshot().playerDesigns.find((d) => d.name === "Mk1")!.instances).toBe(2);
+    expect(save("Mk1").ok).toBe(false);
+    expect(save("Mk1 copy").ok).toBe(true);
+    expect(e.snapshot().playerDesigns.find((d) => d.name === "Mk1 copy")!.instances).toBe(0);
   });
 
   it("a new game starts with the race's stock designs, listed in the ship picker without saving them first", () => {

@@ -1,6 +1,7 @@
 import type { EngineCtx } from "../context";
 import { designStats, type DesignStats } from "../ai/designeditor";
 import type { ShipDesign } from "../ai/model";
+import { designInstances } from "../ai/playerdesign";
 import type { PlayerDesignView } from "../types";
 
 /** The stats of a stored design never change (the hull and items are fixed), so they are worked out once per design object. */
@@ -30,6 +31,7 @@ export const playerDesignViews = (ctx: EngineCtx): PlayerDesignView[] => {
       bodyId: d.bodyId,
       layers: structuredClone(d.layout),
       stats,
+      instances: designInstances(g, d.name),
     });
   }
   return out;

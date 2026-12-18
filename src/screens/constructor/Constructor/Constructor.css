@@ -382,6 +382,13 @@
   color: #58a8ff;
   padding: 0 calc(var(--f) * 6);
 }
+.constructor__design.is-used {
+  /* a design ships were built from: fixed, only copied */
+  color: #5a6470;
+}
+.constructor__design.is-used.is-on {
+  color: #9aa4b0;
+}
 .constructor__bar {
   flex: 1;
   min-width: 0;

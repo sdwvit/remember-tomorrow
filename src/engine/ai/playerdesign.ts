@@ -9,6 +9,7 @@ import { toShipDesign } from "./designs";
 import type { Galaxy, ShipDesign } from "./model";
 import { autoLayout, availabilityOf, recordOfDecks, validateDecks, withArmour, type PlacedItem } from "./designeditor";
 import stockJson from "../data/stock_designs.json";
+import { isShipOrderType } from "../economy/itemTypes";
 
 /** What the Constructor stores (game/designData.ts Draft): the hull body id and, per deck, the fitted items by tech id + hull class. */
 export type DesignDraft = {
@@ -140,8 +141,31 @@ export const playerDesignFromDraft = (g: Galaxy, draft: DesignDraft): DraftResul
   };
 };
 
+/** The player's ship groups (in fleets, escorts included) and queued ship orders of a design name. By name: the player's ships may carry the race table's
+ *  design of the same name (a native save, the ship picker's race entries), and the player sees them as one project. */
+export const designInstances = (g: Galaxy, name: string): number => {
+  const groups = (l: { design: ShipDesign; children: unknown[] }[]): number =>
+    l.reduce((n, x) => n + (x.design.name === name ? 1 : 0) + groups(x.children as typeof l), 0);
+  let n = 0;
+  for (const f of g.fleets) {
+    if (f.owner === g.player) {
+      n += groups(f.groups);
+    }
+  }
+  for (const p of g.planets) {
+    if (p.owner === g.player) {
+      n += p.items.filter((it) => isShipOrderType(it.type) && (it.ship?.design.name ?? it.shipName) === name).length;
+    }
+  }
+  return n;
+};
+
 /** Store (or replace by name) a draft as a player design. */
 export const addPlayerDesign = (g: Galaxy, draft: DesignDraft): DraftResult => {
+  // a design that ships were built (or queued) from is fixed: it can be copied, never changed
+  if (designInstances(g, draft.name.trim()) > 0) {
+    return { ok: false, message: "ships of this design exist: it cannot be changed, make a prototype copy" };
+  }
   const made = playerDesignFromDraft(g, draft);
   if (!made.ok) {
     return made;

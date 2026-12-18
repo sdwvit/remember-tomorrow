@@ -258,7 +258,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const name = q.get("design");
     const own = inGame ? playerDesigns : mine;
     const d = name === null ? undefined : [...data.stock, ...own].find((x) => x.name === name && mineHere(x) && (!byHull || x.bodyId === byHull.id));
-    if (d) {
+    if (d && !(inGame && playerDesigns.some((p) => p.name === d.name && p.instances > 0))) {
       setDraft(structuredClone({ name: d.name, bodyId: d.bodyId, layers: d.layers }));
     } else if (byHull) {
       setDraft({ name: name ?? "", bodyId: byHull.id, layers: Array.from({ length: byHull.layers }, () => []) });
@@ -543,6 +543,34 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     ...stored,
   ].filter((d) => hullIds.has(d.bodyId));
   const cur = (d: Draft) => d.bodyId === draft?.bodyId && d.name === draft?.name;
+  // ships built or queued from a design: such a design is greyed out in the list and can only be copied, never edited
+  const instancesOf = (d: Draft) =>
+    inGame ? (playerDesigns.find((p) => p.name === d.name && p.bodyId === d.bodyId)?.instances ?? 0) : 0;
+  // a prototype: a saved copy of `src` named "<name> copy", or an empty design of the open class without one; it opens in the editor
+  const copyDesign = async (src?: Draft) => {
+    const h = src ? undefined : data.hulls.find((x) => x.id === ownHulls(race).find((o) => o.typeNo === folder)?.id);
+    const base = src ? { ...src } : h ? emptyDraft(h) : undefined;
+    if (!base) {
+      return;
+    }
+    const taken = new Set(all.filter((d) => d.bodyId === base.bodyId).map((d) => d.name));
+    const stem = src ? `${src.name} copy` : t("New design");
+    let name = stem;
+    for (let n = 2; taken.has(name); n++) {
+      name = `${stem} ${n}`;
+    }
+    const d = { ...base, name };
+    // the new design is saved right away; only later edits need Save
+    setListSel(undefined);
+    if (inGame) {
+      const r = game.runCommand({ type: "saveDesign", draft: d });
+      setProblem(r && !r.ok ? r.error.message : undefined);
+    } else {
+      await saveDesign(d);
+      setMine(await listDesigns());
+    }
+    reload(d);
+  };
   // the shipyard list: the ship classes; a class opens like a folder whose first entry ".." goes back and the rest are its prototypes
   const pickEntry = (key: string, act: () => void) => () => {
     if (listSel === key) {
@@ -590,17 +618,22 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
               </button>,
               ...all
                 .filter((d) => hullOf(d)?.typeNo === folder)
-                .map((d) => (
-                  <button
-                    key={`${d.bodyId}/${d.name}`}
-                    role="option"
-                    aria-selected={listSel === `d${d.bodyId}/${d.name}` || cur(d)}
-                    className={`constructor__design${listSel === `d${d.bodyId}/${d.name}` || cur(d) ? " is-on" : ""}`}
-                    onClick={pickEntry(`d${d.bodyId}/${d.name}`, () => reload(d))}
-                  >
-                    {t(d.name)}
-                  </button>
-                )),
+                .map((d) => {
+                  const n = instancesOf(d);
+                  return (
+                    <button
+                      key={`${d.bodyId}/${d.name}`}
+                      role="option"
+                      aria-selected={listSel === `d${d.bodyId}/${d.name}` || cur(d)}
+                      className={`constructor__design${listSel === `d${d.bodyId}/${d.name}` || cur(d) ? " is-on" : ""}${n > 0 ? " is-used" : ""}`}
+                      title={n > 0 ? t("Ships of this design exist: it cannot be changed. Open it again to make a prototype copy") : undefined}
+                      onClick={pickEntry(`d${d.bodyId}/${d.name}`, () => (n > 0 ? copyDesign(d) : reload(d)))}
+                    >
+                      {t(d.name)}
+                      {n > 0 ? ` (${n})` : ""}
+                    </button>
+                  );
+                }),
             ]}
       </div>
     </ScrollBox>
@@ -669,34 +702,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         setMine(await listDesigns());
       }
     };
-    const newPrototype = async () => {
-      const src = all.find((d) => listSel === `d${d.bodyId}/${d.name}` && hullOf(d)?.typeNo === folder);
-      const h = src
-        ? undefined
-        : data.hulls.find((x) => x.id === ownHulls(race).find((o) => o.typeNo === folder)?.id);
-      const base = src ? { ...src } : h ? emptyDraft(h) : undefined;
-      if (!base) {
-        return;
-      }
-      // a fresh name: "<name> copy" of the selected design, or "New design" of an empty one
-      const taken = new Set(all.filter((d) => d.bodyId === base.bodyId).map((d) => d.name));
-      const stem = src ? `${src.name} copy` : t("New design");
-      let name = stem;
-      for (let n = 2; taken.has(name); n++) {
-        name = `${stem} ${n}`;
-      }
-      const d = { ...base, name };
-      // the new design is saved right away; only later edits need Save
-      setListSel(undefined);
-      if (inGame) {
-        const r = game.runCommand({ type: "saveDesign", draft: d });
-        setProblem(r && !r.ok ? r.error.message : undefined);
-      } else {
-        await saveDesign(d);
-        setMine(await listDesigns());
-      }
-      reload(d);
-    };
+    const newPrototype = () =>
+      copyDesign(all.find((d) => listSel === `d${d.bodyId}/${d.name}` && hullOf(d)?.typeNo === folder));
     return desk({
       tabs: TABS.map((k) => (
         <div key={k} className="constructor__slot constructor__tab">

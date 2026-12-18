@@ -310,6 +310,7 @@ export type PlayerDesignView = {
   bodyId: number;
   layers: PlacedItem[][];
   stats: DesignStats;
+  instances: number; // the player's ship groups and queued ship orders of its name (designInstances): a design in use can no longer be changed, only copied
 };
 
 export type Snapshot = {
