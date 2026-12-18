@@ -3,6 +3,7 @@
 // APPROXIMATION: arena scale, projectile flight and shield recharge are tuned, not read from the native code.
 import type { BattleRng } from "./ship";
 import { topSpeedOf } from "./ship";
+import { createFieldGrid } from "./field";
 import type { DesignCombat } from "./combat";
 import type { BattleOrderKind, BattleProjectile, BattleShip, ShipId, Vec2 } from "./types";
 
@@ -98,18 +99,23 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
   let flights: Flight[] = [];
   let beams: BattleProjectile[] = [];
 
-  const opponents = (s: SimShip): SimShip[] => ships.filter((o) => onField(o) && o.ship.side !== s.ship.side);
-  const nearest = (s: SimShip, list: SimShip[]): SimShip | null => {
-    let best: SimShip | null = null;
-    let bestDist = Infinity;
-    for (const o of list) {
-      const d = dist(s.ship.pos, o.ship.pos);
-      if (d < bestDist) {
-        best = o;
-        bestDist = d;
-      }
-    }
-    return best;
+  // The ships on the field of each side by where they are (field.ts): placed again at the start of each step (orders and launches between steps move ships)
+  // and whenever the step moves, launches or docks one.
+  const numberOf = new Map(ships.map((s, i) => [s, i]));
+  const posOf = (i: number): Vec2 => ships[i].ship.pos;
+  const grids = { player: createFieldGrid(ships.length, posOf), enemy: createFieldGrid(ships.length, posOf) };
+  const place = (s: SimShip): void => grids[s.ship.side].place(numberOf.get(s)!, onField(s) ? s.ship.pos : null);
+  const placeAll = (): void => {
+    grids.player.clear();
+    grids.enemy.clear();
+    ships.forEach(place);
+  };
+  const onFieldNo = (i: number): boolean => onField(ships[i]);
+  const opponentsOf = (s: SimShip) => grids[s.ship.side === "player" ? "enemy" : "player"];
+  /** The opponent on the field nearest to `s` (ties: the first in the ship list). */
+  const nearestOpponent = (s: SimShip): SimShip | null => {
+    const i = opponentsOf(s).nearest(s.ship.pos, onFieldNo);
+    return i === null ? null : ships[i];
   };
   const longestRange = (s: SimShip): number => Math.max(0, ...s.combat.mounts.map((m) => m.range)) * RANGE_SCALE;
   const shortestRange = (s: SimShip): number =>
@@ -127,7 +133,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
     if (current && alive(current) && (tick + s.ship.id) % RETARGET_EVERY_TICKS !== 0) {
       return current;
     }
-    return nearest(s, opponents(s));
+    return nearestOpponent(s);
   };
 
   const moveToward = (s: SimShip, to: Vec2, stopAt: number): void => {
@@ -145,6 +151,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
       y: s.ship.pos.y + Math.sin(s.ship.facing) * step,
     };
     s.ship.speed = step;
+    place(s);
   };
 
   const orderKind = (s: SimShip): BattleOrderKind => s.order?.kind ?? "none";
@@ -204,6 +211,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
     s.ship.action = "idle";
     s.ship.order = "none";
     s.order = null;
+    place(s);
   };
 
   const escort = (s: SimShip, charge: ShipId): void => {
@@ -229,6 +237,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
         y: carrier.ship.pos.y + Math.sin(angle) * distance,
       };
     }
+    place(s);
   };
 
   /** A docked fighter of an independent carrier launches when an enemy closes in; fighters of a destroyed carrier launch at once. */
@@ -238,7 +247,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
     }
     const carrier = s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
     const threatened =
-      carrier && alive(carrier) && opponents(s).some((o) => dist(o.ship.pos, carrier.ship.pos) <= AUTO_LAUNCH_RANGE);
+      carrier && alive(carrier) && opponentsOf(s).anyWithin(carrier.ship.pos, AUTO_LAUNCH_RANGE, onFieldNo);
     if (!carrier || !alive(carrier) || (threatened && s.ship.autonomy !== "on-command")) {
       launch(s);
     }
@@ -319,6 +328,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
   const step = (): void => {
     tick++;
     beams = [];
+    placeAll();
     for (const s of ships) {
       autoLaunch(s);
     }

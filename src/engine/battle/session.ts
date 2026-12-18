@@ -34,6 +34,7 @@ const spawnShips = (sides: BattleSides, rng: BattleRng): SimShip[] => {
   let nextId = 1;
   for (const side of ["player", "enemy"] as const) {
     const carrierIds = new Map<SideEntry["group"], ShipId>();
+    const carrierPos = new Map<ShipId, Vec2>();
     for (const entry of sides[side]) {
       const ship = createShip(
         nextId++,
@@ -45,10 +46,11 @@ const spawnShips = (sides: BattleSides, rng: BattleRng): SimShip[] => {
       if (ship.carrierId !== null) {
         ship.docked = true; // hangar children start in their carrier's hangar
         ship.pos = {
-          ...(ships.find((o) => o.ship.id === ship.carrierId)?.ship.pos ?? ship.pos),
+          ...(carrierPos.get(ship.carrierId) ?? ship.pos),
         };
       }
       carrierIds.set(entry.group, ship.id);
+      carrierPos.set(ship.id, ship.pos);
       const combat = entry.design.combat ?? {
         hullPoints: 100,
         armour: 0,
@@ -102,6 +104,7 @@ const clampToArena = (p: Vec2): Vec2 => ({
 export const createBattleSession = (setup: BattleSetup): BattleSession => {
   const simShips = spawnShips(setup.sides, setup.rng);
   const ships = simShips.map((s) => s.ship);
+  const shipById = new Map(ships.map((s) => [s.id, s]));
   const sim = createSim(simShips, setup.rng);
   let tick = 0;
   let selected: ShipId[] = [];
@@ -135,13 +138,18 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   });
 
   /** The player's living ships among `ids`. */
-  const mine = (ids: ShipId[]): SimShip[] =>
-    simShips.filter((s) => s.ship.side === "player" && s.ship.action !== "destroyed" && ids.includes(s.ship.id));
+  const mine = (ids: ShipId[]): SimShip[] => {
+    const wanted = new Set(ids);
+    return simShips.filter((s) => s.ship.side === "player" && s.ship.action !== "destroyed" && wanted.has(s.ship.id));
+  };
   const playerIds = (pick: (s: SimShip) => boolean): ShipId[] =>
     simShips.filter((s) => s.ship.side === "player" && s.ship.action !== "destroyed" && pick(s)).map((s) => s.ship.id);
 
   const select = (ids: ShipId[], add: boolean): void => {
-    const next = ids.filter((id) => ships.some((s) => s.id === id && s.side === "player" && s.action !== "destroyed"));
+    const next = ids.filter((id) => {
+      const s = shipById.get(id);
+      return s !== undefined && s.side === "player" && s.action !== "destroyed";
+    });
     selected = add ? [...new Set([...selected, ...next])] : next;
   };
   const selectKind = (kind: "fighters" | "large" | "all", add: boolean): void =>
@@ -189,14 +197,16 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     });
   };
   /** Fighters of the given ships: the ships themselves when fighters, the hangar children when carriers. */
-  const fightersOf = (ids: ShipId[]): SimShip[] =>
-    simShips.filter(
+  const fightersOf = (ids: ShipId[]): SimShip[] => {
+    const wanted = new Set(ids);
+    return simShips.filter(
       (s) =>
         s.ship.side === "player" &&
         s.ship.action !== "destroyed" &&
         s.ship.carrierId !== null &&
-        (ids.length === 0 || ids.includes(s.ship.id) || ids.includes(s.ship.carrierId)),
+        (ids.length === 0 || wanted.has(s.ship.id) || wanted.has(s.ship.carrierId)),
     );
+  };
   const assignHangar = (fighter: ShipId, carrier: ShipId): void => {
     const f = mine([fighter])[0];
     const c = mine([carrier])[0];
@@ -258,7 +268,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       // 00472e00 case 3: only small ships (class < 4) escort; the others ignore the command.
       case "escort":
         return setOrder(
-          cmd.ships.filter((id) => ships.find((s) => s.id === id)?.hullClass === "fighter"),
+          cmd.ships.filter((id) => shipById.get(id)?.hullClass === "fighter"),
           { kind: "escort", target: cmd.target },
         );
       case "hold":
