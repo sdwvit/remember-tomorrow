@@ -25,7 +25,7 @@ vi.hoisted(() => {
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Screen } from "../../../components/Screen/Screen";
-import { bgIndex, bgSrc, sideScale } from "./StarMap";
+import { bgIndex, bgSrc, sideScale, StarMap } from "./StarMap";
 import { useGame, game } from "../../../app/store";
 import { mapState } from "../mapState";
 import { image } from "./mapCanvas";
@@ -187,6 +187,20 @@ describe("star map right click", () => {
     rightClickStar("Sirius");
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("menu")).toBeNull();
+    await u.keyboard("{Escape}");
+    expect(useGame.getState().screen).toBe("menu");
+  });
+
+  it("while a battle is open the star map leaves the keys to it: Escape does not open the main menu", async () => {
+    const u = userEvent.setup();
+    render(<StarMap />); // the battle screen itself is not drawn here: only the open battle matters
+    useGame.setState({ battle: {} as never });
+    try {
+      await u.keyboard("{Escape}");
+      expect(useGame.getState().screen).toBe("starmap");
+    } finally {
+      useGame.setState({ battle: null });
+    }
     await u.keyboard("{Escape}");
     expect(useGame.getState().screen).toBe("menu");
   });

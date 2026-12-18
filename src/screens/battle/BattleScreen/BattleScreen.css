@@ -12,6 +12,12 @@
   grid-template-areas: "top top" "field panel" "foot foot";
   background: #000;
 }
+/* the battle covers the screen it started on (the star map stays mounted underneath) */
+.battle:not(.battle--preview) {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
 .battle__top {
   grid-area: top;
   display: flex;

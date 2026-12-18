@@ -346,9 +346,9 @@ export const Diplomacy = () => {
   talkRef.current = talking;
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || useGame.getState().dialog) {
+      if (e.key !== "Escape" || useGame.getState().dialog || useGame.getState().battle) {
         return;
-      } // a waiting script conversation must be answered
+      } // a waiting script conversation must be answered; the battle screen owns the keys
       if (talkRef.current) {
         setTalking(false);
       } // Esc first ends the conversation (the empire stays selected), then leaves the screen

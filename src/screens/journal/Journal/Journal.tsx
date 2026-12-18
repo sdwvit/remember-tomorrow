@@ -53,6 +53,9 @@ export const Journal = () => {
   }, [newest]);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
+      if (useGame.getState().battle) {
+        return;
+      } // the battle screen owns the keys
       if (open && screen === "starmap" && e.key === "Escape") {
         e.stopImmediatePropagation();
         game.closeJournal();

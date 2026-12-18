@@ -41,6 +41,7 @@
 
 .starmap {
   position: relative;
+  isolation: isolate; /* its buttons and menus (z-index 600, 1000) stay under what covers the map: the battle screen */
   display: flex;
   flex: 1;
   background: #000;

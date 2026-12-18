@@ -194,9 +194,9 @@ export const Tech = () => {
     let live = true;
     loadTech().then((d) => live && setData(d));
     const on = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") {
+      if (e.key !== "Escape" || useGame.getState().battle) {
         return;
-      }
+      } // the battle screen owns the keys
       if (needRef.current) {
         setNeedId(undefined);
       } // Esc first closes the needs panel, then leaves the screen

@@ -541,6 +541,9 @@ export const StarMap = ({
         }
         return;
       } // the dialog owns the keys
+      if (useGame.getState().battle) {
+        return;
+      } // so does the battle screen
       if (e.key === "Escape") {
         if (menu) {
           setMenu(null);
@@ -639,6 +642,7 @@ export const StarMap = ({
         e.metaKey ||
         e.altKey ||
         useGame.getState().settingsOpen ||
+        useGame.getState().battle || // the battle screen owns the keys
         (el instanceof Element && el.closest("input, textarea, select"))
       ) {
         return;

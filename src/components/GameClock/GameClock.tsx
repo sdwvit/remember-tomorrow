@@ -21,6 +21,8 @@ export const GameClock = ({ spaceToggles = false }: { spaceToggles?: boolean }) 
       if (
         e.key !== " " ||
         e.repeat ||
+        useGame.getState().battle || // the battle screen owns the keys
+
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
       ) {
