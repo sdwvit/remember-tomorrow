@@ -98,6 +98,7 @@ describe("battle screen", () => {
     const got: string[] = [];
     game.openBattle(s, (r) => got.push(r.outcome));
     render(<Screen />);
+    expect(document.querySelector(".starmap")).toBeNull(); // the star map is not drawn under the battle
     clickWorld(100, 200);
     clickWorld(900, 200); // select 1, attack 3
     clickWorld(100, 400);
@@ -110,6 +111,7 @@ describe("battle screen", () => {
     fireEvent.click(btn("Continue"));
     expect(useGame.getState().battle).toBeNull();
     expect(useGame.getState().screen).toBe("starmap");
+    expect(document.querySelector(".starmap")).not.toBeNull(); // and comes back after it
     expect(got).toEqual(["won"]); // the host callback got the result
   });
 

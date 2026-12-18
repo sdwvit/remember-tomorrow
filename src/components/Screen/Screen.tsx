@@ -54,8 +54,9 @@ export const Screen = () => {
   }
   return (
     <div className="screen">
-      {body}
-      {(name === "tech" || name === "diplomacy") && <FloatingGameClock />}
+      {/* the game clock stands still while a battle is open: the screen under it is not drawn at all (its camera and selection are kept in mapState) */}
+      {!battle && body}
+      {!battle && (name === "tech" || name === "diplomacy") && <FloatingGameClock />}
       {battle && <BattleScreen session={battle} onFinish={game.endBattle} />}
       <ScriptDialog />
       <Journal />
