@@ -23,6 +23,7 @@ export default defineConfig({
           environment: "node",
           include: groupGlobs(groups, ["*.test.ts", "*.test.tsx"]),
           exclude: ["src/**/*.int.test.tsx", "**/node_modules/**"],
+          benchmark: { include: ["src/**/*.bench.ts"] }, // engine speed (npm run bench)
         },
       },
       {
@@ -41,6 +42,7 @@ export default defineConfig({
             },
           },
           include: groupGlobs(groups, ["*.int.test.tsx"]),
+          benchmark: { include: [] },
         },
       },
     ],

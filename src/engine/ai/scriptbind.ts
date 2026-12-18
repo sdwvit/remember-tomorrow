@@ -183,8 +183,15 @@ const starFleetBindings = ({ g, env, handles, starIdx, wanted }: ScriptContext):
     g.stars.filter((s) => race === SCRIPT_RACE_ANY || s.presence.has(race)).map((s) => handles.of(s)),
   planetSlotsOwnedBy: (race) => {
     const out: number[] = [];
+    // the first planet index of each star (starIdx), in one pass over the planets
+    const firstOf = new Map<Star, number>();
+    g.planets.forEach((p, i) => {
+      if (!firstOf.has(p.star)) {
+        firstOf.set(p.star, i);
+      }
+    });
     for (const star of g.stars) {
-      const first = Math.max(0, starIdx(star));
+      const first = firstOf.get(star) ?? 0;
       star.slots.forEach((slot, k) => {
         if (race === SCRIPT_RACE_ANY || slot.owner === race) {
           out.push(first + k);

@@ -13,7 +13,7 @@ const fuelFull = (fleet: Fleet): number => Math.min(...fleet.groups.map((grp) =>
 /** A link can be flown when the player knows one of its two stars (the rule of the route search, reach.ts relaxRoutes). */
 const flyable = (g: Galaxy, a: Star, b: Star): boolean => a.knownBy.has(g.player) || b.knownBy.has(g.player);
 
-/** Dijkstra over the star graph; `pass` says whether the search may go on through a star (it can always end there). */
+/** Dijkstra over the star graph with a binary heap (stale entries are skipped); `pass` says whether the search may go on through a star (it can always end there). */
 const shortest = (
   g: Galaxy,
   sources: readonly Star[],
@@ -21,21 +21,47 @@ const shortest = (
 ): { dist: Map<Star, number>; prev: Map<Star, Star> } => {
   const dist = new Map<Star, number>(sources.map((s) => [s, 0]));
   const prev = new Map<Star, Star>();
-  const done = new Set<Star>();
-  for (;;) {
-    let cur: Star | null = null;
-    let best = Infinity;
-    for (const [s, d] of dist) {
-      if (!done.has(s) && d < best) {
-        best = d;
-        cur = s;
+  const isSource = new Set(sources);
+  const heap: [number, Star][] = sources.map((s) => [0, s]);
+  const push = (e: [number, Star]): void => {
+    let i = heap.push(e) - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p][0] <= e[0]) {
+        break;
       }
+      heap[i] = heap[p];
+      i = p;
     }
-    if (cur === null) {
-      return { dist, prev };
+    heap[i] = e;
+  };
+  const pop = (): [number, Star] => {
+    const top = heap[0];
+    const last = heap.pop()!;
+    if (heap.length > 0) {
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        if (l >= heap.length) {
+          break;
+        }
+        const c = l + 1 < heap.length && heap[l + 1][0] < heap[l][0] ? l + 1 : l;
+        if (heap[c][0] >= last[0]) {
+          break;
+        }
+        heap[i] = heap[c];
+        i = c;
+      }
+      heap[i] = last;
     }
-    done.add(cur);
-    if (!sources.includes(cur) && !pass(cur)) {
+    return top;
+  };
+  while (heap.length > 0) {
+    const [best, cur] = pop();
+    if (best > dist.get(cur)!) {
+      continue; // a stale entry: a shorter one was taken already
+    }
+    if (!isSource.has(cur) && !pass(cur)) {
       continue;
     }
     for (const l of cur.links) {
@@ -46,9 +72,11 @@ const shortest = (
       if (d < (dist.get(l.star) ?? Infinity)) {
         dist.set(l.star, d);
         prev.set(l.star, cur);
+        push([d, l.star]);
       }
     }
   }
+  return { dist, prev };
 };
 
 /** The fuel left on arrival when the fleet flies `route` (origin first), refuelling where it can as planRoute does; -1 when the tank runs dry on the way. */

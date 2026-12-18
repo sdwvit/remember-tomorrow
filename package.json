@@ -6,6 +6,7 @@
     "dev": "vite --host 0.0.0.0 --port 5174 --strictPort",
     "build": "vite build",
     "test": "vitest run",
+    "bench": "vitest bench --run",
     "lint": "oxlint src",
     "test:groups": "RT_TESTS=list vitest run",
     "test:battle": "RT_TESTS=battle vitest run",

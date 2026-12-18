@@ -1600,8 +1600,62 @@ export class Interpreter {
     return p.children.length ? toText(this.calc(p.children[0])) : (p.text ?? "");
   }
 
+  /**
+   * The literal text pieces of a computed pattern (upper-cased), when the pattern only joins literals and plain reads (variables, object references,
+   * attributes: nothing that runs code); null otherwise. Each piece is part of the pattern's text, so a statement can only match when it contains it.
+   */
+  private readonly patternPieces = new WeakMap<ScriptNode, string[] | null>();
+  private piecesOf(node: ScriptNode): string[] | null {
+    switch (node.type) {
+      case Kind.string:
+        return [upper(node.text ?? "")];
+      case Kind.concat: {
+        const out: string[] = [];
+        for (const c of node.children) {
+          const sub = this.piecesOf(c);
+          if (!sub) {
+            return null;
+          }
+          out.push(...sub);
+        }
+        return out;
+      }
+      case Kind.intVar:
+      case Kind.stringVar:
+      case Kind.objectRef:
+        return [];
+      case Kind.attrGet:
+        return node.children.every((c) => c.type === Kind.objectRef) ? [] : null;
+      default:
+        return null;
+    }
+  }
+  /** True when the pattern surely misses the statement, without evaluating it: a literal that differs, or a computed pattern missing one of its literal pieces
+   *  (matches also accepts the text without its first and last character, so only the inside of a piece is looked for). */
+  private surelyMisses(pattern: ScriptNode, statement: string): boolean {
+    if (!pattern.children.length) {
+      return !this.matches(pattern, statement);
+    }
+    const expr = pattern.children[0];
+    let pieces = this.patternPieces.get(expr);
+    if (pieces === undefined) {
+      pieces = this.piecesOf(expr);
+      this.patternPieces.set(expr, pieces);
+    }
+    return pieces !== null && pieces.some((piece) => piece.length > 2 && !statement.includes(piece.slice(1, -1)));
+  }
+
+  /** Upper-cased text of each literal pattern: dispatchG checks every trigger's patterns for each statement. */
+  private readonly literalText = new WeakMap<ScriptNode, string>();
+
   private matches(pattern: ScriptNode, statement: string): boolean {
-    const text = upper(this.patternText(pattern));
+    let text = pattern.children.length ? undefined : this.literalText.get(pattern);
+    if (text === undefined) {
+      text = upper(this.patternText(pattern));
+      if (!pattern.children.length) {
+        this.literalText.set(pattern, text);
+      }
+    }
     // native compares the whole text, or the text without its first and last character (the ':' / '"' delimiters)
     return text === statement || (text.length > 1 && text.slice(1, -1) === statement);
   }
@@ -1648,8 +1702,8 @@ export class Interpreter {
   private dispatchG(upperStatement: string): Run {
     return this.runTriggers(
       (trigger) => trigger.patterns.some((p) => this.matches(p, upperStatement)),
-      // literal patterns read no world references, so a trigger whose patterns are all literal and miss is skipped without the objRefs setup
-      (trigger) => trigger.patterns.every((p) => !p.children.length && !this.matches(p, upperStatement)),
+      // a trigger whose patterns all surely miss is skipped without the objRefs setup (their check reads no world references)
+      (trigger) => trigger.patterns.every((p) => this.surelyMisses(p, upperStatement)),
     );
   }
 
@@ -1699,9 +1753,14 @@ export class Interpreter {
       done: this.done,
       loopExit: this.loopExit,
     };
+    // `skip` reads only what a trigger was made with, so the triggers it accepts are left out up front; the list is copied because a body can add or remove triggers
+    const candidates = this.triggers.filter((trigger) => !skip(trigger));
+    if (candidates.length === 0) {
+      return;
+    }
     this.stop = this.brk = this.done = this.loopExit = false;
-    for (const trigger of [...this.triggers]) {
-      if (skip(trigger) || !this.triggers.includes(trigger)) {
+    for (const trigger of candidates) {
+      if (!this.triggers.includes(trigger)) {
         continue;
       }
       const savedRefs = this.objRefs;

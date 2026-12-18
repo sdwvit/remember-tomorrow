@@ -72,7 +72,7 @@ describe("script conversation modal", () => {
     fireEvent.click(screen.getByText("OK"));
     expect(dispatch).toHaveBeenCalledWith({ type: "answerDialog", choice: 0 });
   });
-  it("a conversation with a speaking race opens the diplomacy screen with its options, and the previous screen returns after the answer", () => {
+  it("a conversation with a speaking race opens the diplomacy screen with its options, a second click on the picked answer sends it, and the previous screen returns after the answer", () => {
     const dispatch = vi.spyOn(host, "dispatch").mockReturnValue(null);
     useGame.setState({
       screen: "starmap",
@@ -91,7 +91,8 @@ describe("script conversation modal", () => {
     expect(document.querySelector(".script-dialog")).toBeNull();
     expect(useGame.getState().screen).toBe("diplomacy");
     fireEvent.click(screen.getByText(/Yes/));
-    fireEvent.click(screen.getByText("OK"));
+    expect(dispatch).not.toHaveBeenCalledWith({ type: "answerDialog", choice: 7 }); // the first click only picks the answer
+    fireEvent.click(screen.getByText(/Yes/));
     expect(dispatch).toHaveBeenCalledWith({ type: "answerDialog", choice: 7 });
     act(() => useGame.setState({ dialog: null }));
     expect(useGame.getState().screen).toBe("starmap");
