@@ -2,7 +2,7 @@
 import type { BattleSides, SideEntry } from "./sides";
 import { formationOffsets } from "./formation";
 import { ARENA, createShip, topSpeedOf, type BattleRng } from "./ship";
-import { createSim, MIN_SPEED, radiusOf, SPEED_SCALE, type ShipOrder, type SimShip } from "./sim";
+import { createSim, fieldScaleOf, MIN_SPEED, radiusOf, SPEED_SCALE, type ShipOrder, type SimShip } from "./sim";
 import type {
   BattleCommand,
   BattleResult,
@@ -29,7 +29,7 @@ export type BattleSetup = {
 const GROUP_SLOTS = 10;
 
 /** The ships of both sides; a hangar child is created after its carrier so that it can name it. */
-const spawnShips = (sides: BattleSides, rng: BattleRng): SimShip[] => {
+const spawnShips = (sides: BattleSides, rng: BattleRng, scale: number): SimShip[] => {
   const ships: SimShip[] = [];
   let nextId = 1;
   for (const side of ["player", "enemy"] as const) {
@@ -60,7 +60,7 @@ const spawnShips = (sides: BattleSides, rng: BattleRng): SimShip[] => {
         speed: 3,
         mounts: [],
       };
-      const radius = radiusOf(entry.design.sizeIndex);
+      const radius = radiusOf(entry.design.sizeIndex, scale);
       ship.radius = radius; // the screen draws the sprite from the same number
       ships.push({
         ship,
@@ -102,10 +102,14 @@ const clampToArena = (p: Vec2): Vec2 => ({
 });
 
 export const createBattleSession = (setup: BattleSetup): BattleSession => {
-  const simShips = spawnShips(setup.sides, setup.rng);
+  // One record per stack of both sides, hangar children included, as the native counts them (0045d970).
+  const scale = fieldScaleOf(
+    [...setup.sides.player, ...setup.sides.enemy].map((e) => ({ typeNo: e.design.sizeIndex, mounts: e.design.combat?.mounts ?? [] })),
+  );
+  const simShips = spawnShips(setup.sides, setup.rng, scale);
   const ships = simShips.map((s) => s.ship);
   const shipById = new Map(ships.map((s) => [s.id, s]));
-  const sim = createSim(simShips, setup.rng);
+  const sim = createSim(simShips, setup.rng, scale);
   let tick = 0;
   let selected: ShipId[] = [];
   let paused = false;

@@ -7,7 +7,7 @@ import type { BattleHullClass, BattleShip, BattleSide, Vec2 } from "./types";
 /** The random source of the battle: integers 0..32767 like the C runtime's rand(); one injectable function, no global state. */
 export type BattleRng = () => number;
 
-export const ARENA = { width: 768, height: 576 } as const; // the native field 0x6000 x 0x4800 in 1/64 units
+export const ARENA = { width: 768, height: 576 } as const; // shows the whole native field of a battle (4096 x 3072 and up, sim.ts fieldScaleOf)
 
 /** The hull classes by the design's hull class number (ShipDesign.shipClass) and size index. */
 export const hullClassOf = (shipClass: number, sizeIndex: number, hasHangars: boolean): BattleHullClass => {

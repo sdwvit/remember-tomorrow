@@ -23,11 +23,11 @@ Owner: rt-w1. The player's fights at a star are played by the player; AI-vs-AI f
 ## Model
 
 - hp = ships of the stack still alive (native group count, impact 004720f0: shield takes damage first, the rest passes by the design's pass share). A stack's pool is count * design health.
-- One sim tick = 4 native frames; arena 768 x 576; ranges x0.25.
+- One sim tick = 4 native frames; arena 768 x 576 shows the whole native field, sized per battle from the ship widths and the longest weapon reach (0045d970: 4096 x 3072 at least, 49152 x 36864 at most). Weapon ranges, ship widths and projectile speeds share the native unit and are scaled together (`fieldScaleOf`), so a 900 blaster reaches 169 units in the smallest field and a light cruiser (800 wide) is 150 units across.
 
 ## Approximations and deviations
 
 - "act on command" (no automatic chase) and the auto-launch range (160) are our own: no native auto-launch was found (00473800 is only reached from the launch commands 00473a90/00473b40). Native launch has no capacity limit and no assign command: it releases every docked fighter of the chosen group (a fighter must be in the carrier's hangar list); `assignHangar` is our deployment-only addition for the user's "rearrange hangars" description.
-- Arena scale, projectile flight, ship speed scale and shield recharge are tuned, not read from native code.
+- Projectile flight, ship speed scale and shield recharge are tuned, not read from native code. The native field wraps at its edges (00469680) and grows until the ships fit the screen scale (DAT_0051a428 / DAT_0051a438); ours is clamped and sized only by 0045d970. The native fire check is Manhattan distance from the muzzle (00457170); ours is straight-line distance from the hull edge, so ships do not stall at a standoff point.
 - A battle over 6000 ticks ends as "retreated" (stalemate).
 - A retreat sends the surviving player fleets to the retreat link star (planRoute + setFleetRoute); no route = the fleet is lost. The opponent never retreats. "BATTLE FINISHED" goes to the script VM (star, opponent, won).

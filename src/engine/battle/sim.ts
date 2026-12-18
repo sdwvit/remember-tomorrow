@@ -1,16 +1,15 @@
 // One frame step of the tactical battle (native frame loop 0045ac70: ship AI 004575d0, weapons 0047fb10, projectiles 00465cc0, impacts 004720f0, removal 0045d230).
 // A simplified, data-driven port: the native numbers of the design (ranges, reload, damage, shield) drive the fight, the geometry is scaled to our smaller arena.
-// APPROXIMATION: arena scale, projectile flight and shield recharge are tuned, not read from the native code.
+// The arena shows the battle's whole native field (fieldScaleOf, 0045d970), so ranges, ship sizes and projectile speeds keep their native proportions.
+// APPROXIMATION: ship speed, projectile flight and shield recharge are tuned, not read from the native code; the native field wraps (00469680), ours does not.
 import type { BattleRng } from "./ship";
-import { topSpeedOf } from "./ship";
+import { ARENA, topSpeedOf } from "./ship";
 import { createFieldGrid } from "./field";
 import type { DesignCombat } from "./combat";
 import type { BattleOrderKind, BattleProjectile, BattleShip, ShipId, Vec2 } from "./types";
 
 /** One sim tick = this many native frames (the native loop runs ~4x more often than a screen needs). */
 export const NATIVE_FRAMES_PER_TICK = 4;
-/** Native range numbers (e.g. 600) become arena units. */
-const RANGE_SCALE = 0.25;
 export const MIN_SPEED = 0.4;
 export const SPEED_SCALE = 0.1;
 /** A weapon whose projectile speed is at least this is a beam: it hits the moment it fires. */
@@ -58,8 +57,36 @@ type Flight = {
 
 /** Native ship extent (width, 00464470) by body type number 0..10, in 1/32 field units: fighter 32, interceptor 35, heavy fighter 38, shuttle 50, corvette 640 (= combat satellite), light cruiser 800, heavy cruiser 960, battlecruiser 1200, dreadnought 1760 (= orbital platform). */
 const NATIVE_WIDTH = [32, 35, 38, 50, 640, 800, 960, 1200, 1760, 640, 1760];
-/** Radius in field units: half the native width, plus a floor so the small hulls stay hittable and keep their order. */
-export const radiusOf = (typeNo: number): number => 2 + NATIVE_WIDTH[Math.min(Math.max(typeNo, 0), 10)] / 64;
+const widthOf = (typeNo: number): number => NATIVE_WIDTH[Math.min(Math.max(typeNo, 0), 10)];
+/** Radius in arena units: half the native width at the battle's field scale (fieldScaleOf), with a floor so the small hulls stay hittable. */
+export const radiusOf = (typeNo: number, scale: number): number => Math.max(0.5, (widthOf(typeNo) / 2) * scale);
+
+/** The native field width of a battle (0045d970): the sum over the ship records of 3/2 of the width (small craft, body type < 4) or 5/2 (big ships, which are
+ * also counted), at least 4x the longest weapon reach (range + range2); then 0xc00 at least, 0xc000 above 0x9000, else (sum / 1024 / 3) times 0x1000 with
+ * 0x1000 (or 0x2000 for more than two big ships) at least. The height is 3/4 of it, the shape of our arena.
+ * APPROXIMATION: the native also grows the field until the ships fit the screen scale (DAT_0051a428 / DAT_0051a438); not ported. */
+export const nativeFieldWidth = (records: { typeNo: number; mounts: { range: number; range2: number }[] }[]): number => {
+  let sum = 0;
+  let big = 0;
+  let reach = 0;
+  for (const r of records) {
+    const w = widthOf(r.typeNo);
+    if (r.typeNo < 4) sum += Math.trunc((w * 3) / 2);
+    else {
+      sum += Math.trunc((w * 5) / 2);
+      big++;
+    }
+    for (const m of r.mounts) reach = Math.max(reach, m.range + m.range2);
+  }
+  sum = Math.max(sum, 4 * reach);
+  if (sum < 0xc00) sum = 0xc00;
+  else if (sum > 0x9000) return 0xc000;
+  let k = Math.trunc((sum >> 10) / 3);
+  if (k <= 1) k = big > 2 ? 2 : 1;
+  return k * 0x1000;
+};
+/** Arena units per native unit for a battle of these ship records: our arena shows the whole native field. */
+export const fieldScaleOf = (records: Parameters<typeof nativeFieldWidth>[0]): number => ARENA.width / nativeFieldWidth(records);
 
 const dist = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.y - b.y);
 const alive = (s: SimShip): boolean => s.ship.action !== "destroyed";
@@ -92,7 +119,8 @@ export type Sim = {
   launch(s: SimShip): void;
 };
 
-export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
+/** `scale`: arena units per native unit (fieldScaleOf); weapon ranges and projectile speeds are native numbers. */
+export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim => {
   const byId = new Map(ships.map((s) => [s.ship.id, s]));
   let tick = 0;
   let nextProjectile = 1;
@@ -117,9 +145,9 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
     const i = opponentsOf(s).nearest(s.ship.pos, onFieldNo);
     return i === null ? null : ships[i];
   };
-  const longestRange = (s: SimShip): number => Math.max(0, ...s.combat.mounts.map((m) => m.range)) * RANGE_SCALE;
+  const longestRange = (s: SimShip): number => Math.max(0, ...s.combat.mounts.map((m) => m.range)) * scale;
   const shortestRange = (s: SimShip): number =>
-    s.combat.mounts.length ? Math.min(...s.combat.mounts.map((m) => m.range)) * RANGE_SCALE : 0;
+    s.combat.mounts.length ? Math.min(...s.combat.mounts.map((m) => m.range)) * scale : 0;
 
   const chooseTarget = (s: SimShip): SimShip | null => {
     if (s.order?.kind === "attack") {
@@ -181,7 +209,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
     } else if (order?.kind === "hold" || s.ship.autonomy === "on-command") {
       s.ship.action = "idle";
     } else if (target && longestRange(s) > 0) {
-      moveToward(s, target.ship.pos, shortestRange(s) * HOLD_FRACTION);
+      moveToward(s, target.ship.pos, s.radius + shortestRange(s) * HOLD_FRACTION);
       s.ship.action = "attacking";
     } else {
       s.ship.action = "idle";
@@ -265,7 +293,8 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
       if (isMissile(mount) && !missileAllowed(s)) {
         return;
       }
-      if (dist(s.ship.pos, now.ship.pos) > mount.range * RANGE_SCALE) {
+      // The native measures from the muzzle (00457170); we measure from the hull's edge, the shooter's radius out from its centre.
+      if (dist(s.ship.pos, now.ship.pos) - s.radius > mount.range * scale) {
         return;
       }
       s.reloads[i] = Math.max(1, Math.round(mount.reload / NATIVE_FRAMES_PER_TICK));
@@ -292,7 +321,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng): Sim => {
           kind,
           damage,
           pos: { ...s.ship.pos },
-          speed: mount.speed * RANGE_SCALE * NATIVE_FRAMES_PER_TICK,
+          speed: mount.speed * scale * NATIVE_FRAMES_PER_TICK,
         });
       }
     });

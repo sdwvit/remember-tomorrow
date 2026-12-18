@@ -92,7 +92,7 @@ export type BattleResult = {
 /** The whole state the screen draws; a fresh object every tick (the screen may keep the previous one for interpolation). */
 export type BattleView = {
   tick: number;
-  /** The arena in world units; (0, 0) is the top left; the native field 0x6000 x 0x4800 is shown at 1/32. */
+  /** The arena in world units; (0, 0) is the top left; the whole native field of the battle is shown (sim.ts fieldScaleOf). */
   arena: { width: number; height: number };
   starName: string;
   ships: BattleShip[];
