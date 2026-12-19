@@ -637,6 +637,9 @@ export const D: Record<string, { uk: string }> = {
   "You can position your ships before the battle begins": {
     uk: "Ви можете розставити кораблі до початку бою",
   },
+  "Deployment: right-click inside the highlighted half to place the selected ships, then press Start": {
+    uk: "Розстановка: клацніть правою кнопкою в підсвіченій половині, щоб поставити вибрані кораблі, потім натисніть «Почати»",
+  },
   Orders: { uk: "Накази" },
   "Group orders": { uk: "Групові накази" },
   Groups: { uk: "Групи" },

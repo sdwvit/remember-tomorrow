@@ -96,6 +96,7 @@ const make = (deployment: boolean, mounts: unknown[] = []): BattleSession => {
     rng: seeded(),
     canRetreat: true,
     deployment,
+    attacker: deployment ? "enemy" : "player", // the player deploys when attacked: it defends the right half
   });
 };
 const idOf = (s: BattleSession, name: string, nth = 0): number => s.view().ships.filter((x) => x.name === name)[nth].id;
@@ -115,9 +116,48 @@ describe("deployment phase", () => {
   it("a move places the ship at once, wrapped into the arena", () => {
     const s = make(true);
     const cruiser = idOf(s, "Cruiser");
-    s.command({ type: "move", ships: [cruiser], to: { x: 100, y: 9999 } });
+    s.command({ type: "move", ships: [cruiser], to: { x: 700, y: 9999 } });
     const ship = s.view().ships.find((x) => x.id === cruiser)!;
-    expect(ship.pos).toEqual({ x: 100, y: 9999 % s.view().arena.height });
+    expect(ship.pos).toEqual({ x: 700, y: 9999 % s.view().arena.height });
+  });
+  it("the defender's ships go only into its half of the field, which the view names until start", () => {
+    const s = make(true);
+    const w = s.view().arena.width;
+    expect(s.view().deployZone).toEqual({ x0: w / 2, x1: w });
+    const cruiser = idOf(s, "Cruiser");
+    s.command({ type: "move", ships: [cruiser], to: { x: 100, y: 200 } });
+    expect(s.view().ships.find((x) => x.id === cruiser)!.pos.x).toBe(w / 2);
+    s.command({ type: "start" });
+    expect(s.view().deployZone).toBeNull();
+  });
+  it("ships placed on one spot are pushed apart, but may overlap once the fight runs", () => {
+    const s = make(true);
+    const ids = [idOf(s, "Cruiser", 0), idOf(s, "Cruiser", 1), idOf(s, "Carrier")];
+    const to = { x: 600, y: 300 };
+    s.command({ type: "move", ships: ids, to });
+    const placed = s.view().ships.filter((x) => ids.includes(x.id));
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const d = Math.hypot(placed[i].pos.x - placed[j].pos.x, placed[i].pos.y - placed[j].pos.y);
+        expect(d).toBeGreaterThanOrEqual(placed[i].radius! + placed[j].radius! - 1e-6);
+      }
+    }
+    // docked fighters stay in their carrier
+    const carrier = placed.find((x) => x.name === "Carrier")!;
+    for (const f of s.view().ships.filter((x) => x.docked)) {
+      expect(f.pos).toEqual(carrier.pos);
+    }
+    s.command({ type: "start" });
+    s.command({ type: "hold", ships: ids });
+    s.command({ type: "move", ships: ids, to });
+    for (let i = 0; i < 400; i++) {
+      s.step(1);
+    }
+    const near = s
+      .view()
+      .ships.filter((x) => ids.includes(x.id))
+      .every((x) => Math.hypot(x.pos.x - to.x, x.pos.y - to.y) <= 3);
+    expect(near).toBe(true);
   });
   it("the field wraps: a move across the edge goes the short way round and comes in at the other side", () => {
     const s = make(true);

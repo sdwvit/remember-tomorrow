@@ -137,6 +137,62 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   let selected: ShipId[] = [];
   let paused = false;
   let deployment = setup.deployment === true;
+  /** The player's half of the field, where deployment may put its ships: the attacker's is the left half, the defender's the right (placement.ts bands). */
+  const zone = attacker === "player" ? { x0: 0, x1: ARENA.width / 2 } : { x0: ARENA.width / 2, x1: ARENA.width };
+  /** A deployment spot: wrapped into the arena, then its x kept inside the player's half (y is free). */
+  const inZone = (p: Vec2): Vec2 => {
+    const w = wrapPos(p);
+    return { ...w, x: Math.min(zone.x1 - 1e-3, Math.max(zone.x0, w.x)) };
+  };
+  /** Deployment only: pushes the just-placed ships off each other and off the ships already there, so a group sent to one spot does not stack.
+   * A moved ship gives way to an unmoved one; two moved ships each give half. Docked fighters follow their carrier. In the fight ships may overlap. */
+  const spread = (moved: SimShip[]): void => {
+    const live = simShips.filter(
+      (s) => s.ship.side === "player" && s.ship.action !== "destroyed" && !s.ship.retreated && !s.ship.docked,
+    );
+    const free = new Set(moved.filter((s) => !s.ship.docked));
+    for (let pass = 0; pass < 60; pass++) {
+      let clear = true;
+      for (let i = 0; i < live.length; i++) {
+        for (let j = i + 1; j < live.length; j++) {
+          const a = live[i],
+            b = live[j];
+          const fa = free.has(a),
+            fb = free.has(b);
+          if (!fa && !fb) {
+            continue;
+          }
+          let d = delta(a.ship.pos, b.ship.pos);
+          let dist = Math.hypot(d.x, d.y);
+          const gap = a.radius + b.radius - dist;
+          if (gap <= 0) {
+            continue;
+          }
+          clear = false;
+          if (dist < 1e-6) {
+            const ang = ((a.ship.id * 7 + b.ship.id * 13) % 360) * (Math.PI / 180); // same spot: a fixed direction per pair
+            d = { x: Math.cos(ang), y: Math.sin(ang) };
+            dist = 1;
+          }
+          const ux = d.x / dist,
+            uy = d.y / dist;
+          const pa = fa && fb ? gap / 2 + 0.01 : fa ? gap + 0.01 : 0;
+          const pb = fa && fb ? gap / 2 + 0.01 : fb ? gap + 0.01 : 0;
+          a.ship.pos = inZone({ ...a.ship.pos, x: a.ship.pos.x - ux * pa, y: a.ship.pos.y - uy * pa });
+          b.ship.pos = inZone({ ...b.ship.pos, x: b.ship.pos.x + ux * pb, y: b.ship.pos.y + uy * pb });
+        }
+      }
+      if (clear) {
+        break;
+      }
+    }
+    for (const s of simShips) {
+      const c = s.ship.docked && s.ship.carrierId !== null ? shipById.get(s.ship.carrierId) : undefined;
+      if (c) {
+        s.ship.pos = { ...c.pos };
+      }
+    }
+  };
   const now = setup.now ?? (() => performance.now());
   let ran = 0; // real ms the fight has run
   let homingAt = 0; // `ran` at the last sim.checkHoming
@@ -175,6 +231,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     groups: groups.map((g) => [...g]),
     paused: paused || deployment,
     deployment,
+    deployZone: deployment ? { ...zone } : null,
     canRetreat: setup.canRetreat && result === null && playerIds(canFlee).length > 0,
     result,
   });
@@ -223,12 +280,16 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   /** During deployment a move places the ship at once; during the fight it is an order. A plain move replaces the ship's orders;
    * `push` puts it on top: the ship goes there first, then carries on with the order it had (and the rest of its queue). */
   const move = (ids: ShipId[], to: Vec2, push: boolean): void => {
-    for (const s of mine(ids)) {
+    const group = mine(ids);
+    for (const s of group) {
       if (deployment) {
-        s.ship.pos = wrapPos(to);
+        s.ship.pos = inZone(to);
       } else {
         give(s, { kind: "move", to: wrapPos(to) }, push);
       }
+    }
+    if (deployment) {
+      spread(group);
     }
   };
   const formation = (cmd: Extract<BattleCommand, { type: "formation" }>): void => {
@@ -254,12 +315,15 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
           ? scatterSpot(s.ship.pos, setup.rng)
           : { x: centre.x + offsets[i].x, y: centre.y + offsets[i].y };
       if (deployment) {
-        s.ship.pos = wrapPos(slot);
+        s.ship.pos = inZone(slot);
       } else {
         s.order = { kind: "move", to: wrapPos(slot) };
         s.queue = undefined;
       }
     });
+    if (deployment) {
+      spread(group);
+    }
   };
   /** Fighters of the given ships: the ships themselves when fighters, the hangar children when carriers. */
   const fightersOf = (ids: ShipId[]): SimShip[] => {

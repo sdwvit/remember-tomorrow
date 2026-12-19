@@ -602,7 +602,12 @@ export const BattleScreen = ({
         <BattlePanel view={view} send={send} armed={armed} setArmed={setArmed} />
       )}
       {!preview && view.deployment && !done && (
-        <div className="battle__banner">{t("You can position your ships before the battle begins")}</div>
+        <div className="battle__banner battle__banner--deploy" data-testid="battle-deploy-banner">
+          <div>{t("You can position your ships before the battle begins")}</div>
+          <div className="battle__banner-hint">
+            {t("Deployment: right-click inside the highlighted half to place the selected ships, then press Start")}
+          </div>
+        </div>
       )}
       {!preview && (
         <div className="battle__footer">

@@ -143,6 +143,8 @@ export type BattleView = {
   paused: boolean;
   /** True while the player may still arrange ships before the fight (native: "You can position your ships before the battle begins"): the clock does not run, move commands place ships at once, `start` ends it. */
   deployment?: boolean;
+  /** During deployment: the player's half of the field (arena x from x0 to x1, any y), the only place its ships may be put. Null or absent otherwise. */
+  deployZone?: { x0: number; x1: number } | null;
   /** The ten control groups (native Create group / Group n), each a list of ship ids; index 0 = group 1. */
   groups?: ShipId[][];
   /** True when the player may still order a retreat (a retreat link exists). */

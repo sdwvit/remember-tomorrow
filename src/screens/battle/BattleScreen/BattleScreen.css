@@ -129,6 +129,25 @@
   animation: battle-banner-fade 6s ease-out forwards;
   pointer-events: none;
 }
+.battle__banner--deploy {
+  /* the deployment phase lasts until Start: the banner stays, pulsing gently */
+  text-align: center;
+  animation: battle-deploy-pulse 2.4s ease-in-out infinite;
+}
+.battle__banner-hint {
+  margin-top: 4px;
+  font-size: 0.8em;
+  color: #c8d4e0;
+}
+@keyframes battle-deploy-pulse {
+  0%,
+  100% {
+    border-color: #d8c068;
+  }
+  50% {
+    border-color: #6a5a20;
+  }
+}
 @keyframes battle-banner-fade {
   0%,
   70% {

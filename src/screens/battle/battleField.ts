@@ -356,6 +356,9 @@ export const drawField = (
   const onScreen = (sx: number, sy: number) => sx >= -m && sx <= w + m && sy >= -m && sy <= h + m;
   const sel = new Set<ShipId>(view.selected);
   const copies = arenaCopies(pr, view.arena); // every ship, shot and mark is drawn in each copy of the wrapping field that shows
+  if (view.deployZone) {
+    drawDeployZone(ctx, view.deployZone, view.arena.height, pr, copies);
+  }
   if (view.selected.length && opts.orders !== false) {
     const byId = new Map(view.ships.map((s) => [s.id, s]));
     ctx.setLineDash([4, 6]);
@@ -740,6 +743,47 @@ const drawHpBars = (ctx: CanvasRenderingContext2D, bars: HpBar[]) => {
   }
 };
 
+const DEPLOY_FILL = "rgba(90, 170, 255, 0.07)",
+  DEPLOY_EDGE = "rgba(120, 190, 255, 0.55)";
+/** Deployment: the player's half of the field, tinted and outlined in the field plane, in every copy of the wrapping field. */
+const drawDeployZone = (
+  ctx: CanvasRenderingContext2D,
+  zone: { x0: number; x1: number },
+  height: number,
+  pr: Proj,
+  copies: Copy[],
+) => {
+  const corners = [
+    toScreen(pr, zone.x0, 0),
+    toScreen(pr, zone.x1, 0),
+    toScreen(pr, zone.x1, height),
+    toScreen(pr, zone.x0, height),
+  ];
+  ctx.beginPath();
+  for (const c of copies) {
+    corners.forEach((q, i) => (i ? ctx.lineTo(q.sx + c.dsx, q.sy + c.dsy) : ctx.moveTo(q.sx + c.dsx, q.sy + c.dsy)));
+    ctx.closePath();
+  }
+  ctx.fillStyle = DEPLOY_FILL;
+  ctx.fill();
+  // only the two edges across the field: top and bottom wrap into the next copy's zone
+  ctx.beginPath();
+  for (const c of copies) {
+    for (const [a, b] of [
+      [0, 3],
+      [1, 2],
+    ]) {
+      ctx.moveTo(corners[a].sx + c.dsx, corners[a].sy + c.dsy);
+      ctx.lineTo(corners[b].sx + c.dsx, corners[b].sy + c.dsy);
+    }
+  }
+  ctx.setLineDash([8, 6]);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = DEPLOY_EDGE;
+  ctx.stroke();
+  ctx.setLineDash([]);
+};
+
 // ---- minimap: the whole arena in a small canvas, ships as dots by side, the viewport as a rectangle; a click or drag recentres the camera ----
 export const minimapScale = (arena: BattleView["arena"], w: number, h: number) =>
   Math.min(w / arena.width, h / arena.height);
@@ -768,6 +812,10 @@ export const drawMinimap = (
   ctx.strokeStyle = "#1c2a40";
   ctx.lineWidth = 1;
   ctx.strokeRect(ox + 0.5, oy + 0.5, view.arena.width * k - 1, view.arena.height * k - 1);
+  if (view.deployZone) {
+    ctx.fillStyle = "rgba(90, 170, 255, 0.18)";
+    ctx.fillRect(ox + view.deployZone.x0 * k, oy, (view.deployZone.x1 - view.deployZone.x0) * k, view.arena.height * k);
+  }
   for (const side of SIDES) {
     ctx.fillStyle = COLORS[side].stroke;
     ctx.beginPath();
