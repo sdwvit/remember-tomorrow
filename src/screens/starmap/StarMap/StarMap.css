@@ -332,7 +332,7 @@
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%2300e800'/><path d='M10 1V5M10 15V19M1 10H5M15 10H19' stroke='%2300e800' stroke-width='1'/></svg>")
       10 10,
     crosshair;
-  animation: starmap-lock-reach 600ms step-end infinite; /* the ring falls onto the target */
+  animation: starmap-lock-reach 800ms step-end infinite; /* the ticks slide in towards the point and back, the ring stays */
 }
 
 /* "Attack" armed: the same target cursor, red over an enemy fleet the selected fleet can attack */
@@ -342,83 +342,107 @@
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23ff2020'/><path d='M10 1V5M10 15V19M1 10H5M15 10H19' stroke='%23ff2020' stroke-width='1'/></svg>")
       10 10,
     crosshair;
-  animation: starmap-lock-enemy 600ms step-end infinite;
+  animation: starmap-lock-enemy 800ms step-end infinite;
 }
 
-/* the locked-on cursor frames: a ring falling onto the point (cursor images are not animated themselves) */
+/* the locked-on cursor frames: the ticks sliding in towards the point and back (cursor images are not animated themselves) */
 @keyframes starmap-lock-reach {
   0% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='10' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%2300e800'/><path d='M14 1V5M14 23V27M1 14H5M23 14H27' stroke='%2300e800' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%2300e800'/><path d='M10 1V5M10 15V19M1 10H5M15 10H19' stroke='%2300e800' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
-  17% {
+  13% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='9' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%2300e800'/><path d='M14 2V6M14 22V26M2 14H6M22 14H26' stroke='%2300e800' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%2300e800'/><path d='M10 2V6M10 14V18M2 10H6M14 10H18' stroke='%2300e800' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
-  33% {
+  25% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='8' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%2300e800'/><path d='M14 3V7M14 21V25M3 14H7M21 14H25' stroke='%2300e800' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%2300e800'/><path d='M10 3V7M10 13V17M3 10H7M13 10H17' stroke='%2300e800' stroke-width='1'/></svg>")
+        10 10,
+      crosshair;
+  }
+  38% {
+    cursor:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%2300e800'/><path d='M10 4V8M10 12V16M4 10H8M12 10H16' stroke='%2300e800' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
   50% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='7' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%2300e800'/><path d='M14 4V8M14 20V24M4 14H8M20 14H24' stroke='%2300e800' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%2300e800'/><path d='M10 5V9M10 11V15M5 10H9M11 10H15' stroke='%2300e800' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
-  67% {
+  63% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%2300e800'/><path d='M14 5V9M14 19V23M5 14H9M19 14H23' stroke='%2300e800' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%2300e800'/><path d='M10 4V8M10 12V16M4 10H8M12 10H16' stroke='%2300e800' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
-  83% {
+  75% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%2300e800'/><path d='M14 5V9M14 19V23M5 14H9M19 14H23' stroke='%2300e800' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%2300e800'/><path d='M10 3V7M10 13V17M3 10H7M13 10H17' stroke='%2300e800' stroke-width='1'/></svg>")
+        10 10,
+      crosshair;
+  }
+  88% {
+    cursor:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%2300e800' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%2300e800'/><path d='M10 2V6M10 14V18M2 10H6M14 10H18' stroke='%2300e800' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
 }
 @keyframes starmap-lock-enemy {
   0% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='10' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%23ff2020'/><path d='M14 1V5M14 23V27M1 14H5M23 14H27' stroke='%23ff2020' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23ff2020'/><path d='M10 1V5M10 15V19M1 10H5M15 10H19' stroke='%23ff2020' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
-  17% {
+  13% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='9' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%23ff2020'/><path d='M14 2V6M14 22V26M2 14H6M22 14H26' stroke='%23ff2020' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23ff2020'/><path d='M10 2V6M10 14V18M2 10H6M14 10H18' stroke='%23ff2020' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
-  33% {
+  25% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='8' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%23ff2020'/><path d='M14 3V7M14 21V25M3 14H7M21 14H25' stroke='%23ff2020' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23ff2020'/><path d='M10 3V7M10 13V17M3 10H7M13 10H17' stroke='%23ff2020' stroke-width='1'/></svg>")
+        10 10,
+      crosshair;
+  }
+  38% {
+    cursor:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23ff2020'/><path d='M10 4V8M10 12V16M4 10H8M12 10H16' stroke='%23ff2020' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
   50% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='7' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%23ff2020'/><path d='M14 4V8M14 20V24M4 14H8M20 14H24' stroke='%23ff2020' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23ff2020'/><path d='M10 5V9M10 11V15M5 10H9M11 10H15' stroke='%23ff2020' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
-  67% {
+  63% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%23ff2020'/><path d='M14 5V9M14 19V23M5 14H9M19 14H23' stroke='%23ff2020' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23ff2020'/><path d='M10 4V8M10 12V16M4 10H8M12 10H16' stroke='%23ff2020' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
-  83% {
+  75% {
     cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='14' cy='14' r='1' fill='%23ff2020'/><path d='M14 5V9M14 19V23M5 14H9M19 14H23' stroke='%23ff2020' stroke-width='1'/></svg>")
-        14 14,
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23ff2020'/><path d='M10 3V7M10 13V17M3 10H7M13 10H17' stroke='%23ff2020' stroke-width='1'/></svg>")
+        10 10,
+      crosshair;
+  }
+  88% {
+    cursor:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23ff2020'/><path d='M10 2V6M10 14V18M2 10H6M14 10H18' stroke='%23ff2020' stroke-width='1'/></svg>")
+        10 10,
       crosshair;
   }
 }
