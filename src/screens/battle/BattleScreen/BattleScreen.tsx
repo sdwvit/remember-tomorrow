@@ -418,19 +418,20 @@ export const BattleScreen = ({
           }}
           onContextMenu={(e) => e.preventDefault()}
         />
-        {!preview && (
-          <canvas
-            ref={mini}
-            className="battle__minimap"
-            data-testid="battle-minimap"
-            onPointerDown={(e) => {
-              (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-              miniTo(e);
-            }}
-            onPointerMove={(e) => e.buttons & 1 && miniTo(e)}
-          />
-        )}
       </div>
+      {/* over the field, the top bar and the footer (outside the stage's stacking context) */}
+      {!preview && (
+        <canvas
+          ref={mini}
+          className="battle__minimap"
+          data-testid="battle-minimap"
+          onPointerDown={(e) => {
+            (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+            miniTo(e);
+          }}
+          onPointerMove={(e) => e.buttons & 1 && miniTo(e)}
+        />
+      )}
       {!preview && panel && (
         <BattlePanel view={view} send={send} armed={armed} setArmed={setArmed} zoom={(d) => zoomBy(d)} />
       )}
