@@ -510,10 +510,12 @@ export const drawField = (
   }
   // The selection marker is the star map's (mapCanvas.ts brackets): white 1 px corner brackets with 5 px arms, 2 px outside the mark,
   // with the ship's hp and, under it, its energy shield (light blue) as dashed bars (15 px dashes, 1 px gaps, 6 px tall; at least 10 dashes, smaller in a small rect) inside them along the top.
+  // Inside the brackets of a selected ship, at the bottom left, its project (design) name.
   // Zoomed in to S >= HP_ALL_S every live ship shows its bars, selected or not (in the same place, without the brackets).
   const allBars = spriteScale(pr, view.fieldScale ?? 1 / 16, dpr) >= HP_ALL_S - 1e-6;
   if (sel.size || allBars) {
     const bars: HpBar[] = [];
+    const names: { x: number; y: number; text: string }[] = [];
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -548,6 +550,7 @@ export const drawField = (
           ctx.moveTo(x1 - c, y1);
           ctx.lineTo(x1, y1);
           ctx.lineTo(x1, y1 - c);
+          names.push({ x: x0 + 1.5, y: y1 - 1.5, text: s.name });
         }
         // inside the brackets along the top, 2 px in from them: the hp, the shield (if any) just under it
         const f = s.maxHp > 0 ? Math.max(0, s.hp) / s.maxHp : 0,
@@ -566,6 +569,16 @@ export const drawField = (
     }
     ctx.stroke();
     drawHpBars(ctx, bars);
+    // a selected ship's project (design) name, inside its brackets at the bottom left, in the star map's label font
+    if (names.length) {
+      ctx.font = SHIP_NAME_FONT;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      ctx.fillStyle = "#fff";
+      for (const l of names) {
+        ctx.fillText(l.text, l.x, l.y);
+      }
+    }
   }
   if (opts.pings?.length) {
     drawPings(ctx, view, pr, copies, opts.pings, opts.now ?? 0, onScreen);
@@ -658,6 +671,8 @@ const HP_DASH = 15,
   HP_H = 6,
   HP_MIN_DASHES = 10,
   HP_ALL_S = 1 / 8; // the zoom (S, spriteScale) from which every ship shows its hp bars, not only the selected
+/** The font of a selected ship's name under its brackets (the star map's LABEL_FONT), inside its brackets at the bottom left. */
+const SHIP_NAME_FONT = "13px PTN77F, sans-serif";
 /** The dashes of a bar w px wide and its height: the whole number nearest to HP_DASH wide each, stretched to fit; a bar too narrow for
  * HP_MIN_DASHES full dashes keeps HP_MIN_DASHES (fewer only when they would be under 1 px) and its dashes and height shrink in proportion; a height under half a pixel gives 0, and then the bars are not drawn. */
 export const hpBarLayout = (w: number): { n: number; h: number } => {
