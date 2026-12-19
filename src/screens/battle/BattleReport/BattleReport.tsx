@@ -29,6 +29,12 @@ import "./BattleReport.css";
 // and one AG Grid (the economy tables' setup) with a row per ship of both sides: hull left, fate, shots fired and landed per weapon kind, damage dealt and taken, kills. No native counterpart.
 
 type Kind = BattleProjectile["kind"];
+/** What each weapon kind is good at: the tooltip of its column header and of its line in the side totals. */
+const KIND_HINTS: Record<Kind, string> = {
+  beam: "Hitscan weapon: every shot reaches its target",
+  bolt: "A balance between projectile speed and damage",
+  rocket: "Highest damage, but easily stopped by laser weapons or shields",
+};
 const KINDS: [Kind, string][] = [
   ["beam", "Laser"],
   ["bolt", "Plasma"],
@@ -176,6 +182,7 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       colId: k,
       headerName: t(label),
       headerClass: `report__head--${k}`,
+      headerTooltip: t(KIND_HINTS[k]),
       valueGetter: (p) => p.data?.shots[k].hit ?? 0,
       valueFormatter: (p) => {
         const w = p.data?.shots[k];
@@ -250,7 +257,9 @@ const SideSummary = ({ title, races, rows }: { title: string; races: string; row
           const w = s.shots[k];
           return (
             <div key={k} className={`report__weapon report__weapon--${k}${w.fired ? "" : " is-idle"}`}>
-              <span className="report__weaponname">{t(label)}</span>
+              <span className="report__weaponname" title={t(KIND_HINTS[k])}>
+                {t(label)}
+              </span>
               <span>
                 {w.hit} / {w.fired}
               </span>
