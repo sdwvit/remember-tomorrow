@@ -1,8 +1,9 @@
 // Client-side routing (History API). The store stays the source of truth: store -> URL via pushState, URL -> store on popstate and at load.
 // A game screen with no game (no restored autosave) goes back to "/".
+// An open battle is /battle: Back does not leave it (the result must be accepted), and /battle with no battle open is the star map.
 import { host } from "../host/host";
 import { game, restored, useGame } from "./store";
-import { needsGame, pathFor, routeFor, withBase } from "./routes";
+import { BATTLE_PATH, needsGame, pathFor, routeFor, withBase } from "./routes";
 
 export type RouterDeps = {
   restored: Promise<boolean>;
@@ -44,6 +45,9 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
     if (needsGame(r.screen) && !d.hasEngine()) {
       history.replaceState(null, "", withBase("/"));
       apply("/");
+    } else if (r.battle && !useGame.getState().battle) {
+      // a battle is not saved: /battle after a reload, or Forward to a finished one, is the star map
+      history.replaceState(null, "", withBase("/starmap"));
     }
   };
 
@@ -51,7 +55,10 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
     if (
       !settled ||
       applying ||
-      (g.screen === prev.screen && g.settingsOpen === prev.settingsOpen && g.economyPlanetId === prev.economyPlanetId)
+      (g.screen === prev.screen &&
+        g.settingsOpen === prev.settingsOpen &&
+        g.economyPlanetId === prev.economyPlanetId &&
+        !g.battle === !prev.battle)
     ) {
       return;
     }
@@ -59,13 +66,26 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
       screen: g.screen,
       settings: g.settingsOpen,
       planetId: g.economyPlanetId ?? undefined,
+      battle: !!g.battle || undefined,
     });
     if (path !== location.pathname) {
-      history.pushState(null, "", path);
+      // a finished battle's entry becomes the screen after it, so Back does not reopen /battle
+      if (prev.battle && !g.battle) {
+        history.replaceState(null, "", path);
+      } else {
+        history.pushState(null, "", path);
+      }
     }
   });
   const onPop = () => {
     if (!settled) {
+      return;
+    }
+    if (useGame.getState().battle) {
+      // Back during a battle stays in it
+      if (!routeFor(location.pathname).battle) {
+        history.pushState(null, "", withBase(BATTLE_PATH));
+      }
       return;
     }
     apply(location.pathname);

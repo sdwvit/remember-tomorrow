@@ -46,6 +46,8 @@ describe("path <-> route", () => {
     });
     expect(pathFor({ screen: "economy", settings: false, planetId: 12 })).toBe("/economy/12");
     expect(routeFor("/nope")).toEqual({ screen: "menu", settings: false });
+    expect(routeFor("/battle")).toEqual({ screen: "starmap", settings: false, battle: true });
+    expect(pathFor({ screen: "starmap", settings: false, battle: true })).toBe("/battle");
   });
 });
 
@@ -75,6 +77,33 @@ describe("router", () => {
     expect(location.pathname).toBe("/settings");
     act(() => useGame.setState({ settingsOpen: false }));
     expect(location.pathname).toBe("/");
+  });
+
+  it("an open battle is /battle, Back stays in it, and the finished battle's entry becomes the star map", async () => {
+    await start(withGame);
+    act(() => useGame.setState({ screen: "starmap", battle: null }));
+    act(() => useGame.setState({ battle: {} as never }));
+    expect(location.pathname).toBe("/battle");
+    await act(async () => {
+      history.back();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(location.pathname).toBe("/battle");
+    expect(useGame.getState().battle).not.toBeNull();
+    act(() => useGame.setState({ battle: null, screen: "starmap" }));
+    expect(location.pathname).toBe("/starmap");
+    await act(async () => {
+      history.back();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(location.pathname).toBe("/starmap"); // the entry before the battle, not /battle
+  });
+
+  it("/battle with no battle open (a reload) is the star map", async () => {
+    go("/battle");
+    await start(withGame);
+    expect(useGame.getState().screen).toBe("starmap");
+    expect(location.pathname).toBe("/starmap");
   });
 
   it("deep link with a restored game opens that screen and marks the game running (refresh keeps progress)", async () => {

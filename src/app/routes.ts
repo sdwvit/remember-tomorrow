@@ -17,15 +17,21 @@ const withoutBase = (path: string): string =>
   BASE && (path === BASE || path.startsWith(`${BASE}/`)) ? path.slice(BASE.length) || "/" : path;
 const BY_PATH = new Map(Object.entries(PATH).map(([s, p]) => [p, s as ScreenName]));
 export const SETTINGS_PATH = "/settings"; // the menu with the settings overlay open
+export const BATTLE_PATH = "/battle"; // an open tactical battle over the star map
 
 // /economy/<planetId> is the economy screen of one planet (planetId only on the economy screen)
+// /battle is the battle screen, which covers the star map; battle is set only there
 export type Route = {
   screen: ScreenName;
   settings: boolean;
   planetId?: number;
+  battle?: boolean;
 };
 
 const rawPathFor = (r: Route): string => {
+  if (r.battle) {
+    return BATTLE_PATH;
+  }
   if (r.screen === "menu" && r.settings) {
     return SETTINGS_PATH;
   }
@@ -41,6 +47,9 @@ export const routeFor = (pathname: string | undefined): Route => {
   const p = withoutBase((pathname ?? "/").replace(/\/+$/, "") || "/");
   if (p === SETTINGS_PATH) {
     return { screen: "menu", settings: true };
+  }
+  if (p === BATTLE_PATH) {
+    return { screen: "starmap", settings: false, battle: true };
   }
   const pl = /^\/economy\/(\d+)$/.exec(p);
   if (pl) {
