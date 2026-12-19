@@ -1,8 +1,8 @@
 // Contract of the interactive tactical battle (RT-190), engine side <-> battle screen. The screen only reads a BattleView and sends BattleCommands; it never touches the sim.
 //
 // Native shape (scoped from 004aae30 / 0044c470 / StartE1XE 0045e1c0 / frame loop 0045ac70): the player enters a real-time fight when a fleet meets a hostile one at a star (BattleHost.interactiveBattle).
-// 004aae30 builds the two ship lists (the player's side DAT_005193dc and the other DAT_0051a444, each ship a 0x6d0-byte record linked by +0x6cc), StartE1XE runs frames
-// (0045ac70: per frame the ship AI 0047a330, movement 004720f0, weapons 0047fb10, collisions 00465cc0, projectiles 0045d230, until a side has no ships or the player retreats)
+// 004aae30 builds the two ship lists (the player's side DAT_0051a444 and the other DAT_005193dc, whose ships 0045deb0 sends off when they are losing; each ship a 0x6d0-byte record linked by +0x6cc), StartE1XE runs frames
+// (0045ac70: per frame the ship AI 0047a330, movement 004720f0, weapons 0047fb10, collisions 00465cc0, projectiles 0045d230, until a side has no ships on the field: destroyed or retreated)
 // and returns true when the other side is empty; 004ab510 then applies the losses to the star's fleets and the script event "BATTLE FINISHED" goes out.
 // Plain JS numbers; positions are in world units of the arena (the arena is 768 x 576; ranges and speeds are the native numbers scaled to it, see sim.ts).
 

@@ -56,6 +56,7 @@ export const makeTurnHost = (script: ScriptHost, economy?: Omit<ColonizeEnv, "g"
         star: ctx.star,
         opponent: ctx.opponent,
         playerRetreat: ctx.playerRetreat,
+        opponentRetreat: ctx.opponentRetreat,
         playerAttacked: ctx.fleetOwnerIsForeign,
       });
     },

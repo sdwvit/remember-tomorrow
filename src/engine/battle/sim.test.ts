@@ -88,7 +88,7 @@ const entry = (
 const fight = (player: SideEntry[], enemy: SideEntry[], now?: () => number) => {
   let seed = 7;
   const rng = () => (seed = (seed * 1103515245 + 12345) & 0x7fff);
-  const sides = { player, enemy } as BattleSides;
+  const sides = { player, enemy: enemy.map((e) => ({ ...e, canRetreat: false })) } as BattleSides; // the opponent has no retreat link here
   return createBattleSession({
     starName: "Test",
     sides,

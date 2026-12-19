@@ -209,4 +209,64 @@ describe("battle setup (batch a)", () => {
     s.command({ type: "retreat" });
     expect(s.view().result).toBeNull();
   });
+
+  describe("the opponent retreats", () => {
+    const gun = {
+      hullSlot: 0,
+      damage: 0,
+      damage2: 0,
+      range: 1,
+      range2: 1,
+      speed: 10,
+      reload: 1000,
+      count: 1,
+      arcA: 0,
+      arcB: 0,
+      weaponKind: 0,
+    };
+    const armed = (e: SideEntry, attack: number, pos: { x: number; y: number }): SideEntry => {
+      e.design.attack = attack;
+      e.design.combat!.mounts = [{ ...gun }] as never;
+      e.pos = pos;
+      return e;
+    };
+    const fight = (player: SideEntry[], enemy: SideEntry[]) => {
+      const s = createBattleSession({ starName: "Sol", sides: { player, enemy }, rng: rng(), canRetreat: false });
+      s.command({ type: "start" });
+      return s;
+    };
+
+    it("an unarmed opponent ship that can retreat leaves at once; with none left on the field the player has won, it a survivor", () => {
+      const s = fight([armed(entry(6, "Cruiser", 2), 1, { x: 100, y: 288 })], [entry(2, "Freighter", 3, true)]);
+      s.step(2); // ordered after the first frame, on its way from the next
+      expect(s.view().ships.find((x) => x.name === "Freighter")!.order).toBe("retreat");
+      const r = s.step(3000).result!;
+      expect(r.outcome).toBe("won");
+      expect(r.enemySurvivors).toEqual([{ name: "Freighter", count: 3 }]);
+    });
+    it("an unarmed opponent ship without the range to retreat stays", () => {
+      const s = fight([armed(entry(6, "Cruiser", 2), 1, { x: 100, y: 288 })], [entry(2, "Freighter", 3)]);
+      s.step(50);
+      expect(s.view().ships.find((x) => x.name === "Freighter")!.order).not.toBe("retreat");
+    });
+    it("after 100 frames an opponent facing hopeless odds sends its ships with no player ship near off the field", () => {
+      const s = fight(
+        [armed(entry(6, "Cruiser", 2), 1000, { x: 100, y: 288 })],
+        [armed(entry(2, "Raider", 2, true), 1, { x: 700, y: 288 })],
+      );
+      const raider = () => s.view().ships.find((x) => x.name === "Raider")!;
+      s.step(100);
+      expect(raider().order).not.toBe("retreat");
+      s.step(2); // weighed after frame 101, on its way from the next
+      expect(raider().order).toBe("retreat");
+    });
+    it("even odds: the opponent stays and fights", () => {
+      const s = fight(
+        [armed(entry(6, "Cruiser", 2), 1, { x: 100, y: 288 })],
+        [armed(entry(2, "Raider", 2, true), 1, { x: 700, y: 288 })],
+      );
+      s.step(200);
+      expect(s.view().ships.find((x) => x.name === "Raider")!.order).not.toBe("retreat");
+    });
+  });
 });

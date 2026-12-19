@@ -47,12 +47,13 @@ const entriesOf = (fl: Fleet, retreatRange: number | null): SideEntry[] => {
   return out;
 };
 
-/** `playerRetreatRange` is the jump length of the player's retreat link (DAT_005b4698 +8), null when the player cannot retreat; the enemy side never retreats from the battle screen. */
+/** `playerRetreatRange` / `opponentRetreatRange` are the jump lengths of the two sides' retreat links (DAT_005b4698 / DAT_005b469c +8), null when that side cannot retreat. */
 export const buildBattleSides = (
   g: Galaxy,
   star: Star,
   first: Empire,
   playerRetreatRange: number | null,
+  opponentRetreatRange: number | null = null,
 ): BattleSides => {
   const sides: BattleSides = { player: [], enemy: [] };
   for (const fl of star.fleets) {
@@ -62,7 +63,7 @@ export const buildBattleSides = (
   }
   for (const fl of star.fleets) {
     if (g.races[first].enemies.has(fl.owner)) {
-      sides.enemy.push(...entriesOf(fl, null));
+      sides.enemy.push(...entriesOf(fl, opponentRetreatRange));
     }
   }
   return sides;

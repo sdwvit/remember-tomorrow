@@ -1,7 +1,8 @@
 // The interactive battle between the AI turn and the player: 004aae30 + 0044c470 build the fight and block in the battle screen, 004ab510 then applies the losses.
 // The web cannot block inside the turn, so the turn only parks the session here (BattleSlot) and the player's `battleResult` command applies the result later.
 // A retreat sends the player's surviving fleets to the star of the retreat link (004ab510: route search, 004ad960); a fleet without a route is lost.
-// APPROXIMATION: the opponent's own retreat link (DAT_005b469c) is not used, and the groups' order states are not reset (native 004ab510 clears them).
+// The opponent's ships retreat by its own link (DAT_005b469c): when the player wins and opponent ships are left (they fled the field), their fleets go to its star.
+// APPROXIMATION: the groups' order states are not reset (native 004ab510 clears them).
 import { killFleet } from "../ai/arrival";
 import type { BattleHost } from "../ai/battle";
 import { hangarDivisor, type Empire, type Galaxy, type Star, type StarLink } from "../ai/model";
@@ -18,6 +19,8 @@ export type BattleSetup = {
   star: Star;
   opponent: Empire;
   playerRetreat: StarLink | null;
+  /** The opponent's retreat link (DAT_005b469c); absent (a save made before it was kept) = none. */
+  opponentRetreat?: StarLink | null;
   playerAttacked: boolean;
   /** The fight's own random stream (MSVC rand seeded with this, one draw of the game's stream when it started): the fight does not draw from the game's
    * stream, so the game's random state is the same however the fight goes, and the fight replays the same from a save. DEVIATION: native fights draw from the one CRT rand. */
@@ -91,9 +94,9 @@ const announceBattle = (g: Galaxy, host: BattleHost, star: Star, opponent: Empir
     { kind: 0, value: result.outcome === "won" ? 1 : 0 },
   ]);
 
-/** 004ab510, retreat branch: every surviving fleet of the player goes to the star of the retreat link, or dies when there is no route. */
-const retreatFleets = (g: Galaxy, host: BattleHost, star: Star, sides: BattleSides, link: StarLink): void => {
-  for (const fleet of new Set(sides.player.map((e) => e.fleet))) {
+/** 004ab510, retreat branch: every surviving fleet of the side goes to the star of the retreat link, or dies when there is no route. */
+const retreatFleets = (g: Galaxy, host: BattleHost, star: Star, entries: SideEntry[], link: StarLink): void => {
+  for (const fleet of new Set(entries.map((e) => e.fleet))) {
     if (fleet.groups.length === 0 || fleet.star !== star || fleet.route.length > 0) {
       continue;
     }
@@ -120,7 +123,13 @@ export const startInteractiveBattle = (
 ): void => {
   const stream = new MsvcRng(ctx.seed),
     rng = () => stream.rand();
-  const sides = buildBattleSides(g, ctx.star, g.player, ctx.playerRetreat ? ctx.playerRetreat.dist : null);
+  const sides = buildBattleSides(
+    g,
+    ctx.star,
+    g.player,
+    ctx.playerRetreat ? ctx.playerRetreat.dist : null,
+    ctx.opponentRetreat ? ctx.opponentRetreat.dist : null,
+  );
   const session = createBattleSession({
     starName: ctx.star.name,
     sides,
@@ -140,7 +149,10 @@ export const startInteractiveBattle = (
       slot.pending = null;
       applyBattleResult(g, host, ctx.star, sides, result);
       if (result.outcome === "retreated" && ctx.playerRetreat) {
-        retreatFleets(g, host, ctx.star, sides, ctx.playerRetreat);
+        retreatFleets(g, host, ctx.star, sides.player, ctx.playerRetreat);
+      }
+      if (result.outcome === "won" && ctx.opponentRetreat) {
+        retreatFleets(g, host, ctx.star, sides.enemy, ctx.opponentRetreat); // the opponent's survivors left the field by retreating
       }
       announceBattle(g, host, ctx.star, ctx.opponent, result);
       unlinkKilledFleets(g); // the fight ran outside the fleet step, whose sweep would leave the dead fleets listed until the next step

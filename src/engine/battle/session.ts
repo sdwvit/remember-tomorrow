@@ -1,5 +1,6 @@
 // The battle session the screen talks to (types.ts BattleSession): arena setup, ships from the side lists, selection / pause / retreat orders, the frame step (sim.ts).
 import type { BattleSides, SideEntry } from "./sides";
+import { shipStrength, winProbability, type Strength } from "../ai/strength";
 import { formationOffsets } from "./formation";
 import { placeShips } from "./placement";
 import { ARENA, createShip, delta, wrapPos, type BattleRng } from "./ship";
@@ -36,9 +37,19 @@ export type BattleSetup = {
 };
 
 const GROUP_SLOTS = 10;
+/** 0045deb0: the opponent weighs its odds once, after this many native frames (one tick each) of fighting (DAT_005b4450 > 100). */
+const ODDS_AFTER_TICKS = 100;
+/** 0045deb0: the opponent's ships flee when the player's win chance (00499520, per mille) is above this. */
+const HOPELESS_ODDS = 900;
 
 /** The ships of both sides; a hangar child is created after its carrier so that it can name it. `fixed` gets the ships whose entry gives their spot. */
-const spawnShips = (sides: BattleSides, rng: BattleRng, scale: number, fixed: Set<ShipId>): SimShip[] => {
+const spawnShips = (
+  sides: BattleSides,
+  rng: BattleRng,
+  scale: number,
+  fixed: Set<ShipId>,
+  strengths: Map<ShipId, Strength>,
+): SimShip[] => {
   const ships: SimShip[] = [];
   let nextId = 1;
   for (const side of ["player", "enemy"] as const) {
@@ -61,6 +72,7 @@ const spawnShips = (sides: BattleSides, rng: BattleRng, scale: number, fixed: Se
       if (entry.pos) {
         fixed.add(ship.id);
       }
+      strengths.set(ship.id, shipStrength(entry.design));
       carrierIds.set(entry.group, ship.id);
       carrierPos.set(ship.id, ship.pos);
       const combat = entry.design.combat ?? {
@@ -119,7 +131,8 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     })),
   );
   const fixed = new Set<ShipId>();
-  const simShips = spawnShips(setup.sides, setup.rng, scale, fixed);
+  const strengths = new Map<ShipId, Strength>();
+  const simShips = spawnShips(setup.sides, setup.rng, scale, fixed, strengths);
   const attacker = setup.attacker ?? "player";
   placeShips(simShips, attacker, scale, setup.rng, fixed);
   const ships = simShips.map((s) => s.ship);
@@ -471,6 +484,52 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         return;
     }
   };
+  /** The opponent's retreat AI. 00457d40: an unarmed ship (design +0x7c = 0) that can retreat (+0x68c) starts its retreat at once.
+   * 0045deb0, once a fight, after ODDS_AFTER_TICKS frames: the two sides' strengths (per ship the design's attack and its defence times the health left)
+   * give the player's win chance (00499520); above HOPELESS_ODDS every opponent ship that can retreat and has no player ship within its reach starts its retreat. */
+  let oddsWeighed = false;
+  const opponentRetreats = (): void => {
+    const fleeing = (s: SimShip): boolean =>
+      s.ship.side === "enemy" && s.ship.action !== "destroyed" && !s.ship.retreated && !s.ship.docked && canFlee(s);
+    for (const s of simShips) {
+      if (fleeing(s) && s.combat.mounts.length === 0) {
+        sim.retreat(s);
+      }
+    }
+    if (oddsWeighed || tick <= ODDS_AFTER_TICKS) {
+      return;
+    }
+    oddsWeighed = true;
+    const sum = { player: { attack: 0.1, defence: 1 }, enemy: { attack: 0.1, defence: 1 } }; // 0045deb0 starts the sums at 0.1 / 1.0
+    for (const s of simShips) {
+      if (s.ship.action === "destroyed" || s.ship.retreated) {
+        continue;
+      }
+      const st = strengths.get(s.ship.id)!;
+      sum[s.ship.side].attack += st.attack;
+      sum[s.ship.side].defence += (st.defence * s.ship.hp) / Math.max(1, s.ship.maxHp);
+    }
+    if (winProbability(sum.player.attack, sum.player.defence, sum.enemy.attack, sum.enemy.defence) <= HOPELESS_ODDS) {
+      return;
+    }
+    for (const s of simShips) {
+      if (!fleeing(s)) {
+        continue;
+      }
+      const reach = Math.max(s.radius, ...(s.ship.ranges ?? []));
+      const threatened = simShips.some(
+        (o) =>
+          o.ship.side === "player" &&
+          o.ship.action !== "destroyed" &&
+          !o.ship.retreated &&
+          !o.ship.docked &&
+          Math.hypot(delta(s.ship.pos, o.ship.pos).x, delta(s.ship.pos, o.ship.pos).y) <= reach + o.radius,
+      );
+      if (!threatened) {
+        sim.retreat(s);
+      }
+    }
+  };
   // After the result the sim still runs (shots in flight land, explosions play out) for the screen's linger, the result staying as it was;
   // a call that ends the fight stops at its end.
   const step = (ticks: number): BattleView => {
@@ -486,6 +545,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       if (over) {
         continue;
       }
+      opponentRetreats();
       if (sim.sideAlive("player") === 0) {
         finish(ships.some((s) => s.side === "player" && s.retreated) ? "retreated" : "lost");
       } else if (sim.sideAlive("enemy") === 0) {
