@@ -2,7 +2,7 @@ import type { Command, CommandResult, Effect } from "../types";
 import type { EngineCtx } from "../context";
 import type { StepCtx } from "../ai/step";
 import type { TechTree } from "../research";
-import { monthlyResearch, RESEARCH_RUN_TICKS } from "../research";
+import { monthlyResearch, researchRunsAt, researchSpeed } from "../research";
 import { setScientists } from "../ai/science";
 import { SPEED_FRAMES } from "../types";
 import techTree from "../data/tech_tree.json";
@@ -17,10 +17,10 @@ type Advance = Extract<Command, { type: "advanceTick" | "advanceStep" }>;
 /** advanceStep = one native step (g_004a0e50); advanceTick = the steps up to the next tick % 10 == 0 (10 from a month start). */
 const stepsToRun = (ctx: EngineCtx, cmd: Advance): number => (cmd.type === "advanceStep" ? 1 : 10 - (ctx.tick % 10));
 
-/** 0048bf50: research_grow + notify_technology_unlocked, run every RESEARCH_RUN_TICKS ticks. Returns the techs that opened. */
-const runResearch = (ctx: EngineCtx): string[] => {
+/** 0048bf50: research_grow + notify_technology_unlocked, run every RESEARCH_RUN_TICKS ticks, fewer at a research speed below 1. Returns the techs that opened. */
+const runResearch = (ctx: EngineCtx, speed: number): string[] => {
   const { tables, econ, research } = ctx;
-  if (ctx.tick % RESEARCH_RUN_TICKS !== 0 || !tables || !econ || !research) {
+  if (!researchRunsAt(ctx.tick, speed) || !tables || !econ || !research) {
     return [];
   }
   ctx.refreshTotal();
@@ -50,17 +50,18 @@ export function advance(ctx: EngineCtx, cmd: Advance): CommandResult {
   ctx.galaxy.messages.pauseEvent = null; // only events of this run can stop it
   ctx.galaxy.messages.pausedBy = null;
   const unlocked: string[] = [];
+  const speed = researchSpeed(ctx.galaxy.stars.length);
   for (let i = 0, n = stepsToRun(ctx, cmd); i < n; i++) {
     ctx.tick++;
     ctx.galaxy.messages.tick = ctx.tick; // the journal stamps events with it
-    const c: StepCtx = { tick: ctx.tick, phase: ctx.tick % 10, rng: ctx.rng };
+    const c: StepCtx = { tick: ctx.tick, phase: ctx.tick % 10, rng: ctx.rng, researchSpeed: speed };
     if (tables && econ) {
       ctx.steps.run(c);
     }
     if (c.phase === 0) {
       economyRan = true;
     }
-    unlocked.push(...runResearch(ctx));
+    unlocked.push(...runResearch(ctx, speed));
     if (stopsClock(ctx)) {
       break;
     }

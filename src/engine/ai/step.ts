@@ -1,8 +1,10 @@
 // The per-step game clock of the native galaxy window, g_004a0e50 (vtable slot at 0x4d25f0). One step = one call; a game month is 10 steps (tick += 10).
 // Every handler is one native function (cluster) and is registered in a table by native address, so other workers add a cluster in its own file without touching this one.
 import type { MsvcRng } from "../rng";
+import { researchRunsAt } from "../research";
 
-export type StepCtx = { tick: number; phase: number; rng: MsvcRng };
+/** researchSpeed: not native, the scenario's research speed (research.ts researchSpeed); 1 when absent. */
+export type StepCtx = { tick: number; phase: number; rng: MsvcRng; researchSpeed?: number };
 
 /** The calls of 004a0e50 in native order, after `DAT_005a7288++` (the tick) — the order of this list IS the native order:
  *  0. 004a0d20 when (tick & 0xf) == 0xb (race design validation)
@@ -19,7 +21,7 @@ export type StepAddr = (typeof STEP_ORDER)[number];
 export const stepWhen: Record<StepAddr, (c: StepCtx) => boolean> = {
   "004a0d20": (c) => (c.tick & 0xf) === 0xb,
   "0042ccf0": () => true,
-  "0048bf50": (c) => c.tick === Math.floor(c.tick / 0x30) * 0x30,
+  "0048bf50": (c) => c.tick === Math.floor(c.tick / 0x30) * 0x30 && researchRunsAt(c.tick, c.researchSpeed),
   "0048bb80": () => true,
   "0044bbc0": (c) => c.phase === 3,
   "004adb10": () => true,

@@ -273,6 +273,26 @@ export const RESEARCH_PAUSE_RUNS = 7;
 /** Native 0048bf50 runs on every 0x30th tick (a tick is 3 days), not once a month. */
 export const RESEARCH_RUN_TICKS = 0x30;
 
+/** Not native: a galaxy of this many stars (8 races x 20 colonies, ~160 planets) researches at the native speed. */
+export const RESEARCH_BASE_STARS = 80;
+
+/** Not native: the research speed of a scenario, 1 up to RESEARCH_BASE_STARS stars, then RESEARCH_BASE_STARS / stars (160 stars: 1/2, 320: 1/4). */
+export const researchSpeed = (stars: number): number => (stars > RESEARCH_BASE_STARS ? RESEARCH_BASE_STARS / stars : 1);
+
+/** Whether the research run of this tick (tick % RESEARCH_RUN_TICKS == 0) goes ahead at `speed` (0..1]: run k goes ahead when
+ *  floor(k * speed) grows, so `speed` of the native runs happen, spread evenly (1/2: every second run). Grow, unlock and the pause
+ *  after an unlock all count these runs, so the whole research clock slows down by `speed`. */
+export const researchRunsAt = (tick: number, speed = 1): boolean => {
+  if (tick % RESEARCH_RUN_TICKS !== 0) {
+    return false;
+  }
+  if (speed >= 1) {
+    return true;
+  }
+  const k = tick / RESEARCH_RUN_TICKS;
+  return Math.floor(k * speed + 1e-9) > Math.floor((k - 1) * speed + 1e-9);
+};
+
 /** Journal line for a tech that became available (native 0048a150, kind 0, the player only). The native text names the tech with its game-data name; the engine only has the id, so it is the argument and the UI translates it. */
 export function announceResearch(g: Galaxy, techId: string): void {
   logMessage(g, MESSAGE_KIND.research, null, `New research area opened: ${techId}`, [techId]);
