@@ -334,6 +334,15 @@
     crosshair;
 }
 
+/* "Attack" armed: the same target cursor, red over an enemy fleet the selected fleet can attack */
+.starmap__viewport.starmap__viewport--target.starmap__viewport--enemy,
+.starmap__viewport.starmap__viewport--target.starmap__viewport--enemy * {
+  cursor:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='6' fill='none' stroke='%23ff2020' stroke-width='1'/><circle cx='10' cy='10' r='1' fill='%23ff2020'/><path d='M10 1V5M10 15V19M1 10H5M15 10H19' stroke='%23ff2020' stroke-width='1'/></svg>")
+      10 10,
+    crosshair;
+}
+
 .starmap .starmap__sum {
   container-type: inline-size; /* sized in cqw like .fleetp */
   color: #9fc8ff; /* the fleet panel's colour (.fleetp) */

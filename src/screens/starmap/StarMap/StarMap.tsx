@@ -472,6 +472,7 @@ export const StarMap = ({
   } | null>(null); // "Transfer to another fleet" picked: the next click on another own fleet at the same star takes the designs over
   const [transferPos, setTransferPos] = useState<{ x: number; y: number } | null>(null); // where the small fleet icon rides along with the target cursor
   const [attackArmed, setAttackArmed] = useState(false); // "Attack" picked: the next click on an enemy fleet at the same star attacks it (native DAT_005b451e)
+  const [attackHover, setAttackHover] = useState(false); // attack armed and the pointer is over a fleet it can attack: the target cursor turns red
   const [slotPick, setSlotPick] = useState<{
     order: SlotOrder;
     fleetId: number;
@@ -1003,6 +1004,10 @@ export const StarMap = ({
     if (id !== hover) {
       setHover(id);
     }
+    const onEnemy = attackArmed && hit?.kind === "fleet" && canAttackFleet(hit.id);
+    if (onEnemy !== attackHover) {
+      setAttackHover(onEnemy);
+    }
     const c = canvasRef.current;
     if (c) {
       const title = hit?.kind === "fleet" ? (sceneRef.current?.fleets.find((f) => f.id === hit.id)?.title ?? "") : "";
@@ -1023,6 +1028,20 @@ export const StarMap = ({
       setRouteArmed(false);
     }
   }, [routeArmed, ownSelected.length]); // the fleets were deselected: the target cursor goes away
+  useEffect(() => {
+    if (attackArmed && ownSelected.length === 0) {
+      setAttackArmed(false);
+    }
+    if (!attackArmed) {
+      setAttackHover(false);
+    }
+  }, [attackArmed, ownSelected.length]);
+  // a fleet of another race at the star of the attacking fleet (the engine's canAttack has the last word)
+  const canAttackFleet = (targetId: number) => {
+    const from = fleets.find((f) => f.id === ownSelected[0]);
+    const f = fleets.find((q) => q.id === targetId);
+    return !!f && !!from && f.owner !== playerRace && f.starId != null && f.starId === from.starId;
+  };
   // the route a click on the hovered star would give: the first selected fleet that can reach it (null: unreachable; noFuel: a path the first such fleet lacks the fuel for)
   const routeInfo = (() => {
     if (!routeArmed || hover === null) {
@@ -1340,7 +1359,7 @@ export const StarMap = ({
               setBox(null);
             }}
             onContextMenu={(e) => e.preventDefault()}
-            className={`starmap__viewport${background >= 0 ? " starmap__viewport--bg" : ""}${dragging ? ` starmap__viewport--${dragging}` : ""}${routeArmed || transfer ? " starmap__viewport--target" : ""}${routeHover ? " starmap__viewport--reach" : ""}`}
+            className={`starmap__viewport${background >= 0 ? " starmap__viewport--bg" : ""}${dragging ? ` starmap__viewport--${dragging}` : ""}${routeArmed || transfer || attackArmed ? " starmap__viewport--target" : ""}${attackHover ? " starmap__viewport--enemy" : ""}${routeHover ? " starmap__viewport--reach" : ""}`}
           >
             <canvas ref={canvasRef} className="starmap__canvas" />
             <div

@@ -357,6 +357,29 @@ describe("fleets", () => {
     expect(screen.getByText("Fleet Fleet 2")).toBeInTheDocument(); // own fleet panel: name and ship count
     expect(document.querySelector(".fleetp--own")).toBeTruthy();
   });
+  it("Attack arms a target cursor that turns red over an enemy fleet at the same star", () => {
+    vi.spyOn(game, "fleetMenu").mockReturnValue(["attack"]);
+    useGame.setState({
+      playerRace: "Humans",
+      systems: [
+        { ...SYSTEMS[0], id: 0, x: 0.4, y: 0.5, z: 0, explored: true },
+        { ...SYSTEMS[3], id: 4, x: 0.6, y: 0.5, z: 0, explored: true },
+      ],
+      fleets: [F(1, 0, 3, 0.4), { ...F(2, 0, 5, 0.4), owner: "Aliens" }, { ...F(3, 4, 7, 0.6), owner: "Aliens" }],
+    });
+    render(<Screen />);
+    clickFleet(1);
+    clickAt(5, 5, 2); // right click on empty space with the fleet selected: its menu
+    fireEvent.click(screen.getByText("Attack"));
+    expect(viewport()).toHaveClass("starmap__viewport--target");
+    expect(viewport()).not.toHaveClass("starmap__viewport--enemy");
+    fireEvent.pointerMove(mapCanvas(), { clientX: sceneFleet(2)!.px, clientY: sceneFleet(2)!.py });
+    expect(viewport()).toHaveClass("starmap__viewport--enemy");
+    fireEvent.pointerMove(mapCanvas(), { clientX: sceneFleet(3)!.px, clientY: sceneFleet(3)!.py });
+    expect(viewport()).not.toHaveClass("starmap__viewport--enemy"); // at another star
+    fireEvent.pointerMove(mapCanvas(), { clientX: sceneFleet(1)!.px, clientY: sceneFleet(1)!.py });
+    expect(viewport()).not.toHaveClass("starmap__viewport--enemy"); // own fleet
+  });
   it("opens with the requested fleet selected (spaceport row click)", () => {
     useGame.setState({
       playerRace: "Humans",
