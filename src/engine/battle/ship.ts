@@ -69,7 +69,8 @@ const EMPTY_COMBAT: DesignCombat = {
   mounts: [],
 };
 
-/** Spawn position: the player's ships start at a random spot of the field, the enemy's at x = -1 (outside, they fly in; native 0045bcc0 sets x = -1 for the second list). */
+/** Spawn position of 0045bcc0 (the player's list at x = -1, the enemy's at a random x; ours draws the same two numbers the other way round):
+ * a throwaway spot, the native places every ship again once the field is sized (0045cc80, placement.ts). */
 export const spawnPosition = (side: BattleSide, rng: BattleRng): Vec2 => ({
   x: side === "player" ? rng() % ARENA.width : -1,
   y: rng() % ARENA.height,

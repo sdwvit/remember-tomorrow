@@ -111,15 +111,32 @@ describe("battle setup (batch a)", () => {
     b.command({ type: "move", ships: [id], to: { x: 300, y: 200 } });
     expect(b.view().ships.find((s) => s.id === id)).toMatchObject({ attackId: null, order: "move" });
   });
-  it("starts the player inside the arena and the enemy outside at x = -1", () => {
-    const v = make().view();
-    for (const s of v.ships.filter((x) => x.side === "player")) {
-      expect(s.pos.x).toBeGreaterThanOrEqual(0);
-      expect(s.pos.x).toBeLessThan(v.arena.width);
+  it("starts the attacker in the left half facing right and the defender in the right half facing left (placement.ts)", () => {
+    for (const attacker of ["player", "enemy"] as const) {
+      const v = createBattleSession({ starName: "Sol", sides, rng: rng(), canRetreat: true, attacker }).view();
+      for (const s of v.ships.filter((x) => x.carrierId === null)) {
+        const attacks = s.side === attacker;
+        expect(s.pos.x).toBeGreaterThanOrEqual(attacks ? 0 : v.arena.width / 2);
+        expect(s.pos.x).toBeLessThan(attacks ? v.arena.width / 2 : v.arena.width);
+        expect(s.pos.y).toBeGreaterThanOrEqual(0);
+        expect(s.pos.y).toBeLessThan(v.arena.height);
+        expect(s.facing).toBe(attacks ? 0 : Math.PI);
+      }
     }
-    for (const s of v.ships.filter((x) => x.side === "enemy")) {
-      expect(s.pos.x).toBe(-1);
-    }
+  });
+  it("a defending AI starts with its hangars launched; an attacking one keeps them docked", () => {
+    const enemyCarrier = entry(2, "Carrier", 1);
+    enemyCarrier.group.children = [{ design: design("Fighter"), count: 6, children: [] } as unknown as ShipGroup];
+    const withCarrier: BattleSides = {
+      player: [entry(6, "Cruiser", 2)],
+      enemy: [enemyCarrier, entry(2, "Fighter", 6, false, enemyCarrier.group)],
+    };
+    const fighter = (attacker: "player" | "enemy") =>
+      createBattleSession({ starName: "Sol", sides: withCarrier, rng: rng(), canRetreat: false, attacker })
+        .view()
+        .ships.find((s) => s.side === "enemy" && s.carrierId !== null)!;
+    expect(fighter("player").docked).toBe(false);
+    expect(fighter("enemy").docked).toBe(true);
   });
   it("a hangar child names its carrier", () => {
     const v = make().view();

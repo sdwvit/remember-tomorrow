@@ -127,6 +127,7 @@ export const startInteractiveBattle = (
     rng,
     canRetreat: ctx.playerRetreat !== null,
     deployment: ctx.playerAttacked,
+    attacker: ctx.playerAttacked ? "enemy" : "player",
   });
   if (announce) {
     logMessage(g, MESSAGE_KIND.battle, ctx.star, `Battle at ${ctx.star.name}`, [ctx.star.name]);

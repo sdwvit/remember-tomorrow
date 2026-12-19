@@ -12,6 +12,10 @@ Owner: rt-w1. The player's fights at a star are played by the player; AI-vs-AI f
 
 - `types.ts` contract. `sides.ts` side lists (004aae30). `combat.ts` design numbers. `ship.ts` ship records (0045bcc0). `sim.ts` frame step. `session.ts` session. `pending.ts` slot and losses.
 
+## Start positions
+
+- `placement.ts` ports 0045cc80 (+ 0045c2f0 / 0045c770 / 0045c600 / 0045ca30): every stack gets a random anchor in its side's band (W/9 .. W/9 + B on the left, W/2 .. W/2 + B on the right, B = W/2 - W/4.5, y anywhere), up to 30 tries to clear its side's earlier boxes, then the big hulls (body type >= 4) that overlap a ship are thrown again. Native: the player always takes the right band; ours gives the left band to the attacker and the right one to the defender. A defending AI starts with its hangars launched (no native counterpart).
+
 ## Deployment and commands
 
 - When the player is attacked (`playerAttacked`, the foreign fleet entered) the session starts in deployment: `view().deployment`, the clock is stopped, `move` and `formation` place ships at once, `launchFighters` / `assignHangar` rearrange hangars, `start` begins the fight. Retreat stays possible. Native: the frame loop runs `UI+0x320` sub-iterations per frame, 0 = paused (0045ac70, 00470050); the banner is 0046dbe0.

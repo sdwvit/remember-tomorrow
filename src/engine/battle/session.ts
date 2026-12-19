@@ -1,6 +1,7 @@
 // The battle session the screen talks to (types.ts BattleSession): arena setup, ships from the side lists, selection / pause / retreat orders, the frame step (sim.ts).
 import type { BattleSides, SideEntry } from "./sides";
 import { formationOffsets } from "./formation";
+import { placeShips } from "./placement";
 import { ARENA, createShip, delta, topSpeedOf, wrapPos, type BattleRng } from "./ship";
 import { createSim, fieldScaleOf, MIN_SPEED, radiusOf, SPEED_SCALE, type ShipOrder, type SimShip } from "./sim";
 import type {
@@ -17,19 +18,21 @@ import type {
 /** A battle that has not ended after this many ticks is a stalemate. */
 const MAX_TICKS = 6000;
 
-/** `deployment`: the player was attacked and may arrange ships with the clock stopped until `start`. */
+/** `deployment`: the player was attacked and may arrange ships with the clock stopped until `start`.
+ * `attacker`: the side that entered the star (default the player); it starts in the left half of the field, the defender in the right (placement.ts). */
 export type BattleSetup = {
   starName: string;
   sides: BattleSides;
   rng: BattleRng;
   canRetreat: boolean;
   deployment?: boolean;
+  attacker?: BattleSide;
 };
 
 const GROUP_SLOTS = 10;
 
-/** The ships of both sides; a hangar child is created after its carrier so that it can name it. */
-const spawnShips = (sides: BattleSides, rng: BattleRng, scale: number): SimShip[] => {
+/** The ships of both sides; a hangar child is created after its carrier so that it can name it. `fixed` gets the ships whose entry gives their spot. */
+const spawnShips = (sides: BattleSides, rng: BattleRng, scale: number, fixed: Set<ShipId>): SimShip[] => {
   const ships: SimShip[] = [];
   let nextId = 1;
   for (const side of ["player", "enemy"] as const) {
@@ -48,6 +51,9 @@ const spawnShips = (sides: BattleSides, rng: BattleRng, scale: number): SimShip[
         ship.pos = {
           ...(carrierPos.get(ship.carrierId) ?? ship.pos),
         };
+      }
+      if (entry.pos) {
+        fixed.add(ship.id);
       }
       carrierIds.set(entry.group, ship.id);
       carrierPos.set(ship.id, ship.pos);
@@ -106,10 +112,21 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       mounts: e.design.combat?.mounts ?? [],
     })),
   );
-  const simShips = spawnShips(setup.sides, setup.rng, scale);
+  const fixed = new Set<ShipId>();
+  const simShips = spawnShips(setup.sides, setup.rng, scale, fixed);
+  const attacker = setup.attacker ?? "player";
+  placeShips(simShips, attacker, scale, setup.rng, fixed);
   const ships = simShips.map((s) => s.ship);
   const shipById = new Map(ships.map((s) => [s.id, s]));
   const sim = createSim(simShips, setup.rng, scale);
+  // An AI that defends has had time to deploy: its carriers start with their hangars empty (00473800 launch).
+  if (attacker === "player") {
+    for (const s of simShips) {
+      if (s.ship.side === "enemy" && s.ship.docked) {
+        sim.launch(s);
+      }
+    }
+  }
   let tick = 0;
   let selected: ShipId[] = [];
   let paused = false;
