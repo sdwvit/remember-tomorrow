@@ -119,6 +119,8 @@ const FateCell = ({ data }: ICellRendererParams<Row>) => {
 };
 // the economy tables' modules, plus tooltips (shield / hull split) and per-cell classes
 const REPORT_ROW_H = 48; // px: taller than the economy rows, for the hull picture
+// the economy theme with taller rows: the theme's rowHeight wins over the rowHeight grid option
+const REPORT_THEME = gridTheme.withParams({ rowHeight: REPORT_ROW_H });
 const MODULES = [...GRID_MODULES, CellStyleModule, TooltipModule];
 const OPTIONS: GridOptions<Row> = {
   ...tableOptions<Row>(),
@@ -134,7 +136,6 @@ const OPTIONS: GridOptions<Row> = {
   },
   defaultColDef: { minWidth: 40, sortable: true, resizable: false },
   tooltipShowDelay: 300,
-  rowHeight: REPORT_ROW_H,
   getRowId: (p) => String(p.data.id),
   rowClassRules: {
     "report__row--player": (p) => p.data?.side === "player",
@@ -336,7 +337,7 @@ export const BattleReport = ({
           <AgGridReact<Row>
             modules={MODULES}
             gridOptions={OPTIONS}
-            theme={gridTheme}
+            theme={REPORT_THEME}
             columnDefs={columns}
             rowData={data}
           />
