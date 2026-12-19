@@ -181,7 +181,7 @@ describe("battle sim", () => {
   });
   it("a fight that keeps doing damage is no stalemate and ends after 20 real minutes", () => {
     let clock = 0;
-    const s = fight([entry(6, "A", 1, [beam], 1e9)], [entry(2, "B", 1, [beam], 1e9)], () => clock); // beams always hit
+    const s = fight([entry(6, "A", 1e9, [beam])], [entry(2, "B", 1e9, [beam])], () => clock); // beams always hit, 1e9 hit points each
     let v = s.step(1);
     for (; clock < BATTLE_MS - 1000 && v.result === null; clock += 1000) {
       v = s.step(10); // a real second per step, hits all along

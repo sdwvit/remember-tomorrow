@@ -34,7 +34,7 @@ export type BattleShip = {
   /** Heading in radians, 0 = +x, counter-clockwise. */
   facing: number;
   speed: number; // world units per tick, current
-  /** Hit points: the ships of the stack still alive (the native group count, 004720f0): fractional while one ship is damaged, 0 when destroyed. maxHp is the count at the start. */
+  /** Hit points: the group's health (native group +0x24, ship record +0x44, 004720f0), 0 when destroyed. maxHp is the health at the start. */
   hp: number;
   maxHp: number;
   shield: number;

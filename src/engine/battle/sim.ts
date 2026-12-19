@@ -47,8 +47,7 @@ export type ShipOrder =
 export type SimShip = {
   ship: BattleShip;
   combat: DesignCombat;
-  /** Hit points of one ship of the stack (design health); the stack's pool is count * this. */
-  perShipHealth: number;
+  /** Hit points left (native ship record +0x44, the group's +0x24 health, 0045bcc0); the ship is destroyed below 1. */
   pool: number;
   radius: number;
   reloads: number[];
@@ -154,16 +153,17 @@ const kindOf = (m: Pick<WeaponMount, "damage" | "speed" | "weaponKind">): Battle
 };
 const isMissile = (m: Pick<WeaponMount, "damage" | "speed" | "weaponKind">): boolean => kindOf(m) === "rocket";
 
-/** 004720f0: shield takes the damage first; what the shield cannot absorb passes by the design's pass share. Returns whether the ship still had shield when hit. */
+/** 004720f0: shield takes the damage first; what the shield cannot absorb comes off the hit points in full (the ship record's factor +0x58 is 1.0, 0045bcc0;
+ * the design's pass share goes to +0x54, which impacts do not read). Returns whether the ship still had shield when hit. */
 const applyDamage = (target: SimShip, damage: number): boolean => {
   const ship = target.ship;
   const shielded = ship.shield > 0;
   ship.shield -= damage;
   if (ship.shield < 0) {
-    target.pool += target.combat.shieldPass * ship.shield; // shield is negative here
+    target.pool += ship.shield; // shield is negative here
     ship.shield = 0;
   }
-  ship.hp = Math.max(0, target.pool / target.perShipHealth);
+  ship.hp = Math.max(0, target.pool);
   if (target.pool < 1) {
     ship.hp = 0;
     ship.action = "destroyed";

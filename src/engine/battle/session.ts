@@ -77,8 +77,7 @@ const spawnShips = (sides: BattleSides, rng: BattleRng, scale: number, fixed: Se
       ships.push({
         ship,
         combat,
-        perShipHealth: Math.max(1, entry.design.health),
-        pool: entry.count * Math.max(1, entry.design.health),
+        pool: entry.count, // 004aae30 -> 0045bcc0: the group's +0x24 health is the ship record's hit points
         radius,
         reloads: combat.mounts.map(() => 0),
         shieldClock: 0,

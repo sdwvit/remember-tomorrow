@@ -1,5 +1,5 @@
 // 0045bcc0 / 0045bb90: one ship record of the battle from a side-list entry. Names follow the native record: +0x2c / +0x30 hit points now / full, +0x38 regeneration step,
-// +0x48 armour, +0x4c / +0x50 shield strength and recharge interval, +0x54 shield pass share, +0x44 ship count of the stack.
+// +0x48 armour, +0x4c / +0x50 shield strength and recharge interval, +0x54 shield pass share, +0x44 hit points (the group's +0x24 health).
 import type { DesignCombat } from "./combat";
 import type { SideEntry } from "./sides";
 import type { BattleHullClass, BattleShip, BattleSide, Vec2 } from "./types";
@@ -84,7 +84,7 @@ export const createShip = (
   rng: BattleRng,
 ): BattleShip => {
   const combat = entry.design.combat ?? EMPTY_COMBAT;
-  // 004720f0: the stack's ship count is what impacts take down; hp is the ships still alive (fractional while one is damaged), maxHp the count at the start.
+  // 004720f0: impacts take down the group's health (+0x24, our count); maxHp is that health at the start.
   const hp = entry.count;
   const maxHp = hp;
   const shieldTotal = combat.shield;

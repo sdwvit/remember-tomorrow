@@ -201,7 +201,7 @@ export const BattlePanel = ({
               <Thumb ship={s} />
               <div className="battlepanel__cardtext">
                 <Text bold>
-                  {s.maxHp > 1 ? `${s.name} ×${Math.ceil(s.hp)}` : s.name}
+                  {s.name}
                   {s.docked ? ` (${t("In hangar")})` : ""}
                 </Text>
                 <Text size={12}>{`${t("Armor")}: ${Math.ceil(s.hp)} / ${s.maxHp}`}</Text>

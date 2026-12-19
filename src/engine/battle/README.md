@@ -27,7 +27,7 @@ Owner: rt-w1. The player's fights at a star are played by the player; AI-vs-AI f
 
 ## Model
 
-- hp = ships of the stack still alive (native group count, impact 004720f0: shield takes damage first, the rest passes by the design's pass share). A stack's pool is count * design health.
+- hp = the group's health (native group +0x24, our `count`; ship record +0x44). Impact 004720f0: the shield takes the damage first, what it cannot absorb comes off hp in full (ship record +0x58 is 1.0; the design's pass share is not read by impacts).
 - One sim tick = 4 native frames; arena 768 x 576 shows the whole native field, sized per battle from the ship widths and the longest weapon reach (0045d970: 4096 x 3072 at least, 49152 x 36864 at most). Weapon ranges, ship widths and projectile speeds share the native unit and are scaled together (`fieldScaleOf`), so a 900 blaster reaches 169 units in the smallest field and a light cruiser (800 wide) is 150 units across.
 
 ## Approximations and deviations

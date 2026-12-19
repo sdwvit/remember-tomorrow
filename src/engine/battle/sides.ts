@@ -9,7 +9,7 @@ export type SideEntry = {
   group: ShipGroup;
   fleet: Fleet;
   design: ShipDesign;
-  /** Ships in the stack. */
+  /** The group's health (+0x24): the battle's hit points. */
   count: number;
   /** The carrier group when this entry is a hangar child. */
   carrier: ShipGroup | null;
