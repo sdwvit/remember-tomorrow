@@ -3,10 +3,10 @@ export type BattleKey = { key: string; action: string };
 export const BATTLE_KEYS: readonly BattleKey[] = (
   [
     ["Arrows", "Scroll the view"],
-    ["+ / -", "Zoom in / out"],
+    ["Numpad + / -", "Zoom in / out"],
     ["Home", "Whole arena"],
     ["Space", "Play / Pause (Start in deployment)"],
-    ["Shift + / Shift -", "Faster / slower"],
+    ["= / -", "Faster / slower"],
     ["Esc", "Command panel"],
     ["Shift + Click", "Add to selection"],
     ["Ctrl + Click", "Remove from selection"],

@@ -42,9 +42,12 @@ describe("battle command panel", () => {
       .ships.filter((x) => x.side === "player")
       .map((x) => x.id);
     expect(s.view().selected).toEqual(own);
+    expect(screen.queryByText("1")).toBeNull(); // no groups yet: no group buttons
     fireEvent.click(btn("Create group"));
+    expect(screen.getByText("2")).toBeTruthy(); // creating shows every slot
     fireEvent.click(btn("1"));
     expect(s.view().groups![0]).toEqual(own);
+    expect(screen.queryByText("2")).toBeNull(); // then only the groups made
     fireEvent.click(btn("Deselect"));
     expect(s.view().selected).toEqual([]);
     fireEvent.click(btn("1"));
@@ -132,5 +135,10 @@ describe("battle command panel", () => {
     expect(s.view().selected).toEqual([]);
     fireEvent.keyDown(window, { key: "F1" });
     expect(s.view().selected.length).toBe(2);
+    fireEvent.keyDown(window, { key: "3", ctrlKey: true });
+    fireEvent.keyDown(window, { key: "Escape" }); // the panel lists only the groups made: 1 and 3
+    expect(btn("1")).toBeTruthy();
+    expect(btn("3")).toBeTruthy();
+    expect(screen.queryByText("2")).toBeNull();
   });
 });

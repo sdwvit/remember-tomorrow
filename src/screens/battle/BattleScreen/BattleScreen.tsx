@@ -92,7 +92,7 @@ export const BattleScreen = ({
   const zoom0 = useRef(battleZoom);
   zoom0.current = battleZoom; // the Battle settings' default zoom, read live (the settings preview follows the slider)
   const home = () => homeCam(latest.current.arena, zoom0.current / 100);
-  const cam = useRef<Cam | null>(null); // the star map camera (camera.ts); null = the whole arena. Wheel zooms around the cursor, middle-drag pans, left-drag boxes ships, +/-/Home as on the star map
+  const cam = useRef<Cam | null>(null); // the star map camera (camera.ts); null = the whole arena. Wheel zooms around the cursor, middle-drag pans, left-drag boxes ships, numpad +/- zoom, Home resets
   const drag = useRef<{
     button: number;
     x: number;
@@ -250,14 +250,13 @@ export const BattleScreen = ({
       return;
     }
     const on = (e: KeyboardEvent) => {
-      if (e.shiftKey && (e.key === "+" || e.key === "_" || e.key === "-")) {
-        faster(e.key === "+" ? 1 : -1);
-      } // native: Shift + / Shift - change the time speed
-      else if (e.key === "+" || e.key === "=") {
-        zoomBy(1);
-      } else if (e.key === "-") {
-        zoomBy(-1);
-      } else if (e.key === "Home") {
+      if (e.code === "NumpadAdd" || e.code === "NumpadSubtract") {
+        zoomBy(e.code === "NumpadAdd" ? 1 : -1);
+      } // the numpad + / - zoom
+      else if (e.key === "=" || e.key === "+" || e.key === "-" || e.key === "_") {
+        faster(e.key === "=" || e.key === "+" ? 1 : -1);
+      } // = / - (with or without Shift, as the native Shift + / Shift -) change the time speed
+      else if (e.key === "Home") {
         cam.current = null;
         redraw();
       } else if (e.key === "Escape") {
@@ -554,7 +553,7 @@ export const BattleScreen = ({
         />
       )}
       {!preview && panel && (
-        <BattlePanel view={view} send={send} armed={armed} setArmed={setArmed} zoom={(d) => zoomBy(d)} />
+        <BattlePanel view={view} send={send} armed={armed} setArmed={setArmed} />
       )}
       {!preview && view.deployment && !done && (
         <div className="battle__banner">{t("You can position your ships before the battle begins")}</div>

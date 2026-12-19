@@ -88,6 +88,12 @@ describe("battle screen", () => {
     fireEvent.change(slider, { target: { value: "4" } });
     expect(cmds).toContainEqual({ type: "speed", factor: 16 });
     expect(screen.getByText("x16")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "-" }); // - slows down, = speeds up
+    expect(screen.getByText("x8")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "=" });
+    expect(screen.getByText("x16")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "-", code: "NumpadSubtract" }); // the numpad - zooms out, not slower
+    expect(screen.getByText("x16")).toBeTruthy();
     unmount();
     useGame.setState((g) => ({
       settings: { ...g.settings, battleStartPaused: false, battleSpeed: 1 },

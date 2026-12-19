@@ -53,11 +53,6 @@
   border-color: #d8c068;
   background: rgba(60, 50, 20, 0.6);
 }
-.battlepanel__scale {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .battlepanel__thumb {
   flex: none;
   width: 96px;

@@ -65,20 +65,19 @@ export const BattlePanel = ({
   send,
   armed,
   setArmed,
-  zoom,
 }: {
   view: BattleView;
   send: (c: BattleCommand) => void;
   armed: Armed;
   setArmed: (a: Armed) => void;
-  zoom: (dir: 1 | -1) => void; // one zoom step in or out
 }) => {
   const t = useT();
   const [creating, setCreating] = useState(false);
   const [fighter, setFighter] = useState<ShipId | null>(null); // deployment: the fighter waiting for a carrier card
   const sel = ownSelected(view), // orders go to the player's selected ships; a selection of enemy ships only shows them
     none = !sel.length,
-    groups = view.groups ?? [];
+    groups = view.groups ?? [],
+    made = GROUPS.filter((n) => groups[n - 1]?.length);
   const btn = (label: string, onPress: () => void, opts: { selected?: boolean; disabled?: boolean } = {}) => (
     <PlateButton key={label} w={104} h={26} selected={opts.selected} disabled={opts.disabled} onPress={onPress}>
       {t(label)}
@@ -177,17 +176,20 @@ export const BattlePanel = ({
             selected: creating,
             disabled: none,
           })}
-          <div className="battlepanel__groups">
-            {GROUPS.map((n) => (
-              <PlateButton
-                key={n}
-                grow={1}
-                h={26}
-                selected={!!groups[n - 1]?.length}
-                onPress={() => pickGroup(n)}
-              >{`${n % 10}`}</PlateButton>
-            ))}
-          </div>
+          {/* only the groups made so far; Create group shows every slot to pick one */}
+          {(creating || made.length > 0) && (
+            <div className="battlepanel__groups">
+              {(creating ? GROUPS : made).map((n) => (
+                <PlateButton
+                  key={n}
+                  grow={1}
+                  h={26}
+                  selected={!!groups[n - 1]?.length}
+                  onPress={() => pickGroup(n)}
+                >{`${n % 10}`}</PlateButton>
+              ))}
+            </div>
+          )}
         </div>
         <ul className="battlepanel__cards">
           {mine.map((s) => (
@@ -211,11 +213,6 @@ export const BattlePanel = ({
             </li>
           ))}
         </ul>
-      </div>
-      <div className="battlepanel__scale">
-        <Text size={12}>{t("Scale")}</Text>
-        {btn("-", () => zoom(-1))}
-        {btn("+", () => zoom(1))}
       </div>
     </div>
   );
