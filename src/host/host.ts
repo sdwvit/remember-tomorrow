@@ -160,6 +160,10 @@ export const toFleets = (snap: Snapshot, scn?: ScnFull | null): FleetMark[] => {
     fuelTank: f.fuelTank,
     fuelReserve: f.fuelReserve,
     colony: f.colony,
+    hulls: f.hulls,
+    colonyShips: f.colonyShips,
+    troopShips: f.troopShips,
+    troops: f.troops,
     cards: f.cards,
     x: 0.05 + (f.x - x0) * k,
     y: 0.05 + (f.y - y0) * k,
@@ -485,7 +489,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         if (useGame.getState().settings.attitudeRecovery) {
           engine.dispatch({ type: "recoverAttitudes" });
         }
-        syncExchangeRule();
+        syncRules();
         // first-contact check every CONTACT_CHECK_MONTHS advanced months
         if (++sinceContactCheck >= CONTACT_CHECK_MONTHS) {
           sinceContactCheck = 0;
@@ -517,11 +521,18 @@ export function createHost(over: Partial<HostDeps> = {}) {
     }, TICK_MS);
   };
   const CONTACT_CHECK_MONTHS = 4;
-  /** The "Scientific exchange" setting goes to the engine as a command (so a replay of the save repeats it); only when the engine's rule differs from the setting. */
-  const syncExchangeRule = () => {
-    const on = useGame.getState().settings.scientificExchange;
-    if (engine && !!engine.snapshot().scientificExchange !== on) {
-      engine.dispatch({ type: "setScientificExchange", on });
+  /** The "Scientific exchange" and "Separate Colonist ships on creation" settings go to the engine as commands (so a replay of the save repeats them); only when the engine's rule differs from the setting. */
+  const syncRules = () => {
+    if (!engine) {
+      return;
+    }
+    const { scientificExchange, separateColonyFleets } = useGame.getState().settings;
+    const snap = engine.snapshot();
+    if (!!snap.scientificExchange !== scientificExchange) {
+      engine.dispatch({ type: "setScientificExchange", on: scientificExchange });
+    }
+    if (!!snap.separateColonyFleets !== separateColonyFleets) {
+      engine.dispatch({ type: "setSeparateColonyFleets", on: separateColonyFleets });
     }
   };
   let sinceContactCheck = 0; // advanced months since the last checkContacts
@@ -538,7 +549,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     engine = e;
     exposeDebug(e);
     sinceContactCheck = 0;
-    syncExchangeRule();
+    syncRules();
     resetMapState(); // a new / loaded game starts with a fresh map view
     startStar = null;
     startClock();

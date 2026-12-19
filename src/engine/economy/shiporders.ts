@@ -270,8 +270,10 @@ const shipBuilt = (env: ShipOrderEnv, serial: number, ship: ShipGroup, star: Sta
     ship.dpn = node.dpn;
   }
   if (owner === g.player) {
-    // 004ae480 (reduced): join a resting player fleet whose slot 0 ship is of the same kind (same design), else a new fleet
-    const mate = star.fleets.find(
+    // 004ae480 (reduced): join a resting player fleet whose slot 0 ship is of the same kind (same design), else a new fleet.
+    // Not native: with the "Separate Colonist ships on creation" rule a ship with colony modules always starts its own fleet (playercolony.ts gives colony orders to single-group fleets only).
+    const alone = g.separateColonyFleets && (ship.design.colonyModules ?? 0) > 0;
+    const mate = !alone && star.fleets.find(
       (f) => f.owner === owner && f.route.length === 0 && f.groups[0]?.design === ship.design,
     );
     if (mate) {

@@ -12,6 +12,7 @@ import {
   type DesignWorld,
 } from "./bodies";
 import { combatOfRecord } from "../battle/combat";
+import { fuelOfItems } from "./equip";
 import { createDesign, type CreateEnv, type DesignRecord } from "./createDesign";
 import { designTraits, type DesignTraits } from "./designFlags";
 import { hangarDivisor, type Empire, type Galaxy, type ShipDesign, type Star } from "./model";
@@ -45,7 +46,8 @@ const context = (): DesignContext => {
   return c;
 };
 
-/** DesignRecord (the 0xf8 byte Ship_Design of 00406240) -> the ShipDesign the AI reads. */
+/** DesignRecord (the 0xf8 byte Ship_Design of 00406240) -> the ShipDesign the AI reads.
+ *  NOT NATIVE: the range is what the fitted fuel tanks hold (map units), not the record's g.linkStats.min + max; a design the record gives no range (fighters, large hulls) keeps 0. */
 export const toShipDesign = (r: DesignRecord): ShipDesign => ({
   id: r.id,
   invasionModules: r.descentModules,
@@ -54,7 +56,7 @@ export const toShipDesign = (r: DesignRecord): ShipDesign => ({
   health: r.health,
   shieldReload: r.shieldReload,
   shipClass: r.body.class,
-  range: r.range,
+  range: r.range > 0 ? fuelOfItems(r.items) : 0,
   speed: r.f30, // +0x30
   refs: 0,
   hangarLimit: r.hangarLimit,

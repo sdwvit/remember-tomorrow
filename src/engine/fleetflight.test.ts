@@ -1,5 +1,6 @@
 // A player fleet ordered to another star departs, moves in snapshot().fleets step by step and arrives (the path the star map takes: fleetOrder route, then advanceStep).
 import { BODY_TABLE } from "./ai/bodyTable";
+import { autoLayout } from "./ai/designeditor";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
@@ -92,7 +93,10 @@ it("new game: a built player ship appears as a fleet, can be routed, flies and a
       draft: {
         name: "Flyer",
         bodyId: body.id,
-        layers: Array.from({ length: body.layers }, () => []),
+        layers: autoLayout(
+          body.id,
+          Array.from({ length: 5 }, () => ({ tech: "SCCL0", forClass: body.class })),
+        )!, // the tanks set the range: 5000 covers the map's longest link
       },
     }).ok,
   ).toBe(true);

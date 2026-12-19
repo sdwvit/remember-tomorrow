@@ -52,6 +52,7 @@ afterEach(() => {
 
 /** The player race's stock designs (DEFAULT.DS) a new game starts with. */
 const STOCK = ["Fighter", "Colonial", "Battle corvette", "Carrier"];
+const RENAMED = STOCK.slice(1); // "Fighter" saved as "Round trip" is renamed in place, not copied
 
 it("a design saved in the Constructor reaches the snapshot and the ship picker, survives save / load and is deleted again", async () => {
   const a = createHost({ fetchScenario: async () => bytes });
@@ -128,7 +129,7 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
       forClass: spot!.item.forClass,
     },
   ];
-  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual([...STOCK, "Round trip"]);
+  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual([...RENAMED, "Round trip"]);
   const savedItems = useGame.getState().playerDesigns.find((d) => d.name === "Round trip")!.layers[0];
   expect(savedItems).toHaveLength(layout.length + 1);
   expect(savedItems).toEqual(expect.arrayContaining([...layout, expect.objectContaining({ tech: "SCAALU" })])); // armour is preselected: Aluminum
@@ -141,7 +142,7 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
   expect(await a.saveToSlot(1)).toBe(true);
   const b = createHost({ fetchScenario: async () => bytes });
   expect(await b.loadFromSlot(1)).toBe(true);
-  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual([...STOCK, "Round trip"]);
+  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual([...RENAMED, "Round trip"]);
   const saved = useGame.getState().playerDesigns.find((d) => d.name === "Round trip")!.layers[0];
   expect(saved).toHaveLength(layout.length + 1);
   expect(saved).toEqual(expect.arrayContaining([...layout, expect.objectContaining({ tech: "SCAALU" })])); // the layout and the Aluminum armour survive save / load
@@ -154,7 +155,7 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
   await user.click(screen.getByText("Delete")); // the first press asks
   await user.click(screen.getByText("Delete?")); // the second one deletes
   await act(async () => {});
-  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual(STOCK);
+  expect(useGame.getState().playerDesigns.map((d) => d.name)).toEqual(RENAMED);
   expect(labels(b)).not.toContain("Round trip");
 });
 

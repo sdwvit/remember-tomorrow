@@ -1,6 +1,7 @@
 // The orders the player gives a fleet from its context menu on the star map. Native: the item list is built by 004a51e0 (fleet in EAX), the clicked item is
 // handled by 004a7580, and the star click that follows a route item is handled by 004a79f0 (route search 004aa200).
 import { initRoute, relaxRoutes, routeResult } from "./reach";
+import { partnersCover } from "./starlists";
 import { moveToTransit, setFleetRoute } from "./fleetops";
 import {
   applyPartnerRange,
@@ -110,24 +111,151 @@ export const refuelsAt = (g: Galaxy, star: Star, fleet: Fleet): boolean =>
  * hop by hop and reset to the design range at every star where the fleet is refuelled (004aadd0, 004aa7e0); the route is refused when the range runs out before the end.
  */
 export function planRoute(g: Galaxy, fleet: Fleet, target: Star): Star[] | null {
+  const route = findRoute(g, fleet, target);
+  return route && !routeShortfall(g, fleet, route) ? route : null;
+}
+
+/** The search part of planRoute (004aeb80 / 004aed80 / 004aecc0) without the range check: the star path to `target`, or null when there is none. */
+export function findRoute(g: Galaxy, fleet: Fleet, target: Star): Star[] | null {
   const from = fleet.star!;
   initRoute(g, from, target, fleet.owner, fleet.owner !== g.player ? 0x80000000 : 0xffffffff);
   relaxRoutes(g, fleet.owner, from);
-  const route = routeResult(g);
-  if (!route) {
-    return null;
-  }
-  let range = Math.min(...fleet.groups.map((grp) => grp.range!));
+  return routeResult(g);
+}
+
+/**
+ * The range check of planRoute: the stretch between refuelling stars that the fleet's range misses by the most, as the fuel it needs (the stretch's length up to the next
+ * refuelling star or the end) and the fuel it has at its start (the groups' smallest range, the design range after a refuel); null when the range covers the route.
+ */
+export function routeShortfall(g: Galaxy, fleet: Fleet, route: Star[]): { need: number; have: number } | null {
+  let have = fuelNow(fleet),
+    need = 0,
+    worst: { need: number; have: number } | null = null;
+  const close = () => {
+    if (need > have && (!worst || need - have > worst.need - worst.have)) {
+      worst = { need, have };
+    }
+  };
   for (let i = 0; i + 1 < route.length; i++) {
     if (refuelsAt(g, route[i], fleet)) {
-      range = Math.min(...fleet.groups.map((grp) => grp.design.range!));
+      close();
+      have = fuelFull(fleet);
+      need = 0;
     }
-    range -= route[i].links.find((l) => l.star === route[i + 1])!.dist;
-    if (range < 0) {
-      return null;
+    need += route[i].links.find((l) => l.star === route[i + 1])!.dist;
+  }
+  close();
+  return worst;
+}
+
+/**
+ * The fuel a trip along `route` burns (map units: a group's range is the fuel its tanks hold): every group flies the route hop by hop, burning the hop's length and getting
+ * its design range back at a refuelling star (as planRoute counts it). used: the fuel at the start minus the fuel left at the end (0 when refuelling leaves more), the most
+ * over the groups. short: the first hop that needs more fuel than the group has at its start (the one short by the most over the groups), null when every hop is covered.
+ */
+export function tripFuel(
+  g: Galaxy,
+  fleet: Fleet,
+  route: readonly Star[],
+): { used: number; short: { need: number; have: number } | null } {
+  const refuels = route.map((s) => refuelsAt(g, s, fleet));
+  let used = 0,
+    short: { need: number; have: number } | null = null;
+  for (const grp of fleet.groups) {
+    const full = grp.design.range ?? 0,
+      start = Math.min(full, Math.max(0, grp.range ?? full));
+    let fuel = start;
+    for (let i = 0; i + 1 < route.length; i++) {
+      if (refuels[i]) {
+        fuel = full;
+      }
+      const d = route[i].links.find((l) => l.star === route[i + 1])!.dist;
+      if (d > fuel) {
+        if (!short || d - fuel > short.need - short.have) {
+          short = { need: d, have: fuel };
+        }
+        break;
+      }
+      fuel -= d;
+    }
+    used = Math.max(used, start - fuel);
+  }
+  return { used, short };
+}
+
+const fuelNow = (fleet: Fleet): number => Math.min(...fleet.groups.map((grp) => grp.range!));
+const fuelFull = (fleet: Fleet): number => Math.min(...fleet.groups.map((grp) => grp.design.range!));
+
+/**
+ * Not native: the shortest route to `target` that the fleet's range covers, refuelling on the way (a stretch between refuelling stars is at most the design range, the first one
+ * at most the fuel left), with `extra` fuel added to both; the links are walked as 004aed80 walks them. Null when there is none.
+ */
+export function fuelRoute(g: Galaxy, fleet: Fleet, target: Star, extra = 0): Star[] | null {
+  type Label = { star: Star; dist: number; leg: number; refuelled: boolean; prev: Label | null };
+  const e = fleet.owner,
+    now = fuelNow(fleet) + extra,
+    full = fuelFull(fleet) + extra;
+  const labels = new Map<Star, Label[]>();
+  const open: Label[] = [{ star: fleet.star!, dist: 0, leg: 0, refuelled: false, prev: null }];
+  // a label is useless when another at its star came no farther, burnt no more since the last refuel and has a tank at least as big
+  const dominated = (l: Label) =>
+    (labels.get(l.star) ?? []).some(
+      (o) => o !== l && o.dist <= l.dist && o.leg <= l.leg && (o.refuelled || !l.refuelled),
+    );
+  while (open.length > 0) {
+    let k = 0;
+    for (let i = 1; i < open.length; i++) {
+      if (open[i].dist < open[k].dist) {
+        k = i;
+      }
+    }
+    const cur = open.splice(k, 1)[0];
+    if (dominated(cur)) {
+      continue;
+    }
+    if (cur.star === target) {
+      const path: Star[] = [];
+      for (let l: Label | null = cur; l; l = l.prev) {
+        path.unshift(l.star);
+      }
+      return path;
+    }
+    const refuel = refuelsAt(g, cur.star, fleet),
+      refuelled = refuel || cur.refuelled,
+      limit = refuelled ? full : now;
+    for (const link of cur.star.links) {
+      const to = link.star;
+      if (!cur.star.knownBy.has(e) && !to.knownBy.has(e)) {
+        continue;
+      }
+      if (to !== target && to.fleetOwners.size > 0 && !partnersCover(g.races[e], to.fleetOwners)) {
+        continue;
+      }
+      const next: Label = {
+        star: to,
+        dist: cur.dist + link.dist,
+        leg: (refuel ? 0 : cur.leg) + link.dist,
+        refuelled,
+        prev: cur,
+      };
+      if (next.leg > limit || dominated(next)) {
+        continue;
+      }
+      labels.set(to, [
+        ...(labels.get(to) ?? []).filter(
+          (o) => !(next.dist <= o.dist && next.leg <= o.leg && (next.refuelled || !o.refuelled)),
+        ),
+        next,
+      ]);
+      open.push(next);
     }
   }
-  return route;
+  return null;
+}
+
+/** The route a player's route order gives the fleet: planRoute (native), else, when the range does not cover that shortest route, a longer one that refuels on the way. */
+export function playerRoute(g: Galaxy, fleet: Fleet, target: Star): Star[] | null {
+  return planRoute(g, fleet, target) ?? fuelRoute(g, fleet, target);
 }
 
 /**
@@ -138,7 +266,7 @@ export function orderRoute(g: Galaxy, fleet: Fleet, target: Star): boolean {
   if (target === fleet.star || fleet.route.length > 0) {
     return false;
   }
-  const route = planRoute(g, fleet, target);
+  const route = playerRoute(g, fleet, target);
   if (!route) {
     return false;
   }

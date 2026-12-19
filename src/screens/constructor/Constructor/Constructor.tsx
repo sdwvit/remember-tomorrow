@@ -164,6 +164,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [mineLoaded, setMineLoaded] = useState(false);
   const [urlRead, setUrlRead] = useState(!!edit); // the address (?class=&design=) is read once, then kept in step
   const [draft, setDraft] = useState<Draft>();
+  const [savedAs, setSavedAs] = useState<string>(); // the name the open design is stored under (none for a stock or unsaved one): saving it under another name renames it in place
   const [tab, setTab] = useState<EquipKind>("WEAPON");
   const [folder, setFolder] = useState<number>(); // the open ship class (body type number) of the shipyard list
   const [pick, setPick] = useState<string>();
@@ -272,7 +273,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const d = name === null ? undefined : [...data.stock, ...own].find((x) => x.name === name && mineHere(x) && (!byHull || x.bodyId === byHull.id));
     if (d && !(inGame && playerDesigns.some((p) => p.name === d.name && p.instances > 0))) {
       setDraft(structuredClone({ name: d.name, bodyId: d.bodyId, layers: d.layers }));
+      setSavedAs(own.some((m) => m.name === d.name && m.bodyId === d.bodyId) ? d.name : undefined);
     } else if (byHull) {
+      setSavedAs(undefined);
       setDraft({ name: name ?? "", bodyId: byHull.id, layers: Array.from({ length: byHull.layers }, () => []) });
     }
   }, [urlRead, data, mineLoaded, race, inGame, playerDesigns, mine]);
@@ -611,6 +614,12 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       setMine(await listDesigns());
     }
     reload(d);
+    setSavedAs(d.name);
+  };
+  // open a listed design in the editor; a saved one is renamed in place when saved under another name
+  const openDesign = (d: Draft) => {
+    reload(d);
+    setSavedAs(stored.some((m) => m.name === d.name && m.bodyId === d.bodyId) ? d.name : undefined);
   };
   // the shipyard list: the ship classes; a class opens like a folder whose first entry ".." goes back and the rest are its prototypes
   const pickEntry = (key: string, act: () => void) => () => {
@@ -668,7 +677,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                       aria-selected={listSel === `d${d.bodyId}/${d.name}` || cur(d)}
                       className={`constructor__design${listSel === `d${d.bodyId}/${d.name}` || cur(d) ? " is-on" : ""}${n > 0 ? " is-used" : ""}`}
                       title={n > 0 ? t("Ships of this design exist: it cannot be changed. Open it again to make a prototype copy") : undefined}
-                      onClick={pickEntry(`d${d.bodyId}/${d.name}`, () => (n > 0 ? copyDesign(d) : reload(d)))}
+                      onClick={pickEntry(`d${d.bodyId}/${d.name}`, () => (n > 0 ? copyDesign(d) : openDesign(d)))}
                     >
                       {t(d.name)}
                       {n > 0 ? ` (${n})` : ""}
@@ -1012,12 +1021,25 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       edit.onSave(d);
       return true;
     }
+    // a renamed saved design replaces its old entry instead of leaving it behind as a copy
+    const renamedFrom = savedAs !== undefined && savedAs !== name ? savedAs : undefined;
     if (inGame) {
       const r = game.runCommand({ type: "saveDesign", draft: d });
       setProblem(r && !r.ok ? r.error.message : undefined);
-      return !r || r.ok;
+      if (r && !r.ok) {
+        return false;
+      }
+      if (renamedFrom !== undefined) {
+        game.runCommand({ type: "deleteDesign", name: renamedFrom });
+      }
+      setSavedAs(name);
+      return true;
     }
     await saveDesign(d);
+    if (renamedFrom !== undefined) {
+      await deleteDesign(renamedFrom);
+    }
+    setSavedAs(name);
     setMine(await listDesigns());
     return true;
   };

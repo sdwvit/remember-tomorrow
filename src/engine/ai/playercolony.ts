@@ -57,7 +57,7 @@ export function orderColonyFleet(ctx: AiCtx, fleet: Fleet): void {
     if (target === star) {
       arriveHere(ctx, fleet, star);
     } else {
-      const route = routeTo(ctx, star, target, owner);
+      const route = routeTo(ctx, star, target, owner, fleet);
       if (route !== null) {
         setFleetRoute(g, fleet, route);
         return;

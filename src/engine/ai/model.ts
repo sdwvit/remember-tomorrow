@@ -229,6 +229,7 @@ export type Galaxy = {
   fleets: Fleet[]; // DAT_005b4694 list order
   races: RaceRow[]; // DAT_00608c80, 9 rows
   scientificExchange?: boolean; // not native: the "Scientific exchange" rule (engine/scientificExchange.ts) replaces the original quarter-of-the-best-partner bonus; set by the setScientificExchange command
+  separateColonyFleets?: boolean; // not native: every new player ship with colony modules starts its own fleet instead of joining a resting fleet of the same design (shiporders.ts shipBuilt); set by the setSeparateColonyFleets command
   ai: AiEmpire[]; // 9 rows
   player: Empire; // _DAT_005a9bec the local (human) empire
   serial: number; // DAT_005b4588 plan serial counter

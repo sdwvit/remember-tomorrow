@@ -1,6 +1,5 @@
 // The fleet table of the economy screen's КОСМОПОРТ window: every fleet of the player, wherever it is.
 // (No native fleet-table window is known; the columns are what the native fleet panel and fleet menu already show: name, ship count, model, speed, fuel range.)
-import { fuelOf } from "./equip";
 import type { Fleet, ShipDesign } from "./model";
 
 export const FLEET_TABLE_COLUMNS = ["name", "ships", "model", "speed", "range"] as const;
@@ -18,11 +17,6 @@ export type FleetTableRow = {
 };
 
 const MIN_SPEED = 3; // 004aa780
-/** The design's tank volume: the fitted fuel specials, a stock design's summed tanks, else the design range (design.range is the map's link-length sum, not the tanks). */
-const tankOf = (d: ShipDesign): number | undefined => {
-  const fitted = d.items ? fuelOf(d.items) : 0;
-  return fitted > 0 ? fitted : (d.fuelTank ?? d.range);
-};
 const summary = (f: Fleet): string => {
   const counts = new Map<string, number>();
   for (const g of f.groups) {
@@ -37,7 +31,7 @@ export function fleetTable(fleets: readonly Fleet[], owner: number): FleetTableR
     .filter((f) => f.owner === owner)
     .map((f) => {
       const speeds = f.groups.map((g) => g.design.speed);
-      const ranges = f.groups.map((g) => tankOf(g.design)).filter((r): r is number => r !== undefined);
+      const ranges = f.groups.map((g) => g.design.range).filter((r): r is number => r !== undefined);
       return {
         fleetId: f.id,
         name: f.name,

@@ -87,6 +87,10 @@ export const fuelOf = (items: readonly { tech: string; forClass: number }[]): nu
   return sum;
 };
 
+/** The fuel the tanks in an item list hold (fuelOf for the items themselves, as a design record keeps them). */
+export const fuelOfItems = (items: readonly EquipItem[]): number =>
+  items.reduce((sum, e) => sum + (e.class === EQUIP_SPECIAL && e.kind === SPECIAL_FUEL ? (e.value as number) : 0), 0);
+
 export const equipOfClass = (cls: number): EquipItem[] => EQUIPMENT.filter((e) => e.class === cls);
 
 /** 0041ac00 style lookup by name for a hull class (the file lists one record per class under the same name). */

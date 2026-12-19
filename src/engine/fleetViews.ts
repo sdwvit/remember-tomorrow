@@ -4,7 +4,6 @@ import type { FleetCard, FleetIcon, FleetInit, FleetView } from "./types";
 import type { Fleet } from "./ai/model";
 import { slowestSpeed } from "./ai/fleetmove";
 import { HULL_CLASS_NAMES } from "./nativeWords";
-import { fuelOf } from "./ai/equip";
 import type { ShipDesign } from "./ai/model";
 
 /** 004aac00: the fleet mark glyph. Over the groups of the fleet: a group whose design body has class (Ship_Type +0x20) above 1 makes the mark a warship (glyph 3), and one of body type (+0x24) 9 or 10
@@ -77,37 +76,29 @@ const etaOf = (f: Fleet, speed: number): { etaSteps: number; etaStepsTotal: numb
 };
 
 /** The fuel the fitted tanks hold: the sum of the fuel specials' value. design.range is the map's link-length sum (the jump range base), not the tanks. */
-const tankCache = new WeakMap<ShipDesign, number | undefined>();
-const tankOf = (d: ShipDesign): number | undefined => {
-  if (!d.items) {
-    return undefined;
-  }
-  if (tankCache.has(d)) {
-    return tankCache.get(d);
-  }
-  const sum = fuelOf(d.items);
-  const tank = sum > 0 ? sum : undefined;
-  tankCache.set(d, tank);
-  return tank;
-};
-
 /** The own-fleet panel lines: design names with counts, slowest design speed, smallest design range (the tank), colony modules loaded / possible. */
 const detailsOf = (f: Fleet) => {
   const counts = new Map<string, number>();
   let capacity = 0,
-    loaded = 0;
+    loaded = 0,
+    colonyShips = 0,
+    troopShips = 0,
+    troopsLoaded = 0,
+    troopCapacity = 0;
   const tanks: number[] = [],
     reserves: number[] = [];
   for (const g of f.groups) {
     counts.set(g.design.name, (counts.get(g.design.name) ?? 0) + 1); // a group is one ship, its count is that ship's hit points
     capacity += (g.design.colonyModules ?? 0) * g.count;
     loaded += g.modules * g.count; // same weighting as the capacity, so a fully loaded fleet reads n/n
-    const tank = tankOf(g.design) ?? g.design.range;
+    colonyShips += (g.design.colonyModules ?? 0) > 0 ? 1 : 0;
+    troopShips += g.design.invasionModules > 0 ? 1 : 0;
+    troopsLoaded += g.descent ?? 0;
+    troopCapacity += g.design.invasionModules;
+    const tank = g.design.range; // the design range is the tanks' volume (toShipDesign), the group's range the fuel left in them
     if (tank !== undefined) {
       tanks.push(tank);
-      // the tank is full while the group has its whole design range; flying burns the range, so the reserve falls in the same proportion
-      const full = g.design.range ?? 0;
-      reserves.push(full > 0 ? tank * Math.min(1, Math.max(0, (g.range ?? full) / full)) : tank);
+      reserves.push(Math.min(tank, Math.max(0, g.range ?? tank)));
     }
   }
   const names = [...counts];
@@ -118,7 +109,20 @@ const detailsOf = (f: Fleet) => {
     designSpeed: slowestSpeed(f),
     ...(tanks.length > 0 ? { fuelTank: Math.min(...tanks), fuelReserve: Math.min(...reserves) } : {}),
     colony: { loaded: Math.floor(loaded / 300), capacity: Math.floor(capacity / 300) }, // shown per 300 ships
+    colonyShips, // ships fitted with colony modules
+    troopShips, // ships fitted with descent (troop) modules
+    troops: { loaded: troopsLoaded, capacity: troopCapacity }, // descent modules on board / the designs' slots (playerorders troopsAboard / troopCapacity)
   };
+};
+
+/** Ships per hull class (HULL_CLASS_NAMES index = the design body's size index), smallest class first; a group is one ship. */
+const hullsOf = (f: Fleet): { cls: number; count: number }[] => {
+  const n = new Map<number, number>();
+  for (const g of f.groups) {
+    const cls = Math.min(g.design.sizeIndex, HULL_CLASS_NAMES.length - 1);
+    n.set(cls, (n.get(cls) ?? 0) + 1);
+  }
+  return [...n].sort((a, b) => a[0] - b[0]).map(([cls, count]) => ({ cls, count }));
 };
 
 /** One card per project (design) name and owner: the ships of that pair only, with the same details as the whole fleet. */
@@ -161,6 +165,13 @@ export const fleetViews = (g: Galaxy, initFleets: readonly FleetInit[] = []): Fl
       shipCount: [...ships.values()].reduce((n, c) => n + c, 0),
       ships: [...ships].map(([cls, count]) => ({ class: cls, count })),
       name: f.name,
-      ...(f.groups.length > 0 ? { icon: fleetIcon(f), ...detailsOf(f), cards: cardsOf(f) } : {}),
+      ...(f.groups.length > 0
+        ? {
+            icon: fleetIcon(f),
+            hulls: hullsOf(f),
+            ...detailsOf(f),
+            cards: cardsOf(f),
+          }
+        : {}),
     };
   });

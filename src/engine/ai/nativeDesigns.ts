@@ -30,6 +30,7 @@ export const shipDesignOf = (d: Design, mode: number): ShipDesign => {
     throw new Error(`native design ${d.name}: unknown body id ${d.bodyId}`);
   }
   const [id, , health] = d.body;
+  const fuelTank = fuelOf(d.layers.flat().map((i) => i.ref));
   return {
     id,
     bodyId: body.id,
@@ -37,12 +38,12 @@ export const shipDesignOf = (d: Design, mode: number): ShipDesign => {
     invasionModules: d.head[2],
     colonyModules: d.head[1],
     scannerRange: d.head[0],
-    fuelTank: fuelOf(d.layers.flat().map((i) => i.ref)),
+    fuelTank,
     health,
     shieldReload: d.s54,
     shipClass: body.class,
     sizeIndex: body.typeNo,
-    range: d.tail.w2c,
+    range: d.tail.w2c > 0 ? fuelTank : 0, // NOT NATIVE: the tanks' volume (map units), 0 without tanks; not the stored link-length sum (toShipDesign)
     speed: d.tail.w30,
     refs: 0,
     hangarLimit: d.head[3],

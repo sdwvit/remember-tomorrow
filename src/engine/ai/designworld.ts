@@ -68,6 +68,9 @@ export const makeCreateEnv = (g: Galaxy, rng: MsvcRng, hooks: DesignHooks): Crea
   generation: (bodyIndex) => g.designGeneration[bodyIndex],
   nextId: () => g.nextDesignId++,
   raceName: hooks.raceName,
+  // not native: the tanks set a ship's range, so the AI fits fuel cells holding at least the shortest plus the longest link (the native range), where they fit; a design
+  // that gets no fuel cell still has range 0 (toShipDesign)
+  fuelNeed: g.linkStats.min + g.linkStats.max,
 });
 
 /** The context `designFor` / `createDesignDirect` read. `scienceRace` (DAT_005b4517) is the race whose designs are being renewed (designrenewal.ts). */

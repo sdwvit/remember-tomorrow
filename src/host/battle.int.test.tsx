@@ -16,6 +16,7 @@ import type { Equip } from "../game/equip";
 import { installScriptData } from "../engine/ai/vmhost";
 import * as realPersist from "../app/persist";
 import { readScriptText } from "../engine/ai/vm/scriptFile";
+import { fillNativeTanks } from "../engine/battle/nativeTanks.testutil";
 
 const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 const equip = JSON.parse(readFileSync(resolve(__dirname, "../../public/json/design/equip.json"), "utf8")) as Equip[];
@@ -45,11 +46,12 @@ it("a parked battle opens store.battle; Continue dispatches battleResult and the
       fetchScenario: async () => bytes,
       engine: {
         restoreEngine: realEngine.restoreEngine,
-        createEngine: () =>
-          (engine = realEngine.createEngine({
-            ...loadNativeSave(slot("native_save3a"), 5, equip).init,
-            ai: true,
-          })),
+        createEngine: () => {
+          const init = loadNativeSave(slot("native_save3a"), 5, equip).init;
+          engine = realEngine.createEngine({ ...init, ai: true });
+          fillNativeTanks(engine.debugGalaxy!()!, init.aiSave!.designs); // the save's AI designs list no tanks: give them their stored range (engine/battle/e2e.test.ts)
+          return engine;
+        },
       },
     });
     expect(
@@ -61,7 +63,7 @@ it("a parked battle opens store.battle; Continue dispatches battleResult and the
       }),
     ).toBe(true);
     const d = (h as any).dispatch;
-    for (let tick = 0; tick < 900 && !useGame.getState().battle; tick++) {
+    for (let tick = 0; tick < 1200 && !useGame.getState().battle; tick++) {
       for (let guard = 0; guard < 50; guard++) {
         const dlg = engine.snapshot().dialog;
         if (!dlg) {
@@ -90,4 +92,4 @@ it("a parked battle opens store.battle; Continue dispatches battleResult and the
   } finally {
     installScriptData(null);
   }
-}, 60000);
+}, 120000);

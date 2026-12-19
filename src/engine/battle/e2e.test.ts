@@ -7,6 +7,7 @@ import { loadNativeSave } from "../../../tools/native-save/nativeSave";
 import type { Equip } from "../../game/equip";
 import { installScriptData } from "../ai/vmhost";
 import { readScriptText } from "../ai/vm/scriptFile";
+import { fillNativeTanks } from "./nativeTanks.testutil";
 
 const equip = JSON.parse(readFileSync(resolve(__dirname, "../../../public/json/design/equip.json"), "utf8")) as Equip[];
 const slot = (dir: string) => {
@@ -23,13 +24,12 @@ describe("interactive battle (native_save3a, seed 5)", () => {
   it("parks a battle, blocks time, and applies the result to the fleets", () => {
     installScriptData({ text: readScriptText() });
     try {
-      const e = createEngine({
-        ...loadNativeSave(slot("native_save3a"), 5, equip).init,
-        ai: true,
-      });
+      const init = loadNativeSave(slot("native_save3a"), 5, equip).init;
+      const e = createEngine({ ...init, ai: true });
       const g = e.debugGalaxy!()!;
+      fillNativeTanks(g, init.aiSave!.designs); // the save's AI designs list no tanks: give them their stored range, so the AI travels as it did natively
       let session = null as ReturnType<NonNullable<typeof e.pendingBattle>>;
-      for (let tick = 1; tick <= 900 && !session; tick++) {
+      for (let tick = 1; tick <= 1200 && !session; tick++) {
         for (let guard = 0; guard < 50; guard++) {
           const d = e.snapshot().dialog;
           if (!d) {
@@ -43,7 +43,7 @@ describe("interactive battle (native_save3a, seed 5)", () => {
         e.dispatch({ type: "advanceTick" });
         session = e.pendingBattle!();
       }
-      expect(session, "a battle with the player within 75 game years").not.toBeNull();
+      expect(session, "a battle with the player within 100 game years").not.toBeNull();
       const blocked = e.dispatch({ type: "advanceTick" });
       expect(blocked.ok).toBe(false);
       const before = g.stars.flatMap((s) => s.fleets).length;
@@ -69,12 +69,11 @@ describe("interactive battle (native_save3a, seed 5)", () => {
   it("a retreat sends the player's fleets away from the star", () => {
     installScriptData({ text: readScriptText() });
     try {
-      const e = createEngine({
-        ...loadNativeSave(slot("native_save3a"), 5, equip).init,
-        ai: true,
-      });
+      const init = loadNativeSave(slot("native_save3a"), 5, equip).init;
+      const e = createEngine({ ...init, ai: true });
       const g = e.debugGalaxy!()!;
-      for (let tick = 1; tick <= 900; tick++) {
+      fillNativeTanks(g, init.aiSave!.designs); // the save's AI designs list no tanks: give them their stored range, so the AI travels as it did natively
+      for (let tick = 1; tick <= 1200; tick++) {
         for (let guard = 0; guard < 50; guard++) {
           const d = e.snapshot().dialog;
           if (!d) {

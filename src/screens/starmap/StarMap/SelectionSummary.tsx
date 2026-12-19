@@ -1,6 +1,8 @@
 import { numeral } from "../StarPanel/StarPanel";
 import { Text } from "../../../ui/Text";
-import type { FleetMark, StarSystem } from "../../../app/store";
+import { game, type FleetMark, type StarSystem } from "../../../app/store";
+import { BODY_TYPE_NAMES } from "../../../engine/bodyTypes";
+import { queueText } from "../../../lib/queueText";
 
 export type PlanetRow = {
   id: number;
@@ -28,7 +30,9 @@ export const summarize = (
   for (const s of systems) {
     enemiesAt.set(s.id, fleets.filter((f) => f.starId === s.id && f.owner !== playerRace && canSee(f)).length);
   }
-  for (const s of systems) {
+  // an unexplored star tells nothing about its planets: they are not counted (nor looked up)
+  const explored = systems.filter((s) => s.explored !== false);
+  for (const s of explored) {
     // only the player's own planets (the star panel's test); index = the planet's place in the star, its numeral
     (s.planetList ?? []).forEach((pl, index) => {
       if (pl.owner !== playerRace || playerRace === "" || pl.id == null) {
@@ -52,7 +56,17 @@ export const summarize = (
   const ids = new Set(systems.map((s) => s.id));
   const own = fleets.filter((f) => f.owner === playerRace && f.starId != null && ids.has(f.starId)).length;
   const enemy = [...enemiesAt.values()].reduce((n, c) => n + c, 0);
-  return { planets, pop, production: Math.round(production), building, idle, own, enemy, rows };
+  return {
+    explored: explored.length,
+    planets,
+    pop,
+    production: Math.round(production),
+    building,
+    idle,
+    own,
+    enemy,
+    rows,
+  };
 };
 
 export const SelectionSummary = ({
@@ -81,28 +95,131 @@ export const SelectionSummary = ({
       <Text size={16} className="starmap__hint">
         {systems.length} {t("systems selected")}
       </Text>
-      {line("Planets", sum.planets)}
-      {line("Population", sum.pop)}
-      {line("Production", sum.production)}
-      {line("Planets building", sum.building)}
-      {line("Planets idle", sum.idle, sum.idle > 0)}
+      {sum.explored < systems.length && line("Unexplored", systems.length - sum.explored)}
+      {sum.explored > 0 && (
+        <>
+          {line("Planets", sum.planets)}
+          {line("Population", sum.pop)}
+          {line("Production", sum.production)}
+          {line("Planets building", sum.building)}
+          {line("Planets idle", sum.idle, sum.idle > 0)}
+        </>
+      )}
       {line("Own fleets", sum.own)}
       {line("Enemy fleets", sum.enemy, sum.enemy > 0)}
-      <div className="starmap__sum-list">
-        {sum.rows.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            className={`starmap__sum-star${r.danger ? " is-warn" : ""}`}
-            onClick={() => onPick(r.starId)}
-          >
-            <span>{`${t(r.star)}-${numeral(r.index)}`}</span>
-            <span>
-              {r.danger ? t("Danger") : r.status === "builds" ? t("Builds") : r.status === "idle" ? t("Idle") : ""}
-            </span>
-          </button>
-        ))}
-      </div>
+      {sum.rows.length > 0 && (
+        <div className="starmap__sum-list">
+          {sum.rows.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className={`starmap__sum-star${r.danger ? " is-warn" : ""}`}
+              onClick={() => onPick(r.starId)}
+            >
+              <span>{`${t(r.star)}-${numeral(r.index)}`}</span>
+              {r.danger ? (
+                <span>{t("Danger")}</span>
+              ) : r.status === "builds" ? (
+                // the item being built (the top row of the planet's queue), as the star panel names it
+                <span className="starmap__sum-build">{queueText(game.planetQueue(r.id)[0]?.label ?? "", t)}</span>
+              ) : (
+                <span>{r.status === "idle" ? t("Idle") : ""}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Totals of a selected set of fleets: the player's own ones are counted, the others only number "Enemy fleets".
+export const summarizeFleets = (fleets: FleetMark[], playerRace: string) => {
+  const own = fleets.filter((f) => f.owner === playerRace && playerRace !== "");
+  const perClass = new Map<number, number>();
+  let ships = 0,
+    colonyShips = 0,
+    troopShips = 0;
+  for (const f of own) {
+    ships += f.shipCount;
+    colonyShips += f.colonyShips ?? 0;
+    troopShips += f.troopShips ?? 0;
+    for (const h of f.hulls ?? []) {
+      perClass.set(h.cls, (perClass.get(h.cls) ?? 0) + h.count);
+    }
+  }
+  // one line per hull class (Fighter, Corvette, ...), smallest first
+  const classes = [...perClass]
+    .sort((a, b) => a[0] - b[0])
+    .map(([cls, count]) => ({ label: BODY_TYPE_NAMES[cls], count }));
+  const idle = own.filter((f) => !f.moving && f.starId != null); // idle: sits at a star, not moving
+  return {
+    own: own.length,
+    enemy: fleets.length - own.length,
+    ships,
+    colonyShips,
+    troopShips,
+    classes,
+    moving: own.filter((f) => f.moving).length,
+    idle,
+  };
+};
+
+// "loaded/capacity" of a fleet's modules, a dash when it has no ship that carries them
+const modules = (ships: number | undefined, m: { loaded: number; capacity: number } | undefined) =>
+  ships && m ? `${m.loaded}/${m.capacity}` : "-";
+
+export const FleetSummary = ({
+  fleets,
+  playerRace,
+  onPick,
+  t,
+}: {
+  fleets: FleetMark[];
+  playerRace: string;
+  onPick: (id: number) => void;
+  t: (s: string) => string;
+}) => {
+  const sum = summarizeFleets(fleets, playerRace);
+  const line = (label: string, value: string | number, warn = false) => (
+    <Text key={label} size={16} className={warn ? "starmap__sum-row is-warn" : "starmap__sum-row"}>
+      {t(label)}: {value}
+    </Text>
+  );
+  return (
+    <div className="starmap__sum">
+      <Text size={16} className="starmap__hint">
+        {fleets.length} {t("fleets selected")}
+      </Text>
+      {line("Own fleets", sum.own)}
+      {sum.enemy > 0 && line("Enemy fleets", sum.enemy, true)}
+      {line("Ships", sum.ships)}
+      {line("Colony ships", sum.colonyShips)}
+      {line("Troop ships", sum.troopShips)}
+      {sum.classes.map((c) => line(c.label, c.count))}
+      {line("Fleets moving", sum.moving)}
+      {line("Fleets idle", sum.idle.length, sum.idle.length > 0)}
+      {sum.idle.length > 0 && (
+        <div className="starmap__sum-list starmap__sum-fleets">
+          <div className="starmap__sum-fleet starmap__sum-head">
+            <span>{t("Fleet")}</span>
+            <span>{t("Colonists")}</span>
+            <span>{t("Troops")}</span>
+          </div>
+          {sum.idle.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className="starmap__sum-star starmap__sum-fleet"
+              onClick={() => onPick(f.id)}
+            >
+              <span>{f.name}</span>
+              <span>{modules(f.colonyShips, f.colony)}</span>
+              <span>{modules(f.troopShips, f.troops)}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

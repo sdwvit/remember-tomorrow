@@ -40,6 +40,7 @@ export type Settings = {
   mapContrast: number /* 0 off, 1 medium, 2 high */;
   attitudeRecovery: boolean;
   scientificExchange: boolean; // joint research works as an exchange of scientists (engine/scientificExchange.ts) instead of the original bonus; the host passes it to the engine
+  separateColonyFleets: boolean; // every newly built ship with colony modules starts its own fleet (economy/shiporders.ts); the host passes it to the engine
   followClock: boolean;
   battleSpeed: number /* 1, 2 or 4: the battle screen's initial speed */;
   battleStartPaused: boolean; // a battle opens paused
@@ -104,6 +105,10 @@ export type FleetMark = {
   fuelTank?: number;
   fuelReserve?: number;
   colony?: { loaded: number; capacity: number };
+  hulls?: { cls: number; count: number }[];
+  colonyShips?: number;
+  troopShips?: number;
+  troops?: { loaded: number; capacity: number };
   cards?: FleetCard[];
 }; // flight data (engine FleetView)
 export type Tunnel = { a: number; b: number; cost: number }; // star ids
@@ -174,6 +179,7 @@ export const useGame = create<{
     mapContrast: 1,
     attitudeRecovery: true,
     scientificExchange: true,
+    separateColonyFleets: true,
     followClock: true,
     battleSpeed: 1,
     battleStartPaused: false,

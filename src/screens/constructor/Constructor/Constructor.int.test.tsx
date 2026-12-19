@@ -74,7 +74,7 @@ describe("Constructor", () => {
     expect(parts().length).toBeGreaterThan(0);
     expect((screen.getByPlaceholderText("Design name") as HTMLInputElement).value).toBe("Fighter");
     await user.click(screen.getByText("Back")); // from a prototype back to the class folder
-    await user.dblClick(screen.getByRole("option", { name: ".." }));
+    await user.dblClick(await screen.findByRole("option", { name: ".." })); // Back saves first (async), then closes
     expect(document.querySelector(".constructor__cells")).toBeNull();
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toContain("Corvette");
   });
@@ -147,7 +147,8 @@ describe("Constructor", () => {
     await openFighter(user);
     expect(document.querySelectorAll(".constructor__tab .button").length).toBe(6); // the shared plate button
     expect(document.querySelector(".constructor__arrow, .constructor__oval")).toBeNull();
-    const names = () => Array.from(document.querySelectorAll(".constructor__item")).map((e) => e.getAttribute("aria-label"));
+    const names = () =>
+      Array.from(document.querySelectorAll(".constructor__item")).map((e) => e.getAttribute("aria-label"));
     const weapons = names();
     await user.click(screen.getByText("Engines"));
     expect(names()).not.toEqual(weapons);
@@ -171,7 +172,8 @@ describe("Constructor", () => {
   it("in a game only the items of researched techs are offered", async () => {
     const { unmount } = render(<Constructor />);
     await openFighter(userEvent.setup());
-    const names = () => Array.from(document.querySelectorAll(".constructor__item")).map((e) => e.getAttribute("aria-label"));
+    const names = () =>
+      Array.from(document.querySelectorAll(".constructor__item")).map((e) => e.getAttribute("aria-label"));
     const all = names();
     expect(all.length).toBeGreaterThan(1);
     unmount();
@@ -247,8 +249,11 @@ describe("Constructor", () => {
     expect(parts().filter((p) => p.mount).length).toBe(1); // a mount is never empty: it comes with a default Blaster
     await user.click(screen.getByText("Weapons")); // pressing the open tab again switches the list to the weapons for the mounts
     // a mount takes capacity / whole-number weight weapons: pick one that fits twice
-    const twice = weapons.find((w) => Math.trunc((spot!.m.weightCapacity ?? 0) / Math.trunc(w.weight)) >= 2) ?? weapons[0];
-    const kindTab = { [WEAPON_IMPULSE]: "Impulse", [WEAPON_LASER]: "Lasers", [WEAPON_ROCKET]: "Rockets" }[twice.kind as number]!;
+    const twice =
+      weapons.find((w) => Math.trunc((spot!.m.weightCapacity ?? 0) / Math.trunc(w.weight)) >= 2) ?? weapons[0];
+    const kindTab = { [WEAPON_IMPULSE]: "Impulse", [WEAPON_LASER]: "Lasers", [WEAPON_ROCKET]: "Rockets" }[
+      twice.kind as number
+    ]!;
     await user.click(screen.getByText(kindTab)); // the weapons are split into tabs by kind
     await user.click(screen.getByLabelText(twice.name));
     fireEvent.click(ship, at);

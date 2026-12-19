@@ -5,12 +5,12 @@ import { raceLabel } from "../../../lib/raceLabel";
 import { Text } from "../../../ui/Text";
 import { ScrollBox } from "../../../ui/ScrollBox";
 import { TimeWidget } from "../../../components/TimeWidget/TimeWidget";
-import { SelectionSummary } from "./SelectionSummary";
+import { FleetSummary, SelectionSummary } from "./SelectionSummary";
 import { FleetPanel } from "../FleetPanel/FleetPanel";
 import { StarPanel, numeral } from "../StarPanel/StarPanel";
 import { game, useGame } from "../../../app/store";
 import type { FleetMark, ScreenName, StarSystem, Tunnel } from "../../../app/store";
-import type { Command, FleetMenuItem } from "../../../engine";
+import type { Command, FleetMenuItem, RoutePreview } from "../../../engine";
 import type { SlotOrder } from "../../../engine/ai/playerorders";
 import { useT } from "../../../lib/i18n";
 import { bgDim, depthIndex, dimFactor, laneWidth, shadeColor } from "../mapStyle";
@@ -283,9 +283,7 @@ export const StarMap = ({
   };
   // Every race owning a planet at the star (guarded or not): the lanes leaving it take their colours
   const starOwners = (y: Sys): string[] =>
-    y.planetList
-      ? [...new Set(y.planetList.map((p) => p.owner).filter(owned))]
-      : [y.owner].filter(owned);
+    y.planetList ? [...new Set(y.planetList.map((p) => p.owner).filter(owned))] : [y.owner].filter(owned);
   // stars the player can see into: explored ones, and those one tunnel away from an explored star (a route leads there; visited or not)
   const seeableIds = useMemo(() => {
     const ids = new Set(systems.filter((y) => y.explored !== false).map((y) => y.id));
@@ -960,20 +958,22 @@ export const StarMap = ({
       setRouteArmed(false);
     }
   }, [routeArmed, ownSelected.length]); // the fleets were deselected: the target cursor goes away
-  // the route a click on the hovered star would give: the first selected fleet that can reach it (null: unreachable)
+  // the route a click on the hovered star would give: the first selected fleet that can reach it (null: unreachable; noFuel: a path the first such fleet lacks the fuel for)
   const routeInfo = (() => {
     if (!routeArmed || hover === null) {
       return null;
     }
+    let short: RoutePreview | null = null;
     for (const id of ownSelected) {
       const r = game.routePreview(id, hover);
-      if (r) {
+      if (r && !r.noFuel) {
         return r;
       }
+      short ??= r;
     }
-    return null;
+    return short;
   })();
-  const routeHover = routeInfo?.stars ?? null;
+  const routeHover = routeInfo && !routeInfo.noFuel ? routeInfo.stars : null;
   const orderRoutes = (starId: number) => {
     setRouteArmed(false);
     for (const id of ownSelected) {
@@ -1093,11 +1093,15 @@ export const StarMap = ({
       ? null
       : hover === null
         ? t("Select destination star")
-        : routeInfo
-          ? t("Need {days} days and {fuel} fuel")
-              .replace("{days}", String(routeInfo.days))
-              .replace("{fuel}", String(routeInfo.fuel))
-          : t("Route is unknown");
+        : routeInfo?.noFuel
+          ? t("Not enough fuel. Need {need}, have {have}.")
+              .replace("{need}", String(routeInfo.noFuel.need))
+              .replace("{have}", String(routeInfo.noFuel.have))
+          : routeInfo
+            ? t("Need {days} days and {fuel} fuel")
+                .replace("{days}", String(routeInfo.days))
+                .replace("{fuel}", String(routeInfo.fuel))
+            : t("Route is unknown");
   const selFleetShown = selFleet != null ? fleets.find((f) => f.id === selFleet && fleetSeen(f)) : undefined;
   let sideContent: ReactNode;
   if (selFleet != null && selFleetShown) {
@@ -1109,11 +1113,12 @@ export const StarMap = ({
     );
   } else if (selFleets.length > 1) {
     sideContent = (
-      <div className="starmap__sum">
-        <Text size={16} className="starmap__hint">
-          {selFleets.length} {t("fleets selected")}
-        </Text>
-      </div>
+      <FleetSummary
+        fleets={selFleets.flatMap((id) => fleets.find((f) => f.id === id) ?? [])}
+        playerRace={playerRace}
+        onPick={(id) => setSelFleets([id])}
+        t={t}
+      />
     );
   } else if (selIds.length > 1) {
     sideContent = (

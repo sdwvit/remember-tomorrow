@@ -109,6 +109,11 @@ const CATS: { name: string; rows: Row[] }[] = [
         "New Scientific exchange",
         "Replaces the original joint-research bonus. Each scientific agreement swaps up to a tenth of the smaller race's scientists between the partners (at least one), and a scientist working abroad counts double. Gives up to +10% research per agreement; when a race runs out of scientists, the oldest agreements are served first.",
       ),
+      onOff(
+        "separateColonyFleets",
+        "Separate Colonist ships on creation",
+        "Every newly built ship with colony modules starts its own fleet instead of joining a resting fleet of the same design, so each colony ship can be sent to its own planet.",
+      ),
       onOff("followClock", "Follow clock in planet/tech screens"),
     ],
   },

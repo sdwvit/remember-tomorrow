@@ -187,7 +187,7 @@ export const installFleetGroups = (
       modules: init.colonyModules,
       descent: init.descentModules,
       dpn: init.dpn,
-      range: init.range,
+      range: Math.min(init.range, design.range ?? 0), // the scenario's fuel left, at most what the tanks hold (the design range is the tanks' volume, toShipDesign)
       owner,
       loaded: 0,
       // the native list is the reverse of the file order (every record is pushed at the head)

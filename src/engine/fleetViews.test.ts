@@ -20,4 +20,9 @@ it("fleet marks of a native save come from the hull classes of the groups", () =
   }
   console.log("ICONS", JSON.stringify([...icons]));
   expect(icons.has("none")).toBe(false);
+  // the multi-fleet summary's fields: every fleet with groups says how many colony / troop ships it has
+  for (const f of e.snapshot().fleets) {
+    expect(f.colonyShips).toBeLessThanOrEqual(f.shipCount);
+    expect(f.troopShips).toBeLessThanOrEqual(f.shipCount);
+  }
 });

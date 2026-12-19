@@ -72,6 +72,8 @@ export type CreateEnv = DesignEnv & {
   raceName: (race: number) => string;
   /** Custom difficulty: the design mode of one race; unset = `mode` for every race. */
   modeOf?: (race: number) => number;
+  /** NOT NATIVE: the fuel volume to fit in fuel cells at least (the tanks set the range, toShipDesign); unset = the native amount by size (FUEL). */
+  fuelNeed?: number;
   log?: (msg: string) => void;
 };
 
@@ -258,8 +260,17 @@ const addBaseParts = (d: DesignBase): void => {
     if (!small) {
       const fuel = pickFuel(env, w.tallies[1], w, race);
       if (fuel !== null) {
-        for (let left = FUEL[size]; left > 0; left -= fuel.value as number) {
+        let left = FUEL[size];
+        for (; left > 0; left -= fuel.value as number) {
           insertItem(env, L, fuel, w);
+        }
+        // not native: more cells up to env.fuelNeed, while the hull has free cells for them
+        for (left += (env.fuelNeed ?? 0) - FUEL[size]; left > 0; left -= fuel.value as number) {
+          insertItem(env, L, fuel, w);
+          if (freeCells(env, L, w, 0) < 1) {
+            removeItem(L, fuel);
+            break;
+          }
         }
       }
     }

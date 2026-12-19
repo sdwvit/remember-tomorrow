@@ -21,6 +21,7 @@ import {
 } from "./model";
 import { enterOrbit } from "./orbit";
 import { addPlan } from "./plans";
+import { fuelRoute, routeShortfall } from "./playerorders";
 import { initRoute, relaxRoutes, routeResult } from "./reach";
 import { buildDistList, nearestOwnStar, UNREACHED } from "./starlists";
 import { pickTargetStar } from "./targets";
@@ -49,11 +50,19 @@ export const setOrders = (fleet: Fleet, state: number, target: Star | null): voi
   }
 };
 
-/** 004aef10 (to, e, from) = 004aeb80 + 004aed80 + 004aecc0: the route from -> to for empire e (origin first), or null. The maximum length is 0x80000000 for the AI races and 0xffffffff for the player. */
-export const routeTo = (ctx: AiCtx, from: Star, to: Star, e: Empire): Star[] | null => {
+/**
+ * 004aef10 (to, e, from) = 004aeb80 + 004aed80 + 004aecc0: the route from -> to for empire e (origin first), or null. The maximum length is 0x80000000 for the AI races and
+ * 0xffffffff for the player. Not native: with the fleet given (it stands at `from`), a route its fuel does not cover is swapped for the shortest one it does cover, refuelling
+ * on the way (fuelRoute), when there is one; the range comes from the fuel tanks, so the native shortest route would leave the fleet stranded short of fuel.
+ */
+export const routeTo = (ctx: AiCtx, from: Star, to: Star, e: Empire, fleet?: Fleet): Star[] | null => {
   initRoute(ctx.g, from, to, e, e !== ctx.g.player ? 0x80000000 : 0xffffffff);
   relaxRoutes(ctx.g, e, from);
-  return routeResult(ctx.g);
+  const route = routeResult(ctx.g);
+  if (route === null || fleet === undefined || fleet.star !== from || !routeShortfall(ctx.g, fleet, route)) {
+    return route;
+  }
+  return fuelRoute(ctx.g, fleet, to) ?? route;
 };
 
 /** moveToTransit (004ad8e0) + enterOrbit (004ad290) at the fleet's own star: the order handlers' "arrive here" step. */
@@ -152,11 +161,7 @@ export const findInvasionStar = (ctx: AiCtx, from: Star, e: Empire): Star | null
   }
   for (let node = list; node !== null && node.dist <= LAST_REACHABLE; node = node.next) {
     const star = node.star;
-    if (
-      intersects(star.presence, enemies) &&
-      !intersects(star.fleetOwners, enemies) &&
-      !invaderGoes(star)
-    ) {
+    if (intersects(star.presence, enemies) && !intersects(star.fleetOwners, enemies) && !invaderGoes(star)) {
       return star;
     }
   }
@@ -407,7 +412,7 @@ export const colonyShipOrders = (ctx: AiCtx, fleet: Fleet): void => {
       if (target === star) {
         arriveHere(ctx, fleet, star);
       } else {
-        const route = routeTo(ctx, star, target, e);
+        const route = routeTo(ctx, star, target, e, fleet);
         if (route !== null) {
           setFleetRoute(g, fleet, route);
           return;
@@ -444,7 +449,7 @@ export const kindOneOrders = (ctx: AiCtx, fleet: Fleet): void => {
   }
   if (head.state === S.FreeStarTrip || head.state === S.GoToStar) {
     if (head.target !== null) {
-      const route = routeTo(ctx, star, head.target, e);
+      const route = routeTo(ctx, star, head.target, e, fleet);
       if (route !== null) {
         setFleetRoute(g, fleet, route);
         return;
@@ -466,7 +471,7 @@ export const stateSevenOrders = (ctx: AiCtx, fleet: Fleet): void => {
   const e = fleet.owner;
   const star = fleet.star!;
   if (head.target !== null) {
-    const route = routeTo(ctx, star, head.target, e);
+    const route = routeTo(ctx, star, head.target, e, fleet);
     if (route !== null) {
       setFleetRoute(ctx.g, fleet, route);
       return;
@@ -501,7 +506,7 @@ export const giftToPlayerOrders = (ctx: AiCtx, fleet: Fleet): void => {
       return;
     }
   } else if (target !== null) {
-    const route = routeTo(ctx, star, target, fleet.owner);
+    const route = routeTo(ctx, star, target, fleet.owner, fleet);
     if (route !== null) {
       setFleetRoute(g, fleet, route);
       return;
@@ -553,7 +558,7 @@ export const invaderOrders = (ctx: AiCtx, fleet: Fleet): void => {
           resetOrders(fleet);
           return;
         }
-        const route = routeTo(ctx, star, target, e);
+        const route = routeTo(ctx, star, target, e, fleet);
         if (route !== null) {
           setFleetRoute(g, fleet, route);
           return;
@@ -567,7 +572,7 @@ export const invaderOrders = (ctx: AiCtx, fleet: Fleet): void => {
     case S.GoToStar:
       if (target !== null) {
         if (target !== star) {
-          const route = routeTo(ctx, star, target, e);
+          const route = routeTo(ctx, star, target, e, fleet);
           if (route === null) {
             if (g.reach.blocked.size > 0) {
               requestPartnership(ctx, e);
@@ -628,7 +633,7 @@ const belowThreeQuarters = (group: Fleet["groups"][number]): boolean =>
 
 /** The common tail of the attacker routes: travel to `target`; a failed search (with a blocking owner: a partnership request) frees the fleet. Returns true when the fleet is on its way. */
 const travelOrFree = (ctx: AiCtx, fleet: Fleet, target: Star): boolean => {
-  const route = routeTo(ctx, fleet.star!, target, fleet.owner);
+  const route = routeTo(ctx, fleet.star!, target, fleet.owner, fleet);
   if (route !== null) {
     setFleetRoute(ctx.g, fleet, route);
     return true;

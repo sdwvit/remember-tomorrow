@@ -164,8 +164,10 @@ describe("host: New game -> star map shows engine systems", () => {
       },
       persist: { ...realPersist },
     });
-    // the saved game plays with the original joint-research bonus; the exchange rule would change its course
-    useGame.setState({ settings: { ...useGame.getState().settings, scientificExchange: false } });
+    // the saved game plays with the original rules; each rule would add a command
+    useGame.setState({
+      settings: { ...useGame.getState().settings, scientificExchange: false, separateColonyFleets: false },
+    });
     expect(await h.newGame({ scenario: "TheKingOnAHill.SCN" })).toBe(true);
     expect(seen[0]).toEqual(new Uint8Array([1, 2, 3]));
     render(<Screen />);
@@ -372,7 +374,10 @@ describe("real engine, real scenario bytes", () => {
     vi.stubGlobal("fetch", async (url: string) =>
       String(url).startsWith("/api/scenario/") ? new Response(bytes) : new Response("[]"),
     );
-    useGame.setState({ screen: "menu", settings: { ...useGame.getState().settings, scientificExchange: false } }); // the exchange rule would add a command (revision 1) at the start
+    useGame.setState({
+      screen: "menu",
+      settings: { ...useGame.getState().settings, scientificExchange: false, separateColonyFleets: false },
+    }); // each rule would add a command (revision 1) at the start
     render(<Screen />);
     game.newGame({ scenario: file, race: "HUMAN", level: "easy" });
     await waitFor(() => expect(useGame.getState().revision).toBe(0));

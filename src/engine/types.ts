@@ -42,6 +42,7 @@ export type Command =
   // Diplomacy (engine/diplomacy.ts). `race` is the other empire's scenario (Russian) name. meetRace = first contact (sets the knownby bits).
   | { type: "recoverAttitudes" } // the monthly attitude drift toward neutral; the host sends it while the "Attitude recovery" setting is on
   | { type: "setScientificExchange"; on: boolean } // the "Scientific exchange" setting: joint research works as the exchange of scientificExchange.ts instead of the original quarter-of-the-best-partner bonus
+  | { type: "setSeparateColonyFleets"; on: boolean } // the "Separate Colonist ships on creation" setting: every new player ship with colony modules starts its own fleet
   | { type: "checkContacts" } // run the first-contact rule (planet or fleet in a shared star); also runs once at engine creation
   | { type: "meetRace"; race: string }
   | { type: "proposeAlliance"; race: string }
@@ -243,6 +244,10 @@ export type FleetView = {
   fuelReserve?: number; // the fuel left: the tank scaled by the share of the design range the fleet has left (smallest over the groups)
   fuelTank?: number; // the smallest fuel capacity of the fitted tanks among the groups (the design range when the items are unknown)
   colony?: { loaded: number; capacity: number }; // colony modules on board / the designs' slots
+  hulls?: { cls: number; count: number }[]; // ships per hull class (HULL_CLASS_NAMES index), smallest first
+  colonyShips?: number; // ships fitted with colony modules
+  troopShips?: number; // ships fitted with descent (troop) modules
+  troops?: { loaded: number; capacity: number }; // descent modules on board / the designs' slots
   cards?: FleetCard[]; // the panel shows one card per project name
 };
 
@@ -332,6 +337,7 @@ export type Snapshot = {
   fleets: FleetView[]; // empty when the engine was created without fleet data
   diplomacy?: DiplomacyView; // relations of the local empire to every other empire
   scientificExchange?: boolean; // the "Scientific exchange" rule is on (engine/scientificExchange.ts)
+  separateColonyFleets?: boolean; // the "Separate Colonist ships on creation" rule is on (economy/shiporders.ts shipBuilt)
   research?: ResearchView; // undefined until the tech state is bundled
   /** The game ended: the player's race is gone (failure) or is the last one standing (victory). Native: the end screens of 004bf510; time stops, the screen shows the story text and the player's click ends the game. */
   gameOver?: GameOutcome | null;
@@ -403,7 +409,8 @@ export type SpaceportRow = { id: number; label: string; stock?: number };
 
 // ---- the engine ---------------------------------------------------------------------------------------------------
 /** The route a route order would give a fleet: the star ids, the days it takes and the fuel (jump range) it needs between two refuelling stars. */
-export type RoutePreview = { stars: number[]; days: number; fuel: number };
+/** noFuel: a path exists but the fleet's range does not cover it (the first stretch it cannot fly: the fuel it needs and has); stars is empty then and the order would be refused. */
+export type RoutePreview = { stars: number[]; days: number; fuel: number; noFuel?: { need: number; have: number } };
 
 export interface Engine {
   dispatch(cmd: Command): CommandResult;
@@ -418,7 +425,7 @@ export interface Engine {
   /** The end of the game (victory / failure), null while it goes on. */
   gameOver?(): GameOutcome | null;
   fleetMenu?(fleetId: number): FleetMenuItem[];
-  /** The star ids of the route the "Shortest route" order would give the player fleet to the star (ai/playerorders.ts planRoute, range included); null when unreachable. */
+  /** The star ids of the route the "Shortest route" order would give the player fleet to the star (ai/playerorders.ts planRoute, range included); null when there is no path, noFuel set when the range falls short. */
   routePreview?(fleetId: number, starId: number): RoutePreview | null;
   /** СПИСОК ПЛАНЕТ (native 0042b370): the local empire's planets as table rows in the order the sort asks for; the pick opens that planet's economy screen. Empty without an economy. */
   /** The four numbers of the economy screen with their growth per year (economy/planetStats.ts); undefined for an unknown planet or without an economy. */

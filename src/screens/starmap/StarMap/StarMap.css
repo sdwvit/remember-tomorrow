@@ -368,6 +368,24 @@
   cursor: pointer;
   text-align: left;
 }
+.starmap .starmap__sum .starmap__sum-fleet {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  column-gap: 0.8em;
+}
+.starmap .starmap__sum-fleet > span:not(:first-child) {
+  min-width: 3.5em;
+  text-align: right;
+}
+.starmap .starmap__sum-head {
+  padding: 2px 0;
+  opacity: 0.7;
+}
+.starmap .starmap__sum-star > .starmap__sum-build {
+  margin-left: 0.6em;
+  color: #fff;
+  text-align: right;
+}
 .starmap .starmap__sum-star:hover {
   color: #fff;
 }

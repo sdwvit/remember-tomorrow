@@ -11,6 +11,14 @@ import { IDBFactory } from "fake-indexeddb";
 import { createHost } from "./host";
 import { useGame } from "../app/store";
 import { BODY_TABLE } from "../engine/ai/bodyTable";
+import { autoLayout } from "../engine/ai/designeditor";
+
+/** Five Fuel cell I on the hull: 5000 of range. */
+const tanks = (bodyId: number, cls: number) =>
+  autoLayout(
+    bodyId,
+    Array.from({ length: 5 }, () => ({ tech: "SCCL0", forClass: cls })),
+  )!;
 import * as realPersist from "../app/persist";
 
 const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
@@ -46,7 +54,7 @@ it("a built player ship departs, moves and arrives through the host (store.fleet
         draft: {
           name: "Flyer",
           bodyId: b!.id,
-          layers: Array.from({ length: b!.layers }, () => []),
+          layers: tanks(b!.id, b!.class), // the tanks set the range: 5000 covers the map's longest link
         },
       })?.ok,
   );

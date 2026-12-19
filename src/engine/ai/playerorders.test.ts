@@ -15,15 +15,17 @@ import {
   fleetMenuItems,
   orderRoute,
   planRoute,
+  findRoute,
+  fuelRoute,
+  playerRoute,
+  routeShortfall,
   startAutoColonize,
 } from "./playerorders";
-import type { ShipDesign, ShipGroup } from "./model";
+import type { Fleet, Galaxy, ShipDesign, ShipGroup, Star } from "./model";
 
 const galaxy = () =>
   buildGalaxy(
-    parseScenarioFull(
-      readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
-    ),
+    parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"))),
     [],
     6,
   );
@@ -91,6 +93,47 @@ describe("player fleet orders", () => {
     h.owner = g.player;
     expect(planRoute(g, h, near)?.[0]).toBe(s);
   });
+  it("a route the range does not cover is found, with the fuel it needs and has", () => {
+    const g = galaxy();
+    const s = g.stars[0];
+    const link = s.links[0];
+    const f = createFleet(g, [group(g.player, 0, 1)], s);
+    f.owner = g.player;
+    const route = findRoute(g, f, link.star)!;
+    expect(route).toEqual([s, link.star]);
+    expect(routeShortfall(g, f, route)).toEqual({ need: link.dist, have: 1 });
+    f.groups[0].range = f.groups[0].design.range = 9999;
+    expect(routeShortfall(g, f, route)).toBeNull();
+  });
+  it("a route the range does not cover directly goes round through a star that refuels the fleet", () => {
+    // A -30- T directly, or A -15- R -20- T where R refuels; the range is 20
+    const star = (id: number) =>
+      ({
+        id,
+        links: [],
+        knownBy: new Set([0]),
+        fleetOwners: new Set(),
+        presence: new Set(),
+        fleets: [],
+      }) as unknown as Star;
+    const [a, r, t] = [star(0), star(1), star(2)];
+    const link = (x: Star, y: Star, dist: number) => {
+      x.links.push({ star: y, dist } as Star["links"][number]);
+      y.links.push({ star: x, dist } as Star["links"][number]);
+    };
+    link(a, t, 30);
+    link(a, r, 15);
+    link(r, t, 20);
+    const g = { stars: [a, r, t], races: [{ partners: [0] }], reach: {}, player: 0 } as unknown as Galaxy;
+    const f = { star: a, owner: 0, groups: [group(0, 0, 20)], route: [] } as unknown as Fleet;
+    expect(planRoute(g, f, t)).toBeNull();
+    expect(playerRoute(g, f, t)).toBeNull();
+    expect(routeShortfall(g, f, findRoute(g, f, t)!)).toEqual({ need: 30, have: 20 });
+    g.races[0].partners = [2];
+    r.presence.add(0);
+    expect(playerRoute(g, f, t)).toEqual([a, r, t]);
+    expect(fuelRoute(g, f, t, 10)).toEqual([a, t]);
+  });
   const ctxOf = (g: ReturnType<typeof galaxy>) => {
     const host = { colonize: vi.fn(), startWar: vi.fn() };
     return {
@@ -106,11 +149,7 @@ describe("player fleet orders", () => {
     };
   };
   const starWithFree = (g: ReturnType<typeof galaxy>) =>
-    g.stars.find(
-      (s) =>
-        s.slots.some((x) => x.owner === 9) &&
-        !s.slots.some((x) => x.owner === g.player),
-    )!;
+    g.stars.find((s) => s.slots.some((x) => x.owner === 9) && !s.slots.some((x) => x.owner === g.player))!;
   it("colonize takes the free slot, uses a colonist and asks the economy to colonise", () => {
     const g = galaxy();
     const star = starWithFree(g);
@@ -125,13 +164,7 @@ describe("player fleet orders", () => {
     expect(star.slots[free[0]].owner).toBe(g.player);
     expect(star.presence.has(g.player)).toBe(true);
     expect(f.groups[0].modules).toBe(1);
-    expect(host.colonize).toHaveBeenCalledWith(
-      g,
-      free[0],
-      star,
-      g.player,
-      false,
-    );
+    expect(host.colonize).toHaveBeenCalledWith(g, free[0], star, g.player, false);
     expect(landOnSlot(ctx, f, "colonize", free[0])).toBe(false); // taken now
     expect(slotChoices(g, f, "landColonists")).toEqual([free[0]]);
     expect(landOnSlot(ctx, f, "landColonists", free[0])).toBe(true);

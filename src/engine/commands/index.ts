@@ -73,6 +73,9 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       ctx.refreshTotal();
       return result;
     }
+    case "setSeparateColonyFleets":
+      ctx.galaxy.separateColonyFleets = cmd.on;
+      return accepted(ctx, cmd, "fleet");
     case "checkContacts":
       return checkContacts(ctx, cmd);
     case "meetRace":
