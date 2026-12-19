@@ -107,6 +107,10 @@ describe("battle screen", () => {
     act(() => {
       vi.advanceTimersByTime(1000);
     });
+    expect(screen.queryByRole("dialog")).toBeNull(); // the field stays on for 3 s after the fight ends
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
     expect(screen.getByRole("dialog").textContent).toContain("Victory");
     fireEvent.click(btn("Continue"));
     expect(useGame.getState().battle).toBeNull();
@@ -120,9 +124,14 @@ describe("battle screen", () => {
     const { unmount } = render(<BattleScreen session={s} onFinish={() => {}} />);
     expect(btn("Retreat").classList.contains("is-disabled")).toBe(true);
     unmount();
+    vi.useFakeTimers();
     const s2 = stubBattle();
     render(<BattleScreen session={s2} onFinish={() => {}} />);
     fireEvent.click(btn("Retreat"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
     expect(screen.getByRole("dialog").textContent).toContain("Retreated");
   });
   it("strength bars: own, enemy and selected on one common scale", () => {

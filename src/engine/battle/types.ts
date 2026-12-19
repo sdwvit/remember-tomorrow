@@ -183,7 +183,7 @@ export type BattleCommand =
   | { type: "start" }
   | { type: "pause"; paused: boolean }
   /** Simulation speed factor of the screen's own timer, 1 = native pace. */
-  | { type: "speed"; factor: 1 | 2 | 4 | 8 };
+  | { type: "speed"; factor: 1 | 2 | 4 | 8 | 16 };
 
 /** What the engine exposes to the screen: dispatch a command, step the sim by `ticks`, read the view. */
 export interface BattleSession {

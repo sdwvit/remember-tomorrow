@@ -130,6 +130,7 @@ const CATS: { name: string; rows: Row[] }[] = [
           { v: 2, label: "x2" },
           { v: 4, label: "x4" },
           { v: 8, label: "x8" },
+          { v: 16, label: "x16" },
         ],
       },
       {

@@ -15,9 +15,11 @@ import { RACES } from "../../engine/races";
 // item available, and the real battle session plays them, so hulls, sprites, sizes, weapons and the field scale (0045d970) are those of a real battle.
 // Each race holds an opposite corner of the field (top left against bottom right), with 2^n of the smallest hull down to one of the biggest (256 fighters ...
 // 1 dreadnought), every ship on its own and spread out in arcs around its corner, the big hulls deepest. When the fight ends (a side is gone, or ROUND_TICKS
-// pass, so a chase of the last few ships does not drag on) a new one starts with the next seed, so the backdrop never ends.
+// pass, so a chase of the last few ships does not drag on) it stays on for 3 s, then a new one starts with the next seed, so the backdrop never ends.
 
 const ROUND_TICKS = 3000;
+/** Step calls the ended fight stays on screen before the next starts: the screen steps every 100 ms (BattleScreen's TICK_MS), so 3 s. */
+const LINGER_STEPS = 30;
 /** Two races with battle art for every hull 0..8 (races 2 and 4 have none for the big ones), in opposite corners. */
 const CORNERS: { race: number; side: "player" | "enemy"; x: 0 | 1; y: 0 | 1 }[] = [
   { race: 0, side: "player", x: 0, y: 0 },
@@ -121,14 +123,18 @@ export const createDemoBattle = (): BattleSession => {
   const fresh = () =>
     createBattleSession({ starName: "Demo", sides: demoSides(), rng: msvcRand(7 + round++), canRetreat: false });
   let session = fresh();
+  let lingered = 0; // step calls since the fight ended
   return {
     view: () => session.view(),
     command: (_c: BattleCommand) => {}, // a backdrop: nothing is ordered
     step(ticks: number) {
       let v = session.step(ticks);
       if (v.result !== null || v.tick >= ROUND_TICKS) {
-        session = fresh();
-        v = session.view();
+        if (++lingered > LINGER_STEPS) {
+          session = fresh();
+          lingered = 0;
+          v = session.view();
+        }
       }
       return v;
     },

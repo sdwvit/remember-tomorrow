@@ -32,7 +32,8 @@ import { Starfield } from "../../../ui/Starfield";
 // The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with a selection to attack it, click empty space with a selection to move there.
 
 const TICK_MS = 100; // real time between sim steps at speed 1
-const SPEEDS = [1, 2, 4, 8] as const;
+const LINGER_MS = 3000; // real time the field stays on after the fight ends, before the outcome dialog
+const SPEEDS = [1, 2, 4, 8, 16] as const;
 const speedOf = (v: number): (typeof SPEEDS)[number] => SPEEDS.find((f) => f === v) ?? 1;
 
 const outcomeLabel = (r: BattleResult) => {
@@ -117,14 +118,24 @@ export const BattleScreen = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
   const done = view.result !== null;
+  // The field stays on for LINGER_MS after the fight ends (the last shots land, the last explosions play out), then the outcome dialog shows.
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    if (!done) {
+      setOver(false);
+      return;
+    }
+    const id = setTimeout(() => setOver(true), LINGER_MS);
+    return () => clearTimeout(id);
+  }, [done]);
   // The screen's own timer drives the sim; the session keeps pause, so a paused battle just steps nothing.
   useEffect(() => {
-    if (!preview && (done || view.paused)) {
+    if (!preview && (over || view.paused)) {
       return;
     }
     const id = setInterval(() => setView(session.step(speed)), TICK_MS);
     return () => clearInterval(id);
-  }, [session, speed, done, view.paused, preview]);
+  }, [session, speed, over, view.paused, preview]);
   const send = (cmd: Parameters<BattleSession["command"]>[0]) => {
     session.command(cmd);
     setView(session.view());
@@ -456,7 +467,7 @@ export const BattleScreen = ({
           </PlateButton>
         </div>
       )}
-      {!preview && view.result && (
+      {!preview && over && view.result && (
         <div className="battle__over" role="dialog">
           <Text size={24} bold>
             {t(outcomeLabel(view.result))}

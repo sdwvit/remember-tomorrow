@@ -42,7 +42,7 @@ export type Settings = {
   scientificExchange: boolean; // joint research works as an exchange of scientists (engine/scientificExchange.ts) instead of the original bonus; the host passes it to the engine
   separateColonyFleets: boolean; // every newly built ship with colony modules starts its own fleet (economy/shiporders.ts); the host passes it to the engine
   followClock: boolean;
-  battleSpeed: number /* 1, 2, 4 or 8: the battle screen's initial speed */;
+  battleSpeed: number /* 1, 2, 4, 8 or 16: the battle screen's initial speed */;
   battleStartPaused: boolean; // a battle opens paused
   battleShowProjectiles: boolean; // draw beams, bolts and rockets
   battleShowOrders: boolean; // draw move paths of the selection

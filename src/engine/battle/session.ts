@@ -318,10 +318,16 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         return;
     }
   };
+  // After the result the sim still runs (shots in flight land, explosions play out) for the screen's linger, the result staying as it was;
+  // a call that ends the fight stops at its end.
   const step = (ticks: number): BattleView => {
-    for (let i = 0; i < ticks && result === null && !paused && !deployment; i++) {
+    const over = result !== null;
+    for (let i = 0; i < ticks && (over || result === null) && !paused && !deployment; i++) {
       tick++;
       sim.step();
+      if (over) {
+        continue;
+      }
       if (sim.sideAlive("player") === 0) {
         finish("lost");
       } else if (sim.sideAlive("enemy") === 0) {
