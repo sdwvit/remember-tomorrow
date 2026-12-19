@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formationOffsets } from "./formation";
 import { createBattleSession } from "./session";
+import { TURN_RADIUS } from "./sim";
 import type { BattleSides, SideEntry } from "./sides";
 import type { BattleFormation, BattleSession } from "./types";
 import type { Fleet, ShipDesign, ShipGroup } from "../ai/model";
@@ -150,8 +151,8 @@ describe("deployment phase", () => {
     s.command({ type: "start" });
     s.command({ type: "hold", ships: ids });
     s.command({ type: "move", ships: ids, to });
-    for (let i = 0; i < 400; i++) {
-      s.step(1);
+    for (let i = 0; i < 800; i++) {
+      s.step(1); // the ships turn on their turn radius (sim TURN_RADIUS) before they head for the point
     }
     const near = s
       .view()
@@ -167,10 +168,11 @@ describe("deployment phase", () => {
     s.command({ type: "start" });
     s.command({ type: "hold", ships: [cruiser] });
     s.command({ type: "move", ships: [cruiser], to: { x: 30, y: 100 } });
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < 400; i++) {
       s.step(1);
       const x = s.view().ships.find((v) => v.id === cruiser)!.pos.x;
-      expect(x >= w - 2 || x <= 30).toBe(true); // never back across the middle
+      const loop = 2 * TURN_RADIUS * s.view().fieldScale!; // turning round on its turn radius takes it up to one turning circle past either end
+      expect(x >= w - 2 - loop || x <= 30 + loop).toBe(true); // never back across the middle
     }
     expect(Math.abs(s.view().ships.find((v) => v.id === cruiser)!.pos.x - 30)).toBeLessThanOrEqual(2); // a move stops 2 units short
   });

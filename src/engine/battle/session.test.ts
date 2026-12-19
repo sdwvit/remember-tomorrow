@@ -172,7 +172,8 @@ describe("battle setup (batch a)", () => {
       if (!cruiser().retreated) speeds.push(cruiser().speed);
     }
     expect(cruiser().retreated).toBe(true);
-    expect(Math.abs(cruiser().facing - Math.atan2(far.y - from.y, far.x - from.x))).toBeLessThan(1e-9);
+    const off = cruiser().facing - Math.atan2(far.y - from.y, far.x - from.x); // it turned to the heading on its turn radius
+    expect(Math.abs(off - 2 * Math.PI * Math.round(off / (2 * Math.PI)))).toBeLessThan(1e-9);
     expect(speeds.length).toBeGreaterThan(2);
     for (let i = 1; i < speeds.length; i++) expect(speeds[i]).toBeGreaterThan(speeds[i - 1]);
     const p = cruiser().pos; // left the field without wrapping

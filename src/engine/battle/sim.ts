@@ -23,6 +23,8 @@ export const SPEED_SCALE = 0.1;
 /** A design's top speed in world units per tick (before a "match speed" cap). */
 export const shipSpeedOf = (combat: DesignCombat): number =>
   Math.max(MIN_SPEED, topSpeedOf(combat) * SPEED_SCALE) * TUNED_TICK_SHARE;
+/** The tightest circle a ship can fly, in native field units (NOT NATIVE: tuned): a ship turns at most its step / this radius a tick, so it never turns on the spot. */
+export const TURN_RADIUS = 50;
 /** A weapon whose projectile speed is at least this is a beam: it hits the moment it fires. */
 const BEAM_SPEED = 1000;
 /** A docked fighter of an independent carrier launches when an enemy comes this close to the carrier. */
@@ -295,6 +297,30 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     const ownTop = shipSpeedOf(s.combat);
     return s.speedCap === null ? ownTop : Math.min(ownTop, s.speedCap);
   };
+  const turnRadius = TURN_RADIUS * scale;
+  /** The turn (radians, + = towards +y from +x) of a ship stepping `step` towards a point `v` away. It flies the arc through the point that leaves along its
+   * facing, so the point stays on its path; an arc tighter than the turn radius cannot be flown: a point behind turns the ship at its tightest, a point
+   * inside its turning circle makes it fly straight on until it can reach it. */
+  const turnOf = (s: SimShip, v: Vec2, step: number): number => {
+    let diff = Math.atan2(v.y, v.x) - s.ship.facing;
+    diff -= 2 * Math.PI * Math.round(diff / (2 * Math.PI));
+    const sin = Math.sin(Math.abs(diff));
+    if (sin < 1e-9) {
+      return Math.abs(diff) < 1 ? diff : step / turnRadius; // dead ahead: face it; dead behind: turn the tightest
+    }
+    const r = Math.hypot(v.x, v.y) / (2 * sin);
+    if (r < turnRadius * (1 - 1e-9)) {
+      return 0;
+    }
+    return Math.sign(diff) * (Math.abs(diff) > Math.PI / 2 ? step / turnRadius : step / r);
+  };
+  /** Moves the ship `step` along its turn (along the chord of the arc) and faces it at the arc's end. */
+  const advance = (s: SimShip, turn: number, step: number, wrap: boolean): void => {
+    const mid = s.ship.facing + turn / 2;
+    s.ship.facing += turn;
+    const p = { x: s.ship.pos.x + Math.cos(mid) * step, y: s.ship.pos.y + Math.sin(mid) * step };
+    s.ship.pos = wrap ? wrapPos(p) : p;
+  };
   const ARRIVE_EPS = 1e-6;
   const moveToward = (s: SimShip, to: Vec2, stopAt: number): void => {
     const d = dist(s.ship.pos, to);
@@ -305,12 +331,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     }
     const maxSpeed = maxSpeedOf(s);
     const step = Math.min(maxSpeed, d - stopAt);
-    const v = delta(s.ship.pos, to);
-    s.ship.facing = Math.atan2(v.y, v.x);
-    s.ship.pos = wrapPos({
-      x: s.ship.pos.x + Math.cos(s.ship.facing) * step,
-      y: s.ship.pos.y + Math.sin(s.ship.facing) * step,
-    });
+    advance(s, turnOf(s, delta(s.ship.pos, to), step), step, true);
     s.ship.speed = step;
     place(s);
   };
@@ -385,14 +406,17 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   /** 00457d40 state 9: the ship flies straight on, not wrapping at the edges, its speed growing each frame, until its box is wholly off the field
    * (004502a0); then it has left the battle (+2 set, +1 cleared), and the fighters docked in it with it.
-   * APPROXIMATION: state 8 first turns the ship to the heading at its turn rate (00453ed0) at top speed; ours faces it at once and gains speed from the start. */
+   * APPROXIMATION: state 8 first turns the ship to the heading at its turn rate (00453ed0) at top speed; ours turns to it on its turn radius while gaining speed. */
   const flee = (s: SimShip, heading: number): void => {
     const v = s.fleeSpeed ?? maxSpeedOf(s);
     s.fleeSpeed = v * FLEE_GROWTH;
-    s.ship.facing = heading;
     s.ship.speed = v;
     s.ship.action = "retreating";
-    const p = { x: s.ship.pos.x + Math.cos(heading) * v, y: s.ship.pos.y + Math.sin(heading) * v };
+    let diff = heading - s.ship.facing;
+    diff -= 2 * Math.PI * Math.round(diff / (2 * Math.PI));
+    const most = v / turnRadius;
+    advance(s, Math.max(-most, Math.min(most, diff)), v, false);
+    const p = s.ship.pos;
     s.ship.pos = p;
     const r = s.radius;
     if (p.x + r > 0 && p.y + r >= 0 && p.x - r < ARENA.width && p.y - r < ARENA.height) {
