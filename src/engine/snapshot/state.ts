@@ -2,7 +2,8 @@
 // (a Star in the galaxy, in an economy planet and in the script's handle table) are one object again after a load.
 import { EconPlanet } from "../economy/tickOutput";
 import type { EngineCtx } from "../context";
-import type { Galaxy } from "../ai/model";
+import type { Galaxy, ShipDesign, ShipGroup } from "../ai/model";
+import { fuelOf } from "../ai/equip";
 import type { ResearchView } from "../types";
 import type { TickOutTables } from "../economy/tickOutput";
 import { scriptNodeTable } from "../ai/vm/interp";
@@ -83,8 +84,38 @@ export function dumpState(ctx: EngineCtx): StateSnapshot {
   };
 }
 
+/** A save made before a design's range was its tanks' volume (d795d54) keeps the map's link-length sum there (a Scout of 12 Fuel cell I read 12861, not 12000).
+ *  Sets every design's range to its tanks' volume again (0 stays 0: no tanks, or a hull that has no range) and keeps each group's fuel within its tanks.
+ *  A newer save already holds these values, so this changes nothing there. */
+export const fixFuelRanges = (g: Galaxy): void => {
+  const designs = new Set<ShipDesign>();
+  const groups: ShipGroup[] = [];
+  const walk = (grp: ShipGroup) => {
+    groups.push(grp);
+    designs.add(grp.design);
+    grp.children.forEach(walk);
+  };
+  g.fleets.forEach((f) => f.groups.forEach(walk));
+  for (const d of [...g.designs, ...(g.playerDesigns ?? [])]) {
+    if (d) {
+      designs.add(d);
+    }
+  }
+  for (const d of designs) {
+    if (d.range !== undefined && d.range > 0) {
+      d.range = d.items ? fuelOf(d.items) : (d.fuelTank ?? d.range);
+    }
+  }
+  for (const grp of groups) {
+    if (grp.range !== undefined) {
+      grp.range = Math.min(grp.range, grp.design.range ?? 0);
+    }
+  }
+};
+
 export function loadState(s: StateSnapshot, gen: RtqGen | null): Omit<RestoredState, "commands"> {
   const r = decodeGraph(s.graph, codec(gen ? scriptNodeTable(gen) : [])) as Record<string, never>;
+  fixFuelRanges(r.galaxy);
   return {
     galaxy: r.galaxy,
     econPlanets: r.econPlanets,

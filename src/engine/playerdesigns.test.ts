@@ -13,6 +13,7 @@ import {
 import { createEngine, restoreEngine } from "./index";
 import { STOCK_DRAFTS } from "./ai/playerdesign";
 import { SHIP_ORDER_TYPE } from "./economy/itemTypes";
+import { fuelOf } from "./ai/equip";
 
 /** The player race's stock designs (DEFAULT.DS) a new game starts with. */
 const STOCK = ["Fighter", "Colonial", "Battle corvette", "Carrier"];
@@ -128,6 +129,22 @@ describe("the player's Constructor designs in the engine", () => {
     const g = back.debugGalaxy!()!;
     g.playerResearch!.techs.SCWBL2.open = true;
     expect(back.snapshot().research!.techs.SCWBL2.open).toBe(true);
+  });
+
+  it("a save from before the tanks set the range gets its designs' range back to their tanks' volume", () => {
+    const { e, g } = start();
+    const design = g.playerDesigns![0];
+    design.items = Array.from({ length: 12 }, () => ({ tech: "SCCL0", forClass: 2 })); // 12 Fuel cell I: 12000
+    design.range = 12861; // what a save made before d795d54 holds: the map's link-length sum
+    const group = { kind: 1, state: 0, target: null, design, count: 1, modules: 0, range: 12861, owner: g.player, loaded: 0, children: [] };
+    const fleet = { id: -1, name: "", groups: [group], star: null, dest: null, route: [], progress: 0, hopLength: 0, owner: g.player, owners: 0 };
+    g.fleets.push(fleet as unknown as (typeof g.fleets)[number]);
+    const back = restoreEngine(JSON.parse(JSON.stringify(e.save()))).debugGalaxy!()!;
+    expect(fuelOf(design.items)).toBe(12000);
+    expect(back.playerDesigns![0].range).toBe(12000);
+    const grp = back.fleets.find((f) => f.id === fleet.id)!.groups[0];
+    expect(grp.design).toBe(back.playerDesigns![0]);
+    expect(grp.range).toBe(12000);
   });
 
   it("a design ships were built from shows its instance count and cannot be changed; a copy can be saved", () => {
