@@ -28,6 +28,8 @@ export type BattleShip = {
   radius?: number;
   /** The design's weapons with the number of barrels, as the fleet info card lists them (native weapon names). */
   weapons?: { name: string; count: number }[];
+  /** The reach of each of its weapons in field units from its centre (range * fieldScale + radius, as sim fire measures it), distinct, short to long. Absent = no weapons. */
+  ranges?: number[];
   /** This ship can leave the battle by the retreat link. */
   canRetreat?: boolean;
   pos: Vec2;

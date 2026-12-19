@@ -508,6 +508,40 @@ export const drawField = (
     }
     drawEffects(ctx, shotsProj, view.effects, MIN_R);
   }
+  // Each selected ship's weapon reach, friend or foe: a dotted ring in its side's colour per distinct weapon range, in the field plane at the ship's height.
+  if (sel.size) {
+    ctx.setLineDash([1, 4]);
+    ctx.lineWidth = 1;
+    for (const side of SIDES) {
+      ctx.strokeStyle = COLORS[side].stroke;
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      for (const s of view.ships) {
+        if (s.side !== side || !sel.has(s.id) || s.docked || s.retreated || s.action === "destroyed" || !s.ranges?.length) {
+          continue;
+        }
+        const z = zOf(s.pos);
+        for (const r of s.ranges) {
+          const n = Math.min(128, Math.max(24, Math.round(r * k * 0.5))); // segments enough for a smooth ring at this zoom
+          const pts: { sx: number; sy: number }[] = [];
+          for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2;
+            pts.push(toScreen(pr, s.pos.x + Math.cos(a) * r, s.pos.y + Math.sin(a) * r, z));
+          }
+          for (const c of copies) {
+            ctx.moveTo(pts[0].sx + c.dsx, pts[0].sy + c.dsy);
+            for (let i = 1; i < n; i++) {
+              ctx.lineTo(pts[i].sx + c.dsx, pts[i].sy + c.dsy);
+            }
+            ctx.closePath();
+          }
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
+  }
   // The selection marker is the star map's (mapCanvas.ts brackets): white 1 px corner brackets with 5 px arms, 2 px outside the mark,
   // with the ship's hp and, under it, its energy shield (light blue) as dashed bars (15 px dashes, 1 px gaps, 6 px tall; at least 10 dashes, smaller in a small rect) inside them along the top.
   // Inside the brackets of a selected ship, at the bottom left, its project (design) name.

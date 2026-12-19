@@ -74,6 +74,7 @@ const spawnShips = (sides: BattleSides, rng: BattleRng, scale: number, fixed: Se
       };
       const radius = radiusOf(entry.design.sizeIndex, scale);
       ship.radius = radius; // the screen draws the sprite from the same number
+      ship.ranges = [...new Set(combat.mounts.map((m) => m.range * scale + radius))].sort((a, b) => a - b); // the screen's range rings
       ships.push({
         ship,
         combat,
