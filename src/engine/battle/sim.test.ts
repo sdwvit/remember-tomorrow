@@ -170,6 +170,15 @@ describe("battle sim", () => {
     clock += 1;
     expect(s.step(1).result?.outcome).toBe("retreated");
   });
+  it("small craft with bolts only hit each other (bolts home while no big ship with guns is on the field)", () => {
+    const small = (owner: number, name: string, mounts: WeaponMount[]) => {
+      const e = entry(owner, name, 1, mounts, 20);
+      e.design.sizeIndex = 2;
+      return e;
+    };
+    const v = fight([small(6, "A", [laser])], [small(2, "B", [laser])], () => 0).step(3000);
+    expect(v.result?.outcome).toMatch(/won|lost/); // straight bolts: both at full health after 3000 ticks
+  });
   it("a fight that keeps doing damage is no stalemate and ends after 20 real minutes", () => {
     let clock = 0;
     const s = fight([entry(6, "A", 1, [beam], 1e9)], [entry(2, "B", 1, [beam], 1e9)], () => clock); // beams always hit

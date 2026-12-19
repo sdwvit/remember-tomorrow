@@ -139,6 +139,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   let deployment = setup.deployment === true;
   const now = setup.now ?? (() => performance.now());
   let ran = 0; // real ms the fight has run
+  let homingAt = 0; // `ran` at the last sim.checkHoming
   let damagedAt = 0; // `ran` when damage was last done (debounced to DAMAGE_DEBOUNCE_MS)
   let since: number | null = deployment ? null : now(); // when the clock last started, null while it is stopped
   /** Adds the real time since the last call to `ran` and restarts or stops the clock as the fight now runs or waits. */
@@ -411,6 +412,10 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   const step = (ticks: number): BattleView => {
     const over = result !== null;
     clock();
+    if (ran - homingAt >= 1000) {
+      sim.checkHoming(); // once a real second
+      homingAt = ran;
+    }
     for (let i = 0; i < ticks && (over || result === null) && !paused && !deployment; i++) {
       tick++;
       sim.step();

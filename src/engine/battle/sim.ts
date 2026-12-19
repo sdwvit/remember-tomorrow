@@ -29,7 +29,8 @@ const AGILE_BELOW_TYPE = 3;
 /** A circling ship weaves between this fraction of its holding distance and all of it, once every WEAVE_TICKS. */
 const WEAVE_MIN = 0.6;
 const WEAVE_TICKS = 60;
-/** A bolt flies on this far past the point it was aimed at before it is gone (a miss), in target radii plus a share of the shot's length (NOT NATIVE: native shots home). */
+/** A bolt flies on this far past the point it was aimed at before it is gone (a miss), in target radii plus a share of the shot's length (NOT NATIVE: native shots home).
+ * While no big ship (body type >= AGILE_BELOW_TYPE) with guns is left on the field (checked once a real second), bolts home instead: circling small craft would otherwise never hit each other. */
 const BOLT_OVERSHOOT = 0.25;
 
 export type ShipOrder =
@@ -179,6 +180,8 @@ export type Sim = {
   sideAlive(side: "player" | "enemy"): number;
   /** Ticks since a hit last did damage (to shield or hull), or since the start when none has. */
   sinceDamage(): number;
+  /** Bolts home from now on while no big ship with guns is on the field (BOLT_OVERSHOOT); the session calls it once a real second. */
+  checkHoming(): void;
   /** Takes a fighter out of its hangar at the carrier's position. */
   launch(s: SimShip): void;
   /** Orders a ship off the field (native Retreat): it turns to the farthest corner and flies away gaining speed. */
@@ -190,6 +193,11 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   const byId = new Map(ships.map((s) => [s.ship.id, s]));
   let tick = 0;
   let lastDamage = 0; // tick of the last hit that did damage
+  let boltsHome = false; // no big ship with guns on the field at the last checkHoming (BOLT_OVERSHOOT)
+  const checkHoming = (): void => {
+    boltsHome = !ships.some((s) => onField(s) && (s.typeNo ?? 0) >= AGILE_BELOW_TYPE && s.combat.mounts.length > 0);
+  };
+  checkHoming();
   let nextProjectile = 1;
   let flights: Flight[] = [];
   let beams: Beam[] = [];
@@ -537,7 +545,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       } else {
         const v = delta(from, now.ship.pos),
           d = Math.hypot(v.x, v.y);
-        const straight = kind === "bolt" && d > 1e-9;
+        const straight = kind === "bolt" && d > 1e-9 && !boltsHome;
         flights.push({
           id: nextProjectile++,
           sim: s,
@@ -655,5 +663,5 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   ];
   const effectsView = (): BattleEffect[] => effects.map((e) => ({ ...e, pos: { ...e.pos } }));
   const sideAlive = (side: "player" | "enemy"): number => ships.filter((s) => s.ship.side === side && present(s)).length;
-  return { step, projectiles, effects: effectsView, sideAlive, sinceDamage: () => tick - lastDamage, launch, retreat };
+  return { step, projectiles, effects: effectsView, sideAlive, sinceDamage: () => tick - lastDamage, checkHoming, launch, retreat };
 };
