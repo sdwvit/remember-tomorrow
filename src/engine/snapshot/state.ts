@@ -1,5 +1,6 @@
 // The state snapshot of a running engine (RT-199): the object graphs a game is made of, written with the graph codec so shared references
 // (a Star in the galaxy, in an economy planet and in the script's handle table) are one object again after a load.
+import type { BattleSetup } from "../battle/pending";
 import { EconPlanet } from "../economy/tickOutput";
 import type { EngineCtx } from "../context";
 import type { Galaxy, ShipDesign, ShipGroup } from "../ai/model";
@@ -35,6 +36,8 @@ export type RestoredState = {
   rng: { state: number; draws: number };
   scalars: Scalars;
   vm: { state: Record<string, unknown>; handles: object[]; gen: RtqGen } | undefined;
+  /** The player's fight that was waiting when the save was made: the restore sets it up again from its start. */
+  battle: BattleSetup | null;
 };
 
 export type StateSnapshot = { version: number; graph: EncodedGraph; hasVm: boolean };
@@ -51,8 +54,8 @@ const codec = (nodes: ReturnType<typeof scriptNodeTable>): GraphOpts => {
   };
 };
 
-/** Whether the state is plain data right now: no conversation parked in the script, no interactive battle waiting. */
-export const canSnapshot = (ctx: EngineCtx): boolean => !ctx.battle.pending && (ctx.aiWorld?.()?.vm.idle ?? true);
+/** Whether the state is plain data right now: no conversation parked in the script. A waiting interactive battle is saved as its setup (BattleSetup), not the fight in progress. */
+export const canSnapshot = (ctx: EngineCtx): boolean => ctx.aiWorld?.()?.vm.idle ?? true;
 
 export function dumpState(ctx: EngineCtx): StateSnapshot {
   const world = ctx.aiWorld?.();
@@ -73,6 +76,9 @@ export function dumpState(ctx: EngineCtx): StateSnapshot {
       contactChecks: ctx.contactChecks,
     } satisfies Scalars,
   };
+  if (ctx.battle.pending) {
+    roots.battle = ctx.battle.pending.setup;
+  }
   if (world) {
     roots.vm = world.vm.exportState();
     roots.handles = world.handles.list();
@@ -125,5 +131,6 @@ export function loadState(s: StateSnapshot, gen: RtqGen | null): Omit<RestoredSt
     rng: r.rng,
     scalars: r.scalars,
     vm: s.hasVm && gen ? { state: r.vm, handles: r.handles, gen } : undefined,
+    battle: r.battle ?? null,
   };
 }

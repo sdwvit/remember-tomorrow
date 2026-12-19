@@ -361,7 +361,7 @@ export function createEngine(init: EngineInit): Engine {
     c.rng.skip(skip);
   });
   if (init.ai && econ) {
-    finishShip = startAi(ctx, galaxy, R && { vm: R.vm });
+    finishShip = startAi(ctx, galaxy, R && { vm: R.vm, battle: R.battle });
   }
   // (later steps move fleets, races and diplomacy onto ctx.galaxy; ctx.aiGalaxy is the same object once the AI runs)
   if (!R) {

@@ -51,7 +51,8 @@ export const makeTurnHost = (script: ScriptHost, economy?: Omit<ColonizeEnv, "g"
         runBriefBattle(g, economy.rng, host, ctx.star, first);
         return;
       }
-      startInteractiveBattle(battles, g, host, () => economy.rng.rand(), {
+      startInteractiveBattle(battles, g, host, {
+        seed: economy.rng.rand(),
         star: ctx.star,
         opponent: ctx.opponent,
         playerRetreat: ctx.playerRetreat,

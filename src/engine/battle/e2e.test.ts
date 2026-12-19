@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createEngine } from "../index";
+import { createEngine, restoreEngine } from "../index";
 import { loadNativeSave } from "../../../tools/native-save/nativeSave";
 import type { Equip } from "../../game/equip";
 import { installScriptData } from "../ai/vmhost";
@@ -46,8 +46,15 @@ describe("interactive battle (native_save3a, seed 5)", () => {
       expect(session, "a battle with the player within 100 game years").not.toBeNull();
       const blocked = e.dispatch({ type: "advanceTick" });
       expect(blocked.ok).toBe(false);
-      const before = g.stars.flatMap((s) => s.fleets).length;
+      // a save made while the battle waits is the state just before it: a full state (no log replay), and its load sets the same fight up again
+      const saved = e.save();
+      expect(saved.state).toBeDefined();
+      const back = restoreEngine(saved).pendingBattle!();
+      expect(back).not.toBeNull();
+      const pick = (v: typeof view) => v.ships.map((s) => [s.name, s.side, s.pos.x, s.pos.y, s.hp]);
       const view = session!.view();
+      expect(pick(back!.view())).toEqual(pick(view));
+      const before = g.stars.flatMap((s) => s.fleets).length;
       expect(view.ships.some((s) => s.side === "player")).toBe(true);
       expect(view.ships.some((s) => s.side === "enemy")).toBe(true);
       session!.command({ type: "start" });

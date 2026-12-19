@@ -339,6 +339,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     if (!session || useGame.getState().battle === session) {
       return;
     }
+    void autosave(true); // the autosave is made just before the fight (it keeps the fight's setup: a load starts it again) and not during it
     game.openBattle(session, (result) => {
       if (!engine) {
         return;
@@ -395,9 +396,10 @@ export function createHost(over: Partial<HostDeps> = {}) {
     return autosave();
   };
   // Autosave after a committed command; writes queue one after the other, a failed write is reported and leaves the previous save in place.
-  const autosave = () => {
-    if (!engine) {
-      return Promise.resolve();
+  // While a battle is waiting or being fought there is no autosave (the one made as it opened stays), unless `atBattle`: that one, as the battle opens.
+  const autosave = (atBattle = false) => {
+    if (!engine || (!atBattle && engine.pendingBattle?.())) {
+      return saving;
     }
     const state = engine.save();
     const meta = { scenario: scenarioFile, revision: state.revision };

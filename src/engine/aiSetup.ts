@@ -1,3 +1,4 @@
+import { startInteractiveBattle } from "./battle/pending";
 import type { EngineCtx } from "./context";
 import type { TickEconomyOpts } from "./economy/tick";
 import { finishShipOrder, takeShipToBuild } from "./economy/shiporders";
@@ -22,7 +23,10 @@ import { applyAiTuning, freePaymentOf, skillOf, validateAiTuning } from "./ai/tu
 export function startAi(
   ctx: EngineCtx,
   g: Galaxy,
-  restored?: { vm: { state: Record<string, unknown>; handles: object[]; gen: import("./ai/vm/rtqgen").RtqGen } | undefined },
+  restored?: {
+    vm: { state: Record<string, unknown>; handles: object[]; gen: import("./ai/vm/rtqgen").RtqGen } | undefined;
+    battle?: import("./battle/pending").BattleSetup | null;
+  },
 ): TickEconomyOpts["finishShip"] {
   ctx.aiGalaxy = g;
   g.playerResearch = ctx.research ?? null; // one record of the player's research (a restored save already has it, the same object)
@@ -67,7 +71,10 @@ export function startAi(
     ctx.battle,
   );
   if (restored) {
-    // the galaxy of the save already holds the designs, the science model and the fleets
+    // the galaxy of the save already holds the designs, the science model and the fleets; a fight that was waiting is set up again from its start
+    if (restored.battle) {
+      startInteractiveBattle(ctx.battle, g, aiTurnHost, restored.battle, false);
+    }
   } else if (init.aiSave) {
     const designs = installNativeAiState(g, init.aiSave);
     const dropped = installFleetGroups(

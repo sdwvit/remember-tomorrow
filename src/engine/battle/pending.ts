@@ -11,10 +11,22 @@ import { logMessage, MESSAGE_KIND } from "../ai/messages";
 import { createBattleSession } from "./session";
 import { buildBattleSides, type BattleSides, type SideEntry } from "./sides";
 import type { BattleResult, BattleSession } from "./types";
+import { MsvcRng } from "../rng";
 
+/** What a fight is made from: a save made while it waits keeps this (snapshot/state.ts), and a restore sets the same fight up again, from its start. */
+export type BattleSetup = {
+  star: Star;
+  opponent: Empire;
+  playerRetreat: StarLink | null;
+  playerAttacked: boolean;
+  /** The fight's own random stream (MSVC rand seeded with this, one draw of the game's stream when it started): the fight does not draw from the game's
+   * stream, so the game's random state is the same however the fight goes, and the fight replays the same from a save. DEVIATION: native fights draw from the one CRT rand. */
+  seed: number;
+};
 export type PendingBattle = {
   session: BattleSession;
   star: Star;
+  setup: BattleSetup;
   resolve(result: BattleResult): void;
 };
 /** One battle at a time: the player is in one fight, the turn does not go on while it waits. */
@@ -97,19 +109,17 @@ const retreatFleets = (g: Galaxy, host: BattleHost, star: Star, sides: BattleSid
   }
 };
 
-/** Sets up the fight of the player (the player's side is always the "player" side, whoever entered the star first)  at `star` and parks it in the slot; `rng` is the battle's one random source (0..32767). */
+/** Sets up the fight of the player (the player's side is always the "player" side, whoever entered the star first) at `star` and parks it in the slot.
+ * `announce` false: a restore setting up again a fight that was waiting in the save (its log message is already there). */
 export const startInteractiveBattle = (
   slot: BattleSlot,
   g: Galaxy,
   host: BattleHost,
-  rng: () => number,
-  ctx: {
-    star: Star;
-    opponent: Empire;
-    playerRetreat: StarLink | null;
-    playerAttacked: boolean;
-  },
+  ctx: BattleSetup,
+  announce = true,
 ): void => {
+  const stream = new MsvcRng(ctx.seed),
+    rng = () => stream.rand();
   const sides = buildBattleSides(g, ctx.star, g.player, ctx.playerRetreat ? ctx.playerRetreat.dist : null);
   const session = createBattleSession({
     starName: ctx.star.name,
@@ -118,10 +128,13 @@ export const startInteractiveBattle = (
     canRetreat: ctx.playerRetreat !== null,
     deployment: ctx.playerAttacked,
   });
-  logMessage(g, MESSAGE_KIND.battle, ctx.star, `Battle at ${ctx.star.name}`, [ctx.star.name]);
+  if (announce) {
+    logMessage(g, MESSAGE_KIND.battle, ctx.star, `Battle at ${ctx.star.name}`, [ctx.star.name]);
+  }
   slot.pending = {
     session,
     star: ctx.star,
+    setup: { ...ctx },
     resolve: (result) => {
       slot.pending = null;
       applyBattleResult(g, host, ctx.star, sides, result);
