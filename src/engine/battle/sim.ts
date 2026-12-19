@@ -9,6 +9,7 @@ import type { DesignCombat } from "./combat";
 import type { BattleEffect, BattleOrderKind, BattleProjectile, BattleShip, ShipId, Vec2 } from "./types";
 import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../ai/equip";
 import type { WeaponMount } from "./combat";
+import { muzzleOffset } from "./muzzle";
 
 /** One sim tick = this many native frames (the native loop runs ~4x more often than a screen needs). */
 export const NATIVE_FRAMES_PER_TICK = 4;
@@ -383,32 +384,37 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       }
       const damage = mount.damage * mount.count;
       const kind = kindOf(mount);
+      // 00453490: the shot leaves the turret's place on the hull at the ship's heading (muzzle.ts), and is aimed at the target's centre
+      const off = muzzleOffset(s.ship.bodyId, mount.hullSlot, s.ship.facing);
+      const from = off ? { x: s.ship.pos.x + off.x * scale, y: s.ship.pos.y + off.y * scale } : { ...s.ship.pos };
       const weapon = mount.weaponName ? { name: mount.weaponName, forClass: mount.weaponClass ?? 1 } : undefined;
       if (kind === "beam") {
         // 00471f50: a beam shows 5 frames, 10 at a big hull (body type 4 and up)
         const life = typeOf(now) < 4 ? 5 : 10;
+        // 00453490 -> 00471d90: the beam ends at the target's centre less a fifth of its half width toward the muzzle
+        const d = dist(from, now.ship.pos),
+          back = d > 1e-9 ? Math.min(d, (widthOf(typeOf(now)) / 2) * 0.2 * scale) / d : 0;
         beams.push({
           id: nextProjectile++,
           side: s.ship.side,
           kind: "beam",
-          pos: { ...s.ship.pos },
+          pos: from,
           facing: s.ship.facing,
-          to: { ...now.ship.pos },
+          to: { x: now.ship.pos.x + (from.x - now.ship.pos.x) * back, y: now.ship.pos.y + (from.y - now.ship.pos.y) * back },
           weapon,
           age: 0,
           life,
           left: life,
           count: mount.count,
         });
-        // the beam's end on the target's hull, toward the shooter (the flash or explosion shows there)
-        const d = dist(s.ship.pos, now.ship.pos),
-          k = d > 1e-9 ? Math.min(1, now.radius / d) : 0;
+        // the beam's way in on the target's hull, toward the muzzle (the flash or explosion shows there)
+        const k = d > 1e-9 ? Math.min(1, now.radius / d) : 0;
         hit(now, damage, false, {
-          x: now.ship.pos.x + (s.ship.pos.x - now.ship.pos.x) * k,
-          y: now.ship.pos.y + (s.ship.pos.y - now.ship.pos.y) * k,
+          x: now.ship.pos.x + (from.x - now.ship.pos.x) * k,
+          y: now.ship.pos.y + (from.y - now.ship.pos.y) * k,
         });
       } else {
-        const d = dist(s.ship.pos, now.ship.pos);
+        const d = dist(from, now.ship.pos);
         const straight = kind === "bolt" && d > 1e-9;
         flights.push({
           id: nextProjectile++,
@@ -416,14 +422,14 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
           target: now,
           kind,
           damage,
-          pos: { ...s.ship.pos },
+          pos: from,
           speed: mount.speed * scale * NATIVE_FRAMES_PER_TICK,
           weapon,
           born: tick,
           trail: [],
           ...(straight
             ? {
-                dir: { x: (now.ship.pos.x - s.ship.pos.x) / d, y: (now.ship.pos.y - s.ship.pos.y) / d },
+                dir: { x: (now.ship.pos.x - from.x) / d, y: (now.ship.pos.y - from.y) / d },
                 left: d * (1 + BOLT_OVERSHOOT) + now.radius,
               }
             : {}),
