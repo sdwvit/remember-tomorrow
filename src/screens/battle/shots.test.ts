@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beamPieces, dyingShips, explosionSet, impulseShape, smokePoints } from "./shots";
+import { beamPieces, dyingShips, explosionSet, flashShape, impulseShape, smokePoints } from "./shots";
 
 describe("native shot shapes", () => {
   it("a beam is three ribbon pieces whose split moves to the target as it ages", () => {
@@ -40,5 +40,14 @@ describe("native shot shapes", () => {
   it("a dying ship stays drawn under its explosion until 4 frames before the end", () => {
     const boom = (shipId: number, age: number) => ({ id: shipId, kind: 4 as const, pos: { x: 0, y: 0 }, age, half: 10, shipId });
     expect([...dyingShips([boom(1, 1), boom(2, 20), boom(3, 21), { ...boom(4, 1), kind: 2 as const }])]).toEqual([1, 2]);
+  });
+  it("a shield flash is a cap out from the hit point, its fan centre near the far rim", () => {
+    const { cx, cy, ring } = flashShape(20, 10);
+    expect(ring).toHaveLength(32);
+    expect([cx, cy]).toEqual([0, -7.5]);
+    const ys = ring.map(([, y]) => y);
+    expect(Math.min(...ys)).toBeCloseTo(-10); // the far rim, away from the ship
+    expect(Math.max(...ys)).toBeCloseTo(0); // nothing reaches past the hit point toward the ship
+    expect(ring[8][1]).toBeCloseTo(-2.5); // the near side bows out by a quarter of ry
   });
 });

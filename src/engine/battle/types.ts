@@ -103,6 +103,8 @@ export type BattleEffect = {
   half: number;
   /** The ship hit or destroyed (kinds 2 and 4). */
   shipId?: ShipId;
+  /** Kind 2: the ship's centre at the hit (pos is the hit point); the flash faces away from it (0047a580). */
+  center?: Vec2;
   /** The ship's native body type number (kind 2: a small craft's flash is wider). */
   typeNo?: number;
 };

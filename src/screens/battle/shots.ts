@@ -164,7 +164,39 @@ const drawBeam = (ctx: CanvasRenderingContext2D, pr: ShotsProj, p: BattleProject
   }
 };
 
-// ---- impulse shots (0047df10): two additive fans rotated to the heading, a white core and a glow in the weapon's colour, growing with age ----
+/**
+ * A triangle fan whose centre has alpha `a` and whose ring has alpha 0, as the original's al_draw_prim fans (ring vertex alpha 0 in 0047df10 and 0047a580).
+ * Each triangle gets the linear gradient that the vertex colours interpolate to: `a` at the centre, 0 along its outer edge.
+ * Drawn additively, the anti-aliased edges of neighbouring triangles add up to full cover, so no seams show.
+ */
+const fadeFan = (ctx: CanvasRenderingContext2D, cx: number, cy: number, ring: readonly [number, number][], c: Rgb, a: number) => {
+  const on = rgba(c, a),
+    off = rgba(c, 0);
+  for (let i = 0; i < ring.length; i++) {
+    const [x1, y1] = ring[i],
+      [x2, y2] = ring[(i + 1) % ring.length],
+      ex = x2 - x1,
+      ey = y2 - y1,
+      l2 = ex * ex + ey * ey;
+    if (l2 <= 0) {
+      continue;
+    }
+    // foot of the perpendicular from the centre on the outer edge
+    const t = ((cx - x1) * ex + (cy - y1) * ey) / l2,
+      g = ctx.createLinearGradient(cx, cy, x1 + ex * t, y1 + ey * t);
+    g.addColorStop(0, on);
+    g.addColorStop(1, off);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.closePath();
+    ctx.fill();
+  }
+};
+
+// ---- impulse shots (0047df10): two additive fans rotated to the heading, a white core and a glow in the weapon's colour, both fading to nothing at their edge, growing with age ----
 /** The core and glow outlines in native units (x across the heading, y along it; +y is taken as forward, which the original leaves open). */
 export const impulseShape = (l: Look, age: number) => {
   const mat = l.maxAgeTime !== undefined && l.maxAgeTime > 1 ? l.maxAgeTime : 1,
@@ -202,19 +234,8 @@ const drawImpulse = (ctx: CanvasRenderingContext2D, pr: ShotsProj, p: BattleProj
     fx = Math.cos(p.facing),
     fy = Math.sin(p.facing);
   ctx.setTransform(pr.dpr * -fy * k, pr.dpr * fx * k, pr.dpr * fx * k, pr.dpr * fy * k, pr.dpr * q.sx, pr.dpr * q.sy);
-  for (const [pts, fill] of [
-    [glow, rgba(look.color ?? BLASTER.color!, 0.8)],
-    [core, "rgba(255,255,255,0.8)"],
-  ] as const) {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length; i++) {
-      ctx.lineTo(pts[i][0], pts[i][1]);
-    }
-    ctx.closePath();
-    ctx.fill();
-  }
+  fadeFan(ctx, 0, 0, glow, look.color ?? BLASTER.color!, 0.8);
+  fadeFan(ctx, 0, 0, core, [255, 255, 255], 0.8);
 };
 
 // ---- rockets (00465d30): an additive smoke trail of white hexagons, then the body, a small red-tipped white dart ----
@@ -357,6 +378,39 @@ export const dyingShips = (effects: readonly BattleEffect[] = []): Set<number> =
   }
   return out;
 };
+/**
+ * The outline of a shield flash (0047a580) in screen pixels before its turn: 32 ring points, rx = R / zoom, ry = rx / 2; the far half (angle >= pi) is a half ellipse
+ * out to -ry, the near half a shallow curve y = -sin^2 / 4 * ry; the fan's centre is at (0, -0.75 ry). Local -y points away from the ship.
+ */
+export const flashShape = (rx: number, ry: number) => {
+  const ring: [number, number][] = [];
+  for (let i = 0; i < 32; i++) {
+    const t = (i * 2 * Math.PI) / 32,
+      sn = Math.sin(t);
+    ring.push([Math.cos(t) * rx, t >= Math.PI ? sn * ry : -0.25 * sn * sn * ry]);
+  }
+  return { cx: 0, cy: -0.75 * ry, ring };
+};
+/** A shield flash: additive (al_set_blender(ADD, ALPHA, ONE) in 0047a470), (127,142,206) at alpha `a` in the middle fading to 0 at the rim, at the hit point, facing away from the ship's centre. */
+const drawFlash = (ctx: CanvasRenderingContext2D, pr: ShotsProj, e: BattleEffect, q: { sx: number; sy: number }, a: number, minFlash: number) => {
+  // R from the ship's half width: twice it for a small craft, 150/400 of it for a big ship
+  const h = e.half,
+    rx = Math.max(minFlash, ((e.typeNo ?? 0) < 4 ? 2 * h : (h * 150) / 400) / pr.nz),
+    { cx, cy, ring } = flashShape(rx, rx / 2);
+  // (c, s) = the unit vector from the hit point to the ship's centre, as (y, x) (004531b0); (0, 1) when they coincide
+  const o = e.center ? pr.at(e.center) : q,
+    dx = o.sx - q.sx,
+    dy = o.sy - q.sy,
+    d = Math.hypot(dx, dy),
+    c = d > 1e-6 ? dy / d : 0,
+    s = d > 1e-6 ? dx / d : 1;
+  // x' = -c x + s y, y' = s x + c y (0047a580)
+  ctx.setTransform(-pr.dpr * c, pr.dpr * s, pr.dpr * s, pr.dpr * c, pr.dpr * q.sx, pr.dpr * q.sy);
+  const op = ctx.globalCompositeOperation;
+  ctx.globalCompositeOperation = "lighter";
+  fadeFan(ctx, cx, cy, ring, SHIELD, a);
+  ctx.globalCompositeOperation = op;
+};
 export const drawEffects = (
   ctx: CanvasRenderingContext2D,
   pr: ShotsProj,
@@ -372,17 +426,12 @@ export const drawEffects = (
       continue;
     }
     if (e.kind === 2) {
-      // radii from the ship's half width: twice it for a small craft, 150/400 of it for a big ship; half as tall
-      const h = e.half,
-        rx = Math.max(minFlash, ((e.typeNo ?? 0) < 4 ? 2 * h : (h * 150) / 400) / pr.nz),
-        a = Math.round(207 - (e.age / 16) * 765 * 0.25) / 255;
+      const a = Math.round(207 - (e.age / 16) * 765 * 0.25) / 255;
       if (a <= 0) {
         continue;
       }
-      ctx.fillStyle = rgba(SHIELD, a);
-      ctx.beginPath();
-      ctx.ellipse(q.sx, q.sy, rx, rx / 2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      drawFlash(ctx, pr, e, q, a, minFlash);
+      ctx.setTransform(pr.dpr, 0, 0, pr.dpr, 0, 0);
       continue;
     }
     if (!manifest) {

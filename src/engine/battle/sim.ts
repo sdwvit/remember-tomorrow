@@ -175,7 +175,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     const t = typeOf(target);
     effects.push(
       shielded
-        ? { id: nextEffect++, kind: 2, pos: { ...target.ship.pos }, age: 1, half: widthOf(t) / 2, shipId: target.ship.id, typeNo: t }
+        ? { id: nextEffect++, kind: 2, pos: { ...at }, center: { ...target.ship.pos }, age: 1, half: widthOf(t) / 2, shipId: target.ship.id, typeNo: t }
         : { id: nextEffect++, kind: rocket ? 0 : 1, pos: { ...at }, age: 1, half: rocket ? 10 : 5 },
     );
     if (!alive(target)) {
@@ -400,7 +400,13 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
           left: life,
           count: mount.count,
         });
-        hit(now, damage, false, now.ship.pos);
+        // the beam's end on the target's hull, toward the shooter (the flash or explosion shows there)
+        const d = dist(s.ship.pos, now.ship.pos),
+          k = d > 1e-9 ? Math.min(1, now.radius / d) : 0;
+        hit(now, damage, false, {
+          x: now.ship.pos.x + (s.ship.pos.x - now.ship.pos.x) * k,
+          y: now.ship.pos.y + (s.ship.pos.y - now.ship.pos.y) * k,
+        });
       } else {
         const d = dist(s.ship.pos, now.ship.pos);
         const straight = kind === "bolt" && d > 1e-9;
