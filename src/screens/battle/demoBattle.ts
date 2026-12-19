@@ -14,11 +14,8 @@ import { RACES } from "../../engine/races";
 // A deterministic demo fight for the Battle settings preview, no game state: the AI designer (createDesign, 00406240) draws real designs for two races with every
 // item available, and the real battle session plays them, so hulls, sprites, sizes, weapons and the field scale (0045d970) are those of a real battle.
 // Each race holds an opposite corner of the field (top left against bottom right), with 2^n of the smallest hull down to one of the biggest (256 fighters ...
-// 1 dreadnought), every ship on its own and spread out in arcs around its corner, the big hulls deepest. When the fight ends (a side is gone, or ROUND_MS of
-// real time pass, whatever the speed; no tick cap, the session's stalemate is off) it stays on for 3 s, then a new one starts with the next seed, so the backdrop never ends.
-
-/** Real time a round may run: 20 minutes. */
-export const ROUND_MS = 20 * 60 * 1000;
+// 1 dreadnought), every ship on its own and spread out in arcs around its corner, the big hulls deepest. When the fight ends (a side is gone, or the session's
+// 20 real minutes, BATTLE_MS, pass) it stays on for 3 s, then a new one starts with the next seed, so the backdrop never ends.
 /** Step calls the ended fight stays on screen before the next starts: the screen steps every 100 ms (BattleScreen's TICK_MS), so 3 s. */
 const LINGER_STEPS = 30;
 /** Two races with battle art for every hull 0..8 (races 2 and 4 have none for the big ones), in opposite corners. */
@@ -122,11 +119,7 @@ export const demoSides = (): BattleSides => {
 /** `now`: the real-time clock in ms (a test passes its own). */
 export const createDemoBattle = (now: () => number = () => performance.now()): BattleSession => {
   let round = 0;
-  let started = 0;
-  const fresh = () => {
-    started = now();
-    return createBattleSession({ starName: "Demo", sides: demoSides(), rng: msvcRand(7 + round++), canRetreat: false, noStalemate: true });
-  };
+  const fresh = () => createBattleSession({ starName: "Demo", sides: demoSides(), rng: msvcRand(7 + round++), canRetreat: false, now });
   let session = fresh();
   let lingered = 0; // step calls since the fight ended
   return {
@@ -134,7 +127,7 @@ export const createDemoBattle = (now: () => number = () => performance.now()): B
     command: (_c: BattleCommand) => {}, // a backdrop: nothing is ordered
     step(ticks: number) {
       let v = session.step(ticks);
-      if (v.result !== null || now() - started >= ROUND_MS) {
+      if (v.result !== null) {
         if (++lingered > LINGER_STEPS) {
           session = fresh();
           lingered = 0;

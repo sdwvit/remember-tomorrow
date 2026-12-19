@@ -15,12 +15,12 @@ import type {
   Vec2,
 } from "./types";
 
-/** A battle that has not ended after this many ticks is a stalemate. */
-const MAX_TICKS = 6000;
+/** Real time a fight may run (paused and deployment time not counted): 20 minutes, then both sides disengage. There is no tick cap. */
+export const BATTLE_MS = 20 * 60 * 1000;
 
 /** `deployment`: the player was attacked and may arrange ships with the clock stopped until `start`.
  * `attacker`: the side that entered the star (default the player); it starts in the left half of the field, the defender in the right (placement.ts).
- * `noStalemate`: no MAX_TICKS stalemate, the fight ends only when a side is gone (the Settings demo, which times out in real time). */
+ * `now`: the real-time clock in ms for BATTLE_MS (default performance.now; a test passes its own). */
 export type BattleSetup = {
   starName: string;
   sides: BattleSides;
@@ -28,7 +28,7 @@ export type BattleSetup = {
   canRetreat: boolean;
   deployment?: boolean;
   attacker?: BattleSide;
-  noStalemate?: boolean;
+  now?: () => number;
 };
 
 const GROUP_SLOTS = 10;
@@ -133,6 +133,17 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   let selected: ShipId[] = [];
   let paused = false;
   let deployment = setup.deployment === true;
+  const now = setup.now ?? (() => performance.now());
+  let ran = 0; // real ms the fight has run
+  let since: number | null = deployment ? null : now(); // when the clock last started, null while it is stopped
+  /** Adds the real time since the last call to `ran` and restarts or stops the clock as the fight now runs or waits. */
+  const clock = (): void => {
+    const t = now();
+    if (since !== null) {
+      ran += t - since;
+    }
+    since = paused || deployment ? null : t;
+  };
   const groups: ShipId[][] = Array.from({ length: GROUP_SLOTS }, () => []);
   let result: BattleResult | null = null;
   const races = (side: BattleSide) => [...new Set(ships.filter((s) => s.side === side).map((s) => s.race))];
@@ -318,10 +329,14 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         }
         return;
       case "pause":
+        clock();
         paused = cmd.paused;
+        clock();
         return;
       case "start":
+        clock();
         deployment = false;
+        clock();
         return;
       // 00472e00 case 2: each ship that can retreat (+0x68c) and is not a carrier's fighter (+0x684) starts its retreat (0045e760)
       case "retreat":
@@ -390,6 +405,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   // a call that ends the fight stops at its end.
   const step = (ticks: number): BattleView => {
     const over = result !== null;
+    clock();
     for (let i = 0; i < ticks && (over || result === null) && !paused && !deployment; i++) {
       tick++;
       sim.step();
@@ -400,9 +416,9 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         finish(ships.some((s) => s.side === "player" && s.retreated) ? "retreated" : "lost");
       } else if (sim.sideAlive("enemy") === 0) {
         finish("won");
-      } else if (tick >= MAX_TICKS && !setup.noStalemate) {
+      } else if (ran >= BATTLE_MS) {
         finish("retreated");
-      } // stalemate (e.g. only unarmed ships left): both sides disengage
+      } // BATTLE_MS of real time: both sides disengage
     }
     return view();
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBattleSession } from "./session";
+import { BATTLE_MS, createBattleSession } from "./session";
 import type { BattleSides, SideEntry } from "./sides";
 import type { DesignCombat, WeaponMount } from "./combat";
 import type { ShipDesign, ShipGroup, Fleet } from "../ai/model";
@@ -85,7 +85,7 @@ const entry = (
     canRetreat: true,
   };
 };
-const fight = (player: SideEntry[], enemy: SideEntry[]) => {
+const fight = (player: SideEntry[], enemy: SideEntry[], now?: () => number) => {
   let seed = 7;
   const rng = () => (seed = (seed * 1103515245 + 12345) & 0x7fff);
   const sides = { player, enemy } as BattleSides;
@@ -94,6 +94,7 @@ const fight = (player: SideEntry[], enemy: SideEntry[]) => {
     sides,
     rng,
     canRetreat: true,
+    now,
   });
 };
 
@@ -156,12 +157,18 @@ describe("battle sim", () => {
     s.step(50);
     expect(s.view().ships[0].pos).toEqual(before);
   });
-  it("pause stops the sim and an unarmed stalemate ends by disengaging", () => {
-    const s = fight([entry(6, "A", 1, [], 20)], [entry(2, "B", 1, [], 20)]);
+  it("pause stops the sim; no tick cap, an unarmed stalemate ends after 20 real minutes of fighting, paused time not counted", () => {
+    let clock = 0;
+    const s = fight([entry(6, "A", 1, [], 20)], [entry(2, "B", 1, [], 20)], () => clock);
     s.command({ type: "pause", paused: true });
+    clock += BATTLE_MS; // paused: does not count
     expect(s.step(100).tick).toBe(0);
     s.command({ type: "pause", paused: false });
-    expect(s.step(7000).result?.outcome).toBe("retreated");
+    expect(s.step(20000).result).toBeNull(); // far past the old 6000-tick cap
+    clock += BATTLE_MS - 1;
+    expect(s.step(10).result).toBeNull();
+    clock += 1;
+    expect(s.step(1).result?.outcome).toBe("retreated");
   });
   it("a beam stays drawn for its native life, and hits leave hit flashes, shield flashes and a death explosion", () => {
     const watch = (health: number, shield: number) => {

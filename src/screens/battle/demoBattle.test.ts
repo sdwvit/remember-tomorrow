@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { ARENA } from "../../engine/battle/ship";
-import { createDemoBattle, DEMO_COUNTS, ROUND_MS } from "./demoBattle";
+import { BATTLE_MS } from "../../engine/battle/session";
+import { createDemoBattle, DEMO_COUNTS } from "./demoBattle";
 
 it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of each hull, spread out", () => {
   let clock = 0;
@@ -49,8 +50,8 @@ it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of 
     last = v0.tick;
   for (let i = 0; i < 7000 && !restarted; i++) {
     if (i === 6500) {
-      expect(s.view().result).toBeNull(); // no tick cap: past the session's 6000-tick stalemate the fight goes on
-      clock = ROUND_MS; // until the real-time cut
+      expect(s.view().result).toBeNull(); // no tick cap: 6500 ticks in, the fight goes on
+      clock = BATTLE_MS; // until the real-time cut
     }
     const v = s.step(1);
     projectiles += v.projectiles.length;
