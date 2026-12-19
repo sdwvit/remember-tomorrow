@@ -196,6 +196,78 @@ const fadeFan = (ctx: CanvasRenderingContext2D, cx: number, cy: number, ring: re
   }
 };
 
+/**
+ * NOT NATIVE, speed: a fan is drawn once into an offscreen canvas and then stamped with drawImage, no longer 2 gradients and a gradient fill per triangle
+ * per shot per frame (most of a busy battle's frame). The canvas holds the fan at `scale` device pixels per local unit, a power of two at or above what
+ * the current transform needs, so a stamp is never scaled up by more than its bilinear step. Additive on transparent, stamped additively: the same sum.
+ */
+type FanSprite = { img: CanvasImageSource; x: number; y: number; w: number; h: number } | null;
+const fanSprites = new Map<string, FanSprite>();
+const MAX_SPRITE_PX = 512;
+let spriteCanvas: ((w: number, h: number) => HTMLCanvasElement | OffscreenCanvas | null) | null = null;
+const newCanvas = (w: number, h: number): HTMLCanvasElement | OffscreenCanvas | null => {
+  spriteCanvas ??=
+    typeof OffscreenCanvas !== "undefined"
+      ? (cw, ch) => new OffscreenCanvas(cw, ch)
+      : typeof document !== "undefined"
+        ? (cw, ch) => Object.assign(document.createElement("canvas"), { width: cw, height: ch })
+        : () => null;
+  return spriteCanvas(w, h);
+};
+/**
+ * Draws fadeFan(cx, cy, ring, c, a) in the current transform, from a cached sprite when one can be made. `key` names the shape (ring, centre, colour, alpha);
+ * `px` is the device pixels per local unit of the current transform.
+ */
+const stampFan = (
+  ctx: CanvasRenderingContext2D,
+  key: string,
+  px: number,
+  cx: number,
+  cy: number,
+  ring: readonly [number, number][],
+  c: Rgb,
+  a: number,
+) => {
+  const scale = 2 ** Math.ceil(Math.log2(Math.max(px, 1 / 8)));
+  const k = `${key}|${scale}`;
+  let s = fanSprites.get(k);
+  if (s === undefined) {
+    let x0 = cx,
+      y0 = cy,
+      x1 = cx,
+      y1 = cy;
+    for (const [x, y] of ring) {
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+    const pad = 2 / scale;
+    x0 -= pad;
+    y0 -= pad;
+    x1 += pad;
+    y1 += pad;
+    const w = Math.ceil((x1 - x0) * scale),
+      h = Math.ceil((y1 - y0) * scale);
+    const cv = w > 0 && h > 0 && w <= MAX_SPRITE_PX && h <= MAX_SPRITE_PX ? newCanvas(w, h) : null;
+    const g = cv?.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null | undefined;
+    if (cv && g) {
+      g.globalCompositeOperation = "lighter";
+      g.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
+      fadeFan(g as CanvasRenderingContext2D, cx, cy, ring, c, a);
+      s = { img: cv, x: x0, y: y0, w: w / scale, h: h / scale };
+    } else {
+      s = null;
+    }
+    fanSprites.set(k, s);
+  }
+  if (s) {
+    ctx.drawImage(s.img, s.x, s.y, s.w, s.h);
+  } else {
+    fadeFan(ctx, cx, cy, ring, c, a);
+  }
+};
+
 // ---- impulse shots (0047df10): two additive fans rotated to the heading, a white core and a glow in the weapon's colour, both fading to nothing at their edge, growing with age ----
 /** The core and glow outlines in native units (x across the heading, y along it; +y is taken as forward, which the original leaves open). */
 export const impulseShape = (l: Look, age: number) => {
@@ -224,7 +296,10 @@ const drawImpulse = (ctx: CanvasRenderingContext2D, pr: ShotsProj, p: BattleProj
   }
   const l = lookOf(p.weapon);
   const look = l && l.kind === "IMPULSE" ? l : BLASTER;
-  const { core, glow } = impulseShape(look, p.age ?? 0);
+  // past maxAgeTime the shape stops growing: one sprite for every older age
+  const mat = look.maxAgeTime !== undefined && look.maxAgeTime > 1 ? look.maxAgeTime : 1,
+    age = Math.min(p.age ?? 0, mat);
+  const { core, glow } = impulseShape(look, age);
   let ext = 0;
   for (const [x, y] of glow) {
     ext = Math.max(ext, Math.abs(x), Math.abs(y));
@@ -234,8 +309,11 @@ const drawImpulse = (ctx: CanvasRenderingContext2D, pr: ShotsProj, p: BattleProj
     fx = Math.cos(p.facing),
     fy = Math.sin(p.facing);
   ctx.setTransform(pr.dpr * -fy * k, pr.dpr * fx * k, pr.dpr * fx * k, pr.dpr * fy * k, pr.dpr * q.sx, pr.dpr * q.sy);
-  fadeFan(ctx, 0, 0, glow, look.color ?? BLASTER.color!, 0.8);
-  fadeFan(ctx, 0, 0, core, [255, 255, 255], 0.8);
+  const color = look.color ?? BLASTER.color!,
+    shape = `i|${look.name}|${look.forClass}|${color.join(",")}|${age}`,
+    px = pr.dpr * k;
+  stampFan(ctx, `${shape}|g`, px, 0, 0, glow, color, 0.8);
+  stampFan(ctx, `${shape}|c`, px, 0, 0, core, [255, 255, 255], 0.8);
 };
 
 // ---- rockets (00465d30): an additive smoke trail of white hexagons, then the body, a small red-tipped white dart ----
@@ -396,7 +474,8 @@ const drawFlash = (ctx: CanvasRenderingContext2D, pr: ShotsProj, e: BattleEffect
   // R from the ship's half width: twice it for a small craft, 150/400 of it for a big ship
   const h = e.half,
     rx = Math.max(minFlash, ((e.typeNo ?? 0) < 4 ? 2 * h : (h * 150) / 400) / pr.nz),
-    { cx, cy, ring } = flashShape(rx, rx / 2);
+    // the shape scales with rx: the unit shape (rx = 1) in a transform scaled by rx, so one sprite serves every size
+    { cx, cy, ring } = flashShape(1, 0.5);
   // (c, s) = the unit vector from the hit point to the ship's centre, as (y, x) (004531b0); (0, 1) when they coincide
   const o = e.center ? pr.at(e.center) : q,
     dx = o.sx - q.sx,
@@ -405,10 +484,11 @@ const drawFlash = (ctx: CanvasRenderingContext2D, pr: ShotsProj, e: BattleEffect
     c = d > 1e-6 ? dy / d : 0,
     s = d > 1e-6 ? dx / d : 1;
   // x' = -c x + s y, y' = s x + c y (0047a580)
-  ctx.setTransform(-pr.dpr * c, pr.dpr * s, pr.dpr * s, pr.dpr * c, pr.dpr * q.sx, pr.dpr * q.sy);
+  const k = pr.dpr * rx;
+  ctx.setTransform(-k * c, k * s, k * s, k * c, pr.dpr * q.sx, pr.dpr * q.sy);
   const op = ctx.globalCompositeOperation;
   ctx.globalCompositeOperation = "lighter";
-  fadeFan(ctx, cx, cy, ring, SHIELD, a);
+  stampFan(ctx, `f|${a}`, k, cx, cy, ring, SHIELD, a);
   ctx.globalCompositeOperation = op;
 };
 export const drawEffects = (
