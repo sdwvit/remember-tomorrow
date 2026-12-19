@@ -68,6 +68,9 @@ describe("interactive battle (native_save3a, seed 5)", () => {
       if (result!.outcome === "won") {
         expect(g.stars.flatMap((s) => s.fleets).length).toBeLessThan(before);
       }
+      // the fleets the fight killed (owner 9, no groups) leave the global list at once: a save made now has no ghost fleet at the star
+      expect(g.fleets.filter((f) => f.owner === 9)).toEqual([]);
+      expect(e.snapshot().fleets.filter((f) => f.owner === 9)).toEqual([]);
       expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
     } finally {
       installScriptData(null);

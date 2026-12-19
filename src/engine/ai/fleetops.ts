@@ -89,6 +89,15 @@ export function removeFleet(g: Galaxy, fleet: Fleet): void {
   fleet.owner = NO_EMPIRE;
 }
 
+/** Unlinks the killed fleets (owner 9, no groups) from the global list, keeping the order of the rest: native 004aa9b0 unlinks a fleet right after the kill. */
+export function unlinkKilledFleets(g: Galaxy): void {
+  for (let i = g.fleets.length - 1; i >= 0; i--) {
+    if (g.fleets[i].owner === NO_EMPIRE) {
+      g.fleets.splice(i, 1);
+    }
+  }
+}
+
 /** 004ad8e0(fleet): the fleet leaves its star: out of the resident list, appended at the tail of the in-transit list (already the head there is the native fatal_error("!")). */
 export function moveToTransit(fleet: Fleet): void {
   const star = fleet.star!;

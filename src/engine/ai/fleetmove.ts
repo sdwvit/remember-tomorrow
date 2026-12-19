@@ -4,7 +4,7 @@
 // The native code treats the player's fleets and the AI's fleets alike here, so this does too.
 import type { AiCtx } from "./aictx";
 import { applyPartnerRange } from "./arrival";
-import { removeFleet, setFleetRoute } from "./fleetops";
+import { removeFleet, setFleetRoute, unlinkKilledFleets } from "./fleetops";
 import { enterOrbit } from "./orbit";
 import { NO_EMPIRE, type Fleet, type Galaxy, type Star } from "./model";
 import { intersects } from "./empireSet";
@@ -81,9 +81,5 @@ export function stepFleets(ctx: AiCtx): void {
       moveFleet(ctx, fleet);
     }
   }
-  for (let i = g.fleets.length - 1; i >= 0; i--) {
-    if (g.fleets[i].owner === NO_EMPIRE) {
-      g.fleets.splice(i, 1);
-    }
-  }
+  unlinkKilledFleets(g);
 }

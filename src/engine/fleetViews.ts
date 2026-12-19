@@ -1,5 +1,5 @@
 // The UI's fleet list, read from the AI galaxy (the single fleet state of the engine once the AI runs).
-import type { Galaxy } from "./ai/model";
+import { NO_EMPIRE, type Galaxy } from "./ai/model";
 import type { FleetCard, FleetIcon, FleetInit, FleetView } from "./types";
 import type { Fleet } from "./ai/model";
 import { slowestSpeed } from "./ai/fleetmove";
@@ -151,9 +151,13 @@ const panelOf = (f: Fleet) => {
   return { icon: fleetIcon(f), hulls: hullsOf(f), ...details, cards: cardsOf(f, details) };
 };
 
-/** `initFleets` supplies the ship lists of fleets that have no groups yet (an engine without the AI has no design table to build groups from). */
+/** `initFleets` supplies the ship lists of fleets that have no groups yet (an engine without the AI has no design table to build groups from).
+ *  A killed fleet (owner 9, no groups) stays in g.fleets until the fleet step unlinks it; it is left out. */
 export const fleetViews = (g: Galaxy, initFleets: readonly FleetInit[] = []): FleetView[] =>
-  g.fleets.map((f, fi) => {
+  g.fleets.flatMap((f, fi) => {
+    if (f.owner === NO_EMPIRE) {
+      return [];
+    }
     const from = f.star;
     const dest = f.route[0] ?? null;
     const moving = dest !== null;

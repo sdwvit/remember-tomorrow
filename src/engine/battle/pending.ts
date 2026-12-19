@@ -6,7 +6,7 @@ import { killFleet } from "../ai/arrival";
 import type { BattleHost } from "../ai/battle";
 import { hangarDivisor, type Empire, type Galaxy, type Star, type StarLink } from "../ai/model";
 import { planRoute } from "../ai/playerorders";
-import { setFleetRoute } from "../ai/fleetops";
+import { setFleetRoute, unlinkKilledFleets } from "../ai/fleetops";
 import { logMessage, MESSAGE_KIND } from "../ai/messages";
 import { createBattleSession } from "./session";
 import { buildBattleSides, type BattleSides, type SideEntry } from "./sides";
@@ -142,6 +142,7 @@ export const startInteractiveBattle = (
         retreatFleets(g, host, ctx.star, sides, ctx.playerRetreat);
       }
       announceBattle(g, host, ctx.star, ctx.opponent, result);
+      unlinkKilledFleets(g); // the fight ran outside the fleet step, whose sweep would leave the dead fleets listed until the next step
     },
   };
 };
