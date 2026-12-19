@@ -155,6 +155,7 @@ describe("battle setup (batch a)", () => {
     s.command({ type: "pause", paused: true });
     const cruiser = () => s.view().ships.find((x) => x.name === "Cruiser")!;
     const from = { ...cruiser().pos };
+    s.command({ type: "select", ships: [cruiser().id] });
     s.command({ type: "retreat" });
     expect(cruiser().order).toBe("retreat");
     const { width: W, height: H } = s.view().arena;
@@ -178,6 +179,7 @@ describe("battle setup (batch a)", () => {
     expect(p.x < 0 || p.y < 0 || p.x > W || p.y > H).toBe(true);
     expect(s.view().ships.find((x) => x.name === "Carrier")!.retreated).toBeFalsy(); // no retreat ability: stays
     expect(s.view().result).toBeNull();
+    expect(s.view().selected).toEqual([]); // it left the selection when it left the field
     s.command({ type: "select", ships: [cruiser().id] });
     expect(s.view().selected).toEqual([]); // gone from the field: not selectable
   });

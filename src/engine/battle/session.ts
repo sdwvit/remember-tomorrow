@@ -434,6 +434,14 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         } // BATTLE_MS of real time, or STALEMATE_MS of it without damage: both sides disengage
       }
     }
+    // a ship destroyed or gone from the field leaves the selection (no brackets or name left over where it was)
+    if (
+      selected.some(
+        (id) => !shipById.get(id) || shipById.get(id)!.action === "destroyed" || shipById.get(id)!.retreated,
+      )
+    ) {
+      select(selected, false);
+    }
     return view();
   };
   return { view, command, step };
