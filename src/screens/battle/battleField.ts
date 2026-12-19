@@ -332,6 +332,8 @@ export type DrawOpts = {
   pings?: readonly OrderPing[]; // the order feedback marks still showing (pingOf), drawn at time `now` (ms, the same clock)
   now?: number;
 }; // projectiles and orders default on; a sprite provider draws hull art
+const ORDER_MOVE_COLOR = "#d8c068",
+  ORDER_ATTACK_COLOR = "#ff5a48"; // the attack ping's red
 export const drawField = (
   ctx: CanvasRenderingContext2D,
   view: BattleView,
@@ -350,23 +352,30 @@ export const drawField = (
   if (view.selected.length && opts.orders !== false) {
     const byId = new Map(view.ships.map((s) => [s.id, s]));
     ctx.setLineDash([4, 6]);
-    ctx.strokeStyle = "#d8c068";
     ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    for (const id of view.selected) {
-      const s = byId.get(id);
-      if (s?.side === "player" && s.destination) {
-        // the short way round, as the ship flies
-        const v = delta(s.pos, s.destination),
-          a = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos)),
-          b = toScreen(pr, s.pos.x + v.x, s.pos.y + v.y, zOf(s.destination));
-        for (const c of copies) {
-          ctx.moveTo(a.sx + c.dsx, a.sy + c.dsy);
-          ctx.lineTo(b.sx + c.dsx, b.sy + c.dsy);
+    // a move order's line to its point (gold), an attack order's line to its target ship (red)
+    for (const attack of [false, true]) {
+      ctx.strokeStyle = attack ? ORDER_ATTACK_COLOR : ORDER_MOVE_COLOR;
+      ctx.beginPath();
+      for (const id of view.selected) {
+        const s = byId.get(id);
+        if (s?.side !== "player") {
+          continue;
+        }
+        const to = attack ? (s.attackId != null ? byId.get(s.attackId)?.pos : undefined) : s.destination;
+        if (to) {
+          // the short way round, as the ship flies
+          const v = delta(s.pos, to),
+            a = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos)),
+            b = toScreen(pr, s.pos.x + v.x, s.pos.y + v.y, zOf(to));
+          for (const c of copies) {
+            ctx.moveTo(a.sx + c.dsx, a.sy + c.dsy);
+            ctx.lineTo(b.sx + c.dsx, b.sy + c.dsy);
+          }
         }
       }
+      ctx.stroke();
     }
-    ctx.stroke();
     ctx.setLineDash([]);
   }
   const dying = dyingShips(view.effects);

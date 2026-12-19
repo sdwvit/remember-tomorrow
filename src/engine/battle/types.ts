@@ -45,6 +45,8 @@ export type BattleShip = {
   action: "idle" | "moving" | "attacking" | "retreating" | "destroyed";
   /** Where a move order leads, null when there is none. */
   destination: Vec2 | null;
+  /** The enemy ship an attack order points at (the screen's red dashed order line), absent or null when there is none. */
+  attackId?: ShipId | null;
   /** Fighters launched from a carrier: the carrier's id. */
   carrierId: ShipId | null;
   /** In a carrier's hangar (not on the field, cannot be hit or fire) until launched. Absent = false. */

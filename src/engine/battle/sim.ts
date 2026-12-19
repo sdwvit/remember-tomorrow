@@ -293,6 +293,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     s.ship.speed = 0;
     s.ship.order = orderKind(s);
     s.ship.destination = null;
+    s.ship.attackId = s.order?.kind === "attack" ? s.order.target : null; // chooseTarget has dropped a dead target's order
     if (order?.kind === "move") {
       moveToward(s, order.to, 2);
       s.ship.action = "moving";

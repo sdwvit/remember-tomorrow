@@ -100,6 +100,17 @@ describe("battle setup (batch a)", () => {
     b.command({ type: "hold", ships: [id] });
     expect(b.view().ships.find((s) => s.id === id)).toMatchObject({ destination: null, order: "hold" });
   });
+  it("an attack order shows its target at once while paused (the red order line), and a move order clears it", () => {
+    const b = make();
+    b.command({ type: "start" });
+    b.command({ type: "pause", paused: true });
+    const id = b.view().ships.find((s) => s.name === "Cruiser")!.id;
+    const foe = b.view().ships.find((s) => s.side === "enemy")!.id;
+    b.command({ type: "attack", ships: [id], target: foe });
+    expect(b.view().ships.find((s) => s.id === id)).toMatchObject({ attackId: foe, destination: null, order: "attack" });
+    b.command({ type: "move", ships: [id], to: { x: 300, y: 200 } });
+    expect(b.view().ships.find((s) => s.id === id)).toMatchObject({ attackId: null, order: "move" });
+  });
   it("starts the player inside the arena and the enemy outside at x = -1", () => {
     const v = make().view();
     for (const s of v.ships.filter((x) => x.side === "player")) {
