@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BATTLE_MS, createBattleSession, STALEMATE_TICKS } from "./session";
+import { BATTLE_MS, createBattleSession, STALEMATE_MS } from "./session";
 import type { BattleSides, SideEntry } from "./sides";
 import type { DesignCombat, WeaponMount } from "./combat";
 import type { ShipDesign, ShipGroup, Fleet } from "../ai/model";
@@ -157,25 +157,29 @@ describe("battle sim", () => {
     s.step(50);
     expect(s.view().ships[0].pos).toEqual(before);
   });
-  it("pause stops the sim; no tick cap, an unarmed stalemate ends after 20 real minutes of fighting, paused time not counted", () => {
+  it("pause stops the sim; no tick cap; 5 real minutes of fighting without damage is a stalemate, paused time not counted", () => {
     let clock = 0;
     const s = fight([entry(6, "A", 1, [], 20)], [entry(2, "B", 1, [], 20)], () => clock);
     s.command({ type: "pause", paused: true });
     clock += BATTLE_MS; // paused: does not count
     expect(s.step(100).tick).toBe(0);
     s.command({ type: "pause", paused: false });
-    expect(s.step(20000).result).toBeNull(); // far past the old 6000-tick cap
-    clock += BATTLE_MS - 1;
+    expect(s.step(70000).result).toBeNull(); // far past the old tick caps
+    clock += STALEMATE_MS - 1;
     expect(s.step(10).result).toBeNull();
     clock += 1;
     expect(s.step(1).result?.outcome).toBe("retreated");
   });
-  it("no damage done for STALEMATE_TICKS in a row is a stalemate", () => {
-    const s = fight([entry(6, "A", 1, [], 20)], [entry(2, "B", 1, [], 20)], () => 0);
-    expect(s.step(STALEMATE_TICKS - 1).result).toBeNull();
-    const v = s.step(1);
-    expect(v.result?.outcome).toBe("retreated");
-    expect(v.tick).toBe(STALEMATE_TICKS);
+  it("a fight that keeps doing damage is no stalemate and ends after 20 real minutes", () => {
+    let clock = 0;
+    const s = fight([entry(6, "A", 1, [beam], 1e9)], [entry(2, "B", 1, [beam], 1e9)], () => clock); // beams always hit
+    let v = s.step(1);
+    for (; clock < BATTLE_MS - 1000 && v.result === null; clock += 1000) {
+      v = s.step(10); // a real second per step, hits all along
+    }
+    expect(v.result).toBeNull();
+    clock = BATTLE_MS;
+    expect(s.step(1).result?.outcome).toBe("retreated");
   });
   it("a beam stays drawn for its native life, and hits leave hit flashes, shield flashes and a death explosion", () => {
     const watch = (health: number, shield: number) => {

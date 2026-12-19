@@ -17,8 +17,10 @@ import type {
 
 /** Real time a fight may run (paused and deployment time not counted): 20 minutes, then both sides disengage. There is no tick cap. */
 export const BATTLE_MS = 20 * 60 * 1000;
-/** Ticks without any damage done (shield or hull) after which the fight is a stalemate and both sides disengage. */
-export const STALEMATE_TICKS = 60000;
+/** Real time of fighting without any damage done (shield or hull) after which the fight is a stalemate and both sides disengage: 5 minutes. */
+export const STALEMATE_MS = 5 * 60 * 1000;
+/** The last-damage time moves at most this often (real ms), so a steady fight does not restart the stalemate clock on every hit. */
+const DAMAGE_DEBOUNCE_MS = 1000;
 
 /** `deployment`: the player was attacked and may arrange ships with the clock stopped until `start`.
  * `attacker`: the side that entered the star (default the player); it starts in the left half of the field, the defender in the right (placement.ts).
@@ -137,6 +139,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   let deployment = setup.deployment === true;
   const now = setup.now ?? (() => performance.now());
   let ran = 0; // real ms the fight has run
+  let damagedAt = 0; // `ran` when damage was last done (debounced to DAMAGE_DEBOUNCE_MS)
   let since: number | null = deployment ? null : now(); // when the clock last started, null while it is stopped
   /** Adds the real time since the last call to `ran` and restarts or stops the clock as the fight now runs or waits. */
   const clock = (): void => {
@@ -418,9 +421,14 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         finish(ships.some((s) => s.side === "player" && s.retreated) ? "retreated" : "lost");
       } else if (sim.sideAlive("enemy") === 0) {
         finish("won");
-      } else if (ran >= BATTLE_MS || sim.sinceDamage() >= STALEMATE_TICKS) {
-        finish("retreated");
-      } // BATTLE_MS of real time, or STALEMATE_TICKS without damage: both sides disengage
+      } else {
+        if (sim.sinceDamage() === 0 && ran - damagedAt >= DAMAGE_DEBOUNCE_MS) {
+          damagedAt = ran;
+        }
+        if (ran >= BATTLE_MS || ran - damagedAt >= STALEMATE_MS) {
+          finish("retreated");
+        } // BATTLE_MS of real time, or STALEMATE_MS of it without damage: both sides disengage
+      }
     }
     return view();
   };
