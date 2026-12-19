@@ -233,10 +233,11 @@ describe("battle field camera and picking (the star map camera)", () => {
     drawField(ctx, v, pr(v), 1, null, { sprite: () => sprite });
     expect(images).toBe(4);
     images = 0;
-    drawField(ctx, v, projection({ ...homeCam(v.arena), zoom: 0.2 }, 1000, 600, v.arena), 1, null, {
+    const far = drawField(ctx, v, projection({ ...homeCam(v.arena), zoom: 0.2 }, 1000, 600, v.arena), 1, null, {
       sprite: () => sprite,
-    }); // even the smallest hulls get a picture
-    expect(images).toBe(4);
+    }); // even the smallest hulls get a picture; zoomed out the wrapping field is tiled, so each shows in several copies
+    expect(far).toBe(4);
+    expect(images).toBeGreaterThan(4);
   });
 
   it("heading frames: 64 headings, frame 0 faces +y, 16 right, 32 up, 48 left (native 0044f790)", () => {
@@ -284,7 +285,9 @@ describe("battle field camera and picking (the star map camera)", () => {
     const b = strengthBars({ ...v, ships, selected: [2] });
     expect(b.own).toBeCloseTo(6 / 8);
     expect(b.enemy).toBeCloseTo(4 / 8);
-    expect(b.selected).toBeCloseTo(2 / 8);
+    expect(b.ownSel).toBeCloseTo(2 / 8);
+    expect(b.enemySel).toBe(0);
+    expect(strengthBars({ ...v, ships, selected: [3] }).enemySel).toBeCloseTo(4 / 8);
     expect(strength(ships)).toBe(10);
   });
 });

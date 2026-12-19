@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { createFieldGrid } from "./field";
+import { delta, wrapDist, wrapPos } from "./ship";
 import type { Vec2 } from "./types";
 
-/** The list scans the grid replaces: first nearest in list order, any within range. */
+/** The list scans the grid replaces: first nearest in list order, any within range; distances the short way round the wrapping field. */
 const scanNearest = (pts: Vec2[], ok: (i: number) => boolean, p: Vec2): number | null => {
   let best: number | null = null;
   let bestDist = Infinity;
   pts.forEach((q, i) => {
-    const d = Math.hypot(p.x - q.x, p.y - q.y);
+    const d = wrapDist(p, q);
     if (ok(i) && d < bestDist) {
       best = i;
       bestDist = d;
@@ -16,10 +17,18 @@ const scanNearest = (pts: Vec2[], ok: (i: number) => boolean, p: Vec2): number |
   return best;
 };
 const scanWithin = (pts: Vec2[], ok: (i: number) => boolean, p: Vec2, range: number): boolean =>
-  pts.some((q, i) => ok(i) && Math.hypot(q.x - p.x, q.y - p.y) <= range);
+  pts.some((q, i) => ok(i) && wrapDist(q, p) <= range);
+
+describe("wrapping field", () => {
+  it("wraps positions and measures the short way round", () => {
+    expect(wrapPos({ x: -1, y: 580 })).toEqual({ x: 767, y: 4 });
+    expect(delta({ x: 760, y: 10 }, { x: 8, y: 570 })).toEqual({ x: 16, y: -16 });
+    expect(wrapDist({ x: 0, y: 0 }, { x: 767, y: 575 })).toBeCloseTo(Math.SQRT2);
+  });
+});
 
 describe("field grid", () => {
-  it("answers as the list scan, ties and positions off the arena included", () => {
+  it("answers as the list scan, ties, wrapping and positions off the arena included", () => {
     let seed = 1;
     const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
     for (let round = 0; round < 40; round++) {
@@ -56,7 +65,7 @@ describe("field grid", () => {
       for (let q = 0; q < 200; q++) {
         const p = point();
         expect(grid.nearest(p, ok)).toBe(scanNearest(pts, ok, p));
-        const range = rnd() * 300;
+        const range = rnd() * 500;
         expect(grid.anyWithin(p, range, ok)).toBe(scanWithin(pts, ok, p, range));
       }
     }

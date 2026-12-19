@@ -377,19 +377,25 @@ export const BattleScreen = ({
       {!preview && (
         <div className="battle__top">
           <div className="battle__bars" data-testid="battle-bars">
-            {/* fleet strength: blue = yours, red = the opponent's, yellow = the selected ships */}
-            {(["own", "enemy", "selected"] as const).map((k) => (
-              <span
-                key={k}
-                className={`battle__bar battle__bar--${k}`}
-                data-testid={`bar-${k}`}
-                style={
-                  {
-                    "--w": `${Math.round(strengthBars(view)[k] * 1000) / 10}%`,
-                  } as React.CSSProperties
-                }
-              />
-            ))}
+            {/* fleet strength: blue = yours, red = the opponent's; the selected ships of each side are highlighted on its own bar (light blue / yellow) */}
+            {(() => {
+              const b = strengthBars(view),
+                pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+              return (["own", "enemy"] as const).map((k) => (
+                <span
+                  key={k}
+                  className={`battle__bar battle__bar--${k}`}
+                  data-testid={`bar-${k}`}
+                  style={{ "--w": pct(b[k]) } as React.CSSProperties}
+                >
+                  <span
+                    className="battle__bar-sel"
+                    data-testid={`bar-${k}-selected`}
+                    style={{ "--w": pct(b[k] > 0 ? b[`${k}Sel`] / b[k] : 0) } as React.CSSProperties}
+                  />
+                </span>
+              ));
+            })()}
           </div>
           <Text size={20} bold>
             {t(view.starName)}

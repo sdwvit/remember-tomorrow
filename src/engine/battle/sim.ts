@@ -1,9 +1,9 @@
 // One frame step of the tactical battle (native frame loop 0045ac70: ship AI 004575d0, weapons 0047fb10, projectiles 00465cc0, impacts 004720f0, removal 0045d230).
 // A simplified, data-driven port: the native numbers of the design (ranges, reload, damage, shield) drive the fight, the geometry is scaled to our smaller arena.
 // The arena shows the battle's whole native field (fieldScaleOf, 0045d970), so ranges, ship sizes and projectile speeds keep their native proportions.
-// APPROXIMATION: ship speed, projectile flight and shield recharge are tuned, not read from the native code; the native field wraps (00469680), ours does not.
+// APPROXIMATION: ship speed, projectile flight and shield recharge are tuned, not read from the native code; the field wraps at its edges as the native one (00469680, ship.ts wrapPos / delta).
 import type { BattleRng } from "./ship";
-import { ARENA, topSpeedOf } from "./ship";
+import { ARENA, delta, topSpeedOf, wrapDist, wrapPos } from "./ship";
 import { createFieldGrid } from "./field";
 import type { DesignCombat } from "./combat";
 import type { BattleEffect, BattleOrderKind, BattleProjectile, BattleShip, ShipId, Vec2 } from "./types";
@@ -91,7 +91,9 @@ export const radiusOf = (typeNo: number, scale: number): number => Math.max(0.5,
  * also counted), at least 4x the longest weapon reach (range + range2); then 0xc00 at least, 0xc000 above 0x9000, else (sum / 1024 / 3) times 0x1000 with
  * 0x1000 (or 0x2000 for more than two big ships) at least. The height is 3/4 of it, the shape of our arena.
  * APPROXIMATION: the native also grows the field until the ships fit the screen scale (DAT_0051a428 / DAT_0051a438); not ported. */
-export const nativeFieldWidth = (records: { typeNo: number; mounts: { range: number; range2: number }[] }[]): number => {
+export const nativeFieldWidth = (
+  records: { typeNo: number; mounts: { range: number; range2: number }[] }[],
+): number => {
   let sum = 0;
   let big = 0;
   let reach = 0;
@@ -112,14 +114,23 @@ export const nativeFieldWidth = (records: { typeNo: number; mounts: { range: num
   return k * 0x1000;
 };
 /** Arena units per native unit for a battle of these ship records: our arena shows the whole native field. */
-export const fieldScaleOf = (records: Parameters<typeof nativeFieldWidth>[0]): number => ARENA.width / nativeFieldWidth(records);
+export const fieldScaleOf = (records: Parameters<typeof nativeFieldWidth>[0]): number =>
+  ARENA.width / nativeFieldWidth(records);
 
-const dist = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.y - b.y);
+const dist = wrapDist;
+const facingTo = (from: Vec2, to: Vec2): number => {
+  const v = delta(from, to);
+  return Math.atan2(v.y, v.x);
+};
 const alive = (s: SimShip): boolean => s.ship.action !== "destroyed";
 /** On the field: alive and not parked in a hangar. */
 const onField = (s: SimShip): boolean => alive(s) && !s.ship.docked;
 /** The weapon kind byte when it names one (laser, impulse, rocket), else a guess from the numbers (a stub design without kind bytes). */
-const KIND_OF_BYTE: Record<number, BattleProjectile["kind"]> = { [WEAPON_LASER]: "beam", [WEAPON_IMPULSE]: "bolt", [WEAPON_ROCKET]: "rocket" };
+const KIND_OF_BYTE: Record<number, BattleProjectile["kind"]> = {
+  [WEAPON_LASER]: "beam",
+  [WEAPON_IMPULSE]: "bolt",
+  [WEAPON_ROCKET]: "rocket",
+};
 const kindOf = (m: Pick<WeaponMount, "damage" | "speed" | "weaponKind">): BattleProjectile["kind"] => {
   const byByte = KIND_OF_BYTE[m.weaponKind];
   if (byByte) {
@@ -176,11 +187,28 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     const t = typeOf(target);
     effects.push(
       shielded
-        ? { id: nextEffect++, kind: 2, pos: { ...at }, center: { ...target.ship.pos }, age: 1, half: widthOf(t) / 2, shipId: target.ship.id, typeNo: t }
+        ? {
+            id: nextEffect++,
+            kind: 2,
+            pos: { ...at },
+            center: { ...target.ship.pos },
+            age: 1,
+            half: widthOf(t) / 2,
+            shipId: target.ship.id,
+            typeNo: t,
+          }
         : { id: nextEffect++, kind: rocket ? 0 : 1, pos: { ...at }, age: 1, half: rocket ? 10 : 5 },
     );
     if (!alive(target)) {
-      effects.push({ id: nextEffect++, kind: 4, pos: { ...target.ship.pos }, age: 1, half: widthOf(t) / 2 + 1, shipId: target.ship.id, typeNo: t });
+      effects.push({
+        id: nextEffect++,
+        kind: 4,
+        pos: { ...target.ship.pos },
+        age: 1,
+        half: widthOf(t) / 2 + 1,
+        shipId: target.ship.id,
+        typeNo: t,
+      });
     }
   };
 
@@ -233,11 +261,12 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     }
     const maxSpeed = maxSpeedOf(s);
     const step = Math.min(maxSpeed, d - stopAt);
-    s.ship.facing = Math.atan2(to.y - s.ship.pos.y, to.x - s.ship.pos.x);
-    s.ship.pos = {
+    const v = delta(s.ship.pos, to);
+    s.ship.facing = Math.atan2(v.y, v.x);
+    s.ship.pos = wrapPos({
       x: s.ship.pos.x + Math.cos(s.ship.facing) * step,
       y: s.ship.pos.y + Math.sin(s.ship.facing) * step,
-    };
+    });
     s.ship.speed = step;
     place(s);
   };
@@ -290,11 +319,13 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       moveToward(s, c, hold);
       return;
     }
-    const weave = WEAVE_MIN + ((1 - WEAVE_MIN) * (1 + Math.sin(((tick + s.ship.id * 17) * 2 * Math.PI) / WEAVE_TICKS))) / 2;
+    const weave =
+      WEAVE_MIN + ((1 - WEAVE_MIN) * (1 + Math.sin(((tick + s.ship.id * 17) * 2 * Math.PI) / WEAVE_TICKS))) / 2;
     const r = Math.max(hold * weave, target.radius + s.radius);
     const turn = s.ship.id % 2 === 0 ? 1 : -1;
     const ahead = Math.min(1.5, Math.max(0.5, (3 * maxSpeedOf(s)) / r)); // aim a little ahead on the circle so the ship keeps its speed
-    const a = (d > 1e-9 ? Math.atan2(s.ship.pos.y - c.y, s.ship.pos.x - c.x) : 0) + turn * ahead;
+    const out = delta(c, s.ship.pos),
+      a = (d > 1e-9 ? Math.atan2(out.y, out.x) : 0) + turn * ahead;
     moveToward(s, { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r }, 0);
   };
 
@@ -341,10 +372,10 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     if (carrier) {
       const angle = ((rng() % 360) * Math.PI) / 180;
       const distance = (rng() % 45) + 15;
-      s.ship.pos = {
+      s.ship.pos = wrapPos({
         x: carrier.ship.pos.x + Math.cos(angle) * distance,
         y: carrier.ship.pos.y + Math.sin(angle) * distance,
-      };
+      });
     }
     place(s);
   };
@@ -392,7 +423,9 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         // 00471f50: a beam shows 5 frames, 10 at a big hull (body type 4 and up)
         const life = typeOf(now) < 4 ? 5 : 10;
         // 00453490 -> 00471d90: the beam ends at the target's centre less a fifth of its half width toward the muzzle
-        const d = dist(from, now.ship.pos),
+        // `to` and the hit point are kept next to the muzzle and the target (not wrapped), so the beam is drawn the short way round
+        const v = delta(from, now.ship.pos),
+          d = Math.hypot(v.x, v.y),
           back = d > 1e-9 ? Math.min(d, (widthOf(typeOf(now)) / 2) * 0.2 * scale) / d : 0;
         beams.push({
           id: nextProjectile++,
@@ -400,7 +433,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
           kind: "beam",
           pos: from,
           facing: s.ship.facing,
-          to: { x: now.ship.pos.x + (from.x - now.ship.pos.x) * back, y: now.ship.pos.y + (from.y - now.ship.pos.y) * back },
+          to: { x: from.x + v.x * (1 - back), y: from.y + v.y * (1 - back) },
           weapon,
           age: 0,
           life,
@@ -410,11 +443,12 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         // the beam's way in on the target's hull, toward the muzzle (the flash or explosion shows there)
         const k = d > 1e-9 ? Math.min(1, now.radius / d) : 0;
         hit(now, damage, false, {
-          x: now.ship.pos.x + (from.x - now.ship.pos.x) * k,
-          y: now.ship.pos.y + (from.y - now.ship.pos.y) * k,
+          x: now.ship.pos.x - v.x * k,
+          y: now.ship.pos.y - v.y * k,
         });
       } else {
-        const d = dist(from, now.ship.pos);
+        const v = delta(from, now.ship.pos),
+          d = Math.hypot(v.x, v.y);
         const straight = kind === "bolt" && d > 1e-9;
         flights.push({
           id: nextProjectile++,
@@ -429,7 +463,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
           trail: [],
           ...(straight
             ? {
-                dir: { x: (now.ship.pos.x - from.x) / d, y: (now.ship.pos.y - from.y) / d },
+                dir: { x: v.x / d, y: v.y / d },
                 left: d * (1 + BOLT_OVERSHOOT) + now.radius,
               }
             : {}),
@@ -446,29 +480,36 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       if (f.dir) {
         // a straight bolt: it hits if this tick's stretch of flight passes within the target's hull, else flies on until its distance is spent
         const t = f.target.ship.pos,
-          along = Math.max(0, Math.min(f.speed, (t.x - f.pos.x) * f.dir.x + (t.y - f.pos.y) * f.dir.y)),
+          v = delta(f.pos, t),
+          along = Math.max(0, Math.min(f.speed, v.x * f.dir.x + v.y * f.dir.y)),
           at = { x: f.pos.x + f.dir.x * along, y: f.pos.y + f.dir.y * along };
         if (dist(at, t) <= f.target.radius) {
-          hit(f.target, f.damage, false, at);
+          hit(f.target, f.damage, false, { x: t.x - v.x + f.dir.x * along, y: t.y - v.y + f.dir.y * along }); // next to the target, as its shield flash is measured from its centre
           return false;
         }
-        f.pos = { x: f.pos.x + f.dir.x * f.speed, y: f.pos.y + f.dir.y * f.speed };
+        f.pos = wrapPos({ x: f.pos.x + f.dir.x * f.speed, y: f.pos.y + f.dir.y * f.speed });
         f.left = (f.left ?? 0) - f.speed;
         return f.left > 0;
       }
-      const d = dist(f.pos, f.target.ship.pos);
+      const v = delta(f.pos, f.target.ship.pos),
+        d = Math.hypot(v.x, v.y);
       if (d <= Math.max(f.speed, f.target.radius)) {
-        hit(f.target, f.damage, f.kind === "rocket", f.pos);
+        hit(f.target, f.damage, f.kind === "rocket", { x: f.target.ship.pos.x - v.x, y: f.target.ship.pos.y - v.y }); // f.pos, on the target's side of the edge
         return false;
       }
       if (f.kind === "rocket") {
         f.trail.unshift(f.pos);
         f.trail.length = Math.min(f.trail.length, TRAIL_TICKS);
       }
-      f.pos = {
-        x: f.pos.x + ((f.target.ship.pos.x - f.pos.x) / d) * f.speed,
-        y: f.pos.y + ((f.target.ship.pos.y - f.pos.y) / d) * f.speed,
-      };
+      const next = { x: f.pos.x + (v.x / d) * f.speed, y: f.pos.y + (v.y / d) * f.speed },
+        wrapped = wrapPos(next),
+        sx = wrapped.x - next.x,
+        sy = wrapped.y - next.y;
+      f.pos = wrapped;
+      if (sx || sy) {
+        // the smoke moves across the edge with the rocket, so the trail stays one piece
+        f.trail = f.trail.map((p) => ({ x: p.x + sx, y: p.y + sy }));
+      }
       return true;
     });
   };
@@ -517,7 +558,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       side: f.sim.ship.side,
       kind: f.kind,
       pos: { ...f.pos },
-      facing: f.dir ? Math.atan2(f.dir.y, f.dir.x) : Math.atan2(f.target.ship.pos.y - f.pos.y, f.target.ship.pos.x - f.pos.x),
+      facing: f.dir ? Math.atan2(f.dir.y, f.dir.x) : facingTo(f.pos, f.target.ship.pos),
       to: null,
       weapon: f.weapon,
       age: (tick - f.born) * NATIVE_FRAMES_PER_TICK,

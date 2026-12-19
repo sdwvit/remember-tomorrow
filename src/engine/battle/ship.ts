@@ -9,6 +9,25 @@ export type BattleRng = () => number;
 
 export const ARENA = { width: 768, height: 576 } as const; // shows the whole native field of a battle (4096 x 3072 and up, sim.ts fieldScaleOf)
 
+// The field wraps at its edges, left to right and top to bottom (native 00469680): a ship that leaves one edge comes in at the other, and distances and
+// headings go the short way round.
+const wrap1 = (v: number, size: number): number => {
+  const r = v % size;
+  return r < 0 ? r + size : r;
+};
+/** A coordinate difference the short way round (-size / 2 .. size / 2). */
+const short1 = (d: number, size: number): number => d - size * Math.round(d / size);
+/** The same point inside the arena (0 <= x < width, 0 <= y < height). */
+export const wrapPos = (p: Vec2): Vec2 => ({ ...p, x: wrap1(p.x, ARENA.width), y: wrap1(p.y, ARENA.height) });
+/** From a to b the short way round the wrapping field. */
+export const delta = (a: Vec2, b: Vec2): Vec2 => ({
+  x: short1(b.x - a.x, ARENA.width),
+  y: short1(b.y - a.y, ARENA.height),
+});
+/** Distance the short way round the wrapping field. */
+export const wrapDist = (a: Vec2, b: Vec2): number =>
+  Math.hypot(short1(b.x - a.x, ARENA.width), short1(b.y - a.y, ARENA.height));
+
 /** The hull classes by the design's hull class number (ShipDesign.shipClass) and size index. */
 export const hullClassOf = (shipClass: number, sizeIndex: number, hasHangars: boolean): BattleHullClass => {
   if (hasHangars) {

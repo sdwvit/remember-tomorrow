@@ -134,12 +134,14 @@ describe("battle screen", () => {
     });
     expect(screen.getByRole("dialog").textContent).toContain("Retreated");
   });
-  it("strength bars: own, enemy and selected on one common scale", () => {
+  it("strength bars: own and enemy on one common scale, the selection highlighted on its side's bar", () => {
     const s = stubBattle();
     render(<BattleScreen session={s} onFinish={() => {}} />);
     const w = (k: string) => screen.getByTestId(`bar-${k}`).getAttribute("style") ?? "";
     expect(w("own")).toContain("--w: 100%");
     expect(w("enemy")).toContain("--w: 100%");
-    expect(w("selected")).toContain("--w: 0%");
+    expect(w("own-selected")).toContain("--w: 0%");
+    expect(w("enemy-selected")).toContain("--w: 0%");
+    expect(screen.queryByTestId("bar-selected")).toBeNull(); // no separate selected bar
   });
 });

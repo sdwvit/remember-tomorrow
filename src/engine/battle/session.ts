@@ -1,7 +1,7 @@
 // The battle session the screen talks to (types.ts BattleSession): arena setup, ships from the side lists, selection / pause / retreat orders, the frame step (sim.ts).
 import type { BattleSides, SideEntry } from "./sides";
 import { formationOffsets } from "./formation";
-import { ARENA, createShip, topSpeedOf, type BattleRng } from "./ship";
+import { ARENA, createShip, delta, topSpeedOf, wrapPos, type BattleRng } from "./ship";
 import { createSim, fieldScaleOf, MIN_SPEED, radiusOf, SPEED_SCALE, type ShipOrder, type SimShip } from "./sim";
 import type {
   BattleCommand,
@@ -97,15 +97,14 @@ const scatterSpot = (from: Vec2, rng: BattleRng): Vec2 => {
     y: from.y + Math.sin(angle) * distance,
   };
 };
-const clampToArena = (p: Vec2): Vec2 => ({
-  x: Math.min(ARENA.width, Math.max(0, p.x)),
-  y: Math.min(ARENA.height, Math.max(0, p.y)),
-});
 
 export const createBattleSession = (setup: BattleSetup): BattleSession => {
   // One record per stack of both sides, hangar children included, as the native counts them (0045d970).
   const scale = fieldScaleOf(
-    [...setup.sides.player, ...setup.sides.enemy].map((e) => ({ typeNo: e.design.sizeIndex, mounts: e.design.combat?.mounts ?? [] })),
+    [...setup.sides.player, ...setup.sides.enemy].map((e) => ({
+      typeNo: e.design.sizeIndex,
+      mounts: e.design.combat?.mounts ?? [],
+    })),
   );
   const simShips = spawnShips(setup.sides, setup.rng, scale);
   const ships = simShips.map((s) => s.ship);
@@ -171,9 +170,9 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   const move = (ids: ShipId[], to: Vec2): void => {
     for (const s of mine(ids)) {
       if (deployment) {
-        s.ship.pos = clampToArena(to);
+        s.ship.pos = wrapPos(to);
       } else {
-        s.order = { kind: "move", to: clampToArena(to) };
+        s.order = { kind: "move", to: wrapPos(to) };
       }
     }
   };
@@ -184,9 +183,12 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     if (group.length === 0) {
       return;
     }
+    // the mean position the short way round the wrapping field, measured from the first ship
+    const first = group[0].ship.pos,
+      offs = group.map((s) => delta(first, s.ship.pos));
     const centre = {
-      x: group.reduce((sum, s) => sum + s.ship.pos.x, 0) / group.length,
-      y: group.reduce((sum, s) => sum + s.ship.pos.y, 0) / group.length,
+      x: first.x + offs.reduce((sum, o) => sum + o.x, 0) / group.length,
+      y: first.y + offs.reduce((sum, o) => sum + o.y, 0) / group.length,
     };
     const spacing = (2 * group.reduce((sum, s) => sum + s.radius, 0)) / group.length; // 004773f0: twice the mean ship radius
     const offsets = formationOffsets(cmd.formation, group.length, spacing);
@@ -197,9 +199,9 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
           ? scatterSpot(s.ship.pos, setup.rng)
           : { x: centre.x + offsets[i].x, y: centre.y + offsets[i].y };
       if (deployment) {
-        s.ship.pos = clampToArena(slot);
+        s.ship.pos = wrapPos(slot);
       } else {
-        s.order = { kind: "move", to: clampToArena(slot) };
+        s.order = { kind: "move", to: wrapPos(slot) };
       }
     });
   };

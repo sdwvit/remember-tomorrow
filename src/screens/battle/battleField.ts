@@ -1,6 +1,7 @@
 import { HOME, project, unproject, zoomAround, ZMIN, type Cam } from "./camera";
 import { nativeWidthOf, radiusOf, type Sprite } from "../../lib/hullSprites";
 import { radiusOf as simRadiusOf } from "../../engine/battle/sim";
+import { delta } from "../../engine/battle/ship";
 import type { BattleCommand, BattleShip, BattleView, ShipId, Vec2 } from "../../engine/battle/types";
 import { drawEffects, drawShots, dyingShips, type ShotsProj } from "./shots";
 
@@ -29,14 +30,50 @@ export const homeCam = (arena: BattleView["arena"], zoom = 1): Cam => ({
   cx: arena.width / 2,
   cy: arena.height / 2,
 });
+/** The field wraps, so panning never ends: the camera centre is taken back into the arena (the same picture, one arena over). */
+const wrapIn = (v: number, size: number) => v - size * Math.floor(v / size);
 export const projection = (cam: Cam, w: number, h: number, arena: BattleView["arena"]): Proj => {
   const base = Math.max(1e-6, Math.min(w / arena.width, h / arena.height) * 0.95);
-  return { cam, w, h, base, scale: base * cam.zoom };
+  const c = { ...cam, cx: wrapIn(cam.cx, arena.width), cy: wrapIn(cam.cy, arena.height) };
+  return { cam: c, w, h, base, scale: base * cam.zoom };
 };
 /** World point -> canvas pixel and depth (positive = towards the viewer). */
 export const toScreen = (pr: Proj, x: number, y: number, z = 0) => {
   const p = project(pr.cam, pr.scale, x, y, z);
   return { sx: pr.w / 2 + p.sx, sy: pr.h / 2 + p.sy, depth: p.depth };
+};
+/** The field wraps at its edges (ship.ts wrapPos): one copy of the arena shifted by (ox, oy) world units, and that shift on the screen (the projection is linear). */
+export type Copy = { ox: number; oy: number; dsx: number; dsy: number };
+/** World units around the visible part within which a copy still counts (a ship's hull, a beam reaching past the edge). */
+const COPY_MARGIN = 120;
+/** At most this many copies a side (a far zoom-out shows the field tiled). */
+const COPY_MAX = 4;
+/** The copies of the wrapping arena that show in the viewport (just the arena itself when the plane is edge-on). */
+export const arenaCopies = (pr: Proj, arena: BattleView["arena"]): Copy[] => {
+  const corners = [toWorld(pr, 0, 0), toWorld(pr, pr.w, 0), toWorld(pr, 0, pr.h), toWorld(pr, pr.w, pr.h)];
+  if (corners.some((c) => c === null)) {
+    return [{ ox: 0, oy: 0, dsx: 0, dsy: 0 }];
+  }
+  const xs = corners.map((c) => c!.x),
+    ys = corners.map((c) => c!.y);
+  const range = (lo: number, hi: number, size: number): number[] => {
+    const a = Math.max(-COPY_MAX, Math.floor((lo - COPY_MARGIN) / size)),
+      b = Math.min(COPY_MAX, Math.floor((hi + COPY_MARGIN) / size));
+    const out: number[] = [];
+    for (let k = a; k <= b; k++) {
+      out.push(k * size);
+    }
+    return out.length ? out : [0];
+  };
+  const o = toScreen(pr, 0, 0),
+    out: Copy[] = [];
+  for (const oy of range(Math.min(...ys), Math.max(...ys), arena.height)) {
+    for (const ox of range(Math.min(...xs), Math.max(...xs), arena.width)) {
+      const q = toScreen(pr, ox, oy);
+      out.push({ ox, oy, dsx: q.sx - o.sx, dsy: q.sy - o.sy });
+    }
+  }
+  return out;
 };
 /** Canvas pixel -> the world point on the z = 0 plane (null when the plane is edge-on). */
 export const toWorld = (pr: Proj, sx: number, sy: number): Vec2 | null =>
@@ -79,21 +116,24 @@ export const shipAt = (view: BattleView, pr: Proj, sx: number, sy: number): Batt
   let best: BattleShip | null = null,
     bestD = Infinity,
     bestDepth = -Infinity;
+  const copies = arenaCopies(pr, view.arena);
   for (const s of view.ships) {
     if (s.action === "destroyed" || s.docked) {
       continue;
     }
     const q = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
-    const dx = q.sx - sx;
     const reach = Math.max(radiusOf(s) * pr.scale, 6);
-    if (dx > reach || dx < -reach) {
-      continue;
-    }
-    const d = Math.hypot(dx, q.sy - sy);
-    if (d <= reach && (d < bestD - 0.5 || (Math.abs(d - bestD) <= 0.5 && q.depth > bestDepth))) {
-      best = s;
-      bestD = d;
-      bestDepth = q.depth;
+    for (const c of copies) {
+      const dx = q.sx + c.dsx - sx;
+      if (dx > reach || dx < -reach) {
+        continue;
+      }
+      const d = Math.hypot(dx, q.sy + c.dsy - sy);
+      if (d <= reach && (d < bestD - 0.5 || (Math.abs(d - bestD) <= 0.5 && q.depth > bestDepth))) {
+        best = s;
+        bestD = d;
+        bestDepth = q.depth;
+      }
     }
   }
   return best;
@@ -106,12 +146,13 @@ export const shipsInBox = (view: BattleView, pr: Proj, x0: number, y0: number, x
     hx = Math.max(x0, x1),
     ly = Math.min(y0, y1),
     hy = Math.max(y0, y1);
+  const copies = arenaCopies(pr, view.arena);
   for (const s of view.ships) {
     if (s.side !== "player" || s.action === "destroyed" || s.docked) {
       continue;
     }
     const q = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
-    if (q.sx >= lx && q.sx <= hx && q.sy >= ly && q.sy <= hy) {
+    if (copies.some((c) => q.sx + c.dsx >= lx && q.sx + c.dsx <= hx && q.sy + c.dsy >= ly && q.sy + c.dsy <= hy)) {
       out.push(s.id);
     }
   }
@@ -183,7 +224,7 @@ export const orderForArmedClick = (
 /** Fleet strength: for now the sum of the ships' hit points (stack counts); one function so the formula can be replaced later. Docked fighters count. */
 export const strength = (ships: readonly BattleShip[]): number =>
   ships.reduce((sum, s) => sum + (s.action === "destroyed" ? 0 : s.hp), 0);
-/** The HUD bars: own (blue), enemy (red), selected (yellow), each as a fraction of one common maximum, the larger side's total at the start (sum of maxHp), so they compare. */
+/** The HUD bars: own (blue) and enemy (red), each with the selected ships of that side as a highlight (ownSel light blue, enemySel yellow), each as a fraction of one common maximum, the larger side's total at the start (sum of maxHp), so they compare. */
 export const strengthBars = (view: BattleView) => {
   const own = view.ships.filter((s) => s.side === "player"),
     enemy = view.ships.filter((s) => s.side === "enemy");
@@ -197,7 +238,8 @@ export const strengthBars = (view: BattleView) => {
   return {
     own: f(strength(own)),
     enemy: f(strength(enemy)),
-    selected: f(strength(own.filter((s) => sel.has(s.id)))),
+    ownSel: f(strength(own.filter((s) => sel.has(s.id)))),
+    enemySel: f(strength(enemy.filter((s) => sel.has(s.id)))),
   };
 };
 
@@ -265,24 +307,11 @@ export const drawField = (
 ): number => {
   const { w, h, scale: k } = pr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h); // the star sky of the stage shows through
-  // the arena outline (its four corners go through the projection too)
-  const c00 = toScreen(pr, 0, 0),
-    c10 = toScreen(pr, view.arena.width, 0),
-    c11 = toScreen(pr, view.arena.width, view.arena.height),
-    c01 = toScreen(pr, 0, view.arena.height);
-  ctx.strokeStyle = "#1c2a40";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(c00.sx, c00.sy);
-  ctx.lineTo(c10.sx, c10.sy);
-  ctx.lineTo(c11.sx, c11.sy);
-  ctx.lineTo(c01.sx, c01.sy);
-  ctx.closePath();
-  ctx.stroke();
+  ctx.clearRect(0, 0, w, h); // the star sky of the stage shows through; no arena outline is drawn
   const m = MAX_HULL * k + 4;
   const onScreen = (sx: number, sy: number) => sx >= -m && sx <= w + m && sy >= -m && sy <= h + m;
   const sel = new Set<ShipId>(view.selected);
+  const copies = arenaCopies(pr, view.arena); // every ship, shot and mark is drawn in each copy of the wrapping field that shows
   if (view.selected.length && opts.orders !== false) {
     const byId = new Map(view.ships.map((s) => [s.id, s]));
     ctx.setLineDash([4, 6]);
@@ -292,10 +321,14 @@ export const drawField = (
     for (const id of view.selected) {
       const s = byId.get(id);
       if (s?.destination) {
-        const a = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos)),
-          b = toScreen(pr, s.destination.x, s.destination.y, zOf(s.destination));
-        ctx.moveTo(a.sx, a.sy);
-        ctx.lineTo(b.sx, b.sy);
+        // the short way round, as the ship flies
+        const v = delta(s.pos, s.destination),
+          a = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos)),
+          b = toScreen(pr, s.pos.x + v.x, s.pos.y + v.y, zOf(s.destination));
+        for (const c of copies) {
+          ctx.moveTo(a.sx + c.dsx, a.sy + c.dsy);
+          ctx.lineTo(b.sx + c.dsx, b.sy + c.dsy);
+        }
       }
     }
     ctx.stroke();
@@ -311,14 +344,18 @@ export const drawField = (
     }
   }
   if (deep) {
-    const vis: { s: BattleShip; sx: number; sy: number; depth: number }[] = [];
+    const vis: { s: BattleShip; sx: number; sy: number; depth: number; first: boolean }[] = []; // first: the ship's first copy on screen (counted once)
     for (const s of view.ships) {
       if (s.docked) {
         continue;
       }
       const q = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
-      if (onScreen(q.sx, q.sy)) {
-        vis.push({ s, sx: q.sx, sy: q.sy, depth: q.depth });
+      let first = true;
+      for (const c of copies) {
+        if (onScreen(q.sx + c.dsx, q.sy + c.dsy)) {
+          vis.push({ s, sx: q.sx + c.dsx, sy: q.sy + c.dsy, depth: q.depth, first });
+          first = false;
+        }
       }
     }
     vis.sort((a, b) => a.depth - b.depth);
@@ -332,7 +369,7 @@ export const drawField = (
         sp = opts.sprite ? opts.sprite(v.s, nativeWidthOf(v.s) / (Math.max(2 * r, 2) * dpr)) : null;
       if (sp) {
         drawSprite(ctx, sp, v.sx, v.sy, Math.max(2 * r, 2), v.s.facing, dpr);
-        drawn++;
+        drawn += v.first ? 1 : 0;
         continue;
       }
       if (v.s.action === "destroyed") {
@@ -342,7 +379,7 @@ export const drawField = (
       hull(ctx, v.sx, v.sy, r);
       ctx.fill();
       ctx.stroke();
-      drawn++;
+      drawn += v.first ? 1 : 0;
     }
   } else {
     for (const alive of [false, true]) {
@@ -357,31 +394,41 @@ export const drawField = (
           if (s.side !== side || s.docked || (s.action !== "destroyed") !== alive) {
             continue;
           }
-          const q = toScreen(pr, s.pos.x, s.pos.y);
-          if (!onScreen(q.sx, q.sy)) {
-            continue;
-          }
-          const r = Math.max(radiusOf(s) * k, MIN_R),
-            sp = (alive || dying.has(s.id)) && opts.sprite ? opts.sprite(s, nativeWidthOf(s) / (Math.max(2 * r, 2) * dpr)) : null;
-          if (!alive) {
-            // a fallen ship leaves no circle behind; its picture stays under its explosion for a moment (0047a150)
-            if (sp) {
-              art.push({ sp, sx: q.sx, sy: q.sy, width: Math.max(2 * r, 2), facing: s.facing });
+          const p = toScreen(pr, s.pos.x, s.pos.y);
+          let r = 0,
+            sp: Sprite | null | undefined; // looked up once, at the first copy that shows
+          for (const c of copies) {
+            const q = { sx: p.sx + c.dsx, sy: p.sy + c.dsy };
+            if (!onScreen(q.sx, q.sy)) {
+              continue;
             }
-            continue;
+            if (sp === undefined) {
+              r = Math.max(radiusOf(s) * k, MIN_R);
+              sp =
+                (alive || dying.has(s.id)) && opts.sprite
+                  ? opts.sprite(s, nativeWidthOf(s) / (Math.max(2 * r, 2) * dpr))
+                  : null;
+              drawn += alive ? 1 : 0; // a ship counts once, however many copies of the field show it
+            }
+            if (!alive) {
+              // a fallen ship leaves no circle behind; its picture stays under its explosion for a moment (0047a150)
+              if (sp) {
+                art.push({ sp, sx: q.sx, sy: q.sy, width: Math.max(2 * r, 2), facing: s.facing });
+              }
+              continue;
+            }
+            if (sp) {
+              art.push({
+                sp,
+                sx: q.sx,
+                sy: q.sy,
+                width: Math.max(2 * r, 2),
+                facing: s.facing,
+              });
+              continue;
+            }
+            hull(ctx, q.sx, q.sy, r);
           }
-          drawn++;
-          if (sp) {
-            art.push({
-              sp,
-              sx: q.sx,
-              sy: q.sy,
-              width: Math.max(2 * r, 2),
-              facing: s.facing,
-            });
-            continue;
-          }
-          hull(ctx, q.sx, q.sy, r);
         }
         ctx.fill();
         ctx.stroke();
@@ -395,16 +442,21 @@ export const drawField = (
   }
   ctx.globalAlpha = 1;
   // shots, then explosions and shield flashes, over the ships (0045abd0); native zoom = native units per pixel
-  const shotsProj: ShotsProj = {
-    at: (p) => toScreen(pr, p.x, p.y, zOf(p)),
-    dpr,
-    nz: 1 / Math.max(1e-9, (view.fieldScale ?? 1 / 16) * k),
-    onScreen,
-  };
-  if (opts.projectiles !== false) {
-    drawShots(ctx, shotsProj, view.projectiles);
+  for (const c of copies) {
+    const shotsProj: ShotsProj = {
+      at: (p) => {
+        const q = toScreen(pr, p.x, p.y, zOf(p));
+        return { sx: q.sx + c.dsx, sy: q.sy + c.dsy, depth: q.depth };
+      },
+      dpr,
+      nz: 1 / Math.max(1e-9, (view.fieldScale ?? 1 / 16) * k),
+      onScreen,
+    };
+    if (opts.projectiles !== false) {
+      drawShots(ctx, shotsProj, view.projectiles);
+    }
+    drawEffects(ctx, shotsProj, view.effects, MIN_R);
   }
-  drawEffects(ctx, shotsProj, view.effects, MIN_R);
   // The selection marker is the star map's (mapCanvas.ts brackets): white 1 px corner brackets with 5 px arms, 2 px outside the mark.
   if (sel.size) {
     ctx.strokeStyle = "#fff";
@@ -414,29 +466,32 @@ export const drawField = (
       if (!sel.has(s.id) || s.docked) {
         continue;
       }
-      const q = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
-      if (!onScreen(q.sx, q.sy)) {
-        continue;
+      const p = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
+      for (const cp of copies) {
+        const q = { sx: p.sx + cp.dsx, sy: p.sy + cp.dsy };
+        if (!onScreen(q.sx, q.sy)) {
+          continue;
+        }
+        const hw = Math.max(radiusOf(s) * k, 2) * 1 + 2,
+          hh = Math.max(radiusOf(s) * k * 0.75, 2) + 2; // the sprite is 2 * radius wide, 0.75 as tall
+        const x0 = Math.round(q.sx - hw) + 0.5,
+          x1 = Math.round(q.sx + hw) + 0.5,
+          y0 = Math.round(q.sy - hh) + 0.5,
+          y1 = Math.round(q.sy + hh) + 0.5,
+          c = 5;
+        ctx.moveTo(x0, y0 + c);
+        ctx.lineTo(x0, y0);
+        ctx.lineTo(x0 + c, y0);
+        ctx.moveTo(x1 - c, y0);
+        ctx.lineTo(x1, y0);
+        ctx.lineTo(x1, y0 + c);
+        ctx.moveTo(x0, y1 - c);
+        ctx.lineTo(x0, y1);
+        ctx.lineTo(x0 + c, y1);
+        ctx.moveTo(x1 - c, y1);
+        ctx.lineTo(x1, y1);
+        ctx.lineTo(x1, y1 - c);
       }
-      const hw = Math.max(radiusOf(s) * k, 2) * 1 + 2,
-        hh = Math.max(radiusOf(s) * k * 0.75, 2) + 2; // the sprite is 2 * radius wide, 0.75 as tall
-      const x0 = Math.round(q.sx - hw) + 0.5,
-        x1 = Math.round(q.sx + hw) + 0.5,
-        y0 = Math.round(q.sy - hh) + 0.5,
-        y1 = Math.round(q.sy + hh) + 0.5,
-        c = 5;
-      ctx.moveTo(x0, y0 + c);
-      ctx.lineTo(x0, y0);
-      ctx.lineTo(x0 + c, y0);
-      ctx.moveTo(x1 - c, y0);
-      ctx.lineTo(x1, y0);
-      ctx.lineTo(x1, y0 + c);
-      ctx.moveTo(x0, y1 - c);
-      ctx.lineTo(x0, y1);
-      ctx.lineTo(x0 + c, y1);
-      ctx.moveTo(x1 - c, y1);
-      ctx.lineTo(x1, y1);
-      ctx.lineTo(x1, y1 - c);
     }
     ctx.stroke();
   }

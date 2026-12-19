@@ -112,12 +112,27 @@ describe("deployment phase", () => {
     s.step(5);
     expect(s.view().tick).toBe(5);
   });
-  it("a move places the ship at once, inside the arena", () => {
+  it("a move places the ship at once, wrapped into the arena", () => {
     const s = make(true);
     const cruiser = idOf(s, "Cruiser");
     s.command({ type: "move", ships: [cruiser], to: { x: 100, y: 9999 } });
     const ship = s.view().ships.find((x) => x.id === cruiser)!;
-    expect(ship.pos).toEqual({ x: 100, y: s.view().arena.height });
+    expect(ship.pos).toEqual({ x: 100, y: 9999 % s.view().arena.height });
+  });
+  it("the field wraps: a move across the edge goes the short way round and comes in at the other side", () => {
+    const s = make(true);
+    const cruiser = idOf(s, "Cruiser");
+    const w = s.view().arena.width;
+    s.command({ type: "move", ships: [cruiser], to: { x: w - 2, y: 100 } });
+    s.command({ type: "start" });
+    s.command({ type: "hold", ships: [cruiser] });
+    s.command({ type: "move", ships: [cruiser], to: { x: 30, y: 100 } });
+    for (let i = 0; i < 40; i++) {
+      s.step(1);
+      const x = s.view().ships.find((v) => v.id === cruiser)!.pos.x;
+      expect(x >= w - 2 || x <= 30).toBe(true); // never back across the middle
+    }
+    expect(Math.abs(s.view().ships.find((v) => v.id === cruiser)!.pos.x - 30)).toBeLessThanOrEqual(2); // a move stops 2 units short
   });
   it("hangar fighters start docked and launch on command at the carrier", () => {
     const s = make(true);

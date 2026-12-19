@@ -18,10 +18,11 @@
   inset: 0;
   z-index: 20;
 }
+/* bars left, the place name centred on the screen whatever the side widths, the ship count right */
 .battle__top {
   grid-area: top;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   color: #ffe08a;
 }
@@ -110,6 +111,10 @@
   zoom: var(--ui, 1);
 }
 
+.battle__top > :last-child {
+  justify-self: end;
+}
+
 /* fleet strength bars, top left: one common scale */
 .battle__bars {
   width: clamp(120px, 20vw, 360px);
@@ -127,6 +132,13 @@
 .battle__bar--enemy {
   background: #d8453a;
 }
-.battle__bar--selected {
+/* the selected ships of a side, from the bar's left end */
+.battle__bar-sel {
+  display: block;
+  height: 100%;
+  width: var(--w, 0%);
+  background: #8fd0ff;
+}
+.battle__bar--enemy .battle__bar-sel {
   background: #e8c830;
 }
