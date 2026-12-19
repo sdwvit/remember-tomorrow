@@ -16,7 +16,20 @@ import { useT } from "../../../lib/i18n";
 import { bgDim, depthIndex, dimFactor, laneWidth, shadeColor } from "../mapStyle";
 import { Settings } from "../../menu/Settings/Settings";
 import { mapState } from "../mapState";
-import { DEG_PER_PX, HOME, pan, project, rotate, unproject, wrapYaw, zoomAround, type Cam } from "../../battle/camera";
+import {
+  DEG_PER_PX,
+  HOME,
+  pan,
+  ZMAX,
+  ZMIN,
+  project,
+  rotate,
+  toPlane,
+  unproject,
+  wrapYaw,
+  zoomAround,
+  type Cam,
+} from "../../battle/camera";
 
 // Star map screen. Skins are the game's own art (assets/starmap/skins), nine-sliced in StarMap.css with the insets from rtui/skins_starmap.ui.
 import "./StarMap.css";
@@ -80,6 +93,14 @@ const fleetIconGen = (icon?: string): 3 | 4 | 5 => {
 const ownerColor = (o: string) => OWNER[o] ?? "#c8c8c8";
 // The right column is drawn for a 1280-wide screen (240 px); wider screens scale it up with the frame (1920 -> 1.5, capped at 2).
 export const sideScale = (screenWidth: number) => Math.min(2, Math.max(1, screenWidth / 1280));
+// a click on the status bar's pitch or yaw steps the angle up to the next multiple of 30 degrees, wrapping past 180 to -150
+const step30 = (a: number) =>
+  wrapYaw(((Math.floor(Math.round(((a * 180) / Math.PI) * 1000) / 1000 / 30) + 1) * 30 * Math.PI) / 180);
+// a click on the status bar's zoom steps it up to the next multiple of 25%; past the 600% limit it goes back to the 50% minimum
+const step25 = (z: number) => {
+  const n = ((Math.floor(Math.round(z * 1e4) / 2500) + 1) * 25) / 100;
+  return n > ZMAX + 1e-9 ? ZMIN : Math.max(ZMIN, n);
+};
 type View = Cam; // cx, cy: map point (0..1) at the viewport centre, zoom, yaw and pitch (see camera.ts)
 
 // Engine / save errors, shown under the side panel; nothing is drawn when there are none.
@@ -293,7 +314,27 @@ export const StarMap = ({
     }
     return ids;
   }, [systems, tunnels, unexploredIds]);
-  const fleetSeen = (f: FleetMark) => f.owner === playerRace || (f.starId != null && seeableIds.has(f.starId)); // other races' fleets show parked at an explored star or a neighbour of one
+  // the star nearest a fleet's position: where a fleet in flight is "at" for what the player can see
+  const nearestStarId = (f: FleetMark): number | undefined => {
+    let best: number | undefined;
+    let bestD = Infinity;
+    for (const y of systems) {
+      const d = (y.x - f.x) ** 2 + (y.y - f.y) ** 2 + ((y.z ?? 0) - f.z) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = y.id;
+      }
+    }
+    return best;
+  };
+  // other races' fleets show at an explored star or a neighbour of one: parked there, or in flight with that star the nearest
+  const fleetSeen = (f: FleetMark) => {
+    if (f.owner === playerRace) {
+      return true;
+    }
+    const at = f.starId ?? nearestStarId(f);
+    return at != null && seeableIds.has(at);
+  };
   // The star's context menu lists the player's own planets (name as in the star panel); a star with none of them, e.g. one only enemies own, gets no menu.
   const starMenuPlanets = (y: Sys) =>
     (y.planetList ?? [])
@@ -383,9 +424,9 @@ export const StarMap = ({
   }, []);
   // the camera with the point (x, y, z) exactly at the viewport centre, tilt and turn kept: the centre is a point of the z = 0 plane, so the point's depth offset is undone; not clamped (a tilted close-up needs a centre outside the pan range)
   const centreOnPoint = (v: View, x: number, y: number, z: number): View => {
-    const o = project({ ...v, cx: x, cy: y }, 1, x, y, z);
-    const c = unproject({ ...v, cx: x, cy: y }, 1, o.sx, o.sy);
-    return { ...v, cx: c?.x ?? x, cy: c?.y ?? y };
+    const o = project({ ...v, cx: x, cy: y, cz: 0 }, 1, x, y, z);
+    const c = unproject({ ...v, cx: x, cy: y, cz: 0 }, 1, o.sx, o.sy);
+    return { ...v, cx: c?.x ?? x, cy: c?.y ?? y, cz: 0 };
   };
   const [winW, setWinW] = useState(() => window.innerWidth);
   useEffect(() => {
@@ -511,12 +552,16 @@ export const StarMap = ({
     rotateDir.current[axis] = -rotateDir.current[axis];
   };
   // pitch wraps through edge-on like yaw (the camera's own rotate clamps it at +-80 degrees, which the battle view keeps); it slows down as the zoom grows (a close-up tilts finely) and as it shrinks (a far view must not whip around)
-  const tilt = (v: Cam, dx: number, dy: number): Cam => ({
-    ...rotate(v, dx, 0),
-    pitch: wrapYaw(
-      v.pitch + ((dy * DEG_PER_PX * Math.PI) / 180) * (Math.max(0.25, Math.min(1, v.zoom)) / Math.max(1, v.zoom)),
-    ),
-  });
+  // a centre panned off the plane while edge-on goes back onto it once the plane is no longer edge-on (toPlane)
+  const tilt = (v: Cam, dx: number, dy: number): Cam => {
+    const r = {
+      ...rotate(v, dx, 0),
+      pitch: wrapYaw(
+        v.pitch + ((dy * DEG_PER_PX * Math.PI) / 180) * (Math.max(0.25, Math.min(1, v.zoom)) / Math.max(1, v.zoom)),
+      ),
+    };
+    return toPlane(r) ?? r;
+  };
   const rotateHeld = (axis: "yaw" | "pitch") => (sec: number) => {
     const d = ROTATE_SPEED * sec * rotateDir.current[axis] * (shiftDown.current ? -1 : 1);
     // held End tilts past the drag's +-80 degree clamp and wraps like yaw; picking returns null while the z = 0 plane is edge-on
@@ -525,7 +570,7 @@ export const StarMap = ({
   useEffect(() => stopHold, []);
   const centerOn = (id: number | null) => {
     const t = systems.find((x) => x.id === id);
-    setView((v) => (t ? clampView({ ...v, cx: t.x, cy: t.y }) : homeView));
+    setView((v) => (t ? clampView({ ...v, cx: t.x, cy: t.y, cz: 0 }) : homeView));
   };
 
   useEffect(() => {
@@ -1607,9 +1652,38 @@ export const StarMap = ({
           <Text size={14}>
             {routeStatus ?? (
               <>
-                {statusName} · {t("zoom")} {Math.round(view.zoom * 100)}% · {t("pan")} {view.cx.toFixed(3)},{" "}
-                {view.cy.toFixed(3)} · {t("pitch")} {((view.pitch * 180) / Math.PI).toFixed(1)}° · {t("yaw")}{" "}
-                {((view.yaw * 180) / Math.PI).toFixed(1)}°
+                {statusName} ·{" "}
+                <span
+                  className="starmap__status-btn"
+                  role="button"
+                  onClick={() => setView((v) => ({ ...v, zoom: step25(v.zoom) }))}
+                >
+                  {t("zoom")} {Math.round(view.zoom * 100)}%
+                </span>{" "}
+                ·{" "}
+                <span
+                  className="starmap__status-btn"
+                  role="button"
+                  onClick={() => setView((v) => ({ ...v, cx: 0, cy: 0, cz: 0 }))}
+                >
+                  {t("pan")} {view.cx.toFixed(3)}, {view.cy.toFixed(3)}
+                </span>{" "}
+                ·{" "}
+                <span
+                  className="starmap__status-btn"
+                  role="button"
+                  onClick={() => setView((v) => ({ ...v, pitch: step30(v.pitch) }))}
+                >
+                  {t("pitch")} {((view.pitch * 180) / Math.PI).toFixed(1)}°
+                </span>{" "}
+                ·{" "}
+                <span
+                  className="starmap__status-btn"
+                  role="button"
+                  onClick={() => setView((v) => ({ ...v, yaw: step30(v.yaw) }))}
+                >
+                  {t("yaw")} {((view.yaw * 180) / Math.PI).toFixed(1)}°
+                </span>
               </>
             )}
           </Text>

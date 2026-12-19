@@ -72,6 +72,7 @@ const spawnShips = (sides: BattleSides, rng: BattleRng, scale: number): SimShip[
         shieldClock: 0,
         order: null,
         speedCap: null,
+        typeNo: entry.design.sizeIndex,
       });
     }
   }
@@ -132,6 +133,8 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     starName: setup.starName,
     ships: ships.map((s) => ({ ...s, pos: { ...s.pos } })),
     projectiles: sim.projectiles(),
+    effects: sim.effects(),
+    fieldScale: scale,
     sides: { player: races("player"), enemy: races("enemy") },
     selected: [...selected],
     groups: groups.map((g) => [...g]),

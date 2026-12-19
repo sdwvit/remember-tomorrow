@@ -261,4 +261,78 @@ describe("Constructor", () => {
     const fits = Math.trunc((spot!.m.weightCapacity ?? 0) / Math.trunc(twice.weight));
     expect(parts().find((p) => p.mount)!.load).toBe(Math.min(2, fits));
   });
+  describe("Import and Export", () => {
+    // Export hands a Blob to an <a download>: catch it instead of downloading
+    const exported = async (user: ReturnType<typeof userEvent.setup>) => {
+      let blob: Blob | undefined;
+      vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: (b: Blob) => ((blob = b), "blob:x"), revokeObjectURL: () => {} }));
+      let name = "";
+      const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+        name = this.download;
+      });
+      await user.click(screen.getByText("Export"));
+      click.mockRestore();
+      return new File([await blob!.text()], name, { type: "application/json" });
+    };
+    const fileInput = () => document.querySelector<HTMLInputElement>('.constructor input[type="file"]')!;
+    const status = () => document.querySelector(".constructor__stats")!.textContent;
+    const resetLayout = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByText("Reset"));
+      await user.click(screen.getByText("Reset?"));
+    };
+
+    it("exports the design and imports it back onto a reset layout", async () => {
+      render(<Constructor />);
+      const user = userEvent.setup();
+      await openFighter(user);
+      const before = parts();
+      const file = await exported(user);
+      expect(file.name).toBe("Humans - Fighter - Fighter.json"); // race - hull class - design name
+      expect(JSON.parse(await file.text())).toMatchObject({ format: "remember-tomorrow-design", version: 1, name: "Fighter" });
+      await resetLayout(user);
+      expect(parts().length).toBe(0);
+      await user.upload(fileInput(), file);
+      await vi.waitFor(() => expect(parts()).toEqual(before));
+    });
+    it("asks to reset the layout first when the imported modules overlap the placed ones", async () => {
+      render(<Constructor />);
+      const user = userEvent.setup();
+      await openFighter(user);
+      const before = parts();
+      await user.upload(fileInput(), await exported(user));
+      await vi.waitFor(() => expect(status()).toMatch(/reset the layout first/));
+      expect(parts()).toEqual(before);
+    });
+    it("reports a file that is not a design and changes nothing", async () => {
+      render(<Constructor />);
+      const user = userEvent.setup();
+      await openFighter(user);
+      const before = parts();
+      await user.upload(fileInput(), new File(["nope"], "x.json"));
+      await vi.waitFor(() => expect(status()).toBe("Import failed: not a JSON file"));
+      await user.upload(fileInput(), new File(['{"format":"remember-tomorrow-design","version":1,"name":"x","bodyId":1,"layers":[[{"x":0}]]}'], "x.json"));
+      await vi.waitFor(() => expect(status()).toBe("Import failed: wrong format (layers[0][0])"));
+      expect(parts()).toEqual(before);
+    });
+    it("skips the modules of techs not researched", async () => {
+      render(<Constructor />);
+      const user = userEvent.setup();
+      await openFighter(user);
+      const before = parts();
+      const file = await exported(user);
+      const closed = before[0].tech;
+      const { EQUIPMENT } = await import("../../../engine/ai/equip");
+      const techs = Object.fromEntries(EQUIPMENT.map((e) => [e.tech, { open: e.tech !== closed, scientists: 0, points: 0, weight: 0 }]));
+      useGame.setState({ research: { techs, disciplines: {}, share: 0, locks: [] } as never });
+      try {
+        await resetLayout(user);
+        await user.upload(fileInput(), file);
+        const n = before.filter((p) => p.tech === closed).length;
+        await vi.waitFor(() => expect(status()).toBe(`Imported; modules not researched were skipped: ${n}`));
+        expect(parts().map((p) => p.tech)).toEqual(before.filter((p) => p.tech !== closed).map((p) => p.tech));
+      } finally {
+        useGame.setState({ research: undefined });
+      }
+    });
+  });
 });

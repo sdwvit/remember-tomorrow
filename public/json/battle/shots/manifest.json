@@ -1,0 +1,3236 @@
+{
+ "cols": 8,
+ "order": "row-major, frame k at column k % cols, row k // cols; each frame at the top-left of its cell (w x h = largest frame)",
+ "palette": "battle palette VA 0x4df178, index 0 transparent",
+ "effects": {
+  "0": [
+   "E0016",
+   "E0025",
+   "E0038",
+   "E0076",
+   "E0100",
+   "E0166",
+   "E0213",
+   "E0266",
+   "E0333",
+   "E0400"
+  ],
+  "1": [
+   "E1005",
+   "E1010",
+   "E1020"
+  ],
+  "2": [
+   "EXPB03",
+   "EXPB05",
+   "EXPB10",
+   "EXPB15",
+   "EXPB20"
+  ]
+ },
+ "sizeBounds": {
+  "0": [
+   17,
+   26,
+   39,
+   77,
+   101,
+   167,
+   213,
+   267,
+   334
+  ],
+  "1": [
+   6,
+   11,
+   21
+  ],
+  "2": [
+   3,
+   6,
+   11,
+   16,
+   21
+  ]
+ },
+ "sizeAbove": {
+  "0": 9,
+  "1": 0,
+  "2": 0
+ },
+ "sizeRule": "d = 2 * half / zoom; size = number of bounds <= d ... i.e. first i with d < bounds[i], else sizeAbove[type] (g_00464180)",
+ "kinds": [
+  {
+   "kind": 0,
+   "start": 1,
+   "type": 1,
+   "count": 9,
+   "half": [
+    10,
+    10
+   ],
+   "use": "rocket hits a hull with no shield left (004658d0 -> 0047a2b0(x, y, 0))"
+  },
+  {
+   "kind": 1,
+   "start": 1,
+   "type": 1,
+   "count": 9,
+   "half": [
+    5,
+    5
+   ],
+   "use": "impulse shot or beam hits a hull with no shield (0047f5a0, 004720f0 -> 0047a2b0(x, y, 1)); beam or shot destroys a rocket (004720f0, 0047fb10, 0047f9f0)"
+  },
+  {
+   "kind": 2,
+   "start": 1,
+   "type": 2,
+   "count": 16,
+   "half": [
+    5,
+    5
+   ],
+   "use": "hit on a shielded ship (0047a2f0, 0047f5a0): the entry carries the ship, so 0047a470 draws a shield flash 0047a580, not the EXPB sprite"
+  },
+  {
+   "kind": 3,
+   "start": 1,
+   "type": 1,
+   "count": 9,
+   "half": [
+    5,
+    5
+   ],
+   "use": "unknown (no creator found)"
+  },
+  {
+   "kind": 4,
+   "start": 1,
+   "type": 0,
+   "count": 25,
+   "half": "ship width / 2 + 1, height / 2 + 1",
+   "use": "ship destroyed (0047a4e0 -> 0047a050, kind = ship +0x110, set to 4 in 0045bcc0); also a wreck shot down (0047fb10 -> 00479fa0, half = the wreck's)"
+  }
+ ],
+ "draw": {
+  "order": "0045abd0: stars 00451ae0, ships 0045a9b0, wrecks 0047b900, al_set_blender(ADD,ONE,ONE) impulse shots 0047df10 (list DAT_005b44d4), al_set_blender(ADD,ALPHA,INVERSE_ALPHA) rockets 00465d30, beams 00472360 (additive inside), explosions + shield flashes 0047a470, UI",
+  "screen": "screen = (world - camera) / zoom; zoom = DAT_004df174 world units per pixel (0.5 .. 8.8). Primitive sizes below are in world units unless \"px\".",
+  "laser": "00472360, list DAT_0051e5b0, additive. A beam per weapon mount, mounts 5 world units apart side by side; colour = weapon Color. Life +0x18: 5 ticks (target hull class < 4) or 10 (class >= 4), 1 tick when the target is a rocket (00471f50). Life < 2: 004715b0(start, end, a0=1, a1=1, w0=1, w1=0.5). Else 00471c50: pulse f5 = 1 - t/life, f6 = 1 - (t-1)/life cut into 3 ribbons (tail alpha 0 -> 0.9, width 1 -> f; middle alpha 0.9; head alpha 0.9 -> 0, width -> 0.5). 004715b0 = 10-vertex TRIANGLE_STRIP ribbon from start to end, half width W = clamp(6 - zoom * 3/8.8, 2, 6) screen px times w0 at start / w1 at end; across the ribbon: edge (Color, alpha 0), 0.1 W (Color, alpha 0.6 a), centre (white, alpha a), 0.1 W (Color, 0.6 a), edge (Color, 0).",
+  "impulse": "0047df10, additive, per shot: age factor f = min(1, age / MaxAgeTime) (MaxAgeTime forced to 1 when <= 1); s = ZeroAgeSize + (MaxAgeSize - ZeroAgeSize) * f; g = GlowSizeMult * s. Two TRIANGLE_FANs of 10 vertices (centre + 9 ring points at angle i * 2pi/8) rotated to the heading: core: all white alpha 0.8, ring x = cos * EllipseRad * s / zoom, y = sin * s / zoom (sin < 0 half times NegativeYMult); glow: Color alpha 0.8, ring x = cos * (EllipseRad + g) * s / zoom, y = sin * s / zoom * (sin < 0 ? NegativeYMult + g : g + 1). x runs across the heading, y along it (unknown which sign is forward). Defaults of absent keys: unknown.",
+  "rocket": "00465d30, lists DAT_0051d308 / DAT_0051d30c. Additive smoke 00464990: 10 trail points, each a white 8-vertex hexagon fan, radius (age/10 * 7 + 2.5) / zoom, alpha 0.8 - 0.7 * age/10. Body 00464c30 (alpha blend): 5-vertex fan, tip red (255,0,0) at the rocket position, the rest white at (+-1.2, -3) and (+-0.9, -8) px (small rocket flag +0xd0: 0.8 / 0.5 / 3.5), rotated by the direction table DAT_0051d318/DAT_0051d418[+0xc4]. The ImageInfo B3xx sets are not drawn.",
+  "explosion": "0047a150: counter starts at kind.start (1), +1 per battle tick (0047a330); drawn while counter < count, frame = counter - 1 (so the last frame is never shown); removed at count. Set = effects[type][size(type, half w)], al_draw_bitmap unscaled, top-left = (pos - half - camera) / zoom (the frame is not centred or stretched). While counter < count - 4 the dying ship sprite (its body set, its last heading frame) is drawn first under it; ship explosions drift with the ship velocity until count - 4. Explosion position = ship top-left + size/2 for ships.",
+  "shieldFlash": "0047a580 (alpha then additive): 34-vertex ellipse fan, colour (127,142,206), alpha = round(207 - t/life * 765/4) / 255, radii from the ship size (hull class < 4: 2 r, else r * 150/400) / zoom, y flattened (-0.25 sin factor), rotated. Exact radii formula: see 0047a580."
+ },
+ "weapons": [
+  {
+   "name": "Laser",
+   "forClass": 1,
+   "tech": "SCLLSR",
+   "kind": "LASER",
+   "damage": 1,
+   "reloadTime": 15,
+   "range": 450,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Twin laser",
+   "forClass": 1,
+   "tech": "SCLLS2",
+   "kind": "LASER",
+   "damage": 1,
+   "reloadTime": 10,
+   "range": 450,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Heavy laser",
+   "forClass": 1,
+   "tech": "SCLHVL",
+   "kind": "LASER",
+   "damage": 2,
+   "reloadTime": 24,
+   "range": 525,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Ion cannon",
+   "forClass": 1,
+   "tech": "SCLION",
+   "kind": "LASER",
+   "damage": 1,
+   "reloadTime": 25,
+   "range": 1500,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    80,
+    252,
+    244
+   ]
+  },
+  {
+   "name": "Heavy ion cannon",
+   "forClass": 1,
+   "tech": "SCLHIO",
+   "kind": "LASER",
+   "damage": 2,
+   "reloadTime": 45,
+   "range": 1650,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    80,
+    252,
+    244
+   ]
+  },
+  {
+   "name": "Mezon canon",
+   "forClass": 1,
+   "tech": "SCLMES",
+   "kind": "LASER",
+   "damage": 2,
+   "reloadTime": 20,
+   "range": 675,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    252,
+    252
+   ]
+  },
+  {
+   "name": "Heavy mezon cannon",
+   "forClass": 1,
+   "tech": "SCLHMS",
+   "kind": "LASER",
+   "damage": 3,
+   "reloadTime": 28,
+   "range": 750,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    252,
+    252
+   ]
+  },
+  {
+   "name": "Proton canon",
+   "forClass": 1,
+   "tech": "SCLPR1",
+   "kind": "LASER",
+   "damage": 3,
+   "reloadTime": 20,
+   "range": 900,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    0,
+    252,
+    0
+   ]
+  },
+  {
+   "name": "Laser",
+   "forClass": 2,
+   "tech": "SCLLSR",
+   "kind": "LASER",
+   "damage": 2,
+   "reloadTime": 15,
+   "range": 600,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Twin laser",
+   "forClass": 2,
+   "tech": "SCLLS2",
+   "kind": "LASER",
+   "damage": 2,
+   "reloadTime": 10,
+   "range": 600,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Heavy laser",
+   "forClass": 2,
+   "tech": "SCLHVL",
+   "kind": "LASER",
+   "damage": 3,
+   "reloadTime": 20,
+   "range": 750,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Phazor",
+   "forClass": 2,
+   "tech": "SCLPHS",
+   "kind": "LASER",
+   "damage": 1,
+   "reloadTime": 8,
+   "range": 400,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    252
+   ]
+  },
+  {
+   "name": "Auto phazor",
+   "forClass": 2,
+   "tech": "SCLAFS",
+   "kind": "LASER",
+   "damage": 1,
+   "reloadTime": 6,
+   "range": 400,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    252
+   ]
+  },
+  {
+   "name": "Ion cannon",
+   "forClass": 2,
+   "tech": "SCLION",
+   "kind": "LASER",
+   "damage": 1,
+   "reloadTime": 14,
+   "range": 2100,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    80,
+    252,
+    244
+   ]
+  },
+  {
+   "name": "Heavy ion cannon",
+   "forClass": 2,
+   "tech": "SCLHIO",
+   "kind": "LASER",
+   "damage": 2,
+   "reloadTime": 25,
+   "range": 2175,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    80,
+    252,
+    244
+   ]
+  },
+  {
+   "name": "Mezon canon",
+   "forClass": 2,
+   "tech": "SCLMES",
+   "kind": "LASER",
+   "damage": 3,
+   "reloadTime": 20,
+   "range": 900,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    252,
+    252
+   ]
+  },
+  {
+   "name": "Heavy mezon cannon",
+   "forClass": 2,
+   "tech": "SCLHMS",
+   "kind": "LASER",
+   "damage": 4,
+   "reloadTime": 28,
+   "range": 975,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    252,
+    252
+   ]
+  },
+  {
+   "name": "Proton canon",
+   "forClass": 2,
+   "tech": "SCLPR1",
+   "kind": "LASER",
+   "damage": 4,
+   "reloadTime": 25,
+   "range": 1050,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    0,
+    252,
+    0
+   ]
+  },
+  {
+   "name": "Heavy proton canon",
+   "forClass": 2,
+   "tech": "SCLPR2",
+   "kind": "LASER",
+   "damage": 5,
+   "reloadTime": 30,
+   "range": 1125,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    0,
+    252,
+    0
+   ]
+  },
+  {
+   "name": "Photon canon",
+   "forClass": 2,
+   "tech": "SCLFTN",
+   "kind": "LASER",
+   "damage": 2,
+   "reloadTime": 15,
+   "range": 2250,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    196,
+    56
+   ]
+  },
+  {
+   "name": "Neitrino accelerator",
+   "forClass": 2,
+   "tech": "SCLNTR",
+   "kind": "LASER",
+   "damage": 3,
+   "reloadTime": 12,
+   "range": 1275,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    96,
+    120,
+    156
+   ]
+  },
+  {
+   "name": "Laser",
+   "forClass": 3,
+   "tech": "SCLLSR",
+   "kind": "LASER",
+   "damage": 4,
+   "reloadTime": 15,
+   "range": 750,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Twin laser",
+   "forClass": 3,
+   "tech": "SCLLS2",
+   "kind": "LASER",
+   "damage": 4,
+   "reloadTime": 10,
+   "range": 750,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Heavy laser",
+   "forClass": 3,
+   "tech": "SCLHVL",
+   "kind": "LASER",
+   "damage": 6,
+   "reloadTime": 20,
+   "range": 975,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Phazor",
+   "forClass": 3,
+   "tech": "SCLPHS",
+   "kind": "LASER",
+   "damage": 1,
+   "reloadTime": 5,
+   "range": 600,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    252
+   ]
+  },
+  {
+   "name": "Auto phazor",
+   "forClass": 3,
+   "tech": "SCLAFS",
+   "kind": "LASER",
+   "damage": 1,
+   "reloadTime": 4,
+   "range": 600,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    0,
+    252
+   ]
+  },
+  {
+   "name": "Ion cannon",
+   "forClass": 3,
+   "tech": "SCLION",
+   "kind": "LASER",
+   "damage": 2,
+   "reloadTime": 14,
+   "range": 2700,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    80,
+    252,
+    244
+   ]
+  },
+  {
+   "name": "Heavy ion cannon",
+   "forClass": 3,
+   "tech": "SCLHIO",
+   "kind": "LASER",
+   "damage": 3,
+   "reloadTime": 20,
+   "range": 2850,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    80,
+    252,
+    244
+   ]
+  },
+  {
+   "name": "Mezon canon",
+   "forClass": 3,
+   "tech": "SCLMES",
+   "kind": "LASER",
+   "damage": 7,
+   "reloadTime": 20,
+   "range": 1125,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    252,
+    252
+   ]
+  },
+  {
+   "name": "Heavy mezon cannon",
+   "forClass": 3,
+   "tech": "SCLHMS",
+   "kind": "LASER",
+   "damage": 9,
+   "reloadTime": 25,
+   "range": 1200,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    252,
+    252
+   ]
+  },
+  {
+   "name": "Proton canon",
+   "forClass": 3,
+   "tech": "SCLPR1",
+   "kind": "LASER",
+   "damage": 8,
+   "reloadTime": 20,
+   "range": 1200,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    0,
+    252,
+    0
+   ]
+  },
+  {
+   "name": "Heavy proton canon",
+   "forClass": 3,
+   "tech": "SCLPR2",
+   "kind": "LASER",
+   "damage": 10,
+   "reloadTime": 25,
+   "range": 1350,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    0,
+    252,
+    0
+   ]
+  },
+  {
+   "name": "Photon canon",
+   "forClass": 3,
+   "tech": "SCLFTN",
+   "kind": "LASER",
+   "damage": 4,
+   "reloadTime": 15,
+   "range": 3000,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    252,
+    196,
+    56
+   ]
+  },
+  {
+   "name": "Neitrino accelerator",
+   "forClass": 3,
+   "tech": "SCLNTR",
+   "kind": "LASER",
+   "damage": 6,
+   "reloadTime": 12,
+   "range": 1650,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    96,
+    120,
+    156
+   ]
+  },
+  {
+   "name": "Heavy Neitrino accelerator",
+   "forClass": 3,
+   "tech": "SCLNTR1",
+   "kind": "LASER",
+   "damage": 18,
+   "reloadTime": 12,
+   "range": 1650,
+   "speed": 3000,
+   "sound": "laser",
+   "color": [
+    96,
+    120,
+    156
+   ]
+  },
+  {
+   "name": "Blaster",
+   "forClass": 1,
+   "tech": "SCWBST",
+   "kind": "IMPULSE",
+   "damage": 3,
+   "reloadTime": 40,
+   "range": 600,
+   "speed": 20,
+   "imageInfo": [
+    "A116",
+    "A102",
+    "A124",
+    "A103",
+    "A144"
+   ],
+   "repeatAnimation": 2,
+   "sound": "blast",
+   "color": [
+    0,
+    255,
+    0
+   ],
+   "ellipseRad": 0.3,
+   "maxAgeSize": 4.0,
+   "glowSizeMult": 0.25
+  },
+  {
+   "name": "Heavy blaster",
+   "forClass": 1,
+   "tech": "SCWBL2",
+   "kind": "IMPULSE",
+   "damage": 5,
+   "reloadTime": 50,
+   "range": 800,
+   "speed": 20,
+   "imageInfo": [
+    "A216",
+    "A202",
+    "A224",
+    "A203",
+    "A244"
+   ],
+   "repeatAnimation": 2,
+   "sound": "hblast",
+   "color": [
+    80,
+    255,
+    244
+   ],
+   "ellipseRad": 0.3,
+   "maxAgeSize": 4.0,
+   "glowSizeMult": 0.25
+  },
+  {
+   "name": "Auto blaster",
+   "forClass": 1,
+   "tech": "SCWBL3",
+   "kind": "IMPULSE",
+   "damage": 2,
+   "reloadTime": 45,
+   "range": 600,
+   "speed": 20,
+   "components": 3,
+   "imageInfo": [
+    "A102",
+    "A124",
+    "A103",
+    "A144"
+   ],
+   "repeatAnimation": 2,
+   "sound": "autob",
+   "color": [
+    0,
+    255,
+    0
+   ],
+   "ellipseRad": 0.3,
+   "maxAgeSize": 4.0,
+   "glowSizeMult": 0.25
+  },
+  {
+   "name": "Plasma gun",
+   "forClass": 1,
+   "tech": "SCWPLZ",
+   "kind": "IMPULSE",
+   "damage": 15,
+   "reloadTime": 130,
+   "range": 1200,
+   "speed": 12,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSB16",
+    "BLSB02",
+    "BLSB24",
+    "BLSB03",
+    "BLSB44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "plasm",
+   "color": [
+    255,
+    164,
+    24
+   ],
+   "ellipseRad": 1.0,
+   "maxAgeSize": 6.0,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 0.3
+  },
+  {
+   "name": "Gravitation gun",
+   "forClass": 1,
+   "tech": "SCWGRV",
+   "kind": "IMPULSE",
+   "damage": 8,
+   "reloadTime": 80,
+   "range": 1300,
+   "speed": 15,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B501",
+    "B516",
+    "B502",
+    "B524",
+    "B503",
+    "B544"
+   ],
+   "repeatAnimation": 1,
+   "sound": "gravi",
+   "color": [
+    255,
+    0,
+    0
+   ],
+   "ellipseRad": 1.0,
+   "maxAgeSize": 3.0,
+   "maxAgeTime": 60.0,
+   "glowSizeMult": 0.5
+  },
+  {
+   "name": "Antimezon gun",
+   "forClass": 1,
+   "tech": "SCWAMZ",
+   "kind": "IMPULSE",
+   "damage": 1,
+   "reloadTime": 120,
+   "range": 700,
+   "speed": 8,
+   "components": 10,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSH02",
+    "BLSH24",
+    "BLSH03",
+    "BLSH44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "amez",
+   "color": [
+    180,
+    172,
+    180
+   ],
+   "ellipseRad": 1.0,
+   "zeroAgeSize": 0.5,
+   "maxAgeSize": 3.0,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 0.5
+  },
+  {
+   "name": "Auto antimezon gun",
+   "forClass": 1,
+   "tech": "SCWAZA",
+   "kind": "IMPULSE",
+   "damage": 1,
+   "reloadTime": 120,
+   "range": 700,
+   "speed": 8,
+   "components": 15,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSL02",
+    "BLSL24",
+    "BLSL03",
+    "BLSL44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "aamez",
+   "color": [
+    188,
+    188,
+    180
+   ],
+   "ellipseRad": 1.0,
+   "zeroAgeSize": 0.5,
+   "maxAgeSize": 3.0,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 0.5
+  },
+  {
+   "name": "Antiproton gun",
+   "forClass": 1,
+   "tech": "SCWAPR",
+   "kind": "IMPULSE",
+   "damage": 35,
+   "reloadTime": 160,
+   "range": 1500,
+   "speed": 4,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B401",
+    "B416",
+    "B402",
+    "B424",
+    "B403",
+    "B444"
+   ],
+   "repeatAnimation": 3,
+   "sound": "aprot",
+   "color": [
+    255,
+    255,
+    0
+   ],
+   "ellipseRad": 2.0,
+   "zeroAgeSize": 0.75,
+   "maxAgeSize": 3.25,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 1.2,
+   "negativeYMult": -0.2
+  },
+  {
+   "name": "Blaster",
+   "forClass": 2,
+   "tech": "SCWBST",
+   "kind": "IMPULSE",
+   "damage": 6,
+   "reloadTime": 40,
+   "range": 900,
+   "speed": 20,
+   "imageInfo": [
+    "A116",
+    "A102",
+    "A124",
+    "A103",
+    "A144"
+   ],
+   "repeatAnimation": 2,
+   "sound": "blast",
+   "color": [
+    0,
+    255,
+    0
+   ],
+   "ellipseRad": 0.25,
+   "maxAgeSize": 6.0,
+   "maxAgeTime": 45.0,
+   "glowSizeMult": 0.2
+  },
+  {
+   "name": "Heavy blaster",
+   "forClass": 2,
+   "tech": "SCWBL2",
+   "kind": "IMPULSE",
+   "damage": 10,
+   "reloadTime": 50,
+   "range": 1100,
+   "speed": 20,
+   "imageInfo": [
+    "A216",
+    "A202",
+    "A224",
+    "A203",
+    "A244"
+   ],
+   "repeatAnimation": 2,
+   "sound": "hblast",
+   "color": [
+    80,
+    255,
+    244
+   ],
+   "ellipseRad": 0.25,
+   "maxAgeSize": 6.0,
+   "maxAgeTime": 45.0,
+   "glowSizeMult": 0.2
+  },
+  {
+   "name": "Auto blaster",
+   "forClass": 2,
+   "tech": "SCWBL3",
+   "kind": "IMPULSE",
+   "damage": 4,
+   "reloadTime": 45,
+   "range": 900,
+   "speed": 20,
+   "components": 3,
+   "imageInfo": [
+    "A102",
+    "A124",
+    "A103",
+    "A144"
+   ],
+   "repeatAnimation": 2,
+   "sound": "autob",
+   "color": [
+    0,
+    252,
+    0
+   ],
+   "ellipseRad": 0.25,
+   "maxAgeSize": 6.0,
+   "maxAgeTime": 45.0,
+   "glowSizeMult": 0.2
+  },
+  {
+   "name": "Plasma gun",
+   "forClass": 2,
+   "tech": "SCWPLZ",
+   "kind": "IMPULSE",
+   "damage": 30,
+   "reloadTime": 130,
+   "range": 1500,
+   "speed": 12,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSB16",
+    "BLSB02",
+    "BLSB24",
+    "BLSB03",
+    "BLSB44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "plasm",
+   "color": [
+    255,
+    164,
+    24
+   ],
+   "ellipseRad": 1.0,
+   "maxAgeSize": 7.5,
+   "maxAgeTime": 100.0,
+   "glowSizeMult": 0.3
+  },
+  {
+   "name": "Gravitation gun",
+   "forClass": 2,
+   "tech": "SCWGRV",
+   "kind": "IMPULSE",
+   "damage": 18,
+   "reloadTime": 80,
+   "range": 1700,
+   "speed": 15,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B501",
+    "B516",
+    "B502",
+    "B524",
+    "B503",
+    "B544"
+   ],
+   "repeatAnimation": 1,
+   "sound": "gravi",
+   "color": [
+    255,
+    0,
+    0
+   ],
+   "ellipseRad": 1.0,
+   "maxAgeSize": 5.0,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 0.5
+  },
+  {
+   "name": "Antimezon gun",
+   "forClass": 2,
+   "tech": "SCWAMZ",
+   "kind": "IMPULSE",
+   "damage": 2,
+   "reloadTime": 120,
+   "range": 1000,
+   "speed": 8,
+   "components": 10,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSH02",
+    "BLSH24",
+    "BLSH03",
+    "BLSH44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "amez",
+   "color": [
+    180,
+    172,
+    180
+   ],
+   "ellipseRad": 1.0,
+   "zeroAgeSize": 0.5,
+   "maxAgeSize": 3.5,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 0.5
+  },
+  {
+   "name": "Auto antimezon gun",
+   "forClass": 2,
+   "tech": "SCWAZA",
+   "kind": "IMPULSE",
+   "damage": 2,
+   "reloadTime": 120,
+   "range": 1000,
+   "speed": 8,
+   "components": 15,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSL02",
+    "BLSL24",
+    "BLSL03",
+    "BLSL44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "aamez",
+   "color": [
+    188,
+    188,
+    180
+   ],
+   "ellipseRad": 1.0,
+   "zeroAgeSize": 0.5,
+   "maxAgeSize": 3.5,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 0.5
+  },
+  {
+   "name": "Antiproton gun",
+   "forClass": 2,
+   "tech": "SCWAPR",
+   "kind": "IMPULSE",
+   "damage": 64,
+   "reloadTime": 160,
+   "range": 1800,
+   "speed": 4,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B401",
+    "B416",
+    "B402",
+    "B424",
+    "B403",
+    "B444"
+   ],
+   "repeatAnimation": 3,
+   "sound": "aprot",
+   "color": [
+    255,
+    255,
+    0
+   ],
+   "ellipseRad": 2.0,
+   "zeroAgeSize": 1.0,
+   "maxAgeSize": 4.0,
+   "maxAgeTime": 110.0,
+   "glowSizeMult": 1.2,
+   "negativeYMult": -0.2
+  },
+  {
+   "name": "Barion gun",
+   "forClass": 2,
+   "tech": "SCWBR",
+   "kind": "IMPULSE",
+   "damage": 40,
+   "reloadTime": 100,
+   "range": 2200,
+   "speed": 12,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B216",
+    "B202",
+    "B224",
+    "B203",
+    "B244"
+   ],
+   "repeatAnimation": 3,
+   "sound": "bari",
+   "color": [
+    127,
+    129,
+    255
+   ],
+   "ellipseRad": 0.5,
+   "maxAgeSize": 7.5,
+   "maxAgeTime": 60.0,
+   "glowSizeMult": 0.2
+  },
+  {
+   "name": "Antineitrino accelerator",
+   "forClass": 2,
+   "tech": "SCWANT",
+   "kind": "IMPULSE",
+   "damage": 20,
+   "reloadTime": 50,
+   "range": 3200,
+   "speed": 20,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B116",
+    "B102",
+    "B124",
+    "B103",
+    "B144"
+   ],
+   "repeatAnimation": 3,
+   "sound": "aneit",
+   "color": [
+    255,
+    0,
+    255
+   ],
+   "ellipseRad": 0.25,
+   "maxAgeSize": 7.5,
+   "maxAgeTime": 60.0,
+   "glowSizeMult": 0.4,
+   "negativeYMult": 0.25
+  },
+  {
+   "name": "Bozon gun",
+   "forClass": 2,
+   "tech": "SCWBZN",
+   "kind": "IMPULSE",
+   "damage": 80,
+   "reloadTime": 400,
+   "range": 1000,
+   "speed": 7,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSA01",
+    "BLSA16",
+    "BLSA02",
+    "BLSA24",
+    "BLSA03",
+    "BLSA44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "boz",
+   "color": [
+    136,
+    244,
+    228
+   ],
+   "ellipseRad": 1.0,
+   "maxAgeSize": 4.0,
+   "maxAgeTime": 110.0,
+   "glowSizeMult": 0.8
+  },
+  {
+   "name": "Blaster",
+   "forClass": 3,
+   "tech": "SCWBST",
+   "kind": "IMPULSE",
+   "damage": 9,
+   "reloadTime": 40,
+   "range": 1500,
+   "speed": 20,
+   "imageInfo": [
+    "A116",
+    "A102",
+    "A124",
+    "A103",
+    "A144"
+   ],
+   "repeatAnimation": 2,
+   "sound": "blast",
+   "color": [
+    0,
+    255,
+    0
+   ],
+   "ellipseRad": 0.25,
+   "maxAgeSize": 7.5,
+   "maxAgeTime": 60.0,
+   "glowSizeMult": 0.2
+  },
+  {
+   "name": "Heavy blaster",
+   "forClass": 3,
+   "tech": "SCWBL2",
+   "kind": "IMPULSE",
+   "damage": 15,
+   "reloadTime": 50,
+   "range": 1650,
+   "speed": 20,
+   "imageInfo": [
+    "A216",
+    "A202",
+    "A224",
+    "A203",
+    "A244"
+   ],
+   "repeatAnimation": 2,
+   "sound": "hblast",
+   "color": [
+    80,
+    255,
+    244
+   ],
+   "ellipseRad": 0.25,
+   "maxAgeSize": 7.5,
+   "maxAgeTime": 60.0,
+   "glowSizeMult": 0.2
+  },
+  {
+   "name": "Auto blaster",
+   "forClass": 3,
+   "tech": "SCWBL3",
+   "kind": "IMPULSE",
+   "damage": 6,
+   "reloadTime": 45,
+   "range": 1500,
+   "speed": 20,
+   "components": 3,
+   "imageInfo": [
+    "A102",
+    "A124",
+    "A103",
+    "A144"
+   ],
+   "repeatAnimation": 2,
+   "sound": "autob",
+   "color": [
+    0,
+    255,
+    0
+   ],
+   "ellipseRad": 0.25,
+   "maxAgeSize": 7.5,
+   "maxAgeTime": 60.0,
+   "glowSizeMult": 0.2
+  },
+  {
+   "name": "Plasma gun",
+   "forClass": 3,
+   "tech": "SCWPLZ",
+   "kind": "IMPULSE",
+   "damage": 45,
+   "reloadTime": 130,
+   "range": 2000,
+   "speed": 12,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSB16",
+    "BLSB02",
+    "BLSB24",
+    "BLSB03",
+    "BLSB44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "plasm",
+   "color": [
+    255,
+    164,
+    24
+   ],
+   "ellipseRad": 1.0,
+   "maxAgeSize": 9.0,
+   "maxAgeTime": 110.0,
+   "glowSizeMult": 0.3
+  },
+  {
+   "name": "Gravitation gun",
+   "forClass": 3,
+   "tech": "SCWGRV",
+   "kind": "IMPULSE",
+   "damage": 22,
+   "reloadTime": 80,
+   "range": 2300,
+   "speed": 15,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B501",
+    "B516",
+    "B502",
+    "B524",
+    "B503",
+    "B544"
+   ],
+   "repeatAnimation": 1,
+   "sound": "gravi",
+   "color": [
+    255,
+    0,
+    0
+   ],
+   "ellipseRad": 1.0,
+   "maxAgeSize": 7.0,
+   "maxAgeTime": 100.0,
+   "glowSizeMult": 0.5
+  },
+  {
+   "name": "Antimezon gun",
+   "forClass": 3,
+   "tech": "SCWAMZ",
+   "kind": "IMPULSE",
+   "damage": 3,
+   "reloadTime": 120,
+   "range": 1300,
+   "speed": 8,
+   "components": 10,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSH02",
+    "BLSH24",
+    "BLSH03",
+    "BLSH44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "amez",
+   "color": [
+    180,
+    172,
+    180
+   ],
+   "ellipseRad": 1.0,
+   "zeroAgeSize": 0.5,
+   "maxAgeSize": 4.0,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 0.5
+  },
+  {
+   "name": "Auto antimezon gun",
+   "forClass": 3,
+   "tech": "SCWAZA",
+   "kind": "IMPULSE",
+   "damage": 3,
+   "reloadTime": 120,
+   "range": 1300,
+   "speed": 8,
+   "components": 15,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSL02",
+    "BLSL24",
+    "BLSL03",
+    "BLSL44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "aamez",
+   "color": [
+    188,
+    188,
+    180
+   ],
+   "ellipseRad": 1.0,
+   "zeroAgeSize": 0.5,
+   "maxAgeSize": 4.0,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 0.5
+  },
+  {
+   "name": "Antiproton gun",
+   "forClass": 3,
+   "tech": "SCWAPR",
+   "kind": "IMPULSE",
+   "damage": 96,
+   "reloadTime": 160,
+   "range": 2500,
+   "speed": 4,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B401",
+    "B416",
+    "B402",
+    "B424",
+    "B403",
+    "B444"
+   ],
+   "repeatAnimation": 3,
+   "sound": "aprot",
+   "color": [
+    255,
+    255,
+    0
+   ],
+   "ellipseRad": 2.0,
+   "zeroAgeSize": 1.25,
+   "maxAgeSize": 4.5,
+   "maxAgeTime": 120.0,
+   "glowSizeMult": 1.2,
+   "negativeYMult": -0.2
+  },
+  {
+   "name": "Barion gun",
+   "forClass": 3,
+   "tech": "SCWBR",
+   "kind": "IMPULSE",
+   "damage": 60,
+   "reloadTime": 100,
+   "range": 2900,
+   "speed": 12,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B216",
+    "B202",
+    "B224",
+    "B203",
+    "B244"
+   ],
+   "repeatAnimation": 3,
+   "sound": "bari",
+   "color": [
+    127,
+    129,
+    255
+   ],
+   "ellipseRad": 0.5,
+   "zeroAgeSize": 1.5,
+   "maxAgeSize": 9.0,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 0.2
+  },
+  {
+   "name": "Antineitrino accelerator",
+   "forClass": 3,
+   "tech": "SCWANT",
+   "kind": "IMPULSE",
+   "damage": 30,
+   "reloadTime": 50,
+   "range": 3500,
+   "speed": 20,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B116",
+    "B102",
+    "B124",
+    "B103",
+    "B144"
+   ],
+   "repeatAnimation": 3,
+   "sound": "aneit",
+   "color": [
+    255,
+    0,
+    255
+   ],
+   "ellipseRad": 0.25,
+   "maxAgeSize": 7.5,
+   "maxAgeTime": 60.0,
+   "glowSizeMult": 0.5,
+   "negativeYMult": 0.25
+  },
+  {
+   "name": "Heavy Antineitrino accelerator",
+   "forClass": 3,
+   "tech": "SCWANT1",
+   "kind": "IMPULSE",
+   "damage": 90,
+   "reloadTime": 50,
+   "range": 3500,
+   "speed": 20,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "B116",
+    "B102",
+    "B124",
+    "B103",
+    "B144"
+   ],
+   "repeatAnimation": 3,
+   "sound": "aneit",
+   "color": [
+    255,
+    0,
+    255
+   ],
+   "ellipseRad": 0.25,
+   "maxAgeSize": 8.5,
+   "maxAgeTime": 90.0,
+   "glowSizeMult": 0.6,
+   "negativeYMult": 0.25
+  },
+  {
+   "name": "Bozon gun",
+   "forClass": 3,
+   "tech": "SCWBZN",
+   "kind": "IMPULSE",
+   "damage": 120,
+   "reloadTime": 400,
+   "range": 1500,
+   "speed": 7,
+   "rotateSpeed": 2,
+   "imageInfo": [
+    "BLSA01",
+    "BLSA16",
+    "BLSA02",
+    "BLSA24",
+    "BLSA03",
+    "BLSA44"
+   ],
+   "repeatAnimation": 1,
+   "sound": "boz",
+   "color": [
+    136,
+    244,
+    228
+   ],
+   "ellipseRad": 1.0,
+   "maxAgeSize": 5.0,
+   "maxAgeTime": 130.0,
+   "glowSizeMult": 0.8
+  },
+  {
+   "name": "Nuclear missile",
+   "forClass": 1,
+   "tech": "SCRYD",
+   "kind": "ROCKET",
+   "damage": 30,
+   "reloadTime": 250,
+   "range": 700,
+   "speed": 25,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Proton missile",
+   "forClass": 1,
+   "tech": "SCRPRT",
+   "kind": "ROCKET",
+   "damage": 75,
+   "reloadTime": 250,
+   "range": 900,
+   "speed": 25,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Nuclear torpedo",
+   "forClass": 1,
+   "tech": "SCTYD",
+   "kind": "ROCKET",
+   "damage": 120,
+   "reloadTime": 350,
+   "range": 1400,
+   "speed": 9,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Photon torpedo",
+   "forClass": 1,
+   "tech": "SCTFT",
+   "kind": "ROCKET",
+   "damage": 180,
+   "reloadTime": 350,
+   "range": 2000,
+   "speed": 9,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "MIRV6/Nuclear warheads",
+   "forClass": 1,
+   "tech": "SCMI1A",
+   "kind": "ROCKET",
+   "damage": 20,
+   "reloadTime": 250,
+   "range": 600,
+   "speed": 28,
+   "components": 6,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "MIRV6/Proton warheads",
+   "forClass": 1,
+   "tech": "SCMIR1",
+   "kind": "ROCKET",
+   "damage": 50,
+   "reloadTime": 250,
+   "range": 800,
+   "speed": 28,
+   "components": 6,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Plasma missile",
+   "forClass": 1,
+   "tech": "SCTPLZ",
+   "kind": "ROCKET",
+   "damage": 50,
+   "reloadTime": 250,
+   "range": 800,
+   "speed": 35,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Antimatter missile",
+   "forClass": 1,
+   "tech": "SCRAM",
+   "kind": "ROCKET",
+   "damage": 90,
+   "reloadTime": 250,
+   "range": 1000,
+   "speed": 28,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Antimater torpedo",
+   "forClass": 1,
+   "tech": "SCTAMT",
+   "kind": "ROCKET",
+   "damage": 250,
+   "reloadTime": 350,
+   "range": 3000,
+   "speed": 9,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "MIRV10/Antimatter warheads",
+   "forClass": 1,
+   "tech": "SCMIR3",
+   "kind": "ROCKET",
+   "damage": 90,
+   "reloadTime": 250,
+   "range": 900,
+   "speed": 28,
+   "components": 10,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Nuclear missile",
+   "forClass": 2,
+   "tech": "SCRYD",
+   "kind": "ROCKET",
+   "damage": 30,
+   "reloadTime": 250,
+   "range": 700,
+   "speed": 25,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Proton missile",
+   "forClass": 2,
+   "tech": "SCRPRT",
+   "kind": "ROCKET",
+   "damage": 75,
+   "reloadTime": 250,
+   "range": 900,
+   "speed": 25,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Nuclear torpedo",
+   "forClass": 2,
+   "tech": "SCTYD",
+   "kind": "ROCKET",
+   "damage": 120,
+   "reloadTime": 350,
+   "range": 1400,
+   "speed": 9,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Photon torpedo",
+   "forClass": 2,
+   "tech": "SCTFT",
+   "kind": "ROCKET",
+   "damage": 180,
+   "reloadTime": 350,
+   "range": 2000,
+   "speed": 9,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "MIRV6/Nuclear warheads",
+   "forClass": 2,
+   "tech": "SCMI1A",
+   "kind": "ROCKET",
+   "damage": 20,
+   "reloadTime": 250,
+   "range": 600,
+   "speed": 28,
+   "components": 6,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "MIRV6/Proton warheads",
+   "forClass": 2,
+   "tech": "SCMIR1",
+   "kind": "ROCKET",
+   "damage": 50,
+   "reloadTime": 250,
+   "range": 800,
+   "speed": 28,
+   "components": 6,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Plasma missile",
+   "forClass": 2,
+   "tech": "SCTPLZ",
+   "kind": "ROCKET",
+   "damage": 50,
+   "reloadTime": 250,
+   "range": 800,
+   "speed": 35,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Antimatter missile",
+   "forClass": 2,
+   "tech": "SCRAM",
+   "kind": "ROCKET",
+   "damage": 90,
+   "reloadTime": 250,
+   "range": 1000,
+   "speed": 28,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Antimater torpedo",
+   "forClass": 2,
+   "tech": "SCTAMT",
+   "kind": "ROCKET",
+   "damage": 250,
+   "reloadTime": 350,
+   "range": 3000,
+   "speed": 9,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "MIRV10/Antimatter warheads",
+   "forClass": 2,
+   "tech": "SCMIR3",
+   "kind": "ROCKET",
+   "damage": 90,
+   "reloadTime": 250,
+   "range": 900,
+   "speed": 28,
+   "components": 10,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Nuclear missile",
+   "forClass": 3,
+   "tech": "SCRYD",
+   "kind": "ROCKET",
+   "damage": 30,
+   "reloadTime": 150,
+   "range": 700,
+   "speed": 25,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Proton missile",
+   "forClass": 3,
+   "tech": "SCRPRT",
+   "kind": "ROCKET",
+   "damage": 75,
+   "reloadTime": 250,
+   "range": 900,
+   "speed": 25,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Nuclear torpedo",
+   "forClass": 3,
+   "tech": "SCTYD",
+   "kind": "ROCKET",
+   "damage": 120,
+   "reloadTime": 350,
+   "range": 1400,
+   "speed": 9,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Photon torpedo",
+   "forClass": 3,
+   "tech": "SCTFT",
+   "kind": "ROCKET",
+   "damage": 180,
+   "reloadTime": 350,
+   "range": 2000,
+   "speed": 9,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "MIRV6/Nuclear warheads",
+   "forClass": 3,
+   "tech": "SCMI1A",
+   "kind": "ROCKET",
+   "damage": 20,
+   "reloadTime": 250,
+   "range": 600,
+   "speed": 28,
+   "components": 6,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "MIRV6/Proton warheads",
+   "forClass": 3,
+   "tech": "SCMIR1",
+   "kind": "ROCKET",
+   "damage": 50,
+   "reloadTime": 250,
+   "range": 800,
+   "speed": 28,
+   "components": 6,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Plasma missile",
+   "forClass": 3,
+   "tech": "SCTPLZ",
+   "kind": "ROCKET",
+   "damage": 50,
+   "reloadTime": 250,
+   "range": 800,
+   "speed": 35,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Antimatter missile",
+   "forClass": 3,
+   "tech": "SCRAM",
+   "kind": "ROCKET",
+   "damage": 90,
+   "reloadTime": 250,
+   "range": 1000,
+   "speed": 28,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Antimater torpedo",
+   "forClass": 3,
+   "tech": "SCTAMT",
+   "kind": "ROCKET",
+   "damage": 250,
+   "reloadTime": 350,
+   "range": 3000,
+   "speed": 9,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "MIRV10/Antimatter warheads",
+   "forClass": 3,
+   "tech": "SCSCAN2",
+   "kind": "ROCKET",
+   "damage": 90,
+   "reloadTime": 250,
+   "range": 30000,
+   "speed": 28,
+   "components": 10,
+   "imageMax": 63,
+   "imageInfo": [
+    "B301",
+    "B316",
+    "B302",
+    "B324",
+    "B303"
+   ],
+   "sound": "nuke"
+  },
+  {
+   "name": "Class 1 turret",
+   "forClass": 1,
+   "tech": "SCTWR1",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Class 1 turret",
+   "forClass": 2,
+   "tech": "SCTWR1",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Class 2 turret",
+   "forClass": 2,
+   "tech": "SCTWR2",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Class 3 turret",
+   "forClass": 2,
+   "tech": "SCTWR3",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Class 4 turret",
+   "forClass": 2,
+   "tech": "SCTWR4",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Class 1 turret",
+   "forClass": 3,
+   "tech": "SCTWR1",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Class 2 turret",
+   "forClass": 3,
+   "tech": "SCTWR2",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Class 3 turret",
+   "forClass": 3,
+   "tech": "SCTWR3",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Class 4 turret",
+   "forClass": 3,
+   "tech": "SCTWR4",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Light lug",
+   "forClass": 1,
+   "tech": "SCLLUG",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Medium lug",
+   "forClass": 1,
+   "tech": "SCMLUG",
+   "kind": "TURRET"
+  },
+  {
+   "name": "Heavy lug",
+   "forClass": 3,
+   "tech": "SCDESCENT",
+   "kind": "TURRET"
+  }
+ ],
+ "sets": {
+  "E0016": {
+   "file": "E0016.png",
+   "role": "explosion",
+   "type": 0,
+   "size": 0,
+   "drawn": true,
+   "w": 16,
+   "h": 12,
+   "frames": 25,
+   "cols": 8
+  },
+  "E0025": {
+   "file": "E0025.png",
+   "role": "explosion",
+   "type": 0,
+   "size": 1,
+   "drawn": true,
+   "w": 25,
+   "h": 19,
+   "frames": 25,
+   "cols": 8
+  },
+  "E0038": {
+   "file": "E0038.png",
+   "role": "explosion",
+   "type": 0,
+   "size": 2,
+   "drawn": true,
+   "w": 38,
+   "h": 29,
+   "frames": 25,
+   "cols": 8
+  },
+  "E0076": {
+   "file": "E0076.png",
+   "role": "explosion",
+   "type": 0,
+   "size": 3,
+   "drawn": true,
+   "w": 76,
+   "h": 57,
+   "frames": 25,
+   "cols": 8
+  },
+  "E0100": {
+   "file": "E0100.png",
+   "role": "explosion",
+   "type": 0,
+   "size": 4,
+   "drawn": true,
+   "w": 100,
+   "h": 75,
+   "frames": 25,
+   "cols": 8
+  },
+  "E0166": {
+   "file": "E0166.png",
+   "role": "explosion",
+   "type": 0,
+   "size": 5,
+   "drawn": true,
+   "w": 166,
+   "h": 125,
+   "frames": 25,
+   "cols": 8
+  },
+  "E0213": {
+   "file": "E0213.png",
+   "role": "explosion",
+   "type": 0,
+   "size": 6,
+   "drawn": true,
+   "w": 213,
+   "h": 160,
+   "frames": 25,
+   "cols": 8
+  },
+  "E0266": {
+   "file": "E0266.png",
+   "role": "explosion",
+   "type": 0,
+   "size": 7,
+   "drawn": true,
+   "w": 266,
+   "h": 200,
+   "frames": 25,
+   "cols": 8
+  },
+  "E0333": {
+   "file": "E0333.png",
+   "role": "explosion",
+   "type": 0,
+   "size": 8,
+   "drawn": true,
+   "w": 333,
+   "h": 250,
+   "frames": 25,
+   "cols": 8
+  },
+  "E0400": {
+   "file": "E0400.png",
+   "role": "explosion",
+   "type": 0,
+   "size": 9,
+   "drawn": true,
+   "w": 400,
+   "h": 300,
+   "frames": 25,
+   "cols": 8
+  },
+  "E1005": {
+   "file": "E1005.png",
+   "role": "explosion",
+   "type": 1,
+   "size": 0,
+   "drawn": true,
+   "w": 5,
+   "h": 5,
+   "frames": 9,
+   "cols": 8
+  },
+  "E1010": {
+   "file": "E1010.png",
+   "role": "explosion",
+   "type": 1,
+   "size": 1,
+   "drawn": true,
+   "w": 10,
+   "h": 10,
+   "frames": 9,
+   "cols": 8
+  },
+  "E1020": {
+   "file": "E1020.png",
+   "role": "explosion",
+   "type": 1,
+   "size": 2,
+   "drawn": true,
+   "w": 20,
+   "h": 20,
+   "frames": 9,
+   "cols": 8
+  },
+  "EXPB03": {
+   "file": "EXPB03.png",
+   "role": "explosion",
+   "type": 2,
+   "size": 0,
+   "drawn": true,
+   "w": 3,
+   "h": 3,
+   "frames": 16,
+   "cols": 8
+  },
+  "EXPB05": {
+   "file": "EXPB05.png",
+   "role": "explosion",
+   "type": 2,
+   "size": 1,
+   "drawn": true,
+   "w": 5,
+   "h": 5,
+   "frames": 16,
+   "cols": 8
+  },
+  "EXPB10": {
+   "file": "EXPB10.png",
+   "role": "explosion",
+   "type": 2,
+   "size": 2,
+   "drawn": true,
+   "w": 10,
+   "h": 10,
+   "frames": 16,
+   "cols": 8
+  },
+  "EXPB15": {
+   "file": "EXPB15.png",
+   "role": "explosion",
+   "type": 2,
+   "size": 3,
+   "drawn": true,
+   "w": 15,
+   "h": 15,
+   "frames": 16,
+   "cols": 8
+  },
+  "EXPB20": {
+   "file": "EXPB20.png",
+   "role": "explosion",
+   "type": 2,
+   "size": 4,
+   "drawn": true,
+   "w": 20,
+   "h": 20,
+   "frames": 16,
+   "cols": 8
+  },
+  "A102": {
+   "file": "A102.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 100,
+   "cols": 8,
+   "usedBy": [
+    "SCWBL3",
+    "SCWBST"
+   ]
+  },
+  "A103": {
+   "file": "A103.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 100,
+   "cols": 8,
+   "usedBy": [
+    "SCWBL3",
+    "SCWBST"
+   ]
+  },
+  "A116": {
+   "file": "A116.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.6,
+   "w": 20,
+   "h": 20,
+   "frames": 100,
+   "cols": 8,
+   "usedBy": [
+    "SCWBST"
+   ]
+  },
+  "A124": {
+   "file": "A124.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 100,
+   "cols": 8,
+   "usedBy": [
+    "SCWBL3",
+    "SCWBST"
+   ]
+  },
+  "A144": {
+   "file": "A144.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 4.4,
+   "w": 8,
+   "h": 8,
+   "frames": 100,
+   "cols": 8,
+   "usedBy": [
+    "SCWBL3",
+    "SCWBST"
+   ]
+  },
+  "A202": {
+   "file": "A202.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 100,
+   "cols": 8,
+   "usedBy": [
+    "SCWBL2"
+   ]
+  },
+  "A203": {
+   "file": "A203.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 100,
+   "cols": 8,
+   "usedBy": [
+    "SCWBL2"
+   ]
+  },
+  "A216": {
+   "file": "A216.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.6,
+   "w": 20,
+   "h": 20,
+   "frames": 100,
+   "cols": 8,
+   "usedBy": [
+    "SCWBL2"
+   ]
+  },
+  "A224": {
+   "file": "A224.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 100,
+   "cols": 8,
+   "usedBy": [
+    "SCWBL2"
+   ]
+  },
+  "A244": {
+   "file": "A244.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 4.4,
+   "w": 8,
+   "h": 8,
+   "frames": 100,
+   "cols": 8,
+   "usedBy": [
+    "SCWBL2"
+   ]
+  },
+  "B102": {
+   "file": "B102.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWANT",
+    "SCWANT1"
+   ]
+  },
+  "B103": {
+   "file": "B103.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWANT",
+    "SCWANT1"
+   ]
+  },
+  "B116": {
+   "file": "B116.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.6,
+   "w": 20,
+   "h": 20,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWANT",
+    "SCWANT1"
+   ]
+  },
+  "B124": {
+   "file": "B124.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWANT",
+    "SCWANT1"
+   ]
+  },
+  "B144": {
+   "file": "B144.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 4.4,
+   "w": 7,
+   "h": 7,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWANT",
+    "SCWANT1"
+   ]
+  },
+  "B202": {
+   "file": "B202.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWBR"
+   ]
+  },
+  "B203": {
+   "file": "B203.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWBR"
+   ]
+  },
+  "B216": {
+   "file": "B216.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.6,
+   "w": 20,
+   "h": 20,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWBR"
+   ]
+  },
+  "B224": {
+   "file": "B224.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWBR"
+   ]
+  },
+  "B244": {
+   "file": "B244.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 4.4,
+   "w": 7,
+   "h": 7,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWBR"
+   ]
+  },
+  "B301": {
+   "file": "B301.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.0,
+   "w": 32,
+   "h": 32,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCMI1A",
+    "SCMIR1",
+    "SCMIR3",
+    "SCRAM",
+    "SCRPRT",
+    "SCRYD",
+    "SCSCAN2",
+    "SCTAMT",
+    "SCTFT",
+    "SCTPLZ",
+    "SCTYD"
+   ]
+  },
+  "B302": {
+   "file": "B302.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCMI1A",
+    "SCMIR1",
+    "SCMIR3",
+    "SCRAM",
+    "SCRPRT",
+    "SCRYD",
+    "SCSCAN2",
+    "SCTAMT",
+    "SCTFT",
+    "SCTPLZ",
+    "SCTYD"
+   ]
+  },
+  "B303": {
+   "file": "B303.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCMI1A",
+    "SCMIR1",
+    "SCMIR3",
+    "SCRAM",
+    "SCRPRT",
+    "SCRYD",
+    "SCSCAN2",
+    "SCTAMT",
+    "SCTFT",
+    "SCTPLZ",
+    "SCTYD"
+   ]
+  },
+  "B316": {
+   "file": "B316.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.6,
+   "w": 20,
+   "h": 20,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCMI1A",
+    "SCMIR1",
+    "SCMIR3",
+    "SCRAM",
+    "SCRPRT",
+    "SCRYD",
+    "SCSCAN2",
+    "SCTAMT",
+    "SCTFT",
+    "SCTPLZ",
+    "SCTYD"
+   ]
+  },
+  "B324": {
+   "file": "B324.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCMI1A",
+    "SCMIR1",
+    "SCMIR3",
+    "SCRAM",
+    "SCRPRT",
+    "SCRYD",
+    "SCSCAN2",
+    "SCTAMT",
+    "SCTFT",
+    "SCTPLZ",
+    "SCTYD"
+   ]
+  },
+  "B401": {
+   "file": "B401.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.0,
+   "w": 32,
+   "h": 32,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWAPR"
+   ]
+  },
+  "B402": {
+   "file": "B402.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWAPR"
+   ]
+  },
+  "B403": {
+   "file": "B403.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWAPR"
+   ]
+  },
+  "B416": {
+   "file": "B416.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.6,
+   "w": 20,
+   "h": 20,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWAPR"
+   ]
+  },
+  "B424": {
+   "file": "B424.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWAPR"
+   ]
+  },
+  "B444": {
+   "file": "B444.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 4.4,
+   "w": 7,
+   "h": 7,
+   "frames": 64,
+   "cols": 8,
+   "usedBy": [
+    "SCWAPR"
+   ]
+  },
+  "B501": {
+   "file": "B501.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.0,
+   "w": 32,
+   "h": 32,
+   "frames": 16,
+   "cols": 8,
+   "usedBy": [
+    "SCWGRV"
+   ]
+  },
+  "B502": {
+   "file": "B502.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 16,
+   "cols": 8,
+   "usedBy": [
+    "SCWGRV"
+   ]
+  },
+  "B503": {
+   "file": "B503.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 16,
+   "cols": 8,
+   "usedBy": [
+    "SCWGRV"
+   ]
+  },
+  "B516": {
+   "file": "B516.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.6,
+   "w": 20,
+   "h": 20,
+   "frames": 16,
+   "cols": 8,
+   "usedBy": [
+    "SCWGRV"
+   ]
+  },
+  "B524": {
+   "file": "B524.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 16,
+   "cols": 8,
+   "usedBy": [
+    "SCWGRV"
+   ]
+  },
+  "B544": {
+   "file": "B544.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 4.4,
+   "w": 7,
+   "h": 7,
+   "frames": 16,
+   "cols": 8,
+   "usedBy": [
+    "SCWGRV"
+   ]
+  },
+  "BLSA01": {
+   "file": "BLSA01.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.0,
+   "w": 32,
+   "h": 32,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWBZN"
+   ]
+  },
+  "BLSA02": {
+   "file": "BLSA02.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWBZN"
+   ]
+  },
+  "BLSA03": {
+   "file": "BLSA03.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWBZN"
+   ]
+  },
+  "BLSA16": {
+   "file": "BLSA16.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.6,
+   "w": 20,
+   "h": 20,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWBZN"
+   ]
+  },
+  "BLSA24": {
+   "file": "BLSA24.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWBZN"
+   ]
+  },
+  "BLSA44": {
+   "file": "BLSA44.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 4.4,
+   "w": 7,
+   "h": 7,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWBZN"
+   ]
+  },
+  "BLSB02": {
+   "file": "BLSB02.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWPLZ"
+   ]
+  },
+  "BLSB03": {
+   "file": "BLSB03.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWPLZ"
+   ]
+  },
+  "BLSB16": {
+   "file": "BLSB16.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 1.6,
+   "w": 20,
+   "h": 20,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWPLZ"
+   ]
+  },
+  "BLSB24": {
+   "file": "BLSB24.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWPLZ"
+   ]
+  },
+  "BLSB44": {
+   "file": "BLSB44.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 4.4,
+   "w": 7,
+   "h": 7,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWPLZ"
+   ]
+  },
+  "BLSH02": {
+   "file": "BLSH02.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWAMZ"
+   ]
+  },
+  "BLSH03": {
+   "file": "BLSH03.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWAMZ"
+   ]
+  },
+  "BLSH24": {
+   "file": "BLSH24.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWAMZ"
+   ]
+  },
+  "BLSH44": {
+   "file": "BLSH44.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 4.4,
+   "w": 7,
+   "h": 7,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWAMZ"
+   ]
+  },
+  "BLSL02": {
+   "file": "BLSL02.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.0,
+   "w": 16,
+   "h": 16,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWAZA"
+   ]
+  },
+  "BLSL03": {
+   "file": "BLSL03.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 3.0,
+   "w": 10,
+   "h": 10,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWAZA"
+   ]
+  },
+  "BLSL24": {
+   "file": "BLSL24.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 2.4,
+   "w": 13,
+   "h": 13,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWAZA"
+   ]
+  },
+  "BLSL44": {
+   "file": "BLSL44.png",
+   "role": "shot",
+   "drawn": false,
+   "zoom": 4.4,
+   "w": 7,
+   "h": 7,
+   "frames": 15,
+   "cols": 8,
+   "usedBy": [
+    "SCWAZA"
+   ]
+  }
+ }
+}

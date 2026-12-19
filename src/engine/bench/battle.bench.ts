@@ -11,6 +11,14 @@ const SHIPS_A_SIDE = 1500;
 const SAMPLES = 5;
 const OPTIONS = { iterations: SAMPLES, time: 0, warmupIterations: 1, warmupTime: 0 };
 
+// Rockets (heavy hits) are kind 100, beams (fast shots) kind 0, the rest kind 1.
+const weaponKindOf = (damage: number, speed: number): number => {
+  if (damage >= 20) {
+    return 100;
+  }
+  return speed >= 1000 ? 0 : 1;
+};
+
 const mount = (damage: number, range: number, speed: number, reload: number, count = 1): WeaponMount => ({
   hullSlot: 0,
   damage,
@@ -22,7 +30,7 @@ const mount = (damage: number, range: number, speed: number, reload: number, cou
   count,
   arcA: 0,
   arcB: 0,
-  weaponKind: 0,
+  weaponKind: weaponKindOf(damage, speed),
 });
 const LASER = mount(3, 600, 20, 40, 2);
 const ROCKET = mount(30, 700, 25, 250);

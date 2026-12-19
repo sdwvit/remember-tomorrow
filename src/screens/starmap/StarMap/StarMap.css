@@ -389,3 +389,9 @@
 .starmap .starmap__sum-star:hover {
   color: #fff;
 }
+.starmap__status-btn {
+  cursor: pointer;
+}
+.starmap__status-btn:hover {
+  text-decoration: underline;
+}

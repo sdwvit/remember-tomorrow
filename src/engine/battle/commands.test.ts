@@ -16,7 +16,7 @@ const rocket = {
   count: 1,
   arcA: 0,
   arcB: 0,
-  weaponKind: 0,
+  weaponKind: 100,
 };
 const design = (name: string, speed: number, mounts: unknown[] = []): ShipDesign =>
   ({

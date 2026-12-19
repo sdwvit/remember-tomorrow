@@ -76,7 +76,7 @@ export const createShip = (
     bodyId: entry.design.bodyId,
     weapons: weaponsOf(combat),
     hullClass: hullClassOf(entry.design.shipClass, entry.design.sizeIndex, entry.group.children.length > 0),
-    pos: spawnPosition(side, rng),
+    pos: entry.pos ? { ...entry.pos } : spawnPosition(side, rng),
     facing: side === "player" ? 0 : Math.PI,
     speed: 0,
     hp,

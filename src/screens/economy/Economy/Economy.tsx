@@ -8,7 +8,7 @@ import { GameClock } from "../../../components/GameClock/GameClock";
 import { listDesigns } from "../../../game/designStore";
 import { loadDesignData, type DesignData } from "../../../game/designData";
 import { assetUrl } from "../../../lib/assetUrl";
-import { bodySheet, spritesReady } from "../../../lib/hullSprites";
+import { shipSpinOf, shipSpinsReady } from "../../../lib/shipSpins";
 import { queueText } from "../../../lib/queueText";
 import { mapState } from "../../starmap/mapState";
 import { BUILDING_SPRITES, HUB_VIEW, HUB_VIEW_TOP } from "../../starmap/buildingSprites";
@@ -74,29 +74,30 @@ type Sub = {
   ship?: Record<string, NonNullable<ProjectItem["design"]>>; // the ship picker: the design behind each row (none for the new prototype)
 };
 
-// A hull turning: the battle sprite sheet of its body (8 x 8 frames, 64 headings), the platform (body 152) for the blank "new prototype"
-const PLATFORM = 152;
+// A hull turning: the economy preview strip of its body (64 frames side by side, public/ui/economy/ships), the orbital platform (type 10, E98ES) for the blank "new prototype"
+const PLATFORM = 10;
 const NO_SCANNER_RANGE = 0x200; // a design without a scanner item keeps the base range (createDesign starts the sum at 0x200)
 const SPIN_FRAME_MS = 80;
+const SPIN_BOX = 180; // the preview's height in px (.shipprev__spin)
 const Spin = ({ body }: { body: number }) => {
   const [, ready] = useState(false);
   useEffect(() => {
-    void spritesReady().then(() => ready(true));
+    void shipSpinsReady().then(() => ready(true));
   }, []);
-  const sheet = bodySheet(body);
-  if (!sheet) {
+  const spin = shipSpinOf(body);
+  if (!spin) {
     return null;
   }
+  // whole-number scaling with sharp pixels (the native frames are drawn 1:1, about 120px tall, so 1x in the 180px box)
+  const scale = Math.max(1, Math.floor(SPIN_BOX / spin.h));
   return (
     <div
-      className="shipprev__spin"
+      className="shipprev__spin shipprev__spin--strip"
       style={{
-        aspectRatio: `${sheet.w} / ${sheet.h}`,
-        backgroundImage: `url(${assetUrl(`/ui/battle/ships/${sheet.file}`)})`,
-        backgroundSize: `${sheet.cols * 100}% ${(sheet.frames / sheet.cols) * 100}%`,
-        // CSS keyframes walk the sheet (see .shipprev__spin): the columns every SPIN_FRAME_MS, a row once per full row
-        ["--cols" as string]: sheet.cols,
-        ["--rows" as string]: sheet.frames / sheet.cols,
+        aspectRatio: `${spin.w} / ${spin.h}`,
+        height: `${spin.h * scale}px`,
+        imageRendering: "pixelated",
+        backgroundImage: `url(${spin.url})`,
         ["--frame" as string]: `${SPIN_FRAME_MS}ms`,
       }}
     />

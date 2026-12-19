@@ -432,7 +432,7 @@ describe("what the player may know", () => {
     home: true,
     planetList: [{ id: 9, type: "Земля", n: 3, owner: "Vagalars", home: true }],
   });
-  const f = (id: number, owner: string, starId: number | null) => ({
+  const f = (id: number, owner: string, starId: number | null, x = 0.3) => ({
     id,
     owner,
     starId,
@@ -440,7 +440,7 @@ describe("what the player may know", () => {
     name: `F${id}`,
     shipCount: 2,
     ships: [],
-    x: 0.3,
+    x,
     y: 0.5,
     z: 0,
   });
@@ -462,18 +462,24 @@ describe("what the player may know", () => {
     expect(screen.getAllByText(/Vagalars/).length).toBeGreaterThan(0);
   });
 
-  it("other races' fleets show only parked at an explored star; own fleets always", () => {
+  it("other races' fleets show parked at, or flying nearest to, an explored star; own fleets always", () => {
     useGame.setState({
       playerRace: "Humans",
       systems: [E(0, true), E(1, false)],
-      fleets: [f(1, "Vagalars", 0), f(2, "Vagalars", 1), f(3, "Vagalars", null), f(4, "Humans", null)],
+      fleets: [
+        f(1, "Vagalars", 0),
+        f(2, "Vagalars", 1),
+        f(3, "Vagalars", null, 0.32), // in flight over the explored star E0 (x 0.3)
+        f(4, "Humans", null),
+        f(5, "Vagalars", null, 0.48), // in flight over the unexplored E1 (x 0.5)
+      ],
     });
     render(<Screen />);
     expect(
       mapScene()
         .fleets.map((x) => x.id)
         .sort(),
-    ).toEqual([1, 4]);
+    ).toEqual([1, 3, 4]);
   });
 });
 

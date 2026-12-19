@@ -496,3 +496,16 @@
 .constructor__facts .is-warn {
   color: #b8a45a;
 }
+/* Import above Back, Export above Save: two plates stacked in one slot, each row a definite height (a plate is a size container: it needs one) */
+.constructor__bottom .constructor__slot.is-pair {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: calc(var(--f) * 6);
+  padding: calc(var(--f) * 10) 0;
+  box-sizing: border-box;
+  align-self: stretch;
+}
+.constructor__slot.is-pair > .constructor__btn {
+  height: auto; /* stretched over its grid row, not the 32 px of a single plate */
+  min-height: 0;
+}

@@ -2,6 +2,7 @@
 // (the same test as the brief battle), the other side is every fleet of an enemy of `first`. Every ship group of those fleets becomes one entry (a stack of `count`
 // identical ships) and each hangar child of a group one more entry that hangs on its carrier.
 import { fightsWithFirst } from "../ai/battle";
+import type { Vec2 } from "./types";
 import { type Empire, type Fleet, type Galaxy, type ShipDesign, type ShipGroup, type Star } from "../ai/model";
 
 export type SideEntry = {
@@ -14,6 +15,8 @@ export type SideEntry = {
   carrier: ShipGroup | null;
   /** The ship may leave the battle by the retreat link: the design's jump range reaches that of the retreat link (native 004aae30 compares design +0x2c with the link). */
   canRetreat: boolean;
+  /** NOT NATIVE: where the ship starts; absent = the native spawn (spawnPosition). Only the Settings demo battle places its ships. */
+  pos?: Vec2;
 };
 
 export type BattleSides = { player: SideEntry[]; enemy: SideEntry[] };

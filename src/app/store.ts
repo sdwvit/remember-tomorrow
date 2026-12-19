@@ -42,11 +42,12 @@ export type Settings = {
   scientificExchange: boolean; // joint research works as an exchange of scientists (engine/scientificExchange.ts) instead of the original bonus; the host passes it to the engine
   separateColonyFleets: boolean; // every newly built ship with colony modules starts its own fleet (economy/shiporders.ts); the host passes it to the engine
   followClock: boolean;
-  battleSpeed: number /* 1, 2 or 4: the battle screen's initial speed */;
+  battleSpeed: number /* 1, 2, 4 or 8: the battle screen's initial speed */;
   battleStartPaused: boolean; // a battle opens paused
   battleShowProjectiles: boolean; // draw beams, bolts and rockets
   battleShowOrders: boolean; // draw move paths of the selection
   starNames: boolean; // star map: draw the names
+  battleZoom: number /* 50..2000 step 25: percent, how close the battle camera starts and where Home returns it; 100 = the whole field (NOT NATIVE) */;
   musicPercent: number /* 0..100; native REMEMBER.CFG MusicVolume is 0..128, 124 = 97% */;
   soundPercent: number /* 0..100; native SoundVolume is 0..128, 128 = 100%: interface clicks and effects */;
 };
@@ -186,6 +187,7 @@ export const useGame = create<{
     battleShowProjectiles: true,
     battleShowOrders: true,
     starNames: true,
+    battleZoom: 100,
     musicPercent: 97,
     soundPercent: 100,
   },

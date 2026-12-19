@@ -1,26 +1,56 @@
 import { expect, it } from "vitest";
-import { createDemoBattle } from "./demoBattle";
+import { ARENA } from "../../engine/battle/ship";
+import { createDemoBattle, DEMO_COUNTS } from "./demoBattle";
 
-it("the demo fight has every hull class on both sides, fires, and restarts when a side is gone", () => {
+it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of each hull, spread out", () => {
   const s = createDemoBattle();
   const v0 = s.view();
-  for (const side of ["player", "enemy"] as const) {
-    expect(new Set(v0.ships.filter((x) => x.side === side).map((x) => x.hullClass))).toEqual(
-      new Set(["base", "carrier", "cruiser", "defender", "frigate", "fighter"]),
-    );
+  expect(DEMO_COUNTS).toEqual([256, 128, 64, 32, 16, 8, 4, 2, 1]);
+  expect(v0.sides).toEqual({ player: [0], enemy: [1] });
+  const corner: Record<number, { x: number; y: number }> = {
+    0: { x: 0, y: 0 },
+    1: { x: ARENA.width, y: ARENA.height },
+  };
+  for (const race of [0, 1]) {
+    const mine = v0.ships.filter((x) => x.race === race);
+    const bySize = DEMO_COUNTS.map((_, size) => mine.filter((x) => x.bodyId! % 16 === size).length);
+    expect(bySize, `race ${race}`).toEqual(DEMO_COUNTS);
+    for (const x of mine) {
+      expect(x.name).toMatch(/G1$/); // an AI design name
+      // in its own quarter of the field, at its corner
+      expect(Math.abs(x.pos.x - corner[race].x)).toBeLessThan(ARENA.width / 2);
+      expect(Math.abs(x.pos.y - corner[race].y)).toBeLessThan(ARENA.height / 2);
+    }
   }
-  expect(v0.ships.length).toBeGreaterThan(150);
+  const ships = v0.ships;
+  for (const a of ships) {
+    expect(a.pos.x - a.radius!).toBeGreaterThanOrEqual(0);
+    expect(a.pos.y - a.radius!).toBeGreaterThanOrEqual(0);
+    expect(a.pos.x + a.radius!).toBeLessThanOrEqual(ARENA.width);
+    expect(a.pos.y + a.radius!).toBeLessThanOrEqual(ARENA.height);
+  }
+  let overlaps = 0;
+  for (let i = 0; i < ships.length; i++) {
+    for (let j = i + 1; j < ships.length; j++) {
+      const a = ships[i],
+        b = ships[j];
+      if (Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y) < a.radius! + b.radius!) {
+        overlaps++;
+      }
+    }
+  }
+  expect(overlaps).toBe(0);
+  const dread = ships.find((x) => x.bodyId! % 16 === 8)!,
+    fighter = ships.find((x) => x.bodyId! % 16 === 0)!;
+  expect(dread.radius! / fighter.radius!).toBeGreaterThan(10); // sizes keep the native proportions
   let projectiles = 0,
     restarted = false,
-    alive = v0.ships.length;
-  for (let i = 0; i < 6000; i++) {
+    last = v0.tick;
+  for (let i = 0; i < 3100 && !restarted; i++) {
     const v = s.step(1);
     projectiles += v.projectiles.length;
-    const a = v.ships.filter((x) => x.action !== "destroyed").length;
-    if (a > alive) {
-      restarted = true;
-    }
-    alive = a;
+    restarted = v.tick < last;
+    last = v.tick;
   }
   expect(projectiles).toBeGreaterThan(50);
   expect(restarted).toBe(true);
@@ -28,5 +58,5 @@ it("the demo fight has every hull class on both sides, fires, and restarts when 
     b = createDemoBattle();
   a.step(300);
   b.step(300);
-  expect(JSON.stringify(a.view().ships.slice(0, 20))).toBe(JSON.stringify(b.view().ships.slice(0, 20))); // deterministic
-});
+  expect(JSON.stringify(a.view().ships)).toBe(JSON.stringify(b.view().ships)); // deterministic
+}, 30000); // ~4 s of a 1022-ship fight

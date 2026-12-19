@@ -24,6 +24,8 @@ export type WeaponMount = {
   weaponKind: number;
   /** The weapon's catalogue name (the fleet info card lists it); absent when the catalogue has no match. */
   weaponName?: string;
+  /** The hull class the weapon is made for (its catalogue forClass: its look differs by class); absent when unknown. */
+  weaponClass?: number;
 };
 
 export type DesignCombat = {
@@ -60,6 +62,7 @@ export const combatOfRecord = (r: DesignRecord): DesignCombat => ({
     arcB: s.arcB,
     weaponKind: s.kindByte,
     weaponName: s.weapon.name,
+    weaponClass: s.weapon.forClass,
   })),
 });
 
@@ -90,5 +93,6 @@ export const combatOfNativeDesign = (d: Design): DesignCombat => ({
     arcB: s.k,
     weaponKind: s.h,
     weaponName: s.ref ? weaponNameOf(s.ref.tech, s.ref.forClass) : undefined,
+    weaponClass: s.ref?.forClass,
   })),
 });

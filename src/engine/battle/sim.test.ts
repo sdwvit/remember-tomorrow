@@ -15,7 +15,7 @@ const laser: WeaponMount = {
   count: 2,
   arcA: 0,
   arcB: 0,
-  weaponKind: 0,
+  weaponKind: 1,
 };
 const rocket: WeaponMount = {
   hullSlot: 0,
@@ -28,7 +28,7 @@ const rocket: WeaponMount = {
   count: 1,
   arcA: 0,
   arcB: 0,
-  weaponKind: 0,
+  weaponKind: 100,
 };
 const beam: WeaponMount = {
   hullSlot: 0,
@@ -162,5 +162,32 @@ describe("battle sim", () => {
     expect(s.step(100).tick).toBe(0);
     s.command({ type: "pause", paused: false });
     expect(s.step(7000).result?.outcome).toBe("retreated");
+  });
+  it("a beam stays drawn for its native life, and hits leave hit flashes, shield flashes and a death explosion", () => {
+    const watch = (health: number, shield: number) => {
+      const s = fight([entry(6, "Raider", 1, [beam], 10)], [entry(2, "Target", 1, [], health, shield)]);
+      const beams: number[] = [];
+      const kinds = new Set<number>();
+      for (let i = 0; i < 400 && !s.view().result; i++) {
+        const v = s.step(100);
+        for (const p of v.projectiles) {
+          if (p.kind === "beam") {
+            expect(p.life).toBe(5);
+            beams.push(p.left!);
+          }
+        }
+        for (const e of v.effects ?? []) {
+          kinds.add(e.kind);
+          expect(e.age).toBeGreaterThan(0);
+        }
+        expect(v.fieldScale).toBeGreaterThan(0);
+      }
+      return { beams, kinds: [...kinds].sort() };
+    };
+    const bare = watch(3, 0);
+    expect(bare.beams.length).toBeGreaterThan(0);
+    expect(Math.min(...bare.beams)).toBeGreaterThan(0);
+    expect(bare.kinds).toEqual([1, 4]); // small hull hit, explosion
+    expect(watch(1, 3).kinds).toContain(2); // shield flash
   });
 });

@@ -78,6 +78,33 @@ export type BattleProjectile = {
   facing: number;
   /** For a beam: where it ends this tick. */
   to: Vec2 | null;
+  /** The weapon that fired it (catalogue name and hull class), so the screen can draw it in the weapon's own look; absent = unknown weapon. */
+  weapon?: { name: string; forClass: number };
+  /** Native frames since it was fired (an impulse shot grows with age, 0047df10). */
+  age?: number;
+  /** Beam: its life in native frames (5, or 10 at a big hull, 00471f50) and the frames left of it; the pulse runs from the shooter to the target as `left` falls (00472360). */
+  life?: number;
+  left?: number;
+  /** Beam: weapons in the turret, drawn side by side 5 native units apart. */
+  count?: number;
+  /** Rocket: where it was the last few ticks, newest first (its smoke trail, 00464990). */
+  trail?: Vec2[];
+};
+
+/** What a hit or a kill leaves on the field for a moment (native explosion list, 0047a2b0 / 0047a2f0 / 0047a4e0, drawn by 0047a470).
+ * kind 0 rocket hit on a bare hull, 1 shot or beam hit on a bare hull, 2 hit on a shielded ship (a shield flash), 4 ship destroyed. */
+export type BattleEffect = {
+  id: number;
+  kind: 0 | 1 | 2 | 4;
+  pos: Vec2;
+  /** Native frame counter, from 1; the effect ends at its kind's frame count. */
+  age: number;
+  /** Half its size in native units (kind 4 and 2: half the ship's native width). */
+  half: number;
+  /** The ship hit or destroyed (kinds 2 and 4). */
+  shipId?: ShipId;
+  /** The ship's native body type number (kind 2: a small craft's flash is wider). */
+  typeNo?: number;
 };
 
 export type BattleResult = {
@@ -97,6 +124,10 @@ export type BattleView = {
   starName: string;
   ships: BattleShip[];
   projectiles: BattleProjectile[];
+  /** Explosions and shield flashes still showing. Absent = none. */
+  effects?: BattleEffect[];
+  /** Arena units per native unit (sim.ts fieldScaleOf): the screen sizes native-sized effects with it. Absent = 1/16. */
+  fieldScale?: number;
   /** Races fighting on each side (allies share a side). */
   sides: { player: number[]; enemy: number[] };
   /** Ids the player currently has selected (the engine keeps the selection so a reload of the view does not lose it). */
@@ -150,7 +181,7 @@ export type BattleCommand =
   | { type: "start" }
   | { type: "pause"; paused: boolean }
   /** Simulation speed factor of the screen's own timer, 1 = native pace. */
-  | { type: "speed"; factor: 1 | 2 | 4 };
+  | { type: "speed"; factor: 1 | 2 | 4 | 8 };
 
 /** What the engine exposes to the screen: dispatch a command, step the sim by `ticks`, read the view. */
 export interface BattleSession {

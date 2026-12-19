@@ -19,8 +19,10 @@ import {
   placeCheck,
   itemOf as engineItem,
   type PlacedItem,
+  validateDecks,
   type PlaceFailure,
 } from "../../../engine/ai/designeditor";
+import { designFileName, designToFile, parseDesignFile } from "../../../game/designFile";
 import { loadDesignData, loadCells, emptyDraft, itemOf, withArmour, type DesignData, type Draft } from "../../../game/designData";
 import { listDesigns, saveDesign, deleteDesign } from "../../../game/designStore";
 import type { CellInfo } from "../../../game/cellinfo";
@@ -207,7 +209,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const research = useGame((g) => g.research);
   const inGame = useGame((g) => g.inGame);
   const playerDesigns = useGame((g) => g.playerDesigns);
-  const [problem, setProblem] = useState<string>(); // why the engine refused the last save
+  const [problem, setProblem] = useState<string>(); // why the engine refused the last save, or why an import failed
+  const [importNote, setImportNote] = useState<{ draft: Draft; text: string }>(); // what an import left out, shown while the imported design is unchanged
+  const fileInput = useRef<HTMLInputElement>(null);
   // In a game only the open techs of the player's race are offered: the player's research is the one record, the engine's isTechResearched reads the same flag.
   // Outside a game everything of the hull class is offered.
   const available = useCallback(
@@ -1049,6 +1053,87 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       closeDesign();
     }
   };
+  // Export: the open design as a JSON file (designFile.ts)
+  const exportDesign = () => {
+    const url = URL.createObjectURL(new Blob([designToFile(draft)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = designFileName(draft);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+  // Import: a design file's modules are added to the open design when it has the same hull (its armour replaces the open one); a design of another hull
+  // opens as a new, unsaved design. A wrong file, a layout the hull refuses or a module over one already placed is reported in the status line and nothing
+  // changes; modules of techs not researched yet (in this game) are left out, and the status line says how many.
+  const importDesign = async (file: File) => {
+    const fail = (s: string) => setProblem(`${t("Import failed")}: ${s}`);
+    const r = parseDesignFile(await file.text());
+    if (!r.ok) {
+      const why = {
+        "bad-json": t("not a JSON file"),
+        "bad-format": t("not a design file"),
+        "bad-version": t("unsupported file version"),
+        "bad-design": t("wrong format"),
+      }[r.error];
+      return fail(r.where ? `${why} (${r.where})` : why);
+    }
+    const d = r.draft;
+    const known = data.hulls.find((x) => x.id === d.bodyId);
+    if (!known) {
+      return fail(t("Unknown hull"));
+    }
+    const own = ownHulls(race).find((x) => x.id === d.bodyId);
+    if (edit ? d.bodyId !== draft.bodyId : !own) {
+      return fail(t(edit ? "the design is for another hull" : "the hull belongs to another race"));
+    }
+    const tech = own && BODY_TYPE_TECH[own.typeNo];
+    if (!edit && research && tech !== undefined && research.techs[tech]?.open === false) {
+      return fail(t("the hull is not researched"));
+    }
+    if (d.layers.length !== known.layers) {
+      return fail(`${t("Wrong deck")}: ${d.layers.length}/${known.layers}`);
+    }
+    // the modules (and mounts loaded with weapons) of techs not researched are skipped
+    let skipped = 0;
+    const layers = d.layers.map((l) =>
+      l.filter((it) => {
+        const e = engineItem(it);
+        const w = it.turret && engineItem(it.turret.weapon);
+        const keep = (!e || available(e)) && (!w || available(w));
+        skipped += keep ? 0 : 1;
+        return keep;
+      }),
+    );
+    const v = validateDecks(d.bodyId, layers, available);
+    if (!v.ok) {
+      const it = layers[v.layer]?.[v.index];
+      const name = it ? t(itemOf(data.equip, it)?.name ?? it.tech) : "";
+      return fail(`${t("Deck")} ${v.layer + 1}${name ? `, ${name}` : ""}: ${t(FAIL_LABEL[v.reason])}`);
+    }
+    const same = d.bodyId === draft.bodyId;
+    let merged = layers;
+    if (same) {
+      const isArm = (it: PlacedItem) => engineItem(it)?.class === 4;
+      const newArmour = layers.flat().some(isArm);
+      merged = draft.layers.map((l, i) => [...(newArmour ? l.filter((it) => !isArm(it)) : l), ...(layers[i] ?? [])]);
+      const m = validateDecks(d.bodyId, merged); // the imported modules were checked above: here only their places against the modules already there count
+      if (!m.ok) {
+        return fail(t(m.reason === "overlap" ? "the design overlaps the modules already placed, reset the layout first" : FAIL_LABEL[m.reason]));
+      }
+    }
+    const next = withArmour({ name: same && draft.name.trim() ? draft.name : d.name, bodyId: d.bodyId, layers: merged.map(loaded) });
+    setProblem(undefined);
+    if (!same) {
+      setSavedAs(undefined);
+      if (!edit) {
+        setFolder(own?.typeNo);
+      }
+    }
+    setDraft(next);
+    setDeck(0);
+    setPick(undefined);
+    setImportNote(skipped ? { draft: next, text: `${t("Imported; modules not researched were skipped")}: ${skipped}` } : undefined);
+  };
   const W = (cells?.w ?? hull.gridW) * CELL,
     H = (cells?.h ?? hull.gridH) * CELL;
   const statusText = verdict && !verdict.ok ? t(FAIL_LABEL[verdict.reason]) : "";
@@ -1353,12 +1438,28 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           placeholder={t("Design name")}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
-        <span className="constructor__stats">{resetArmed ? t("Confirm?") : problem || hint || statusText || ""}</span>
+        <span className="constructor__stats">{resetArmed ? t("Confirm?") : problem || (importNote?.draft === draft ? importNote.text : "") || hint || statusText || ""}</span>
       </div>
     ),
     buttons: (
       <>
-        <div className="constructor__slot">
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = ""; // the same file can be picked again
+            if (f) {
+              void importDesign(f);
+            }
+          }}
+        />
+        <div className="constructor__slot is-pair">
+          <PlateButton className="constructor__btn" h={32} hint={t("Load a design from a file")} onPress={() => fileInput.current?.click()}>
+            {t("Import")}
+          </PlateButton>
           <PlateButton
             className="constructor__btn"
             h={32}
@@ -1368,7 +1469,10 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             {t("Back")}
           </PlateButton>
         </div>
-        <div className="constructor__slot">
+        <div className="constructor__slot is-pair">
+          <PlateButton className="constructor__btn" h={32} hint={t("Save the design to a file")} onPress={exportDesign}>
+            {t("Export")}
+          </PlateButton>
           <PlateButton className="constructor__btn" h={32} hint={t("Save the design")} onPress={save}>
             {t("Save")}
           </PlateButton>

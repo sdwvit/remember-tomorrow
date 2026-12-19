@@ -15,6 +15,10 @@ import {
   toWorld,
   zoomCam,
   frameFor,
+  nextSpriteScale,
+  spriteScale,
+  stepCam,
+  SPRITE_S_MAX,
 } from "./battleField";
 import { stubBattle } from "../../test/stubBattle";
 import type { BattleView } from "../../engine/battle/types";
@@ -38,6 +42,49 @@ describe("battle field camera and picking (the star map camera)", () => {
     expect(after.y).toBeCloseTo(before.y, 6);
     expect(p2.scale).toBeGreaterThan(p.scale);
     expect(zoomCam(projection({ ...homeCam(v.arena), zoom: 6 }, 1000, 600, v.arena), 2, 500, 300).zoom).toBe(6); // the star map's limit
+  });
+
+  it("the default zoom starts the camera closer, centred on the arena, no farther than the zoom limit", () => {
+    const v = view();
+    const near = homeCam(v.arena, 2);
+    expect(near.zoom).toBe(2);
+    expect(near.cx).toBe(v.arena.width / 2);
+    expect(projection(near, 1000, 600, v.arena).scale).toBeCloseTo(2 * pr(v).scale, 9);
+    expect(homeCam(v.arena, 0.1).zoom).toBe(0.5);
+    expect(homeCam(v.arena).zoom).toBe(1);
+  });
+
+  it("zoom steps are whole, as the ship designer: S 1, 2, ... 8 up, 1/2, 1/3, ... down; any S snaps onto the ladder", () => {
+    expect(nextSpriteScale(1, 1)).toBe(2);
+    expect(nextSpriteScale(7, 1)).toBe(8);
+    expect(nextSpriteScale(8, 1)).toBe(8);
+    expect(nextSpriteScale(2.5, 1)).toBe(3);
+    expect(nextSpriteScale(2.5, -1)).toBe(2);
+    expect(nextSpriteScale(1, -1)).toBe(0.5);
+    expect(nextSpriteScale(0.5, -1)).toBeCloseTo(1 / 3, 9);
+    expect(nextSpriteScale(0.3, 1)).toBeCloseTo(1 / 3, 9);
+    expect(nextSpriteScale(0.3, -1)).toBe(0.25);
+    expect(nextSpriteScale(0.6, 1)).toBe(1);
+  });
+
+  it("zooming in reaches the fighter at its native size (S = 1: its 64 px frame on 64 device px) and stops at S = 8", () => {
+    const v = view(),
+      fs = 1 / 64,
+      dpr = 1;
+    let p = pr(v);
+    const seen: number[] = [];
+    for (let i = 0; i < 80; i++) {
+      p = projection(stepCam(p, fs, dpr, 1, 500, 300), 1000, 600, v.arena);
+      seen.push(spriteScale(p, fs, dpr));
+    }
+    expect(seen.some((s) => Math.abs(s - 1) < 1e-9)).toBe(true);
+    expect(seen.at(-1)).toBeCloseTo(SPRITE_S_MAX, 9);
+    for (const s of seen.filter((x) => x >= 1)) {
+      expect(Math.abs(s - Math.round(s))).toBeLessThan(1e-9);
+    }
+    // and back out by whole divisions until the far limit
+    p = projection(stepCam(p, fs, dpr, -1, 500, 300), 1000, 600, v.arena);
+    expect(spriteScale(p, fs, dpr)).toBeCloseTo(SPRITE_S_MAX - 1, 9);
   });
 
   it("clicks: an own ship selects (shift adds), an enemy is attacked, empty space moves, nothing without a selection", () => {

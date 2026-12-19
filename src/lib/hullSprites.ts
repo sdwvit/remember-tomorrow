@@ -61,8 +61,8 @@ export const bodyOf = (s: Pick<BattleShip, "race" | "hullClass" | "bodyId">): nu
   return id;
 };
 
-/** The set of a body for a screen scale (pixels per world unit): the column whose battle zoom is nearest on a log scale among the ones that exist. */
-export const setFor = (m: Pick<Manifest, "bodies" | "zoomOfColumn">, body: number, scale: number): string | null => {
+/** The set of a body for a native zoom `nz` (native units per device pixel, as zoomOfColumn: 0.5 = the finest frames): the column nearest on a log scale among the ones that exist. */
+export const setFor = (m: Pick<Manifest, "bodies" | "zoomOfColumn">, body: number, nz: number): string | null => {
   const cols = m.bodies[String(body)];
   if (!cols) {
     return null;
@@ -70,7 +70,7 @@ export const setFor = (m: Pick<Manifest, "bodies" | "zoomOfColumn">, body: numbe
   let best: string | null = null,
     bestD = Infinity;
   for (const c of Object.keys(cols)) {
-    const d = Math.abs(Math.log(scale / (m.zoomOfColumn[Number(c)] ?? 1)));
+    const d = Math.abs(Math.log(nz / (m.zoomOfColumn[Number(c)] ?? 1)));
     if (d < bestD) {
       bestD = d;
       best = cols[c];
@@ -81,13 +81,13 @@ export const setFor = (m: Pick<Manifest, "bodies" | "zoomOfColumn">, body: numbe
 
 const images = new Map<string, HTMLImageElement>();
 const wrapped = new Map<string, Sprite>();
-/** The sprite of a ship at a screen scale, null while the manifest or the sheet is loading or when the body has no sheet (the draw then shows a plain dot). */
-export const spriteOf = (s: BattleShip, scale: number): Sprite | null => {
+/** The sprite of a ship at a native zoom `nz` (setFor), null while the manifest or the sheet is loading or when the body has no sheet (the draw then shows a plain dot). */
+export const spriteOf = (s: BattleShip, nz: number): Sprite | null => {
   if (!manifest) {
     void load();
     return null;
   }
-  const name = setFor(manifest, bodyOf(s), scale);
+  const name = setFor(manifest, bodyOf(s), nz);
   const set = name ? manifest.sets[name] : undefined;
   if (!name || !set) {
     return null;
@@ -123,9 +123,12 @@ export const spriteOf = (s: BattleShip, scale: number): Sprite | null => {
 
 // Native ship widths by body type number (00464470): fighter, interceptor, heavy fighter, assault shuttle, corvette, light cruiser, heavy cruiser, battlecruiser, dreadnought, combat satellite (= corvette), orbital platform (= dreadnought).
 const WIDTH_OF_TYPE = [32, 35, 38, 50, 640, 800, 960, 1200, 1760, 640, 1760];
+/** A ship's native width (00464470) by its body type. */
+export const nativeWidthOf = (s: Pick<BattleShip, "race" | "hullClass" | "bodyId">): number =>
+  WIDTH_OF_TYPE[(s.bodyId ?? s.race * 16 + GUESS_TYPE[s.hullClass]) % 16];
 /** A ship's radius in field units: the engine's own when it sends one, else the native 2 + width / 64 of its body type (so the drawn size always keeps the class order). */
 export const radiusOf = (s: Pick<BattleShip, "race" | "hullClass" | "bodyId" | "radius">): number =>
-  s.radius ?? 2 + WIDTH_OF_TYPE[(s.bodyId ?? s.race * 16 + GUESS_TYPE[s.hullClass]) % 16] / 64;
+  s.radius ?? 2 + nativeWidthOf(s) / 64;
 
 /** The biggest sheet of a body (a preview turns it frame by frame), null while the manifest loads or when the body has none; the body maps as in `bodyOf`. */
 export const bodySheet = (bodyId: number): { file: string; w: number; h: number; cols: number; frames: number } | null => {

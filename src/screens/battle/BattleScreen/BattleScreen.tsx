@@ -19,7 +19,7 @@ import {
   type Armed,
   projection,
   shipsInBox,
-  zoomCam,
+  stepCam,
   type SelBox,
 } from "../battleField";
 import { spriteOf } from "../../../lib/hullSprites";
@@ -32,7 +32,8 @@ import { Starfield } from "../../../ui/Starfield";
 // The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with a selection to attack it, click empty space with a selection to move there.
 
 const TICK_MS = 100; // real time between sim steps at speed 1
-const SPEEDS = [1, 2, 4] as const;
+const SPEEDS = [1, 2, 4, 8] as const;
+const speedOf = (v: number): (typeof SPEEDS)[number] => SPEEDS.find((f) => f === v) ?? 1;
 
 const outcomeLabel = (r: BattleResult) => {
   if (r.outcome === "won") {
@@ -70,16 +71,19 @@ export const BattleScreen = ({
   const [view, setView] = useState<BattleView>(() => session.view());
   const liveSpeed = useGame((g) => g.settings.battleSpeed);
   const [speed0, setSpeed] = useState<(typeof SPEEDS)[number]>(() => {
-    const v = useGame.getState().settings.battleSpeed;
-    return v === 2 || v === 4 ? v : 1;
+    return speedOf(useGame.getState().settings.battleSpeed);
   }); // the Battle settings: initial speed and paused start
   let speed: (typeof SPEEDS)[number] = speed0;
   if (preview) {
-    speed = liveSpeed === 2 || liveSpeed === 4 ? liveSpeed : 1;
+    speed = speedOf(liveSpeed);
   }
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef(view);
   latest.current = view; // the draw loop reads the newest view without restarting
+  const battleZoom = useGame((g) => g.settings.battleZoom);
+  const zoom0 = useRef(battleZoom);
+  zoom0.current = battleZoom; // the Battle settings' default zoom, read live (the settings preview follows the slider)
+  const home = () => homeCam(latest.current.arena, zoom0.current / 100);
   const cam = useRef<Cam | null>(null); // the star map camera (camera.ts); null = the whole arena. Wheel zooms around the cursor, middle-drag pans, left-drag boxes ships, +/-/Home as on the star map
   const drag = useRef<{
     button: number;
@@ -135,15 +139,18 @@ export const BattleScreen = ({
   const run = (cmd: ReturnType<typeof orderForShip>) => cmd && send(cmd);
   const rect = () => canvas.current?.getBoundingClientRect() ?? null;
   const proj = (r: { width: number; height: number }) =>
-    projection(cam.current ?? homeCam(view.arena), r.width, r.height, view.arena);
-  const zoomBy = (factor: number, mx?: number, my?: number) => {
+    projection(cam.current ?? home(), r.width, r.height, view.arena);
+  // one zoom step (the ship designer's whole steps, battleField stepCam) around a canvas point, the centre by default
+  const zoomBy = (dir: 1 | -1, mx?: number, my?: number) => {
     const r = rect();
     if (!r || r.width <= 0) {
       return;
     }
-    cam.current = zoomCam(proj(r), factor, mx ?? r.width / 2, my ?? r.height / 2);
+    const v = latest.current;
+    cam.current = stepCam(proj(r), v.fieldScale ?? 1 / 16, window.devicePixelRatio || 1, dir, mx ?? r.width / 2, my ?? r.height / 2);
   };
-  // the wheel must be non-passive to stop the page scroll (same factor as the star map)
+  const lastWheel = useRef(0);
+  // the wheel must be non-passive to stop the page scroll; one step per notch, not per event of a fast wheel (as the ship designer)
   useEffect(() => {
     const el = canvas.current;
     if (!el) {
@@ -151,8 +158,12 @@ export const BattleScreen = ({
     }
     const on = (e: WheelEvent) => {
       e.preventDefault();
+      if (e.timeStamp - lastWheel.current < 70) {
+        return;
+      }
+      lastWheel.current = e.timeStamp;
       const r = el.getBoundingClientRect();
-      zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+      zoomBy(e.deltaY < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top);
     };
     el.addEventListener("wheel", on, { passive: false });
     return () => el.removeEventListener("wheel", on);
@@ -166,9 +177,9 @@ export const BattleScreen = ({
         faster(e.key === "+" ? 1 : -1);
       } // native: Shift + / Shift - change the time speed
       else if (e.key === "+" || e.key === "=") {
-        zoomBy(1.25);
+        zoomBy(1);
       } else if (e.key === "-") {
-        zoomBy(1 / 1.25);
+        zoomBy(-1);
       } else if (e.key === "Home") {
         cam.current = null;
       } else if (e.key === "Escape") {
@@ -210,7 +221,7 @@ export const BattleScreen = ({
         if (r && r.width > 0) {
           const d = 60;
           cam.current = pan(
-            cam.current ?? homeCam(latest.current.arena),
+            cam.current ?? home(),
             proj(r).scale,
             panStep(e.key, "ArrowLeft", "ArrowRight", d),
             panStep(e.key, "ArrowUp", "ArrowDown", d),
@@ -232,7 +243,7 @@ export const BattleScreen = ({
       button: e.button,
       x: e.clientX,
       y: e.clientY,
-      from: cam.current ?? homeCam(view.arena),
+      from: cam.current ?? home(),
       moved: false,
     };
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -305,7 +316,7 @@ export const BattleScreen = ({
       return;
     }
     const p = minimapToWorld(view.arena, m.width, m.height, e.clientX - m.left, e.clientY - m.top);
-    cam.current = { ...(cam.current ?? homeCam(view.arena)), cx: p.x, cy: p.y };
+    cam.current = { ...(cam.current ?? home()), cx: p.x, cy: p.y };
   };
   // requestAnimationFrame draw loop: the backing store follows the box size times devicePixelRatio; no 2D context (happy-dom) just skips drawing.
   useEffect(() => {
@@ -321,7 +332,7 @@ export const BattleScreen = ({
           c.width = Math.round(w * dpr);
           c.height = Math.round(h * dpr);
         }
-        const pr = projection(cam.current ?? homeCam(latest.current.arena), w, h, latest.current.arena);
+        const pr = projection(cam.current ?? home(), w, h, latest.current.arena);
         const mc = mini.current,
           mctx = mc?.getContext("2d");
         if (mc && mctx) {
@@ -404,7 +415,7 @@ export const BattleScreen = ({
         )}
       </div>
       {!preview && panel && (
-        <BattlePanel view={view} send={send} armed={armed} setArmed={setArmed} zoom={(f) => zoomBy(f)} />
+        <BattlePanel view={view} send={send} armed={armed} setArmed={setArmed} zoom={(d) => zoomBy(d)} />
       )}
       {!preview && view.deployment && !done && (
         <div className="battle__banner">{t("You can position your ships before the battle begins")}</div>

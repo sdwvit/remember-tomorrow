@@ -29,7 +29,7 @@ const Thumb = ({ ship }: { ship: BattleShip }) => {
     const draw = () => {
       const c = ref.current,
         g = c?.getContext("2d"),
-        sp = spriteOf(ship, 8);
+        sp = spriteOf(ship, 0.5);
       if (!c || !g) {
         return;
       }
@@ -71,7 +71,7 @@ export const BattlePanel = ({
   send: (c: BattleCommand) => void;
   armed: Armed;
   setArmed: (a: Armed) => void;
-  zoom: (factor: number) => void;
+  zoom: (dir: 1 | -1) => void; // one zoom step in or out
 }) => {
   const t = useT();
   const [creating, setCreating] = useState(false);
@@ -214,8 +214,8 @@ export const BattlePanel = ({
       </div>
       <div className="battlepanel__scale">
         <Text size={12}>{t("Scale")}</Text>
-        {btn("-", () => zoom(1 / 1.25))}
-        {btn("+", () => zoom(1.25))}
+        {btn("-", () => zoom(-1))}
+        {btn("+", () => zoom(1))}
       </div>
     </div>
   );
