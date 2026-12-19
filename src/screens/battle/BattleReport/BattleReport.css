@@ -200,8 +200,12 @@
 }
 .report__thumb {
   display: block;
-  width: 32px;
-  height: 24px;
+  width: 64px;
+  height: 48px;
+}
+.report__grid .ag-cell {
+  display: flex;
+  align-items: center;
 }
 .report__fate {
   display: inline-block;

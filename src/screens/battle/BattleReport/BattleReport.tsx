@@ -26,7 +26,7 @@ import { Thumb } from "../BattlePanel/BattlePanel";
 import "./BattleReport.css";
 
 // The after-battle report: a floating window over the field once the fight is over (victory, defeat or retreat), with each side's totals
-// and one AG Grid (the economy tables' setup) with a row per ship of both sides: ships and hull left, fate, shots fired and landed per weapon kind, damage dealt and taken, kills. No native counterpart.
+// and one AG Grid (the economy tables' setup) with a row per ship of both sides: hull left, fate, shots fired and landed per weapon kind, damage dealt and taken, kills. No native counterpart.
 
 type Kind = BattleProjectile["kind"];
 const KINDS: [Kind, string][] = [
@@ -109,7 +109,7 @@ const totalsOf = (rows: BattleShipStats[]): Totals => {
 };
 
 const FATE_ORDER: Record<BattleShipStats["fate"], number> = { intact: 0, damaged: 1, retreated: 2, destroyed: 3 };
-type Row = BattleShipStats & { ship?: BattleShip; killer: string };
+type Row = BattleShipStats & { ship?: BattleShip };
 
 const ThumbCell = ({ data }: ICellRendererParams<Row>) =>
   data?.ship ? <Thumb ship={data.ship} className="report__thumb" /> : null;
@@ -118,11 +118,23 @@ const FateCell = ({ data }: ICellRendererParams<Row>) => {
   return data ? <span className={`report__fate report__fate--${data.fate}`}>{t(FATES[data.fate])}</span> : null;
 };
 // the economy tables' modules, plus tooltips (shield / hull split) and per-cell classes
+const REPORT_ROW_H = 48; // px: taller than the economy rows, for the hull picture
 const MODULES = [...GRID_MODULES, CellStyleModule, TooltipModule];
 const OPTIONS: GridOptions<Row> = {
   ...tableOptions<Row>(),
+  // no horizontal scroll: the columns share the grid's width (the economy tables fit their contents instead)
+  autoSizeStrategy: {
+    type: "fitGridWidth",
+    defaultMinWidth: 56,
+    columnLimits: [
+      { colId: "side", minWidth: 150 },
+      { colId: "name", minWidth: 130 },
+      { colId: "fate", minWidth: 96 },
+    ],
+  },
   defaultColDef: { minWidth: 40, sortable: true, resizable: false },
   tooltipShowDelay: 300,
+  rowHeight: REPORT_ROW_H,
   getRowId: (p) => String(p.data.id),
   rowClassRules: {
     "report__row--player": (p) => p.data?.side === "player",
@@ -135,23 +147,17 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
   const shield = (d: { shield: number; hull: number }) =>
     `${t("Shield")} ${num(d.shield)} · ${t("Hull")} ${num(d.hull)}`;
   return [
-    { colId: "thumb", headerName: "", cellRenderer: ThumbCell, sortable: false, minWidth: 40, maxWidth: 40 },
+    { colId: "thumb", headerName: "", cellRenderer: ThumbCell, sortable: false, minWidth: 72, maxWidth: 72 },
     {
       colId: "side",
       headerName: t("Side"),
-      valueGetter: (p) => (p.data?.side === "player" ? 0 : 1),
-      valueFormatter: (p) => t(p.value === 0 ? "Yours" : "Enemy"),
+      valueGetter: (p) => `${p.data?.side === "player" ? 0 : 1}${p.data?.race ?? 0}`, // your side first, then by race
+      valueFormatter: (p) =>
+        p.data ? `${t(p.data.side === "player" ? "Yours" : "Enemy")} (${t(RACES[p.data.race]?.name ?? "")})` : "",
       sort: "asc",
       sortIndex: 0,
     },
-    { colId: "name", headerName: t("Ship"), field: "name" },
-    { colId: "race", headerName: t("Race"), valueGetter: (p) => t(RACES[p.data?.race ?? -1]?.name ?? "") },
-    {
-      colId: "ships",
-      headerName: t("Ships"),
-      valueGetter: (p) => p.data?.left ?? 0,
-      valueFormatter: (p) => `${p.data?.left ?? 0} / ${p.data?.start ?? 0}`,
-    },
+    { colId: "name", headerName: t("Ship"), field: "name", tooltipField: "name" },
     {
       colId: "hull",
       headerName: t("Hull"),
@@ -165,7 +171,6 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       cellRenderer: FateCell,
       tooltipValueGetter: (p) => (p.data?.neverLaunched ? t("Stayed in hangar") : undefined),
     },
-    { colId: "killer", headerName: t("Destroyed by"), valueGetter: (p) => p.data?.killer ?? "" },
     ...kinds.map(([k, label]): ColDef<Row> => ({
       colId: k,
       headerName: t(label),
@@ -285,11 +290,10 @@ export const BattleReport = ({
       rows.map((r) => ({
         ...r,
         ship: shipById.get(r.id),
-        killer: r.killedBy === undefined ? "" : (shipById.get(r.killedBy)?.name ?? ""),
       })),
     [result], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const gridH = Math.min(data.length, 12) * ROW_H + ROW_H + 2;
+  const gridH = Math.min(data.length, 8) * REPORT_ROW_H + ROW_H + 2;
   const down = (e: ReactPointerEvent) => {
     const r = win.current!.getBoundingClientRect();
     drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
