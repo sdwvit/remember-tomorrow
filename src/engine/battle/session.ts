@@ -4,12 +4,13 @@ import { shipStrength, winProbability, type Strength } from "../ai/strength";
 import { formationOffsets } from "./formation";
 import { placeShips } from "./placement";
 import { ARENA, createShip, delta, wrapPos, type BattleRng } from "./ship";
-import { createSim, fieldScaleOf, radiusOf, shipSpeedOf, type ShipOrder, type SimShip } from "./sim";
+import { createSim, fieldScaleOf, radiusOf, shipSpeedOf, type ShipOrder, type ShipTally, type SimShip } from "./sim";
 import type {
   BattleCommand,
   BattleResult,
   BattleSession,
   BattleShip,
+  BattleShipStats,
   BattleSide,
   BattleView,
   ShipId,
@@ -112,6 +113,38 @@ const survivorsOf = (ships: BattleShip[], side: BattleSide): BattleResult["playe
   }
   return [...byName].map(([name, count]) => ({ name, count }));
 };
+
+/** The after-battle report: each ship's fate and what the sim counted for it. */
+const statsOf = (sims: SimShip[], tallies: Map<ShipId, ShipTally>): BattleShipStats[] =>
+  sims.map(({ ship }) => {
+    const t = tallies.get(ship.id)!;
+    const destroyed = ship.action === "destroyed";
+    const left = destroyed ? 0 : Math.ceil(ship.hp);
+    let fate: BattleShipStats["fate"] = "intact";
+    if (destroyed) {
+      fate = "destroyed";
+    } else if (ship.retreated) {
+      fate = "retreated";
+    } else if (ship.hp < ship.maxHp) {
+      fate = "damaged";
+    }
+    return {
+      id: ship.id,
+      side: ship.side,
+      race: ship.race,
+      name: ship.name,
+      hullClass: ship.hullClass,
+      start: Math.ceil(ship.maxHp),
+      left,
+      fate,
+      ...(t.fielded ? {} : { neverLaunched: true }),
+      shots: t.shots,
+      dealt: t.dealt,
+      taken: t.taken,
+      kills: t.kills,
+      ...(t.killedBy === undefined ? {} : { killedBy: t.killedBy }),
+    };
+  });
 
 const scatterSpot = (from: Vec2, rng: BattleRng): Vec2 => {
   const angle = ((rng() % 360) * Math.PI) / 180;
@@ -229,6 +262,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       playerSurvivors: survivorsOf(ships, "player"),
       enemySurvivors: survivorsOf(ships, "enemy"),
       ticks: tick,
+      stats: statsOf(simShips, sim.tallies()),
     };
   };
   const view = (): BattleView => ({

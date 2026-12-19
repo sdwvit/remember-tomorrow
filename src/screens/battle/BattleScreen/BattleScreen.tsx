@@ -33,6 +33,7 @@ import {
 import { spriteOf } from "../../../lib/hullSprites";
 import { useBattleMusic } from "../../../audio";
 import { BattlePanel } from "../BattlePanel/BattlePanel";
+import { BattleReport } from "../BattleReport/BattleReport";
 import { Starfield } from "../../../ui/Starfield";
 
 // The tactical battle screen (RT-190). Native HUD (0046b3b0 loads images/bt/*): a top bar, the playfield in the middle,
@@ -46,16 +47,6 @@ const HUD_MS = 100; // the HUD (bars, panel, footer) re-renders at most this oft
 const LINGER_MS = 3000; // real time the field stays on after the fight ends, before the outcome dialog
 const SPEEDS = [1, 2, 4, 8, 16] as const;
 const speedOf = (v: number): (typeof SPEEDS)[number] => SPEEDS.find((f) => f === v) ?? 1;
-
-const outcomeLabel = (r: BattleResult) => {
-  if (r.outcome === "won") {
-    return "Victory";
-  }
-  if (r.outcome === "lost") {
-    return "Defeat";
-  }
-  return "Retreated";
-};
 
 // the pan step along one axis: `neg` key pans +d, `pos` key pans -d, anything else 0
 const panStep = (key: string, neg: string, pos: string, d: number) => {
@@ -664,14 +655,7 @@ export const BattleScreen = ({
         </div>
       )}
       {!preview && over && view.result && (
-        <div className="battle__over" role="dialog">
-          <Text size={24} bold>
-            {t(outcomeLabel(view.result))}
-          </Text>
-          <PlateButton h={34} onPress={() => onFinish(view.result!)}>
-            {t("Continue")}
-          </PlateButton>
-        </div>
+        <BattleReport view={view} result={view.result} onContinue={() => onFinish(view.result!)} />
       )}
     </div>
   );

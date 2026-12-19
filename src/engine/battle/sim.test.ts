@@ -110,6 +110,26 @@ describe("battle sim", () => {
     expect(v.result!.playerSurvivors[0].name).toBe("Cruiser");
     expect(v.ships.find((x) => x.name === "Scout")!.action).toBe("destroyed");
   });
+  it("the result reports each ship's fate, shots, damage and kills", () => {
+    const v = fight(
+      [entry(6, "Cruiser", 3, [laser, rocket, beam], 60)],
+      [entry(2, "Scout", 1, [laser], 10)],
+    ).step(6000);
+    const stats = v.result!.stats!;
+    const cruiser = stats.find((x) => x.name === "Cruiser")!,
+      scout = stats.find((x) => x.name === "Scout")!;
+    expect(scout).toMatchObject({ side: "enemy", start: 1, left: 0, fate: "destroyed", killedBy: cruiser.id });
+    expect(scout.taken.hull).toBe(1); // the whole health of a one-ship stack
+    expect(cruiser).toMatchObject({ side: "player", start: 3, kills: 1 });
+    expect(["intact", "damaged"]).toContain(cruiser.fate);
+    for (const k of ["beam", "bolt", "rocket"] as const) {
+      expect(cruiser.shots[k].hit).toBeLessThanOrEqual(cruiser.shots[k].fired);
+    }
+    const hits = (x: typeof cruiser) => x.shots.beam.hit + x.shots.bolt.hit + x.shots.rocket.hit;
+    expect(hits(cruiser)).toBeGreaterThan(0);
+    expect(cruiser.dealt).toEqual(scout.taken);
+    expect(scout.dealt).toEqual(cruiser.taken);
+  });
   it("the weaker player loses", () => {
     const v = fight(
       [entry(6, "Scout", 1, [laser], 10)],

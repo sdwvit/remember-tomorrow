@@ -6,7 +6,7 @@ import type { BattleRng } from "./ship";
 import { ARENA, delta, topSpeedOf, wrapDist, wrapPos } from "./ship";
 import { createFieldGrid } from "./field";
 import type { DesignCombat } from "./combat";
-import type { BattleEffect, BattleOrderKind, BattleProjectile, BattleShip, ShipId, Vec2 } from "./types";
+import type { BattleDamage, BattleEffect, BattleOrderKind, BattleProjectile, BattleShip, BattleShotStats, ShipId, Vec2 } from "./types";
 import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../ai/equip";
 import type { WeaponMount } from "./combat";
 import { muzzleOffset } from "./muzzle";
@@ -91,6 +91,24 @@ type Flight = {
   left?: number;
 };
 type Beam = BattleProjectile & { life: number; left: number };
+
+/** What one ship did in the fight, counted by the sim for the after-battle report (no native counterpart). */
+export type ShipTally = {
+  shots: Record<BattleProjectile["kind"], BattleShotStats>;
+  dealt: BattleDamage;
+  taken: BattleDamage;
+  kills: number;
+  killedBy?: ShipId;
+  /** It was on the field at some point (not docked the whole fight). */
+  fielded: boolean;
+};
+const newTally = (): ShipTally => ({
+  shots: { beam: { fired: 0, hit: 0 }, bolt: { fired: 0, hit: 0 }, rocket: { fired: 0, hit: 0 } },
+  dealt: { shield: 0, hull: 0 },
+  taken: { shield: 0, hull: 0 },
+  kills: 0,
+  fielded: false,
+});
 
 /** Frames an effect of each kind shows (the explosion kinds table 0047a150: counter from 1, removed at the count). */
 export const EFFECT_FRAMES: Record<BattleEffect["kind"], number> = { 0: 9, 1: 9, 2: 16, 4: 25 };
@@ -196,6 +214,8 @@ export type Sim = {
   launch(s: SimShip): void;
   /** Orders a ship off the field (native Retreat): it turns to the farthest corner and flies away gaining speed. */
   retreat(s: SimShip): void;
+  /** What each ship has done so far, by id (copies). */
+  tallies(): Map<ShipId, ShipTally>;
 };
 
 /** `scale`: arena units per native unit (fieldScaleOf); weapon ranges and projectile speeds are native numbers. */
@@ -214,9 +234,28 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   let effects: BattleEffect[] = [];
   let nextEffect = 1;
   const typeOf = (s: SimShip): number => s.typeNo ?? 0;
+  const tally = new Map(ships.map((s) => [s.ship.id, newTally()]));
+  const tallyOf = (s: SimShip): ShipTally => tally.get(s.ship.id)!;
   /** A hit: a shield flash on a shielded ship (0047a2f0), else a small explosion (kind 0 rocket, 1 shot or beam, 0047a2b0); a kill adds the ship's explosion (0047a4e0). */
-  const hit = (target: SimShip, damage: number, rocket: boolean, at: Vec2): void => {
+  const hit = (shooter: SimShip, kind: BattleProjectile["kind"], target: SimShip, damage: number, at: Vec2): void => {
+    const rocket = kind === "rocket";
+    const shieldBefore = Math.max(0, target.ship.shield),
+      poolBefore = Math.max(0, target.pool),
+      wasAlive = alive(target);
     const shielded = applyDamage(target, damage);
+    const toShield = Math.min(shieldBefore, damage),
+      toHull = Math.min(poolBefore, Math.max(0, damage - shieldBefore)),
+      by = tallyOf(shooter),
+      on = tallyOf(target);
+    by.shots[kind].hit++;
+    by.dealt.shield += toShield;
+    by.dealt.hull += toHull;
+    on.taken.shield += toShield;
+    on.taken.hull += toHull;
+    if (wasAlive && !alive(target)) {
+      by.kills++;
+      on.killedBy = shooter.ship.id;
+    }
     if (damage > 0) {
       lastDamage = tick;
     }
@@ -543,6 +582,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       }
       const damage = mount.damage * mount.count;
       const kind = kindOf(mount);
+      tallyOf(s).shots[kind].fired++;
       // 00453490: the shot leaves the turret's place on the hull at the ship's heading (muzzle.ts), and is aimed at the target's centre
       const off = muzzleOffset(s.ship.bodyId, mount.hullSlot, s.ship.facing);
       const from = off ? { x: s.ship.pos.x + off.x * scale, y: s.ship.pos.y + off.y * scale } : { ...s.ship.pos };
@@ -570,7 +610,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         });
         // the beam's way in on the target's hull, toward the muzzle (the flash or explosion shows there)
         const k = d > 1e-9 ? Math.min(1, now.radius / d) : 0;
-        hit(now, damage, false, {
+        hit(s, "beam", now, damage, {
           x: now.ship.pos.x - v.x * k,
           y: now.ship.pos.y - v.y * k,
         });
@@ -612,7 +652,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
           along = Math.max(0, Math.min(f.speed, v.x * f.dir.x + v.y * f.dir.y)),
           at = { x: f.pos.x + f.dir.x * along, y: f.pos.y + f.dir.y * along };
         if (dist(at, t) <= f.target.radius) {
-          hit(f.target, f.damage, false, { x: t.x - v.x + f.dir.x * along, y: t.y - v.y + f.dir.y * along }); // next to the target, as its shield flash is measured from its centre
+          hit(f.sim, f.kind, f.target, f.damage, { x: t.x - v.x + f.dir.x * along, y: t.y - v.y + f.dir.y * along }); // next to the target, as its shield flash is measured from its centre
           return false;
         }
         f.pos = wrapPos({ x: f.pos.x + f.dir.x * f.speed, y: f.pos.y + f.dir.y * f.speed });
@@ -622,7 +662,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       const v = delta(f.pos, f.target.ship.pos),
         d = Math.hypot(v.x, v.y);
       if (d <= Math.max(f.speed, f.target.radius)) {
-        hit(f.target, f.damage, f.kind === "rocket", { x: f.target.ship.pos.x - v.x, y: f.target.ship.pos.y - v.y }); // f.pos, on the target's side of the edge
+        hit(f.sim, f.kind, f.target, f.damage, { x: f.target.ship.pos.x - v.x, y: f.target.ship.pos.y - v.y }); // f.pos, on the target's side of the edge
         return false;
       }
       if (f.kind === "rocket") {
@@ -669,6 +709,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     }
     for (const s of ships) {
       if (onField(s)) {
+        tallyOf(s).fielded = true;
         fire(s, act(s));
       }
     }
@@ -695,5 +736,17 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   ];
   const effectsView = (): BattleEffect[] => effects.map((e) => ({ ...e, pos: { ...e.pos } }));
   const sideAlive = (side: "player" | "enemy"): number => ships.filter((s) => s.ship.side === side && present(s)).length;
-  return { step, projectiles, effects: effectsView, sideAlive, sinceDamage: () => tick - lastDamage, checkHoming, launch, retreat };
+  const tallies = (): Map<ShipId, ShipTally> =>
+    new Map(
+      [...tally].map(([id, t]) => [
+        id,
+        {
+          ...t,
+          shots: { beam: { ...t.shots.beam }, bolt: { ...t.shots.bolt }, rocket: { ...t.shots.rocket } },
+          dealt: { ...t.dealt },
+          taken: { ...t.taken },
+        },
+      ]),
+    );
+  return { step, projectiles, effects: effectsView, sideAlive, sinceDamage: () => tick - lastDamage, checkHoming, launch, retreat, tallies };
 };

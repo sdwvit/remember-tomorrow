@@ -21,7 +21,7 @@ const FORMATIONS: [BattleFormation, string][] = [
   ["tripleHammer", "Triple hammer"],
 ];
 // The card picture: the ship's own isometric sprite (finest zoom column), nose to the right-down like the native card; drawn once the sheet has loaded.
-const Thumb = ({ ship }: { ship: BattleShip }) => {
+export const Thumb = ({ ship, className = "battlepanel__thumb" }: { ship: BattleShip; className?: string }) => {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let id = 0,
@@ -57,7 +57,7 @@ const Thumb = ({ ship }: { ship: BattleShip }) => {
     draw();
     return () => clearTimeout(id);
   }, [ship.bodyId, ship.race, ship.hullClass]);
-  return <canvas ref={ref} width={96} height={72} className="battlepanel__thumb" />;
+  return <canvas ref={ref} width={96} height={72} className={className} />;
 };
 
 export const BattlePanel = ({

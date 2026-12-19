@@ -122,6 +122,37 @@ export type BattleResult = {
   playerSurvivors: { name: string; count: number }[];
   enemySurvivors: { name: string; count: number }[];
   ticks: number;
+  /** Every ship of both sides as the fight ended, with what it did (the screen's after-battle report). Absent = not recorded. */
+  stats?: BattleShipStats[];
+};
+
+/** Shots of one weapon kind: fired, and how many of them reached their target (the rest missed or lost their target). */
+export type BattleShotStats = { fired: number; hit: number };
+/** Damage split into what the shield took and what came off the hull (the group's health, so hull damage is ships lost). */
+export type BattleDamage = { shield: number; hull: number };
+
+/** One ship (stack) of the fight, as the after-battle report lists it. */
+export type BattleShipStats = {
+  id: ShipId;
+  side: BattleSide;
+  race: number;
+  name: string;
+  hullClass: BattleHullClass;
+  /** Ships in the stack at the start and at the end (the group's health, rounded up). */
+  start: number;
+  left: number;
+  /** destroyed; retreated (left by the retreat link, with what was left of it); damaged (lost some of its health); intact. */
+  fate: "destroyed" | "retreated" | "damaged" | "intact";
+  /** It spent the whole fight in its carrier's hangar. */
+  neverLaunched?: boolean;
+  /** beam = laser, bolt = impulse (plasma), rocket = missile. */
+  shots: Record<BattleProjectile["kind"], BattleShotStats>;
+  dealt: BattleDamage;
+  taken: BattleDamage;
+  /** Enemy stacks it finished off. */
+  kills: number;
+  /** The ship whose shot destroyed it. */
+  killedBy?: ShipId;
 };
 
 /** The whole state the screen draws; a fresh object every tick (the screen may keep the previous one for interpolation). */
