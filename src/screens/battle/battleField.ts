@@ -111,6 +111,13 @@ export const stepCam = (pr: Proj, fieldScale: number, dpr: number, dir: 1 | -1, 
   return zoomCam(pr, nextSpriteScale(s, dir) / s, mx, my, zmax);
 };
 
+/** The closest zoom of a projection: the one where S reaches SPRITE_S_MAX (never below the current zoom, so a closer start is kept). */
+export const zoomLimit = (pr: Proj, fieldScale: number, dpr: number): number =>
+  Math.max(pr.cam.zoom, (pr.cam.zoom * SPRITE_S_MAX) / Math.max(1e-9, spriteScale(pr, fieldScale, dpr)));
+/** Any zoom factor (a pinch, a trackpad pinch, the zoom slider) around a canvas point, kept within ZMIN..zoomLimit. */
+export const scaleCam = (pr: Proj, fieldScale: number, dpr: number, factor: number, mx: number, my: number): Cam =>
+  zoomCam(pr, factor, mx, my, zoomLimit(pr, fieldScale, dpr));
+
 /** The ship under a canvas pixel: the nearest hull centre within its drawn radius (at least 6 px so tiny far ships can be hit); ties go to the one nearer the viewer. Destroyed ships cannot be picked. */
 export const shipAt = (view: BattleView, pr: Proj, sx: number, sy: number): BattleShip | null => {
   let best: BattleShip | null = null,

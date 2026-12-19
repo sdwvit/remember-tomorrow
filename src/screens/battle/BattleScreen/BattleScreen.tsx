@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import "./BattleScreen.css";
 import { Text } from "../../../ui/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { useGame } from "../../../app/store";
 import type { BattleResult, BattleSession, BattleShip, BattleView } from "../../../engine/battle/types";
-import { pan, type Cam } from "../camera";
+import { pan, ZMIN, type Cam } from "../camera";
 import {
   drawField,
   drawMinimap,
@@ -25,6 +25,8 @@ import {
   shipsInBox,
   ownSelected,
   stepCam,
+  scaleCam,
+  zoomLimit,
   type SelBox,
 } from "../battleField";
 import { spriteOf } from "../../../lib/hullSprites";
@@ -99,6 +101,15 @@ export const BattleScreen = ({
     moved: boolean;
   } | null>(null);
   const box = useRef<SelBox>(null);
+  const [, redraw] = useReducer((n: number) => n + 1, 0); // the zoom slider follows a zoom made while the fight is paused
+  // touch pointers on the field; with two down they pinch (zoom by their spread, pan by their midpoint) and no click or box comes of them
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ from: Cam; d0: number; mx: number; my: number } | null>(null);
+  const pinchState = () => {
+    const [a, b] = [...touches.current.values()];
+    const r = rect()!;
+    return { d: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
+  };
   const mini = useRef<HTMLCanvasElement>(null);
   // The panel and footer are laid out in px: scale them with the window height (1 up to 1080 px, 2 at 4K) so they stay readable on big screens.
   const [ui, setUi] = useState(() => Math.min(3, Math.max(1, window.innerHeight / 1080)));
@@ -172,6 +183,43 @@ export const BattleScreen = ({
       mx ?? r.width / 2,
       my ?? r.height / 2,
     );
+    redraw();
+  };
+  // the zoom slider: log scale from ZMIN (0) to the closest zoom (1), around the field's centre
+  const zoomRange = (): { pr: ReturnType<typeof proj>; lo: number; hi: number } | null => {
+    const r = rect();
+    if (!r || r.width <= 0) {
+      return null;
+    }
+    const pr = proj(r);
+    const hi = zoomLimit(pr, latest.current.fieldScale ?? 1 / 16, window.devicePixelRatio || 1);
+    return { pr, lo: ZMIN, hi: Math.max(hi, ZMIN * 1.01) };
+  };
+  const zoomPos = () => {
+    const z = zoomRange();
+    return z ? Math.min(1, Math.max(0, Math.log(z.pr.cam.zoom / z.lo) / Math.log(z.hi / z.lo))) : 0;
+  };
+  const zoomToPos = (x: number) => {
+    const z = zoomRange();
+    if (z) {
+      scaleBy((z.lo * Math.pow(z.hi / z.lo, x)) / z.pr.cam.zoom);
+    }
+  };
+  // any zoom factor around a canvas point (the centre by default): a pinch, a trackpad pinch, the zoom slider
+  const scaleBy = (factor: number, mx?: number, my?: number) => {
+    const r = rect();
+    if (!r || r.width <= 0) {
+      return;
+    }
+    cam.current = scaleCam(
+      proj(r),
+      latest.current.fieldScale ?? 1 / 16,
+      window.devicePixelRatio || 1,
+      factor,
+      mx ?? r.width / 2,
+      my ?? r.height / 2,
+    );
+    redraw();
   };
   const lastWheel = useRef(0);
   // the wheel must be non-passive to stop the page scroll; one step per notch, not per event of a fast wheel (as the ship designer)
@@ -182,11 +230,16 @@ export const BattleScreen = ({
     }
     const on = (e: WheelEvent) => {
       e.preventDefault();
+      const r = el.getBoundingClientRect();
+      if (e.ctrlKey) {
+        // a trackpad pinch (the browser sends it as a ctrl + wheel): a smooth zoom around the cursor
+        scaleBy(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+        return;
+      }
       if (e.timeStamp - lastWheel.current < 70) {
         return;
       }
       lastWheel.current = e.timeStamp;
-      const r = el.getBoundingClientRect();
       zoomBy(e.deltaY < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top);
     };
     el.addEventListener("wheel", on, { passive: false });
@@ -206,6 +259,7 @@ export const BattleScreen = ({
         zoomBy(-1);
       } else if (e.key === "Home") {
         cam.current = null;
+        redraw();
       } else if (e.key === "Escape") {
         setPanel((p) => !p);
         setArmed(null);
@@ -257,6 +311,19 @@ export const BattleScreen = ({
     return () => window.removeEventListener("keydown", on);
   });
   const onDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch") {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      if (touches.current.size >= 2) {
+        drag.current = null;
+        box.current = null;
+        if (touches.current.size === 2 && rect()) {
+          const p = pinchState();
+          pinch.current = { from: cam.current ?? home(), d0: p.d, mx: p.mx, my: p.my };
+        }
+        return;
+      }
+    }
     if (e.button > 2) {
       return;
     }
@@ -273,6 +340,20 @@ export const BattleScreen = ({
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };
   const onMove = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch" && touches.current.has(e.pointerId)) {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const pc = pinch.current,
+        r = rect();
+      if (pc && touches.current.size >= 2 && r && r.width > 0) {
+        const p = pinchState();
+        const fs = latest.current.fieldScale ?? 1 / 16,
+          dpr = window.devicePixelRatio || 1;
+        const zoomed = scaleCam(projection(pc.from, r.width, r.height, view.arena), fs, dpr, p.d / pc.d0, pc.mx, pc.my);
+        cam.current = pan(zoomed, projection(zoomed, r.width, r.height, view.arena).scale, p.mx - pc.mx, p.my - pc.my);
+        redraw();
+        return;
+      }
+    }
     const d = drag.current,
       r = rect();
     if (!d || !r) {
@@ -296,7 +377,14 @@ export const BattleScreen = ({
       cam.current = pan(d.from, p.scale, dx, dy);
     }
   };
+  const endTouch = (e: React.PointerEvent) => {
+    touches.current.delete(e.pointerId);
+    if (touches.current.size < 2) {
+      pinch.current = null;
+    }
+  };
   const onUp = (e: React.PointerEvent) => {
+    endTouch(e);
     const d = drag.current,
       r = rect();
     drag.current = null;
@@ -444,7 +532,8 @@ export const BattleScreen = ({
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
-          onPointerCancel={() => {
+          onPointerCancel={(e) => {
+            endTouch(e);
             drag.current = null;
             box.current = null;
           }}
@@ -481,18 +570,36 @@ export const BattleScreen = ({
               {t(view.paused ? "Play" : "Pause")}
             </PlateButton>
           )}
-          {SPEEDS.map((f) => (
-            <PlateButton
-              key={f}
-              w={96}
-              h={34}
-              selected={speed === f}
-              onPress={() => {
+          <label className="battle__slider">
+            <Text size={16}>{t("Speed")}</Text>
+            <input
+              type="range"
+              min={0}
+              max={SPEEDS.length - 1}
+              step={1}
+              value={SPEEDS.indexOf(speed)}
+              aria-label={t("Speed")}
+              onChange={(e) => {
+                const f = SPEEDS[Number(e.target.value)];
                 setSpeed(f);
                 session.command({ type: "speed", factor: f });
               }}
-            >{`x${f}`}</PlateButton>
-          ))}
+            />
+            <Text size={16}>{`x${speed}`}</Text>
+          </label>
+          <label className="battle__slider">
+            <Text size={16}>{t("Zoom")}</Text>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={zoomPos()}
+              aria-label={t("Zoom")}
+              onChange={(e) => zoomToPos(Number(e.target.value))}
+            />
+            <Text size={16}>{`${Math.round((cam.current ?? home()).zoom * 100)}%`}</Text>
+          </label>
           <PlateButton
             w={96}
             h={34}

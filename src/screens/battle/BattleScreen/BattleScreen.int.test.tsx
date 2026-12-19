@@ -82,7 +82,12 @@ describe("battle screen", () => {
     const { unmount } = render(<BattleScreen session={s} onFinish={() => {}} />);
     expect(s.view().paused).toBe(true);
     expect(cmds).toContainEqual({ type: "speed", factor: 2 });
-    expect(btn("x2").querySelector(".is-lit, .is-hover")).not.toBeNull(); // x2 is the selected speed
+    const slider = screen.getByLabelText("Speed") as HTMLInputElement;
+    expect(slider.value).toBe("1"); // x2: the second of the 5 steps
+    expect(screen.getByText("x2")).toBeTruthy();
+    fireEvent.change(slider, { target: { value: "4" } });
+    expect(cmds).toContainEqual({ type: "speed", factor: 16 });
+    expect(screen.getByText("x16")).toBeTruthy();
     unmount();
     useGame.setState((g) => ({
       settings: { ...g.settings, battleStartPaused: false, battleSpeed: 1 },
@@ -90,6 +95,36 @@ describe("battle screen", () => {
     const s2 = stubBattle();
     render(<BattleScreen session={s2} onFinish={() => {}} />);
     expect(s2.view().paused).toBe(false); // the default: the fight runs at once
+  });
+
+  it("zoom: the labelled slider, a two-finger pinch and a trackpad pinch (ctrl + wheel) scale the field; the label shows the zoom", () => {
+    render(<BattleScreen session={stubBattle()} onFinish={() => {}} />);
+    const c = screen.getByTestId("battle-field");
+    c.getBoundingClientRect = () => BOX as DOMRect;
+    const zoom = screen.getByLabelText("Zoom") as HTMLInputElement;
+    expect(zoom.closest("label")!.textContent).toContain("Zoom");
+    expect(screen.getByLabelText("Speed").closest("label")!.textContent).toContain("Speed");
+    const pct = () => Number(zoom.closest("label")!.textContent!.match(/(\d+)%/)![1]);
+    const z0 = pct();
+    fireEvent.change(zoom, { target: { value: "1" } });
+    const zMax = pct();
+    expect(zMax).toBeGreaterThan(z0);
+    fireEvent.change(zoom, { target: { value: "0" } });
+    expect(pct()).toBe(50); // ZMIN
+    // two fingers spread from 100 px apart to 300: three times closer
+    const touch = (type: "pointerDown" | "pointerMove" | "pointerUp", id: number, x: number) =>
+      fireEvent[type](c, { pointerId: id, pointerType: "touch", clientX: x, clientY: 300, button: 0 });
+    touch("pointerDown", 1, 450);
+    touch("pointerDown", 2, 550);
+    touch("pointerMove", 1, 350);
+    touch("pointerMove", 2, 650);
+    expect(pct()).toBe(150);
+    touch("pointerUp", 1, 350);
+    touch("pointerUp", 2, 650);
+    // a trackpad pinch out
+    const before = pct();
+    fireEvent.wheel(c, { deltaY: -50, ctrlKey: true, clientX: 500, clientY: 300 });
+    expect(pct()).toBeGreaterThan(before);
   });
 
   it("runs the sim on its timer when unpaused and shows the result; Continue closes the battle and returns to the star map", () => {
