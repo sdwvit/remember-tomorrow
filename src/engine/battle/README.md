@@ -28,7 +28,7 @@ Owner: rt-w1. The player's fights at a star are played by the player; AI-vs-AI f
 ## Model
 
 - hp = the group's health (native group +0x24, our `count`; ship record +0x44). Impact 004720f0: the shield takes the damage first, what it cannot absorb comes off hp in full (ship record +0x58 is 1.0; the design's pass share is not read by impacts).
-- One sim tick = 4 native frames; arena 768 x 576 shows the whole native field, sized per battle from the ship widths and the longest weapon reach (0045d970: 4096 x 3072 at least, 49152 x 36864 at most). Weapon ranges, ship widths and projectile speeds share the native unit and are scaled together (`fieldScaleOf`), so a 900 blaster reaches 169 units in the smallest field and a light cruiser (800 wide) is 150 units across.
+- One sim tick = 1 native frame (40 a real second at speed 1; the screen steps the sim from requestAnimationFrame, so ships move every frame); speeds and periods tuned for the old 4-frame tick are scaled by `TUNED_TICK_SHARE`; arena 768 x 576 shows the whole native field, sized per battle from the ship widths and the longest weapon reach (0045d970: 4096 x 3072 at least, 49152 x 36864 at most). Weapon ranges, ship widths and projectile speeds share the native unit and are scaled together (`fieldScaleOf`), so a 900 blaster reaches 169 units in the smallest field and a light cruiser (800 wide) is 150 units across.
 
 ## Approximations and deviations
 

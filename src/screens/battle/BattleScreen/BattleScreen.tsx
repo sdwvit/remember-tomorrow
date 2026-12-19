@@ -5,6 +5,7 @@ import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { useGame } from "../../../app/store";
 import type { BattleResult, BattleSession, BattleShip, BattleView } from "../../../engine/battle/types";
+import { NATIVE_FPS } from "../../../engine/battle/sim";
 import { pan, ZMIN, type Cam } from "../camera";
 import {
   drawField,
@@ -38,7 +39,10 @@ import { Starfield } from "../../../ui/Starfield";
 // a footer with pause / speed / hold / retreat. It only reads a BattleView and sends BattleCommands (engine/battle/types.ts); the session runs the sim.
 // The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with own ships selected to attack it (with none, the click selects the enemy ship; a drag box over both sides keeps only the player's), click or drag-box empty space to clear the selection (shift keeps it). Right click with own ships selected: on one of them opens the command panel, on an enemy ship or empty space puts that attack / move on top of their orders (they resume the old ones after).
 
-const TICK_MS = 100; // real time between sim steps at speed 1
+const TICK_MS = 1000 / NATIVE_FPS; // real time a sim tick (one native frame) takes at speed 1; the animation frame loop steps the sim as many ticks as are due
+const MAX_FRAME_MS = 250; // a longer gap between animation frames (a hidden tab, a stall) counts as this much: the fight does not race to catch up
+const STEP_BUDGET_MS = 8; // sim time a frame may take: a big fight at a high speed runs slower than asked instead of dropping frames
+const HUD_MS = 100; // the HUD (bars, panel, footer) re-renders at most this often while the fight runs; the field is drawn every frame
 const LINGER_MS = 3000; // real time the field stays on after the fight ends, before the outcome dialog
 const SPEEDS = [1, 2, 4, 8, 16] as const;
 const speedOf = (v: number): (typeof SPEEDS)[number] => SPEEDS.find((f) => f === v) ?? 1;
@@ -76,7 +80,7 @@ export const BattleScreen = ({
 }) => {
   const t = useT();
   useBattleMusic(!preview); // the real battle plays the battle track; the Settings backdrop stays silent
-  const [view, setView] = useState<BattleView>(() => session.view());
+  const [, setHud] = useState<BattleView>(() => session.view());
   const liveSpeed = useGame((g) => g.settings.battleSpeed);
   const [speed0, setSpeed] = useState<(typeof SPEEDS)[number]>(() => {
     return speedOf(useGame.getState().settings.battleSpeed);
@@ -86,8 +90,13 @@ export const BattleScreen = ({
     speed = speedOf(liveSpeed);
   }
   const canvas = useRef<HTMLCanvasElement>(null);
-  const latest = useRef(view);
-  latest.current = view; // the draw loop reads the newest view without restarting
+  const latest = useRef<BattleView>(null!);
+  latest.current ??= session.view(); // the newest view: the frame loop steps and draws it, input hit-tests it, the HUD renders it
+  const view = latest.current;
+  const setView = (v: BattleView) => {
+    latest.current = v;
+    setHud(v);
+  };
   const battleZoom = useGame((g) => g.settings.battleZoom);
   const zoom0 = useRef(battleZoom);
   zoom0.current = battleZoom; // the Battle settings' default zoom, read live (the settings preview follows the slider)
@@ -144,14 +153,9 @@ export const BattleScreen = ({
     const id = setTimeout(() => setOver(true), LINGER_MS);
     return () => clearTimeout(id);
   }, [done]);
-  // The screen's own timer drives the sim; the session keeps pause, so a paused battle just steps nothing.
-  useEffect(() => {
-    if (!preview && (over || view.paused)) {
-      return;
-    }
-    const id = setInterval(() => setView(session.step(speed)), TICK_MS);
-    return () => clearInterval(id);
-  }, [session, speed, over, view.paused, preview]);
+  // The animation frame loop below drives the sim (the ticks due at this speed each frame); the session keeps pause, so a paused battle just steps nothing.
+  const running = useRef({ on: false, speed: 1 });
+  running.current = { on: preview || !(over || view.paused), speed };
   const pings = useRef<OrderPing[]>([]); // feedback at the target of a right-click order (battleField pingOf), drawn for PING_MS of real time
   const send = (cmd: Parameters<BattleSession["command"]>[0]) => {
     session.command(cmd);
@@ -391,6 +395,7 @@ export const BattleScreen = ({
     }
   };
   const onUp = (e: React.PointerEvent) => {
+    const view = latest.current; // the field as drawn now, not as the HUD last rendered
     endTouch(e);
     const d = drag.current,
       r = rect();
@@ -454,10 +459,42 @@ export const BattleScreen = ({
     const p = minimapToWorld(view.arena, m.width, m.height, e.clientX - m.left, e.clientY - m.top);
     cam.current = { ...(cam.current ?? home()), cx: p.x, cy: p.y };
   };
-  // requestAnimationFrame draw loop: the backing store follows the box size times devicePixelRatio; no 2D context (happy-dom) just skips drawing.
+  // requestAnimationFrame loop: steps the sim by the ticks due since the last frame (TICK_MS each at speed 1), then draws the field;
+  // the backing store follows the box size times devicePixelRatio; no 2D context (happy-dom) just skips drawing.
   useEffect(() => {
-    let raf = 0;
+    let raf = 0,
+      last = performance.now(),
+      due = 0, // ticks owed, a fraction carried to the next frame
+      tickCost = 0.1, // ms the sim takes a tick, measured
+      hudAt = 0,
+      ended = latest.current.result !== null;
     const frame = () => {
+      const now = performance.now(),
+        dt = Math.min(MAX_FRAME_MS, Math.max(0, now - last));
+      last = now;
+      const run = running.current;
+      if (run.on) {
+        due += (dt * run.speed) / TICK_MS;
+        let n = Math.floor(due);
+        if (n > 0) {
+          due -= n;
+          const fit = Math.max(1, Math.floor(STEP_BUDGET_MS / tickCost));
+          if (n > fit) {
+            n = fit; // over budget: the ticks left are dropped, not owed
+            due = 0;
+          }
+          latest.current = session.step(n);
+          tickCost = tickCost * 0.8 + ((performance.now() - now) / n) * 0.2; // ms a tick, smoothed
+          // at once when the fight ends or the session pauses itself, else every HUD_MS
+          if (now - hudAt >= HUD_MS || (latest.current.result !== null) !== ended || latest.current.paused) {
+            ended = latest.current.result !== null;
+            hudAt = now;
+            setHud(latest.current);
+          }
+        }
+      } else {
+        due = 0;
+      }
       const c = canvas.current,
         ctx = c?.getContext("2d");
       if (c && ctx) {
@@ -468,7 +505,8 @@ export const BattleScreen = ({
           c.width = Math.round(w * dpr);
           c.height = Math.round(h * dpr);
         }
-        const pr = projection(cam.current ?? home(), w, h, latest.current.arena);
+        const shown = latest.current;
+        const pr = projection(cam.current ?? home(), w, h, shown.arena);
         const mc = mini.current,
           mctx = mc?.getContext("2d");
         if (mc && mctx) {
@@ -478,21 +516,21 @@ export const BattleScreen = ({
             mc.width = Math.round(mw * dpr);
             mc.height = Math.round(mh * dpr);
           }
-          drawMinimap(mctx, latest.current, pr, mw, mh, dpr);
+          drawMinimap(mctx, shown, pr, mw, mh, dpr);
         }
-        drawField(ctx, latest.current, pr, dpr, box.current, {
+        drawField(ctx, shown, pr, dpr, box.current, {
           sprite: spriteOf,
           projectiles: useGame.getState().settings.battleShowProjectiles,
           orders: useGame.getState().settings.battleShowOrders,
           pings: pings.current,
-          now: performance.now(),
+          now,
         });
       }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [session]);
   const alive = (side: BattleShip["side"]) =>
     ships.filter((s) => s.side === side && s.action !== "destroyed" && !s.docked && !s.retreated).length;
   return (

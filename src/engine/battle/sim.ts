@@ -11,10 +11,18 @@ import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../ai/equip";
 import type { WeaponMount } from "./combat";
 import { muzzleOffset } from "./muzzle";
 
-/** One sim tick = this many native frames (the native loop runs ~4x more often than a screen needs). */
-export const NATIVE_FRAMES_PER_TICK = 4;
+/** One sim tick = this many native frames: one, so the screen (which steps the sim from requestAnimationFrame) moves ships every native frame. */
+export const NATIVE_FRAMES_PER_TICK = 1;
+/** Native frames a real second at speed 1. */
+export const NATIVE_FPS = 40;
+/** The tuned numbers below (speeds, periods in ticks) were set for a tick of 4 native frames: this share of them makes one tick. */
+export const TUNED_TICK_SHARE = NATIVE_FRAMES_PER_TICK / 4;
+/** Ship speed: at least MIN_SPEED world units per 4 native frames, else the design's top speed times SPEED_SCALE. */
 export const MIN_SPEED = 0.4;
 export const SPEED_SCALE = 0.1;
+/** A design's top speed in world units per tick (before a "match speed" cap). */
+export const shipSpeedOf = (combat: DesignCombat): number =>
+  Math.max(MIN_SPEED, topSpeedOf(combat) * SPEED_SCALE) * TUNED_TICK_SHARE;
 /** A weapon whose projectile speed is at least this is a beam: it hits the moment it fires. */
 const BEAM_SPEED = 1000;
 /** A docked fighter of an independent carrier launches when an enemy comes this close to the carrier. */
@@ -22,13 +30,13 @@ const AUTO_LAUNCH_RANGE = 160;
 /** A fighter this close to its carrier can dock; an escort stays this many radii from its charge. */
 const DOCK_DISTANCE = 12;
 const ESCORT_RADII = 3;
-const RETARGET_EVERY_TICKS = 8; // 004575d0 retargets every 8 frames of its own timer
+const RETARGET_EVERY_TICKS = Math.round(8 / TUNED_TICK_SHARE); // 004575d0 retargets every 8 frames of its own timer (tuned: 8 ticks of 4 frames)
 const HOLD_FRACTION = 0.8;
 /** Body types below this (fighter, interceptor, heavy fighter; smaller than the assault shuttle) do not hold still in a fight: they circle their target (NOT NATIVE). */
 const AGILE_BELOW_TYPE = 3;
 /** A circling ship weaves between this fraction of its holding distance and all of it, once every WEAVE_TICKS. */
 const WEAVE_MIN = 0.6;
-const WEAVE_TICKS = 60;
+const WEAVE_TICKS = Math.round(60 / TUNED_TICK_SHARE);
 /** A bolt flies on this far past the point it was aimed at before it is gone (a miss), in target radii plus a share of the shot's length (NOT NATIVE: native shots home).
  * While no big ship (body type >= AGILE_BELOW_TYPE) with guns is left on the field (checked once a real second), bolts home instead: circling small craft would otherwise never hit each other. */
 const BOLT_OVERSHOOT = 0.25;
@@ -84,8 +92,8 @@ type Beam = BattleProjectile & { life: number; left: number };
 
 /** Frames an effect of each kind shows (the explosion kinds table 0047a150: counter from 1, removed at the count). */
 export const EFFECT_FRAMES: Record<BattleEffect["kind"], number> = { 0: 9, 1: 9, 2: 16, 4: 25 };
-/** Rocket trail points kept, in ticks (10 native frames of smoke at 4 frames a tick). */
-const TRAIL_TICKS = 3;
+/** Rocket trail points kept, one a tick: enough for 10 native frames of smoke (shots.ts smokePoints). */
+const TRAIL_TICKS = Math.ceil(9 / NATIVE_FRAMES_PER_TICK);
 
 /** Native ship extent (width, 00464470) by body type number 0..10, in 1/32 field units: fighter 32, interceptor 35, heavy fighter 38, shuttle 50, corvette 640 (= combat satellite), light cruiser 800, heavy cruiser 960, battlecruiser 1200, dreadnought 1760 (= orbital platform). */
 const NATIVE_WIDTH = [32, 35, 38, 50, 640, 800, 960, 1200, 1760, 640, 1760];
@@ -284,7 +292,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   };
 
   const maxSpeedOf = (s: SimShip): number => {
-    const ownTop = Math.max(MIN_SPEED, topSpeedOf(s.combat) * SPEED_SCALE);
+    const ownTop = shipSpeedOf(s.combat);
     return s.speedCap === null ? ownTop : Math.min(ownTop, s.speedCap);
   };
   const ARRIVE_EPS = 1e-6;
@@ -369,7 +377,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       WEAVE_MIN + ((1 - WEAVE_MIN) * (1 + Math.sin(((tick + s.ship.id * 17) * 2 * Math.PI) / WEAVE_TICKS))) / 2;
     const r = Math.max(hold * weave, target.radius + s.radius);
     const turn = s.ship.id % 2 === 0 ? 1 : -1;
-    const ahead = Math.min(1.5, Math.max(0.5, (3 * maxSpeedOf(s)) / r)); // aim a little ahead on the circle so the ship keeps its speed
+    const ahead = Math.min(1.5, Math.max(0.5, (3 * maxSpeedOf(s)) / TUNED_TICK_SHARE / r)); // aim a little ahead on the circle so the ship keeps its speed
     const out = delta(c, s.ship.pos),
       a = (d > 1e-9 ? Math.atan2(out.y, out.x) : 0) + turn * ahead;
     moveToward(s, { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r }, 0);
@@ -621,7 +629,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   const step = (): void => {
     tick++;
-    // a beam shows its life out (one tick = 4 native frames), effects run their frames
+    // a beam shows its life out (NATIVE_FRAMES_PER_TICK frames a tick), effects run their frames
     beams = beams.filter((b) => {
       b.left -= NATIVE_FRAMES_PER_TICK;
       b.age = (b.age ?? 0) + NATIVE_FRAMES_PER_TICK;

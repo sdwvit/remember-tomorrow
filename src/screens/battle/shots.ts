@@ -1,5 +1,6 @@
 import { assetUrl } from "../../lib/assetUrl";
 import type { BattleEffect, BattleProjectile, Vec2 } from "../../engine/battle/types";
+import { NATIVE_FRAMES_PER_TICK } from "../../engine/battle/sim";
 
 // Projectiles, explosions and shield flashes drawn the way the original draws them (Allegro primitives; only explosions are sprites).
 // The numbers come from public/json/battle/shots/manifest.json (tools/assets/web_battle_shots.py in the RE project), which also documents each routine:
@@ -317,13 +318,13 @@ const drawImpulse = (ctx: CanvasRenderingContext2D, pr: ShotsProj, p: BattleProj
 };
 
 // ---- rockets (00465d30): an additive smoke trail of white hexagons, then the body, a small red-tipped white dart ----
-/** The smoke points of a rocket, one per native frame back along its path (the trail keeps one point a tick, 4 frames apart). */
+/** The smoke points of a rocket, one per native frame back along its path (the trail keeps one point a tick, NATIVE_FRAMES_PER_TICK frames apart). */
 export const smokePoints = (pos: Vec2, trail: readonly Vec2[] = []): Vec2[] => {
   const path = [pos, ...trail],
     out: Vec2[] = [];
   for (let j = 0; j < 10; j++) {
-    const seg = Math.floor(j / 4),
-      t = (j % 4) / 4;
+    const seg = Math.floor(j / NATIVE_FRAMES_PER_TICK),
+      t = (j % NATIVE_FRAMES_PER_TICK) / NATIVE_FRAMES_PER_TICK;
     if (seg + 1 >= path.length) {
       if (t === 0 && seg < path.length) {
         out.push(path[seg]);

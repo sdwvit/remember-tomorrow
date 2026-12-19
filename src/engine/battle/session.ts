@@ -2,8 +2,8 @@
 import type { BattleSides, SideEntry } from "./sides";
 import { formationOffsets } from "./formation";
 import { placeShips } from "./placement";
-import { ARENA, createShip, delta, topSpeedOf, wrapPos, type BattleRng } from "./ship";
-import { createSim, fieldScaleOf, MIN_SPEED, radiusOf, SPEED_SCALE, type ShipOrder, type SimShip } from "./sim";
+import { ARENA, createShip, delta, wrapPos, type BattleRng } from "./ship";
+import { createSim, fieldScaleOf, radiusOf, shipSpeedOf, type ShipOrder, type SimShip } from "./sim";
 import type {
   BattleCommand,
   BattleResult,
@@ -290,7 +290,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   };
   const speedCommand = (ids: ShipId[], matched: boolean): void => {
     const group = mine(ids).filter((s) => !s.ship.docked);
-    const slowest = Math.min(...group.map((s) => Math.max(MIN_SPEED, topSpeedOf(s.combat) * SPEED_SCALE)));
+    const slowest = Math.min(...group.map((s) => shipSpeedOf(s.combat)));
     for (const s of group) {
       s.speedCap = matched ? slowest : null;
     }

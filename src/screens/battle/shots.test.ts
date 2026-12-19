@@ -26,9 +26,10 @@ describe("native shot shapes", () => {
   });
   it("rocket smoke steps back along the trail a native frame at a time, at most 10 puffs", () => {
     expect(smokePoints({ x: 0, y: 0 })).toEqual([{ x: 0, y: 0 }]);
-    const pts = smokePoints({ x: 0, y: 0 }, [{ x: 4, y: 0 }]);
-    expect(pts).toEqual([0, 1, 2, 3, 4].map((x) => ({ x, y: 0 })));
-    expect(smokePoints({ x: 0, y: 0 }, [{ x: 4, y: 0 }, { x: 8, y: 0 }, { x: 12, y: 0 }])).toHaveLength(10);
+    // a tick is one native frame (NATIVE_FRAMES_PER_TICK): one puff per trail point
+    expect(smokePoints({ x: 0, y: 0 }, [{ x: 4, y: 0 }])).toEqual([0, 4].map((x) => ({ x, y: 0 })));
+    const trail = Array.from({ length: 12 }, (_, i) => ({ x: i + 1, y: 0 }));
+    expect(smokePoints({ x: 0, y: 0 }, trail)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((x) => ({ x, y: 0 })));
   });
   it("an explosion takes the first sheet whose size bound is above its on-screen size", () => {
     const m = { effects: { "1": ["S", "M", "L"] }, sizeBounds: { "1": [10, 40] }, sizeAbove: { "1": 2 } };

@@ -52,6 +52,8 @@ it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of 
     if (i === 6500) {
       expect(s.view().result).toBeNull(); // no tick cap: 6500 ticks in, the fight goes on
       clock = BATTLE_MS; // until the real-time cut
+    } else if (i > 6500) {
+      clock += 100; // then the real-time linger before the next fight
     }
     const v = s.step(1);
     projectiles += v.projectiles.length;

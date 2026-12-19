@@ -127,7 +127,7 @@ describe("deployment phase", () => {
     s.command({ type: "start" });
     s.command({ type: "hold", ships: [cruiser] });
     s.command({ type: "move", ships: [cruiser], to: { x: 30, y: 100 } });
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 160; i++) {
       s.step(1);
       const x = s.view().ships.find((v) => v.id === cruiser)!.pos.x;
       expect(x >= w - 2 || x <= 30).toBe(true); // never back across the middle
@@ -239,7 +239,7 @@ describe("orders", () => {
     const s = make(false, [rocket]);
     const c = idOf(s, "Cruiser", 0);
     s.command({ type: "missiles", ships: [c], mode: "allow-one" });
-    s.step(400);
+    s.step(1600);
     expect(s.view().ships.find((x) => x.id === c)!.missiles).toBe("forbid");
   });
   it("to hangars sends a launched fighter back into its carrier", () => {
