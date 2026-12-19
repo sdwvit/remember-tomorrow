@@ -352,7 +352,7 @@ export const BattleReport = ({
           />
         </div>
         <footer className="report__footer">
-          <PlateButton h={34} onPress={onContinue}>
+          <PlateButton w={160} h={40} onPress={onContinue}>
             {t("Continue")}
           </PlateButton>
         </footer>

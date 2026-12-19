@@ -234,8 +234,10 @@
   color: #ff7a6a;
 }
 .report__footer {
+  flex: none; /* the window is a flex column: never squeeze the button row */
   display: flex;
   justify-content: flex-end;
+  padding: 6px 8px 4px;
 }
 
 @media (max-width: 720px) {
