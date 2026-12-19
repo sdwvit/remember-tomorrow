@@ -184,7 +184,7 @@ export const orderForShip = (view: BattleView, s: BattleShip, shift: boolean): B
   return { type: "select", ships: shift ? [...new Set([...view.selected, s.id])] : [s.id] };
 };
 
-/** What a plain click at a canvas pixel does: a ship under it as above, else a move of the selection to the world point. */
+/** What a plain click at a canvas pixel does: a ship under it as above; empty space clears the selection (shift keeps it; moves are right clicks). */
 export const orderForClick = (
   view: BattleView,
   pr: Proj,
@@ -196,9 +196,7 @@ export const orderForClick = (
   if (s) {
     return orderForShip(view, s, shift);
   }
-  const to = toWorld(pr, sx, sy),
-    own = ownSelected(view);
-  return to && own.length ? { type: "move", ships: own, to } : null;
+  return view.selected.length && !shift ? { type: "select", ships: [] } : null;
 };
 
 /** What a right click at a canvas pixel does, with own ships selected (otherwise nothing): on one of them it opens the command panel;
@@ -331,6 +329,8 @@ export type DrawOpts = {
   projectiles?: boolean;
   orders?: boolean;
   sprite?: (s: BattleShip, nz: number) => Sprite | null; // nz: native units per device pixel of the drawn ship (hullSprites setFor)
+  pings?: readonly OrderPing[]; // the order feedback marks still showing (pingOf), drawn at time `now` (ms, the same clock)
+  now?: number;
 }; // projectiles and orders default on; a sprite provider draws hull art
 export const drawField = (
   ctx: CanvasRenderingContext2D,
@@ -494,13 +494,16 @@ export const drawField = (
   }
   // The selection marker is the star map's (mapCanvas.ts brackets): white 1 px corner brackets with 5 px arms, 2 px outside the mark,
   // with the ship's hp and, under it, its energy shield (light blue) as dashed bars (15 px dashes, 1 px gaps, 6 px tall; at least 10 dashes, smaller in a small rect) inside them along the top.
-  if (sel.size) {
+  // Zoomed in to S >= HP_ALL_S every live ship shows its bars, selected or not (in the same place, without the brackets).
+  const allBars = spriteScale(pr, view.fieldScale ?? 1 / 16, dpr) >= HP_ALL_S - 1e-6;
+  if (sel.size || allBars) {
     const bars: HpBar[] = [];
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (const s of view.ships) {
-      if (!sel.has(s.id) || s.docked) {
+      const picked = sel.has(s.id);
+      if (s.docked || !(picked || (allBars && s.action !== "destroyed"))) {
         continue;
       }
       const p = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
@@ -516,18 +519,20 @@ export const drawField = (
           y0 = Math.round(q.sy - hh) + 0.5,
           y1 = Math.round(q.sy + hh) + 0.5,
           c = 5;
-        ctx.moveTo(x0, y0 + c);
-        ctx.lineTo(x0, y0);
-        ctx.lineTo(x0 + c, y0);
-        ctx.moveTo(x1 - c, y0);
-        ctx.lineTo(x1, y0);
-        ctx.lineTo(x1, y0 + c);
-        ctx.moveTo(x0, y1 - c);
-        ctx.lineTo(x0, y1);
-        ctx.lineTo(x0 + c, y1);
-        ctx.moveTo(x1 - c, y1);
-        ctx.lineTo(x1, y1);
-        ctx.lineTo(x1, y1 - c);
+        if (picked) {
+          ctx.moveTo(x0, y0 + c);
+          ctx.lineTo(x0, y0);
+          ctx.lineTo(x0 + c, y0);
+          ctx.moveTo(x1 - c, y0);
+          ctx.lineTo(x1, y0);
+          ctx.lineTo(x1, y0 + c);
+          ctx.moveTo(x0, y1 - c);
+          ctx.lineTo(x0, y1);
+          ctx.lineTo(x0 + c, y1);
+          ctx.moveTo(x1 - c, y1);
+          ctx.lineTo(x1, y1);
+          ctx.lineTo(x1, y1 - c);
+        }
         // inside the brackets along the top, 2 px in from them: the hp, the shield (if any) just under it
         const f = s.maxHp > 0 ? Math.max(0, s.hp) / s.maxHp : 0,
           bx = x0 + 1.5,
@@ -546,6 +551,9 @@ export const drawField = (
     ctx.stroke();
     drawHpBars(ctx, bars);
   }
+  if (opts.pings?.length) {
+    drawPings(ctx, view, pr, copies, opts.pings, opts.now ?? 0, onScreen);
+  }
   if (box) {
     ctx.strokeStyle = "#d8c068";
     ctx.lineWidth = 1;
@@ -559,10 +567,81 @@ export const drawField = (
   return drawn;
 };
 
+// ---- order feedback: a short mark where an order lands (the RTS "ping"), in real time, so it plays the same paused or at any speed ----
+/** How long a ping shows, in ms. */
+export const PING_MS = 600;
+/** A move: a ring shrinking onto the point; an attack / escort: the same ring around the target ship (red / green), following it. */
+export type OrderPing = { kind: "move"; at: Vec2; t0: number } | { kind: "attack" | "escort"; target: ShipId; t0: number };
+/** The ping an order gives (null for orders without a place or target on the field). */
+export const pingOf = (cmd: BattleCommand, now: number): OrderPing | null => {
+  if (cmd.type === "move") {
+    return { kind: "move", at: cmd.to, t0: now };
+  }
+  if (cmd.type === "attack" || cmd.type === "escort") {
+    return { kind: cmd.type, target: cmd.target, t0: now };
+  }
+  return null;
+};
+/** The pings still showing at `now`. */
+export const livePings = (pings: readonly OrderPing[], now: number): OrderPing[] =>
+  pings.filter((p) => now >= p.t0 && now - p.t0 < PING_MS);
+const PING_COLOR = { move: "#9fe8b8", attack: "#ff5a48", escort: "#9fe8b8" } as const;
+const drawPings = (
+  ctx: CanvasRenderingContext2D,
+  view: BattleView,
+  pr: Proj,
+  copies: Copy[],
+  pings: readonly OrderPing[],
+  now: number,
+  onScreen: (sx: number, sy: number) => boolean,
+) => {
+  const byId = new Map(view.ships.map((s) => [s.id, s]));
+  ctx.lineWidth = 1.5;
+  for (const p of pings) {
+    const t = (now - p.t0) / PING_MS;
+    if (t < 0 || t >= 1) {
+      continue;
+    }
+    const e = 1 - (1 - t) * (1 - t); // ease out
+    ctx.globalAlpha = 1 - t;
+    ctx.strokeStyle = PING_COLOR[p.kind];
+    ctx.beginPath();
+    // a ring shrinking onto the point, a small cross at its centre; on a target ship the same ring, sized to stay around the ship and following it
+    let at: Vec2 = p.kind === "move" ? p.at : { x: 0, y: 0 },
+      hull = 0;
+    if (p.kind !== "move") {
+      const s = byId.get(p.target);
+      if (!s || s.action === "destroyed" || s.docked) {
+        continue;
+      }
+      at = s.pos;
+      hull = Math.max(radiusOf(s) * pr.scale, 3);
+    }
+    const q = toScreen(pr, at.x, at.y, zOf(at)),
+      r = hull + 16 - 12 * e;
+    for (const c of copies) {
+      const x = q.sx + c.dsx,
+        y = q.sy + c.dsy;
+      if (!onScreen(x, y)) {
+        continue;
+      }
+      ctx.moveTo(x + r, y);
+      ctx.ellipse(x, y, r, r * 0.75, 0, 0, Math.PI * 2);
+      ctx.moveTo(x - 3, y);
+      ctx.lineTo(x + 3, y);
+      ctx.moveTo(x, y - 3);
+      ctx.lineTo(x, y + 3);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+};
+
 const HP_DASH = 15,
   HP_GAP = 1,
   HP_H = 6,
-  HP_MIN_DASHES = 10;
+  HP_MIN_DASHES = 10,
+  HP_ALL_S = 1 / 8; // the zoom (S, spriteScale) from which every ship shows its hp bars, not only the selected
 /** The dashes of a bar w px wide and its height: the whole number nearest to HP_DASH wide each, stretched to fit; a bar too narrow for
  * HP_MIN_DASHES full dashes keeps HP_MIN_DASHES (fewer only when they would be under 1 px) and its dashes and height shrink in proportion; a height under half a pixel gives 0, and then the bars are not drawn. */
 export const hpBarLayout = (w: number): { n: number; h: number } => {

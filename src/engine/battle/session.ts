@@ -254,7 +254,24 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     }
   };
 
+  /** An order shows at once, paused or not: the ship's order kind and move destination (the screen's dashed order line) follow its new order
+   * without waiting for the next sim step, which sets them the same way (sim act). */
+  const showOrders = (): void => {
+    for (const s of simShips) {
+      if (s.ship.side !== "player" || s.ship.action === "destroyed") {
+        continue;
+      }
+      s.ship.order = s.order?.kind ?? "none";
+      s.ship.destination = s.order?.kind === "move" ? s.order.to : null;
+    }
+  };
   const command = (cmd: BattleCommand): void => {
+    apply(cmd);
+    if (!deployment) {
+      showOrders();
+    }
+  };
+  const apply = (cmd: BattleCommand): void => {
     if (result !== null) {
       return;
     }

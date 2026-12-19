@@ -263,9 +263,11 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     const ownTop = Math.max(MIN_SPEED, topSpeedOf(s.combat) * SPEED_SCALE);
     return s.speedCap === null ? ownTop : Math.min(ownTop, s.speedCap);
   };
+  const ARRIVE_EPS = 1e-6;
   const moveToward = (s: SimShip, to: Vec2, stopAt: number): void => {
     const d = dist(s.ship.pos, to);
-    if (d <= stopAt) {
+    if (d <= stopAt + ARRIVE_EPS) {
+      // within rounding of the stop distance: arrived (a step of d - stopAt there is ~1e-15, never quite 0, and the ship would hang)
       s.ship.speed = 0;
       return;
     }

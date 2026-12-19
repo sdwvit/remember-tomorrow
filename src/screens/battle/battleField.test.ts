@@ -1,4 +1,4 @@
-import { hpBarLayout, strength, strengthBars } from "./battleField";
+import { hpBarLayout, livePings, pingOf, PING_MS, strength, strengthBars } from "./battleField";
 import { bodyOf, radiusOf, setFor } from "../../lib/hullSprites";
 import { describe, expect, it } from "vitest";
 import {
@@ -88,7 +88,7 @@ describe("battle field camera and picking (the star map camera)", () => {
     expect(spriteScale(p, fs, dpr)).toBeCloseTo(SPRITE_S_MAX - 1, 9);
   });
 
-  it("clicks: an own ship selects (shift adds), an enemy is attacked, empty space moves, nothing without a selection", () => {
+  it("clicks: an own ship selects (shift adds), an enemy is attacked, empty space clears the selection (shift keeps it), nothing without a selection", () => {
     const v = view(),
       p = pr(v);
     const at = (x: number, y: number) => {
@@ -105,9 +105,8 @@ describe("battle field camera and picking (the star map camera)", () => {
       ships: [1],
       target: 4,
     });
-    const mv = orderForClick({ ...v, selected: [1] }, p, ...at(500, 100), false);
-    expect(mv).toMatchObject({ type: "move", ships: [1] });
-    expect((mv as { to: { x: number } }).to.x).toBeCloseTo(500, 6);
+    expect(orderForClick({ ...v, selected: [1] }, p, ...at(500, 100), false)).toEqual({ type: "select", ships: [] });
+    expect(orderForClick({ ...v, selected: [1] }, p, ...at(500, 100), true)).toBeNull();
     expect(orderForClick(v, p, ...at(500, 100), false)).toBeNull();
     expect(orderForClick({ ...v, selected: [1] }, p, ...at(900, 200), false)).toMatchObject({
       type: "attack",
@@ -124,7 +123,7 @@ describe("battle field camera and picking (the star map camera)", () => {
     };
     expect(orderForClick(v, p, ...at(900, 200), false)).toEqual({ type: "select", ships: [3] });
     expect(orderForClick({ ...v, selected: [3] }, p, ...at(900, 400), true)).toEqual({ type: "select", ships: [3, 4] });
-    expect(orderForClick({ ...v, selected: [3] }, p, ...at(500, 100), false)).toBeNull(); // no move for enemy ships
+    expect(orderForClick({ ...v, selected: [3] }, p, ...at(500, 100), false)).toEqual({ type: "select", ships: [] });
     expect(orderForClick({ ...v, selected: [1, 3] }, p, ...at(900, 400), false)).toEqual({
       type: "attack",
       ships: [1],
@@ -361,5 +360,38 @@ describe("rightClick", () => {
     expect(rightClick(v, p, ...at(500, 100))).toBeNull();
     expect(rightClick({ ...v, selected: [4] }, p, ...at(900, 400))).toBeNull();
     expect(rightClick({ ...v, selected: [2] }, p, ...at(100, 200))).toBeNull();
+  });
+});
+
+describe("order pings", () => {
+  it("a move pings its point, an attack or escort its target ship, other orders nothing", () => {
+    expect(pingOf({ type: "move", ships: [1], to: { x: 5, y: 6 } }, 100)).toEqual({ kind: "move", at: { x: 5, y: 6 }, t0: 100 });
+    expect(pingOf({ type: "attack", ships: [1], target: 7, push: true }, 100)).toEqual({ kind: "attack", target: 7, t0: 100 });
+    expect(pingOf({ type: "escort", ships: [1], target: 2 }, 100)).toEqual({ kind: "escort", target: 2, t0: 100 });
+    expect(pingOf({ type: "hold", ships: [1] }, 100)).toBeNull();
+  });
+  it("a ping shows for PING_MS", () => {
+    const p = pingOf({ type: "move", ships: [1], to: { x: 0, y: 0 } }, 0)!;
+    expect(livePings([p], PING_MS - 1)).toEqual([p]);
+    expect(livePings([p], PING_MS)).toEqual([]);
+  });
+  it("draws a ring at a move's point and around an attacked ship, gone once the ping ends", () => {
+    const v = view(),
+      calls: string[] = [];
+    const ctx = new Proxy(
+      {},
+      {
+        get: (_t, k) => () => calls.push(String(k)),
+        set: () => true,
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    const pings = [pingOf({ type: "move", ships: [1], to: { x: 500, y: 300 } }, 0)!, pingOf({ type: "attack", ships: [1], target: 2 }, 0)!];
+    drawField(ctx, v, pr(v), 1, null, { pings, now: 100 });
+    expect(calls.filter((c) => c === "ellipse")).toHaveLength(2);
+    const strokes = calls.filter((c) => c === "stroke").length;
+    calls.length = 0;
+    drawField(ctx, v, pr(v), 1, null, { pings: livePings(pings, PING_MS), now: PING_MS });
+    expect(calls.filter((c) => c === "ellipse")).toHaveLength(0);
+    expect(calls.filter((c) => c === "stroke").length).toBe(strokes - 2);
   });
 });

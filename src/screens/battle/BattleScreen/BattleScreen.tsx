@@ -17,6 +17,9 @@ import {
   orderForClick,
   orderForShip,
   rightClick,
+  pingOf,
+  livePings,
+  type OrderPing,
   type Armed,
   projection,
   shipsInBox,
@@ -31,7 +34,7 @@ import { Starfield } from "../../../ui/Starfield";
 
 // The tactical battle screen (RT-190). Native HUD (0046b3b0 loads images/bt/*): a top bar, the playfield in the middle,
 // a footer with pause / speed / hold / retreat. It only reads a BattleView and sends BattleCommands (engine/battle/types.ts); the session runs the sim.
-// The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with own ships selected to attack it (with none, the click selects the enemy ship; a drag box over both sides keeps only the player's), click empty space with a selection to move there. Right click with own ships selected: on one of them opens the command panel, on an enemy ship or empty space puts that attack / move on top of their orders (they resume the old ones after).
+// The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with own ships selected to attack it (with none, the click selects the enemy ship; a drag box over both sides keeps only the player's), click or drag-box empty space to clear the selection (shift keeps it). Right click with own ships selected: on one of them opens the command panel, on an enemy ship or empty space puts that attack / move on top of their orders (they resume the old ones after).
 
 const TICK_MS = 100; // real time between sim steps at speed 1
 const LINGER_MS = 3000; // real time the field stays on after the fight ends, before the outcome dialog
@@ -138,6 +141,7 @@ export const BattleScreen = ({
     const id = setInterval(() => setView(session.step(speed)), TICK_MS);
     return () => clearInterval(id);
   }, [session, speed, over, view.paused, preview]);
+  const pings = useRef<OrderPing[]>([]); // feedback at the target of a right-click order (battleField pingOf), drawn for PING_MS of real time
   const send = (cmd: Parameters<BattleSession["command"]>[0]) => {
     session.command(cmd);
     setView(session.view());
@@ -308,6 +312,10 @@ export const BattleScreen = ({
         setPanel(true);
       } else if (c) {
         send(c);
+        const ping = pingOf(c, performance.now());
+        if (ping) {
+          pings.current = [...livePings(pings.current, ping.t0), ping];
+        }
       }
       return;
     }
@@ -316,11 +324,11 @@ export const BattleScreen = ({
     }
     if (d.moved) {
       const ids = shipsInBox(view, p, d.x - r.left, d.y - r.top, e.clientX - r.left, e.clientY - r.top);
-      if (ids.length) {
+      if (ids.length || (!e.shiftKey && view.selected.length)) {
         send({
           type: "select",
           ships: e.shiftKey ? [...new Set([...view.selected, ...ids])] : ids,
-        });
+        }); // a box over no ship clears the selection
       }
       return;
     }
@@ -381,6 +389,8 @@ export const BattleScreen = ({
           sprite: spriteOf,
           projectiles: useGame.getState().settings.battleShowProjectiles,
           orders: useGame.getState().settings.battleShowOrders,
+          pings: pings.current,
+          now: performance.now(),
         });
       }
       raf = requestAnimationFrame(frame);

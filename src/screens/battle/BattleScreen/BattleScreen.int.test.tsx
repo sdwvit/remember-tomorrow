@@ -47,7 +47,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("battle screen", () => {
-  it("selects an own ship, orders a move and an attack through the session", () => {
+  it("selects own ships, orders an attack, a click on empty space clears the selection", () => {
     const s = stubBattle();
     const cmds: string[] = [];
     const orig = s.command.bind(s);
@@ -60,12 +60,12 @@ describe("battle screen", () => {
     expect(s.view().selected).toEqual([1]);
     clickWorld(100, 400, true); // shift adds
     expect(s.view().selected).toEqual([1, 2]);
-    clickWorld(500, 300); // empty space with a selection: move
-    expect(cmds).toContain("move");
-    expect(s.view().ships.find((x) => x.id === 1)!.destination).not.toBeNull();
     clickWorld(900, 200); // an enemy: attack
     expect(cmds).toContain("attack");
     expect(s.view().ships.find((x) => x.id === 1)!.targetId).toBe(3);
+    clickWorld(500, 300); // empty space: the selection clears, no move
+    expect(cmds).not.toContain("move");
+    expect(s.view().selected).toEqual([]);
   });
 
   it("the battle settings: starts paused / running and at the chosen speed", () => {

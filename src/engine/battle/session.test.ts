@@ -90,6 +90,16 @@ describe("battle setup (batch a)", () => {
     expect(v.sides).toEqual({ player: [6], enemy: [2] });
     expect(v.result).toBeNull();
   });
+  it("a new order shows at once while paused: the move destination (the order line) and the order kind, without a sim step", () => {
+    const b = make();
+    b.command({ type: "start" });
+    b.command({ type: "pause", paused: true });
+    const id = b.view().ships.find((s) => s.name === "Cruiser")!.id;
+    b.command({ type: "move", ships: [id], to: { x: 300, y: 200 } });
+    expect(b.view().ships.find((s) => s.id === id)).toMatchObject({ destination: { x: 300, y: 200 }, order: "move" });
+    b.command({ type: "hold", ships: [id] });
+    expect(b.view().ships.find((s) => s.id === id)).toMatchObject({ destination: null, order: "hold" });
+  });
   it("starts the player inside the arena and the enemy outside at x = -1", () => {
     const v = make().view();
     for (const s of v.ships.filter((x) => x.side === "player")) {
