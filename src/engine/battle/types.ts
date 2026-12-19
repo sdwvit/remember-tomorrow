@@ -202,4 +202,6 @@ export interface BattleSession {
   command(cmd: BattleCommand): void;
   /** Advance the simulation; returns the new view. A finished battle keeps returning its final view. */
   step(ticks: number): BattleView;
+  /** Debug only (the global dumpBattle): the opponent's retreat AI state. */
+  debug?(): { oddsWeighed: boolean; lastOdds: number | null; lastOddsTick: number | null };
 }

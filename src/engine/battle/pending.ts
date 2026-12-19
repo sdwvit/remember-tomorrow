@@ -112,6 +112,50 @@ const retreatFleets = (g: Galaxy, host: BattleHost, star: Star, entries: SideEnt
   }
 };
 
+/** Debug: the global `dumpBattle()` (browser console) returns the fight in progress, the setup, both side lists and the session view, and saves it
+ * as a JSON file. Set up with each fight; it keeps describing the last one. */
+const installBattleDump = (g: Galaxy, ctx: BattleSetup, sides: BattleSides, session: BattleSession): void => {
+  const link = (l: StarLink | null | undefined) => (l ? { star: l.star.name, dist: l.dist } : null);
+  const entries = (list: SideEntry[]) =>
+    list.map((e) => ({
+      fleet: e.fleet.id,
+      owner: e.fleet.owner,
+      design: e.design.name,
+      kind: e.group.kind,
+      count: e.count,
+      designRange: e.design.range ?? null,
+      groupRange: e.group.range ?? null,
+      canRetreat: e.canRetreat,
+      mounts: e.design.combat?.mounts.length ?? 0,
+      attack: e.design.attack,
+      defence: e.design.defence,
+      carrier: e.carrier?.design.name ?? null,
+    }));
+  const dump = () => {
+    const out = {
+      star: ctx.star.name,
+      opponent: ctx.opponent,
+      player: g.player,
+      playerAttacked: ctx.playerAttacked,
+      playerRetreat: link(ctx.playerRetreat),
+      opponentRetreat: link(ctx.opponentRetreat),
+      links: ctx.star.links.map((l) => ({ star: l.star.name, dist: l.dist, owners: [...new Set(l.star.fleets.map((f) => f.owner))] })),
+      sides: { player: entries(sides.player), enemy: entries(sides.enemy) },
+      ai: session.debug?.() ?? null,
+      view: session.view(),
+    };
+    if (typeof document !== "undefined") {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
+      a.download = `battle-${ctx.star.name}-${out.view.tick}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+    return out;
+  };
+  (globalThis as unknown as { dumpBattle?: typeof dump }).dumpBattle = dump;
+};
+
 /** Sets up the fight of the player (the player's side is always the "player" side, whoever entered the star first) at `star` and parks it in the slot.
  * `announce` false: a restore setting up again a fight that was waiting in the save (its log message is already there). */
 export const startInteractiveBattle = (
@@ -138,6 +182,7 @@ export const startInteractiveBattle = (
     deployment: ctx.playerAttacked,
     attacker: ctx.playerAttacked ? "enemy" : "player",
   });
+  installBattleDump(g, ctx, sides, session);
   if (announce) {
     logMessage(g, MESSAGE_KIND.battle, ctx.star, `Battle at ${ctx.star.name}`, [ctx.star.name]);
   }

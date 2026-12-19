@@ -37,7 +37,7 @@ export type BattleSetup = {
 };
 
 const GROUP_SLOTS = 10;
-/** 0045deb0: the opponent weighs its odds once, after this many native frames (one tick each) of fighting (DAT_005b4450 > 100). */
+/** 0045deb0: the opponent weighs its odds every frame once this many native frames (one tick each) of fighting have passed (DAT_005b4450 > 100). */
 const ODDS_AFTER_TICKS = 100;
 /** 0045deb0: the opponent's ships flee when the player's win chance (00499520, per mille) is above this. */
 const HOPELESS_ODDS = 900;
@@ -485,9 +485,11 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     }
   };
   /** The opponent's retreat AI. 00457d40: an unarmed ship (design +0x7c = 0) that can retreat (+0x68c) starts its retreat at once.
-   * 0045deb0, once a fight, after ODDS_AFTER_TICKS frames: the two sides' strengths (per ship the design's attack and its defence times the health left)
+   * 0045deb0, every frame after ODDS_AFTER_TICKS until it fires (then never again in the fight): the two sides' strengths (per ship the design's attack and its defence times the health left)
    * give the player's win chance (00499520); above HOPELESS_ODDS every opponent ship that can retreat and has no player ship within its reach starts its retreat. */
   let oddsWeighed = false;
+  let lastOdds: number | null = null; // the last player win chance weighed (per mille), for debug()
+  let lastOddsTick: number | null = null;
   const opponentRetreats = (): void => {
     const fleeing = (s: SimShip): boolean =>
       s.ship.side === "enemy" && s.ship.action !== "destroyed" && !s.ship.retreated && !s.ship.docked && canFlee(s);
@@ -499,7 +501,6 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     if (oddsWeighed || tick <= ODDS_AFTER_TICKS) {
       return;
     }
-    oddsWeighed = true;
     const sum = { player: { attack: 0.1, defence: 1 }, enemy: { attack: 0.1, defence: 1 } }; // 0045deb0 starts the sums at 0.1 / 1.0
     for (const s of simShips) {
       if (s.ship.action === "destroyed" || s.ship.retreated) {
@@ -509,9 +510,12 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       sum[s.ship.side].attack += st.attack;
       sum[s.ship.side].defence += (st.defence * s.ship.hp) / Math.max(1, s.ship.maxHp);
     }
-    if (winProbability(sum.player.attack, sum.player.defence, sum.enemy.attack, sum.enemy.defence) <= HOPELESS_ODDS) {
-      return;
+    lastOdds = winProbability(sum.player.attack, sum.player.defence, sum.enemy.attack, sum.enemy.defence);
+    lastOddsTick = tick;
+    if (lastOdds <= HOPELESS_ODDS) {
+      return; // weighed again next frame
     }
+    oddsWeighed = true; // 0045deb0 sets DAT_005b440f only when the retreat goes out: it happens once a fight
     for (const s of simShips) {
       if (!fleeing(s)) {
         continue;
@@ -569,5 +573,5 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     }
     return view();
   };
-  return { view, command, step };
+  return { view, command, step, debug: () => ({ oddsWeighed, lastOdds, lastOddsTick }) };
 };
