@@ -139,27 +139,34 @@ export const shipAt = (view: BattleView, pr: Proj, sx: number, sy: number): Batt
   return best;
 };
 
-/** The player's ships whose centre lies in a canvas rectangle (the left-drag box, as on the star map). */
+/** The ships whose centre lies in a canvas rectangle (the left-drag box, as on the star map): the player's ships when there are any, else the enemy's. */
 export const shipsInBox = (view: BattleView, pr: Proj, x0: number, y0: number, x1: number, y1: number): ShipId[] => {
-  const out: ShipId[] = [];
+  const out: BattleShip[] = [];
   const lx = Math.min(x0, x1),
     hx = Math.max(x0, x1),
     ly = Math.min(y0, y1),
     hy = Math.max(y0, y1);
   const copies = arenaCopies(pr, view.arena);
   for (const s of view.ships) {
-    if (s.side !== "player" || s.action === "destroyed" || s.docked) {
+    if (s.action === "destroyed" || s.docked) {
       continue;
     }
     const q = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
     if (copies.some((c) => q.sx + c.dsx >= lx && q.sx + c.dsx <= hx && q.sy + c.dsy >= ly && q.sy + c.dsy <= hy)) {
-      out.push(s.id);
+      out.push(s);
     }
   }
-  return out;
+  const own = out.filter((s) => s.side === "player");
+  return (own.length ? own : out).map((s) => s.id);
 };
 
-/** What a click on a ship does: own ship = select (shift adds), enemy with a selection = attack it. */
+/** The player's ships in the selection: the ones orders go to (a selection of enemy ships only shows them). */
+export const ownSelected = (view: BattleView): ShipId[] => {
+  const sel = new Set(view.selected);
+  return view.ships.filter((s) => s.side === "player" && sel.has(s.id)).map((s) => s.id);
+};
+
+/** What a click on a ship does: own ship = select (shift adds), enemy with own ships selected = attack it, else select the enemy (shift adds). */
 export const orderForShip = (view: BattleView, s: BattleShip, shift: boolean): BattleCommand | null => {
   if (s.action === "destroyed" || s.docked) {
     return null;
@@ -170,7 +177,11 @@ export const orderForShip = (view: BattleView, s: BattleShip, shift: boolean): B
       ships: shift ? [...new Set([...view.selected, s.id])] : [s.id],
     };
   }
-  return view.selected.length ? { type: "attack", ships: view.selected, target: s.id } : null;
+  const own = ownSelected(view);
+  if (own.length) {
+    return { type: "attack", ships: own, target: s.id };
+  }
+  return { type: "select", ships: shift ? [...new Set([...view.selected, s.id])] : [s.id] };
 };
 
 /** What a plain click at a canvas pixel does: a ship under it as above, else a move of the selection to the world point. */
@@ -185,8 +196,9 @@ export const orderForClick = (
   if (s) {
     return orderForShip(view, s, shift);
   }
-  const to = toWorld(pr, sx, sy);
-  return to && view.selected.length ? { type: "move", ships: view.selected, to } : null;
+  const to = toWorld(pr, sx, sy),
+    own = ownSelected(view);
+  return to && own.length ? { type: "move", ships: own, to } : null;
 };
 
 /** "Move" and "Attack" of the command panel arm the next click (native 8 / 9): the click then gives exactly that order, wherever it lands. */
@@ -204,21 +216,20 @@ export const orderForArmedClick = (
       ? { type: "select", ships: [...view.selected, s.id] }
       : null;
   }
-  if (!view.selected.length) {
+  const own = ownSelected(view);
+  if (!own.length) {
     return null;
   }
   if (mode === "attack") {
     const s = shipAt(view, pr, sx, sy);
-    return s && s.side === "enemy" ? { type: "attack", ships: view.selected, target: s.id } : null;
+    return s && s.side === "enemy" ? { type: "attack", ships: own, target: s.id } : null;
   }
   if (mode === "escort") {
     const s = shipAt(view, pr, sx, sy);
-    return s && s.side === "player" && !view.selected.includes(s.id)
-      ? { type: "escort", ships: view.selected, target: s.id }
-      : null;
+    return s && s.side === "player" && !own.includes(s.id) ? { type: "escort", ships: own, target: s.id } : null;
   }
   const to = toWorld(pr, sx, sy);
-  return to ? { type: "move", ships: view.selected, to } : null;
+  return to ? { type: "move", ships: own, to } : null;
 };
 
 /** Fleet strength: for now the sum of the ships' hit points (stack counts); one function so the formula can be replaced later. Docked fighters count. */
@@ -320,7 +331,7 @@ export const drawField = (
     ctx.beginPath();
     for (const id of view.selected) {
       const s = byId.get(id);
-      if (s?.destination) {
+      if (s?.side === "player" && s.destination) {
         // the short way round, as the ship flies
         const v = delta(s.pos, s.destination),
           a = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos)),

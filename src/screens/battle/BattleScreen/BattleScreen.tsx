@@ -19,6 +19,7 @@ import {
   type Armed,
   projection,
   shipsInBox,
+  ownSelected,
   stepCam,
   type SelBox,
 } from "../battleField";
@@ -29,7 +30,7 @@ import { Starfield } from "../../../ui/Starfield";
 
 // The tactical battle screen (RT-190). Native HUD (0046b3b0 loads images/bt/*): a top bar, the playfield in the middle,
 // a footer with pause / speed / hold / retreat. It only reads a BattleView and sends BattleCommands (engine/battle/types.ts); the session runs the sim.
-// The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with a selection to attack it, click empty space with a selection to move there.
+// The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with own ships selected to attack it (with none, the click selects the enemy ship; a drag box over both sides keeps only the player's), click empty space with a selection to move there.
 
 const TICK_MS = 100; // real time between sim steps at speed 1
 const LINGER_MS = 3000; // real time the field stays on after the fight ends, before the outcome dialog
@@ -158,7 +159,14 @@ export const BattleScreen = ({
       return;
     }
     const v = latest.current;
-    cam.current = stepCam(proj(r), v.fieldScale ?? 1 / 16, window.devicePixelRatio || 1, dir, mx ?? r.width / 2, my ?? r.height / 2);
+    cam.current = stepCam(
+      proj(r),
+      v.fieldScale ?? 1 / 16,
+      window.devicePixelRatio || 1,
+      dir,
+      mx ?? r.width / 2,
+      my ?? r.height / 2,
+    );
   };
   const lastWheel = useRef(0);
   // the wheel must be non-passive to stop the page scroll; one step per notch, not per event of a fast wheel (as the ship designer)
@@ -464,8 +472,8 @@ export const BattleScreen = ({
           <PlateButton
             w={96}
             h={34}
-            disabled={!view.selected.length}
-            onPress={() => send({ type: "hold", ships: view.selected })}
+            disabled={!ownSelected(view).length}
+            onPress={() => send({ type: "hold", ships: ownSelected(view) })}
           >
             {t("Hold")}
           </PlateButton>

@@ -114,6 +114,23 @@ describe("battle field camera and picking (the star map camera)", () => {
     });
   });
 
+  it("enemy ships can be selected: a click with no own ship selected selects the enemy (shift adds), and an enemy-only selection gives no orders", () => {
+    const v = view(),
+      p = pr(v);
+    const at = (x: number, y: number) => {
+      const q = toScreen(p, x, y);
+      return [q.sx, q.sy] as const;
+    };
+    expect(orderForClick(v, p, ...at(900, 200), false)).toEqual({ type: "select", ships: [3] });
+    expect(orderForClick({ ...v, selected: [3] }, p, ...at(900, 400), true)).toEqual({ type: "select", ships: [3, 4] });
+    expect(orderForClick({ ...v, selected: [3] }, p, ...at(500, 100), false)).toBeNull(); // no move for enemy ships
+    expect(orderForClick({ ...v, selected: [1, 3] }, p, ...at(900, 400), false)).toEqual({
+      type: "attack",
+      ships: [1],
+      target: 4,
+    }); // orders go to the own ships only
+  });
+
   it("picking follows the zoom and tiny far ships are still hit; destroyed ships are not", () => {
     const v = view();
     const far = projection({ ...homeCam(v.arena), zoom: 0.5 }, 1000, 600, v.arena);
@@ -133,6 +150,16 @@ describe("battle field camera and picking (the star map camera)", () => {
     const p = projection({ ...homeCam(v.arena), pitch: 0.4 }, 1000, 600, v.arena); // a tilted camera: the two ships separate on screen
     const q = toScreen(p, 500, 300, 5);
     expect(shipAt({ ...v, ships: [a, b] }, p, q.sx, q.sy)?.id).toBe(11);
+  });
+
+  it("a box over both sides selects only the player's ships; over enemies only, the enemies", () => {
+    const v = view(),
+      p = pr(v);
+    const a = toScreen(p, 50, 150),
+      b = toScreen(p, 950, 450),
+      c = toScreen(p, 850, 150);
+    expect(shipsInBox(v, p, a.sx, a.sy, b.sx, b.sy)).toEqual([1, 2]);
+    expect(shipsInBox(v, p, c.sx, c.sy, b.sx, b.sy)).toEqual([3, 4]);
   });
 
   it("a box selects only the player's ships whose centre lies inside", () => {

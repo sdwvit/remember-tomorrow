@@ -151,12 +151,14 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   const playerIds = (pick: (s: SimShip) => boolean): ShipId[] =>
     simShips.filter((s) => s.ship.side === "player" && s.ship.action !== "destroyed" && pick(s)).map((s) => s.ship.id);
 
+  /** Enemy ships can be selected too (to look at them), but a selection is one side: when it would mix the two, only the player's ships stay. */
   const select = (ids: ShipId[], add: boolean): void => {
-    const next = ids.filter((id) => {
+    const live = (add ? [...new Set([...selected, ...ids])] : ids).filter((id) => {
       const s = shipById.get(id);
-      return s !== undefined && s.side === "player" && s.action !== "destroyed";
+      return s !== undefined && s.action !== "destroyed";
     });
-    selected = add ? [...new Set([...selected, ...next])] : next;
+    const own = live.filter((id) => shipById.get(id)?.side === "player");
+    selected = own.length ? own : live;
   };
   const selectKind = (kind: "fighters" | "large" | "all", add: boolean): void =>
     select(

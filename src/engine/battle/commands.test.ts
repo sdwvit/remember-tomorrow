@@ -169,6 +169,21 @@ describe("selection and groups", () => {
     expect(s.view().selected).toEqual([idOf(s, "Cruiser")]);
     expect(s.view().groups![2]).toEqual([idOf(s, "Cruiser")]);
   });
+
+  it("enemy ships can be selected, but a selection mixing the sides keeps only the player's ships", () => {
+    const s = make(false);
+    const side = (k: "player" | "enemy") =>
+      s
+        .view()
+        .ships.filter((x) => x.side === k && x.action !== "destroyed")
+        .map((x) => x.id);
+    const [p1] = side("player"),
+      [e1] = side("enemy");
+    s.command({ type: "select", ships: [e1] });
+    expect(s.view().selected).toEqual([e1]);
+    s.command({ type: "select", ships: [e1, p1] });
+    expect(s.view().selected).toEqual([p1]);
+  });
 });
 
 describe("orders", () => {

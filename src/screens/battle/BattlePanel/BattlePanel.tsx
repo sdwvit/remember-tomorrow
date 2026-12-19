@@ -3,7 +3,7 @@ import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { Text } from "../../../ui/Text";
 import { useT } from "../../../lib/i18n";
 import type { BattleCommand, BattleFormation, BattleView, ShipId } from "../../../engine/battle/types";
-import { frameFor, type Armed } from "../battleField";
+import { frameFor, ownSelected, type Armed } from "../battleField";
 import { spriteOf } from "../../../lib/hullSprites";
 import type { BattleShip } from "../../../engine/battle/types";
 import "./BattlePanel.css";
@@ -76,7 +76,7 @@ export const BattlePanel = ({
   const t = useT();
   const [creating, setCreating] = useState(false);
   const [fighter, setFighter] = useState<ShipId | null>(null); // deployment: the fighter waiting for a carrier card
-  const sel = view.selected,
+  const sel = ownSelected(view), // orders go to the player's selected ships; a selection of enemy ships only shows them
     none = !sel.length,
     groups = view.groups ?? [];
   const btn = (label: string, onPress: () => void, opts: { selected?: boolean; disabled?: boolean } = {}) => (
@@ -116,7 +116,7 @@ export const BattlePanel = ({
     <div className="battlepanel" data-testid="battle-panel">
       <div className="battlepanel__body">
         <div className="battlepanel__grid">
-          {act("Deselect", { type: "select", ships: [] })}
+          {btn("Deselect", () => send({ type: "select", ships: [] }), { disabled: !view.selected.length })}
           {act("Select all small", { type: "selectKind", kind: "fighters" }, false)}
           {act("Select all large", { type: "selectKind", kind: "large" }, false)}
           {act("Select all", { type: "selectKind", kind: "all" }, false)}
