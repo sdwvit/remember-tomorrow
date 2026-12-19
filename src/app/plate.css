@@ -1,4 +1,8 @@
 /* Plate buttons: three nine-sliced plates (1576x233, 60 source px kept in each corner). */
+/* every plate button shows the hand while it can be pressed (the base .button keeps the arrow) */
+.button:not(.is-disabled):has(> .plate) {
+  cursor: pointer;
+}
 .plate {
   width: 100%;
   height: 100%;
