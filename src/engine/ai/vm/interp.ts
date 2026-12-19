@@ -1698,13 +1698,40 @@ export class Interpreter {
     }
   }
 
-  /** Fire an upper-cased statement at every registered trigger (0044b4a0). */
+  /**
+   * Fire an upper-cased statement at every registered trigger (0044b4a0). A trigger whose cancel pattern (the ON's patterns after the count) matches is removed
+   * instead: e.g. the list collectors of an enumeration (`on "enumerate callback" ... until "finalize enumerate"`) end there, so the next enumeration fills only its own list.
+   */
   private dispatchG(upperStatement: string): Run {
+    const hits = (patterns: ScriptNode[]) => patterns.some((p) => this.matches(p, upperStatement));
+    const misses = (patterns: ScriptNode[]) => patterns.every((p) => this.surelyMisses(p, upperStatement));
     return this.runTriggers(
-      (trigger) => trigger.patterns.some((p) => this.matches(p, upperStatement)),
+      (trigger) => {
+        if (hits(this.cancelPatternsOf(trigger))) {
+          this.triggers.splice(this.triggers.indexOf(trigger), 1);
+          return false;
+        }
+        return hits(trigger.patterns);
+      },
       // a trigger whose patterns all surely miss is skipped without the objRefs setup (their check reads no world references)
-      (trigger) => trigger.patterns.every((p) => this.surelyMisses(p, upperStatement)),
+      (trigger) => misses(trigger.patterns) && misses(this.cancelPatternsOf(trigger)),
     );
+  }
+
+  /** The event patterns of a trigger's cancel nodes (each may be an OR of patterns), cached per node. */
+  private readonly cancelOf = new WeakMap<ScriptNode, ScriptNode[]>();
+  private cancelPatternsOf(trigger: Trigger): ScriptNode[] {
+    if (trigger.cancelPatterns.length === 0) {
+      return trigger.cancelPatterns;
+    }
+    return trigger.cancelPatterns.flatMap((node) => {
+      let list = this.cancelOf.get(node);
+      if (list === undefined) {
+        list = this.patternsOf(node);
+        this.cancelOf.set(node, list);
+      }
+      return list;
+    });
   }
 
   /** The script clock (0044b190 with one time unit): every timer counts down by `units` and its trigger fires when it reaches zero, then starts over when it repeats. */

@@ -154,4 +154,20 @@ describe("player audience", () => {
     expect(queued).toHaveLength(1);
     expect(queued[0].build?.name).toBe("Ястреб");
   });
+
+  it("declaring war through the attache: the enumerations of GetOccupiedColoniesCount fill only their own list (the collectors end at finalize enumerate)", () => {
+    const { g, host, partner } = setup();
+    const vm = host.debugVm as any;
+    const collectors = () =>
+      vm.triggers.filter((t: any) => t.patterns.some((p: any) => /enumerate callback/i.test(p.text ?? ""))).length;
+    const starOfPlanet = vm.host.starOfPlanet;
+    const asked: number[] = [];
+    vm.host.starOfPlanet = (planet: number) => (asked.push(planet), starOfPlanet(planet));
+    host.talkTo!(partner);
+    choose(host, "military_attach");
+    choose(host, "given_the_situation"); // GetOccupiedColoniesCount: the player's planet slots, then the partner's fleets at each of their stars
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((i) => g.planets[i] !== undefined)).toBe(true); // no fleet handle read as a planet index
+    expect(collectors()).toBe(0);
+  });
 });
