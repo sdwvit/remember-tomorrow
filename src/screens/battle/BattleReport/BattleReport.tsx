@@ -179,7 +179,7 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       colId: "name",
       headerName: t("Ship"),
       field: "name",
-      tooltipValueGetter: (p) => (p.data ? `${p.data.name} · ${classOf(p)}` : undefined),
+      tooltipValueGetter: classOf,
     },
     {
       colId: "hull",
