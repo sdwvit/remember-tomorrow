@@ -486,7 +486,7 @@ export const BattleScreen = ({
     return () => cancelAnimationFrame(raf);
   }, []);
   const alive = (side: BattleShip["side"]) =>
-    ships.filter((s) => s.side === side && s.action !== "destroyed" && !s.docked).length;
+    ships.filter((s) => s.side === side && s.action !== "destroyed" && !s.docked && !s.retreated).length;
   return (
     <div
       className={`battle${preview ? " battle--preview" : ""}`}
@@ -607,7 +607,7 @@ export const BattleScreen = ({
           >
             {t("Hold")}
           </PlateButton>
-          <PlateButton w={96} h={34} disabled={!view.canRetreat || done} onPress={() => send({ type: "retreat" })}>
+          <PlateButton w={96} h={34} disabled={!view.canRetreat || done} onPress={() => send({ type: "retreat", ships: ownSelected(view) })}>
             {t("Retreat")}
           </PlateButton>
         </div>

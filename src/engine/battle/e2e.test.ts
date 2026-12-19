@@ -94,6 +94,14 @@ describe("interactive battle (native_save3a, seed 5)", () => {
             choice: d.waitForChoice ? d.options[0].value : 0,
           });
         }
+        // the player's ships get the range to take the retreat link (sides.ts canRetreat), so the retreat has ships to fly off the field
+        for (const f of g.fleets) {
+          if (f.owner === g.player) {
+            for (const gr of f.groups) {
+              gr.design.range = Math.max(gr.design.range ?? 0, 1e6);
+            }
+          }
+        }
         const session = e.pendingBattle!();
         if (session) {
           if (!session.view().canRetreat) {
@@ -105,8 +113,10 @@ describe("interactive battle (native_save3a, seed 5)", () => {
             continue;
           }
           const star = g.stars.find((s) => s.name === session.view().starName)!;
+          session.command({ type: "start" });
+          session.command({ type: "pause", paused: false });
           session.command({ type: "retreat" });
-          const result = session.view().result!;
+          const result = session.step(10000).result!;
           expect(result.outcome).toBe("retreated");
           expect(e.dispatch({ type: "battleResult", result }).ok).toBe(true);
           const stillStanding = star.fleets.filter(
@@ -117,6 +127,7 @@ describe("interactive battle (native_save3a, seed 5)", () => {
         }
         e.dispatch({ type: "advanceTick" });
       }
+      expect.fail("no battle with a retreat link came up");
     } finally {
       installScriptData(null);
     }

@@ -38,6 +38,8 @@ export type ShipOrder =
   | { kind: "escort"; target: ShipId }
   | { kind: "hold" }
   | { kind: "toHangars" }
+  /** Leave the battle (native state 8 / 9, 0045e760): fly at `heading` off the field, gaining speed. */
+  | { kind: "retreat"; heading: number }
   | null;
 
 /** A ship plus the numbers the sim needs but the screen does not. */
@@ -57,6 +59,8 @@ export type SimShip = {
   speedCap: number | null;
   /** The native body type number (design sizeIndex, 0 fighter .. 10 platform): a beam lives longer at a big hull, explosions take its width. Absent = 0. */
   typeNo?: number;
+  /** A retreating ship's speed this tick, in world units; it grows every tick (absent until the retreat starts). */
+  fleeSpeed?: number;
 };
 
 type Flight = {
@@ -126,7 +130,11 @@ const facingTo = (from: Vec2, to: Vec2): number => {
 };
 const alive = (s: SimShip): boolean => s.ship.action !== "destroyed";
 /** On the field: alive and not parked in a hangar. */
-const onField = (s: SimShip): boolean => alive(s) && !s.ship.docked;
+const onField = (s: SimShip): boolean => present(s) && !s.ship.docked;
+/** Alive and still in the battle: not destroyed and not retreated off the field (a docked ship is present, in its carrier). */
+const present = (s: SimShip): boolean => alive(s) && !s.ship.retreated;
+/** 00457d40 state 9: a retreating ship's speed grows by 0.5% each native frame. */
+const FLEE_GROWTH = 1.005 ** NATIVE_FRAMES_PER_TICK;
 /** The weapon kind byte when it names one (laser, impulse, rocket), else a guess from the numbers (a stub design without kind bytes). */
 const KIND_OF_BYTE: Record<number, BattleProjectile["kind"]> = {
   [WEAPON_LASER]: "beam",
@@ -171,6 +179,8 @@ export type Sim = {
   sideAlive(side: "player" | "enemy"): number;
   /** Takes a fighter out of its hangar at the carrier's position. */
   launch(s: SimShip): void;
+  /** Orders a ship off the field (native Retreat): it turns to the farthest corner and flies away gaining speed. */
+  retreat(s: SimShip): void;
 };
 
 /** `scale`: arena units per native unit (fieldScaleOf); weapon ranges and projectile speeds are native numbers. */
@@ -244,7 +254,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   const chooseTarget = (s: SimShip): SimShip | null => {
     if (s.order?.kind === "attack") {
       const ordered = byId.get(s.order.target);
-      if (ordered && alive(ordered)) {
+      if (ordered && present(ordered)) {
         return ordered;
       }
       nextOrder(s);
@@ -253,7 +263,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       }
     }
     const current = s.ship.targetId === null ? undefined : byId.get(s.ship.targetId);
-    if (current && alive(current) && (tick + s.ship.id) % RETARGET_EVERY_TICKS !== 0) {
+    if (current && present(current) && (tick + s.ship.id) % RETARGET_EVERY_TICKS !== 0) {
       return current;
     }
     return nearestOpponent(s);
@@ -288,6 +298,15 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   /** Carries out the standing order; returns the target to fire at (null = none). */
   const act = (s: SimShip): SimShip | null => {
     const order = s.order;
+    if (order?.kind === "retreat") {
+      // 00457d40 states 8 / 9 return before the weapons: a retreating ship does not fire
+      s.ship.targetId = null;
+      s.ship.attackId = null;
+      s.ship.destination = null;
+      s.ship.order = "retreat";
+      flee(s, order.heading);
+      return null;
+    }
     const target = chooseTarget(s);
     s.ship.targetId = target?.ship.id ?? null;
     s.ship.speed = 0;
@@ -342,9 +361,58 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     moveToward(s, { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r }, 0);
   };
 
+  /** 00457d40 state 9: the ship flies straight on, not wrapping at the edges, its speed growing each frame, until its box is wholly off the field
+   * (004502a0); then it has left the battle (+2 set, +1 cleared), and the fighters docked in it with it.
+   * APPROXIMATION: state 8 first turns the ship to the heading at its turn rate (00453ed0) at top speed; ours faces it at once and gains speed from the start. */
+  const flee = (s: SimShip, heading: number): void => {
+    const v = s.fleeSpeed ?? maxSpeedOf(s);
+    s.fleeSpeed = v * FLEE_GROWTH;
+    s.ship.facing = heading;
+    s.ship.speed = v;
+    s.ship.action = "retreating";
+    const p = { x: s.ship.pos.x + Math.cos(heading) * v, y: s.ship.pos.y + Math.sin(heading) * v };
+    s.ship.pos = p;
+    const r = s.radius;
+    if (p.x + r > 0 && p.y + r >= 0 && p.x - r < ARENA.width && p.y - r < ARENA.height) {
+      place(s);
+      return;
+    }
+    for (const t of [s, ...ships.filter((c) => c.ship.docked && c.ship.carrierId === s.ship.id)]) {
+      t.ship.retreated = true;
+      t.ship.speed = 0;
+      t.order = null;
+      t.queue = undefined;
+      place(t);
+    }
+  };
+
+  /** 0045e760 / 00472580: the ship turns to the field corner farthest from it (so it crosses the field) and flies off; it takes its top speed again
+   * (+0x2c = +0x30, a "match speed" cap goes). APPROXIMATION: the native measures from the box's top left corner, ours from the centre. */
+  const retreat = (s: SimShip): void => {
+    const p = s.ship.pos;
+    let far = { x: 0, y: 0 },
+      best = -1;
+    for (const c of [
+      { x: 0, y: 0 },
+      { x: ARENA.width, y: 0 },
+      { x: 0, y: ARENA.height },
+      { x: ARENA.width, y: ARENA.height },
+    ]) {
+      const d = (c.x - p.x) ** 2 + (c.y - p.y) ** 2;
+      if (d > best) {
+        best = d;
+        far = c;
+      }
+    }
+    s.order = { kind: "retreat", heading: Math.atan2(far.y - p.y, far.x - p.x) };
+    s.queue = undefined;
+    s.speedCap = null;
+    s.fleeSpeed = undefined;
+  };
+
   const returnToHangar = (s: SimShip): void => {
     const carrier = s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
-    if (!carrier || !alive(carrier)) {
+    if (!carrier || !present(carrier)) {
       nextOrder(s);
       s.ship.action = "idle";
       return;
@@ -370,7 +438,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   const escort = (s: SimShip, charge: ShipId): void => {
     const ward = byId.get(charge);
-    if (!ward || !alive(ward)) {
+    if (!ward || !present(ward)) {
       nextOrder(s);
       s.ship.action = "idle";
       return;
@@ -396,7 +464,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   /** A docked fighter of an independent carrier launches when an enemy closes in; fighters of a destroyed carrier launch at once. */
   const autoLaunch = (s: SimShip): void => {
-    if (!s.ship.docked || !alive(s)) {
+    if (!s.ship.docked || !present(s)) {
       return;
     }
     const carrier = s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
@@ -488,7 +556,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   const advanceFlights = (): void => {
     flights = flights.filter((f) => {
-      if (!alive(f.target)) {
+      if (!present(f.target)) {
         return false;
       }
       if (f.dir) {
@@ -580,6 +648,6 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     })),
   ];
   const effectsView = (): BattleEffect[] => effects.map((e) => ({ ...e, pos: { ...e.pos } }));
-  const sideAlive = (side: "player" | "enemy"): number => ships.filter((s) => s.ship.side === side && alive(s)).length;
-  return { step, projectiles, effects: effectsView, sideAlive, launch };
+  const sideAlive = (side: "player" | "enemy"): number => ships.filter((s) => s.ship.side === side && present(s)).length;
+  return { step, projectiles, effects: effectsView, sideAlive, launch, retreat };
 };

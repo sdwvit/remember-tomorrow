@@ -125,7 +125,7 @@ export const shipAt = (view: BattleView, pr: Proj, sx: number, sy: number): Batt
     bestDepth = -Infinity;
   const copies = arenaCopies(pr, view.arena);
   for (const s of view.ships) {
-    if (s.action === "destroyed" || s.docked) {
+    if (s.action === "destroyed" || (s.docked || s.retreated)) {
       continue;
     }
     const q = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
@@ -155,7 +155,7 @@ export const shipsInBox = (view: BattleView, pr: Proj, x0: number, y0: number, x
     hy = Math.max(y0, y1);
   const copies = arenaCopies(pr, view.arena);
   for (const s of view.ships) {
-    if (s.action === "destroyed" || s.docked) {
+    if (s.action === "destroyed" || (s.docked || s.retreated)) {
       continue;
     }
     const q = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
@@ -175,7 +175,7 @@ export const ownSelected = (view: BattleView): ShipId[] => {
 
 /** What a click on a ship does: own ship = select (shift adds), enemy with own ships selected = attack it, else select the enemy (shift adds). */
 export const orderForShip = (view: BattleView, s: BattleShip, shift: boolean): BattleCommand | null => {
-  if (s.action === "destroyed" || s.docked) {
+  if (s.action === "destroyed" || (s.docked || s.retreated)) {
     return null;
   }
   if (s.side === "player") {
@@ -397,7 +397,7 @@ export const drawField = (
   if (deep) {
     const vis: { s: BattleShip; sx: number; sy: number; depth: number; first: boolean }[] = []; // first: the ship's first copy on screen (counted once)
     for (const s of view.ships) {
-      if (s.docked) {
+      if ((s.docked || s.retreated)) {
         continue;
       }
       const q = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
@@ -442,7 +442,7 @@ export const drawField = (
         ctx.beginPath();
         art.length = 0;
         for (const s of view.ships) {
-          if (s.side !== side || s.docked || (s.action !== "destroyed") !== alive) {
+          if (s.side !== side || (s.docked || s.retreated) || (s.action !== "destroyed") !== alive) {
             continue;
           }
           const p = toScreen(pr, s.pos.x, s.pos.y);
@@ -521,7 +521,7 @@ export const drawField = (
     ctx.beginPath();
     for (const s of view.ships) {
       const picked = sel.has(s.id);
-      if (s.docked || !(picked || (allBars && s.action !== "destroyed"))) {
+      if ((s.docked || s.retreated) || !(picked || (allBars && s.action !== "destroyed"))) {
         continue;
       }
       const p = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
@@ -640,7 +640,7 @@ const drawPings = (
       hull = 0;
     if (p.kind !== "move") {
       const s = byId.get(p.target);
-      if (!s || s.action === "destroyed" || s.docked) {
+      if (!s || s.action === "destroyed" || (s.docked || s.retreated)) {
         continue;
       }
       at = s.pos;
@@ -738,7 +738,7 @@ export const drawMinimap = (
     ctx.fillStyle = COLORS[side].stroke;
     ctx.beginPath();
     for (const s of view.ships) {
-      if (s.side === side && s.action !== "destroyed" && !s.docked) {
+      if (s.side === side && s.action !== "destroyed" && !(s.docked || s.retreated)) {
         ctx.rect(ox + s.pos.x * k - 1, oy + s.pos.y * k - 1, 2, 2);
       }
     }

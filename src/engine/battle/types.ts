@@ -51,6 +51,8 @@ export type BattleShip = {
   carrierId: ShipId | null;
   /** In a carrier's hangar (not on the field, cannot be hit or fire) until launched. Absent = false. */
   docked?: boolean;
+  /** Left the battle by retreating (flew off the field, or was docked in a carrier that did): off the field, cannot be hit or commanded, still a survivor. Absent = false. */
+  retreated?: boolean;
   /** The standing order the ship carries out (the player's command). Absent = "none". */
   order?: BattleOrderKind;
   /** Whether the ship acts by itself (default) or only on the player's orders (native "Act independently" / "Act on command"). Absent = "independent". */
@@ -60,7 +62,7 @@ export type BattleShip = {
 };
 
 export type BattleOrderKind =
-  "none" | "move" | "attack" | "escort" | "wait" | "hold" | "toHangars";
+  "none" | "move" | "attack" | "escort" | "wait" | "hold" | "toHangars" | "retreat";
 
 /** The formations of the native panel (004773f0): the selected ships line up around their centre, facing the enemy. */
 export type BattleFormation =
@@ -156,8 +158,9 @@ export type BattleCommand =
   | { type: "attack"; ships: ShipId[]; target: ShipId; push?: boolean }
   /** Stop and fire at will (the default behaviour of an idle ship). */
   | { type: "hold"; ships: ShipId[] }
-  /** The whole side leaves along the retreat link; the battle ends with "retreated". */
-  | { type: "retreat" }
+  /** The ships (absent or empty = every ship of the player's side) that may retreat (canRetreat, not a carrier's fighter) turn to the farthest field corner and fly off
+   * it gaining speed (native Retreat, 00472e00 case 2); when the player's side has no ship left on the field and some retreated, the battle ends with "retreated". */
+  | { type: "retreat"; ships?: ShipId[] }
   /** Select by kind: fighters, large ships (everything that is not a fighter) or all; `add` keeps the current selection (native "Add to selection"). */
   | { type: "selectKind"; kind: "fighters" | "large" | "all"; add?: boolean }
   /** Control groups, slot 1..10 (native Create group Alt+F1..F10 / Group n F1..F10). */

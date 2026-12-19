@@ -156,23 +156,30 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     groups: groups.map((g) => [...g]),
     paused: paused || deployment,
     deployment,
-    canRetreat: setup.canRetreat && result === null,
+    canRetreat: setup.canRetreat && result === null && playerIds(canFlee).length > 0,
     result,
   });
 
   /** The player's living ships among `ids`. */
   const mine = (ids: ShipId[]): SimShip[] => {
     const wanted = new Set(ids);
-    return simShips.filter((s) => s.ship.side === "player" && s.ship.action !== "destroyed" && wanted.has(s.ship.id));
+    return simShips.filter(
+      (s) => s.ship.side === "player" && s.ship.action !== "destroyed" && !s.ship.retreated && wanted.has(s.ship.id),
+    );
   };
   const playerIds = (pick: (s: SimShip) => boolean): ShipId[] =>
-    simShips.filter((s) => s.ship.side === "player" && s.ship.action !== "destroyed" && pick(s)).map((s) => s.ship.id);
+    simShips
+      .filter((s) => s.ship.side === "player" && s.ship.action !== "destroyed" && !s.ship.retreated && pick(s))
+      .map((s) => s.ship.id);
 
+  /** 00472e00 case 2: a ship with the range to retreat (+0x68c), not a carrier's fighter (+0x684), not already on its way. */
+  const canFlee = (s: SimShip): boolean =>
+    s.ship.canRetreat === true && s.ship.carrierId === null && s.order?.kind !== "retreat";
   /** Enemy ships can be selected too (to look at them), but a selection is one side: when it would mix the two, only the player's ships stay. */
   const select = (ids: ShipId[], add: boolean): void => {
     const live = (add ? [...new Set([...selected, ...ids])] : ids).filter((id) => {
       const s = shipById.get(id);
-      return s !== undefined && s.action !== "destroyed";
+      return s !== undefined && s.action !== "destroyed" && !s.retreated;
     });
     const own = live.filter((id) => shipById.get(id)?.side === "player");
     selected = own.length ? own : live;
@@ -314,9 +321,14 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       case "start":
         deployment = false;
         return;
+      // 00472e00 case 2: each ship that can retreat (+0x68c) and is not a carrier's fighter (+0x684) starts its retreat (0045e760)
       case "retreat":
         if (setup.canRetreat) {
-          finish("retreated");
+          for (const s of cmd.ships?.length ? mine(cmd.ships) : mine(playerIds(() => true))) {
+            if (canFlee(s)) {
+              sim.retreat(s);
+            }
+          }
         }
         return;
       case "move":
@@ -383,7 +395,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         continue;
       }
       if (sim.sideAlive("player") === 0) {
-        finish("lost");
+        finish(ships.some((s) => s.side === "player" && s.retreated) ? "retreated" : "lost");
       } else if (sim.sideAlive("enemy") === 0) {
         finish("won");
       } else if (tick >= MAX_TICKS) {

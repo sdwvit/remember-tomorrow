@@ -143,15 +143,62 @@ describe("battle setup (batch a)", () => {
     const fighter = v.ships.find((s) => s.name === "Fighter")!;
     expect(fighter.carrierId).toBe(v.ships.find((s) => s.name === "Carrier")!.id);
   });
-  it("selection only takes the player's ships; retreat ends the battle with the survivors", () => {
+  it("selection only takes the player's ships", () => {
     const s = make();
     const v = s.view();
     s.command({ type: "select", ships: [v.ships[0].id, v.ships[3].id] });
     expect(s.view().selected).toEqual([v.ships[0].id]);
+  });
+  it("retreat: a ship that can retreat turns to the farthest corner and flies off the field gaining speed; the others stay", () => {
+    const s = make();
+    s.command({ type: "start" });
+    s.command({ type: "pause", paused: true });
+    const cruiser = () => s.view().ships.find((x) => x.name === "Cruiser")!;
+    const from = { ...cruiser().pos };
     s.command({ type: "retreat" });
-    const r = s.view().result!;
+    expect(cruiser().order).toBe("retreat");
+    const { width: W, height: H } = s.view().arena;
+    const far = [
+      { x: 0, y: 0 },
+      { x: W, y: 0 },
+      { x: 0, y: H },
+      { x: W, y: H },
+    ].reduce((a, c) => (Math.hypot(c.x - from.x, c.y - from.y) > Math.hypot(a.x - from.x, a.y - from.y) ? c : a));
+    s.command({ type: "pause", paused: false });
+    const speeds: number[] = [];
+    for (let i = 0; i < 2000 && !cruiser().retreated; i++) {
+      s.step(1);
+      if (!cruiser().retreated) speeds.push(cruiser().speed);
+    }
+    expect(cruiser().retreated).toBe(true);
+    expect(Math.abs(cruiser().facing - Math.atan2(far.y - from.y, far.x - from.x))).toBeLessThan(1e-9);
+    expect(speeds.length).toBeGreaterThan(2);
+    for (let i = 1; i < speeds.length; i++) expect(speeds[i]).toBeGreaterThan(speeds[i - 1]);
+    const p = cruiser().pos; // left the field without wrapping
+    expect(p.x < 0 || p.y < 0 || p.x > W || p.y > H).toBe(true);
+    expect(s.view().ships.find((x) => x.name === "Carrier")!.retreated).toBeFalsy(); // no retreat ability: stays
+    expect(s.view().result).toBeNull();
+    s.command({ type: "select", ships: [cruiser().id] });
+    expect(s.view().selected).toEqual([]); // gone from the field: not selectable
+  });
+  it("the battle ends with retreated when every ship of the player's side has left, the survivors kept", () => {
+    const s = createBattleSession({
+      starName: "Sol",
+      sides: { player: [entry(6, "Cruiser", 2, true), entry(6, "Scout", 3, true)], enemy: [entry(2, "Raider", 5)] },
+      rng: rng(),
+      canRetreat: true,
+    });
+    s.command({ type: "start" });
+    s.command({ type: "retreat" });
+    expect(s.view().result).toBeNull(); // they fly off first
+    const r = s.step(3000).result!;
     expect(r.outcome).toBe("retreated");
-    expect(r.playerSurvivors).toEqual(expect.arrayContaining([{ name: "Cruiser", count: 2 }]));
+    expect(r.playerSurvivors).toEqual(
+      expect.arrayContaining([
+        { name: "Cruiser", count: 2 },
+        { name: "Scout", count: 3 },
+      ]),
+    );
     expect(s.view().canRetreat).toBe(false);
   });
   it("retreat is ignored when the player has no retreat link", () => {
