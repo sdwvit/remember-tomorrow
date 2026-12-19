@@ -19,7 +19,8 @@ import type {
 const MAX_TICKS = 6000;
 
 /** `deployment`: the player was attacked and may arrange ships with the clock stopped until `start`.
- * `attacker`: the side that entered the star (default the player); it starts in the left half of the field, the defender in the right (placement.ts). */
+ * `attacker`: the side that entered the star (default the player); it starts in the left half of the field, the defender in the right (placement.ts).
+ * `noStalemate`: no MAX_TICKS stalemate, the fight ends only when a side is gone (the Settings demo, which times out in real time). */
 export type BattleSetup = {
   starName: string;
   sides: BattleSides;
@@ -27,6 +28,7 @@ export type BattleSetup = {
   canRetreat: boolean;
   deployment?: boolean;
   attacker?: BattleSide;
+  noStalemate?: boolean;
 };
 
 const GROUP_SLOTS = 10;
@@ -398,7 +400,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         finish(ships.some((s) => s.side === "player" && s.retreated) ? "retreated" : "lost");
       } else if (sim.sideAlive("enemy") === 0) {
         finish("won");
-      } else if (tick >= MAX_TICKS) {
+      } else if (tick >= MAX_TICKS && !setup.noStalemate) {
         finish("retreated");
       } // stalemate (e.g. only unarmed ships left): both sides disengage
     }

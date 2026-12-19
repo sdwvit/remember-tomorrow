@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
 import { ARENA } from "../../engine/battle/ship";
-import { createDemoBattle, DEMO_COUNTS } from "./demoBattle";
+import { createDemoBattle, DEMO_COUNTS, ROUND_MS } from "./demoBattle";
 
 it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of each hull, spread out", () => {
-  const s = createDemoBattle();
+  let clock = 0;
+  const s = createDemoBattle(() => clock);
   const v0 = s.view();
   expect(DEMO_COUNTS).toEqual([256, 128, 64, 32, 16, 8, 4, 2, 1]);
   expect(v0.sides).toEqual({ player: [0], enemy: [1] });
@@ -46,7 +47,11 @@ it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of 
   let projectiles = 0,
     restarted = false,
     last = v0.tick;
-  for (let i = 0; i < 3100 && !restarted; i++) {
+  for (let i = 0; i < 7000 && !restarted; i++) {
+    if (i === 6500) {
+      expect(s.view().result).toBeNull(); // no tick cap: past the session's 6000-tick stalemate the fight goes on
+      clock = ROUND_MS; // until the real-time cut
+    }
     const v = s.step(1);
     projectiles += v.projectiles.length;
     restarted = v.tick < last;
