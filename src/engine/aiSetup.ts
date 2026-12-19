@@ -1,4 +1,5 @@
 import { startInteractiveBattle } from "./battle/pending";
+import { retreatLinks } from "./ai/orbit";
 import type { EngineCtx } from "./context";
 import type { TickEconomyOpts } from "./economy/tick";
 import { finishShipOrder, takeShipToBuild } from "./economy/shiporders";
@@ -73,7 +74,12 @@ export function startAi(
   if (restored) {
     // the galaxy of the save already holds the designs, the science model and the fleets; a fight that was waiting is set up again from its start
     if (restored.battle) {
-      startInteractiveBattle(ctx.battle, g, aiTurnHost, restored.battle, false);
+      const setup = restored.battle;
+      if (setup.opponentRetreat === undefined) {
+        // a save made before the setup kept the opponent's retreat link: pick it again (the star has not changed while the fight waited)
+        setup.opponentRetreat = retreatLinks(g, setup.star, setup.opponent).opponentRetreat;
+      }
+      startInteractiveBattle(ctx.battle, g, aiTurnHost, setup, false);
     }
   } else if (init.aiSave) {
     const designs = installNativeAiState(g, init.aiSave);

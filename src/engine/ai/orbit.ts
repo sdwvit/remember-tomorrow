@@ -13,6 +13,39 @@ import { intersects, isOnly, unionOf, type EmpireSet } from "./empireSet";
 /** Every empire with a stake at the star: planet owners, natives and fleet owners. */
 const occupants = (s: Star): EmpireSet => unionOf(s.presence, s.fleetOwners);
 
+/** 004ad290, before the interactive battle: the retreat link of the player (DAT_005b4698) and of the opponent (DAT_005b469c). A link qualifies when none of
+ * the side's enemies is at its star; the last one where the side itself is wins, else the shortest (a later link replaces one where the side is not). */
+export function retreatLinks(
+  g: Galaxy,
+  star: Star,
+  opponent: Empire,
+): { playerRetreat: StarLink | null; opponentRetreat: StarLink | null } {
+  const playerEnemies = g.races[g.player].enemies;
+  const opponentEnemies = g.races[opponent].enemies;
+  let playerRetreat: StarLink | null = null;
+  let opponentRetreat: StarLink | null = null;
+  for (const link of star.links) {
+    const adj = occupants(link.star);
+    if (
+      !intersects(playerEnemies, adj) &&
+      (playerRetreat === null ||
+        adj.has(g.player) ||
+        (link.dist >>> 0 < playerRetreat.dist >>> 0 && !occupants(playerRetreat.star).has(g.player)))
+    ) {
+      playerRetreat = link;
+    }
+    if (
+      !intersects(opponentEnemies, adj) &&
+      (opponentRetreat === null ||
+        adj.has(opponent) ||
+        (link.dist >>> 0 < opponentRetreat.dist >>> 0 && !occupants(opponentRetreat.star).has(opponent)))
+    ) {
+      opponentRetreat = link;
+    }
+  }
+  return { playerRetreat, opponentRetreat };
+}
+
 /** 004ad290(fleet, star). The fleet leaves its in-transit list, joins the star's resident list and gets its range back (non-player); outside a game load the arrival handler runs (0049cd80),
  *  the "FLEET %d ENTERED ORBIT" script event goes out and enemies standing together fight: a brief battle (004ac800) between AI races, or the interactive battle when the player is
  *  at the star and the arriving fleet's race (or a race there) is the player's enemy. Then the invasion records and the orders aimed at the star are cleaned. */
@@ -87,28 +120,7 @@ export function enterOrbit(
         }
       }
     }
-    const opponentEnemies = g.races[opponent].enemies;
-    let playerRetreat: StarLink | null = null;
-    let opponentRetreat: StarLink | null = null;
-    for (const link of star.links) {
-      const adj = occupants(link.star);
-      if (
-        !intersects(playerEnemies, adj) &&
-        (playerRetreat === null ||
-          adj.has(g.player) ||
-          (link.dist >>> 0 < playerRetreat.dist >>> 0 && !occupants(playerRetreat.star).has(g.player)))
-      ) {
-        playerRetreat = link;
-      }
-      if (
-        !intersects(opponentEnemies, adj) &&
-        (opponentRetreat === null ||
-          adj.has(opponent) ||
-          (link.dist >>> 0 < opponentRetreat.dist >>> 0 && !occupants(opponentRetreat.star).has(opponent)))
-      ) {
-        opponentRetreat = link;
-      }
-    }
+    const { playerRetreat, opponentRetreat } = retreatLinks(g, star, opponent);
     host.interactiveBattle(g, {
       star,
       opponent,

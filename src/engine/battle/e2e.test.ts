@@ -54,6 +54,18 @@ describe("interactive battle (native_save3a, seed 5)", () => {
       const pick = (v: typeof view) => v.ships.map((s) => [s.name, s.side, s.pos.x, s.pos.y, s.hp]);
       const view = session!.view();
       expect(pick(back!.view())).toEqual(pick(view));
+      // a save made before the setup kept the opponent's retreat link: the restore picks it again
+      type Dump = { opponentRetreat: unknown };
+      const dumpBattle = () => (globalThis as unknown as { dumpBattle(): Dump }).dumpBattle();
+      const link = dumpBattle().opponentRetreat;
+      expect(link).not.toBeNull();
+      const old = JSON.parse(JSON.stringify(saved)) as typeof saved;
+      const setup = (old.state!.graph as { objs: { o?: Record<string, unknown> }[] }).objs.find(
+        (o) => o.o && "opponentRetreat" in o.o && "playerAttacked" in o.o,
+      )!;
+      delete setup.o!.opponentRetreat;
+      expect(restoreEngine(old).pendingBattle!()).not.toBeNull();
+      expect(dumpBattle().opponentRetreat).toEqual(link);
       const before = g.stars.flatMap((s) => s.fleets).length;
       expect(view.ships.some((s) => s.side === "player")).toBe(true);
       expect(view.ships.some((s) => s.side === "enemy")).toBe(true);

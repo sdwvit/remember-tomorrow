@@ -139,7 +139,16 @@ const installBattleDump = (g: Galaxy, ctx: BattleSetup, sides: BattleSides, sess
       playerAttacked: ctx.playerAttacked,
       playerRetreat: link(ctx.playerRetreat),
       opponentRetreat: link(ctx.opponentRetreat),
-      links: ctx.star.links.map((l) => ({ star: l.star.name, dist: l.dist, owners: [...new Set(l.star.fleets.map((f) => f.owner))] })),
+      // a link is a side's retreat when no enemy of that side is in the star's presence (+0x94) or fleet-owner mask (+0x90) (004ad290)
+      links: ctx.star.links.map((l) => ({
+        star: l.star.name,
+        dist: l.dist,
+        fleets: [...new Set(l.star.fleets.map((f) => f.owner))],
+        presence: [...l.star.presence],
+        fleetOwners: [...l.star.fleetOwners],
+      })),
+      playerEnemies: [...g.races[g.player].enemies],
+      opponentEnemies: [...g.races[ctx.opponent].enemies],
       sides: { player: entries(sides.player), enemy: entries(sides.enemy) },
       ai: session.debug?.() ?? null,
       view: session.view(),
