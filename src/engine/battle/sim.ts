@@ -177,6 +177,8 @@ export type Sim = {
   projectiles(): BattleProjectile[];
   effects(): BattleEffect[];
   sideAlive(side: "player" | "enemy"): number;
+  /** Ticks since a hit last did damage (to shield or hull), or since the start when none has. */
+  sinceDamage(): number;
   /** Takes a fighter out of its hangar at the carrier's position. */
   launch(s: SimShip): void;
   /** Orders a ship off the field (native Retreat): it turns to the farthest corner and flies away gaining speed. */
@@ -187,6 +189,7 @@ export type Sim = {
 export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim => {
   const byId = new Map(ships.map((s) => [s.ship.id, s]));
   let tick = 0;
+  let lastDamage = 0; // tick of the last hit that did damage
   let nextProjectile = 1;
   let flights: Flight[] = [];
   let beams: Beam[] = [];
@@ -196,6 +199,9 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   /** A hit: a shield flash on a shielded ship (0047a2f0), else a small explosion (kind 0 rocket, 1 shot or beam, 0047a2b0); a kill adds the ship's explosion (0047a4e0). */
   const hit = (target: SimShip, damage: number, rocket: boolean, at: Vec2): void => {
     const shielded = applyDamage(target, damage);
+    if (damage > 0) {
+      lastDamage = tick;
+    }
     const t = typeOf(target);
     effects.push(
       shielded
@@ -649,5 +655,5 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   ];
   const effectsView = (): BattleEffect[] => effects.map((e) => ({ ...e, pos: { ...e.pos } }));
   const sideAlive = (side: "player" | "enemy"): number => ships.filter((s) => s.ship.side === side && present(s)).length;
-  return { step, projectiles, effects: effectsView, sideAlive, launch, retreat };
+  return { step, projectiles, effects: effectsView, sideAlive, sinceDamage: () => tick - lastDamage, launch, retreat };
 };

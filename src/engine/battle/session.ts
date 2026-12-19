@@ -17,6 +17,8 @@ import type {
 
 /** Real time a fight may run (paused and deployment time not counted): 20 minutes, then both sides disengage. There is no tick cap. */
 export const BATTLE_MS = 20 * 60 * 1000;
+/** Ticks without any damage done (shield or hull) after which the fight is a stalemate and both sides disengage. */
+export const STALEMATE_TICKS = 60000;
 
 /** `deployment`: the player was attacked and may arrange ships with the clock stopped until `start`.
  * `attacker`: the side that entered the star (default the player); it starts in the left half of the field, the defender in the right (placement.ts).
@@ -416,9 +418,9 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         finish(ships.some((s) => s.side === "player" && s.retreated) ? "retreated" : "lost");
       } else if (sim.sideAlive("enemy") === 0) {
         finish("won");
-      } else if (ran >= BATTLE_MS) {
+      } else if (ran >= BATTLE_MS || sim.sinceDamage() >= STALEMATE_TICKS) {
         finish("retreated");
-      } // BATTLE_MS of real time: both sides disengage
+      } // BATTLE_MS of real time, or STALEMATE_TICKS without damage: both sides disengage
     }
     return view();
   };
