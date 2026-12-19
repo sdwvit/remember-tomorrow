@@ -117,7 +117,7 @@ const survivorsOf = (ships: BattleShip[], side: BattleSide): BattleResult["playe
 
 /** The after-battle report: each ship's fate and what the sim counted for it. */
 const statsOf = (sims: SimShip[], tallies: Map<ShipId, ShipTally>): BattleShipStats[] =>
-  sims.map(({ ship, health }) => {
+  sims.map(({ ship, health, typeNo }) => {
     const t = tallies.get(ship.id)!;
     const destroyed = ship.action === "destroyed";
     const per = Math.max(1, health ?? 1);
@@ -136,6 +136,7 @@ const statsOf = (sims: SimShip[], tallies: Map<ShipId, ShipTally>): BattleShipSt
       race: ship.race,
       name: ship.name,
       hullClass: ship.hullClass,
+      typeNo: typeNo ?? 0,
       start: shipsIn(ship.maxHp),
       left: destroyed ? 0 : shipsIn(ship.hp),
       hull: { start: ship.maxHp, left: destroyed ? 0 : ship.hp },

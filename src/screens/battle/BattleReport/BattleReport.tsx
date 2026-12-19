@@ -13,6 +13,7 @@ import { Text } from "../../../ui/Text";
 import { useT } from "../../../lib/i18n";
 import { useGame } from "../../../app/store";
 import { RACES } from "../../../engine/races";
+import { BODY_TYPE_NAMES } from "../../../engine/bodyTypes";
 import { NATIVE_FPS } from "../../../engine/battle/sim";
 import type {
   BattleProjectile,
@@ -151,10 +152,20 @@ const OPTIONS: GridOptions<Row> = {
 };
 // the table's columns: sortable by a header click (side, then damage dealt, at first); a weapon column only when some ship fired it
 const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Row>[] => {
+  // the ship's class (Corvette, Dreadnought, ...): the tooltip of its picture, name and hull
+  const classOf = (p: { data?: Row }) => (p.data ? t(BODY_TYPE_NAMES[p.data.typeNo] ?? "") : undefined);
   const shield = (d: { shield: number; hull: number }) =>
     `${t("Shield")} ${num(d.shield)} · ${t("Hull")} ${num(d.hull)}`;
   return [
-    { colId: "thumb", headerName: "", cellRenderer: ThumbCell, sortable: false, minWidth: 72, maxWidth: 72 },
+    {
+      colId: "thumb",
+      headerName: "",
+      cellRenderer: ThumbCell,
+      sortable: false,
+      minWidth: 72,
+      maxWidth: 72,
+      tooltipValueGetter: classOf,
+    },
     {
       colId: "side",
       headerName: t("Side"),
@@ -164,10 +175,16 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       sort: "asc",
       sortIndex: 0,
     },
-    { colId: "name", headerName: t("Ship"), field: "name", tooltipField: "name" },
+    {
+      colId: "name",
+      headerName: t("Ship"),
+      field: "name",
+      tooltipValueGetter: (p) => (p.data ? `${p.data.name} · ${classOf(p)}` : undefined),
+    },
     {
       colId: "hull",
       headerName: t("Hull"),
+      tooltipValueGetter: classOf,
       valueGetter: (p) => p.data?.hull.left ?? 0,
       valueFormatter: (p) => `${num(p.data?.hull.left ?? 0)} / ${num(p.data?.hull.start ?? 0)}`,
     },

@@ -138,6 +138,8 @@ export type BattleShipStats = {
   race: number;
   name: string;
   hullClass: BattleHullClass;
+  /** The native body type number (design sizeIndex, 0 fighter .. 10 orbital platform; bodyTypes.ts names it). */
+  typeNo: number;
   /** Ships in the group at the start and at the end: its health over the design's health, rounded up. */
   start: number;
   left: number;
