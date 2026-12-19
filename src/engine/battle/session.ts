@@ -98,6 +98,7 @@ const spawnShips = (
         order: null,
         speedCap: null,
         typeNo: entry.design.sizeIndex,
+        health: entry.design.health,
       });
     }
   }
@@ -116,10 +117,11 @@ const survivorsOf = (ships: BattleShip[], side: BattleSide): BattleResult["playe
 
 /** The after-battle report: each ship's fate and what the sim counted for it. */
 const statsOf = (sims: SimShip[], tallies: Map<ShipId, ShipTally>): BattleShipStats[] =>
-  sims.map(({ ship }) => {
+  sims.map(({ ship, health }) => {
     const t = tallies.get(ship.id)!;
     const destroyed = ship.action === "destroyed";
-    const left = destroyed ? 0 : Math.ceil(ship.hp);
+    const per = Math.max(1, health ?? 1);
+    const shipsIn = (hp: number): number => (hp > 0 ? Math.max(1, Math.ceil(hp / per)) : 0);
     let fate: BattleShipStats["fate"] = "intact";
     if (destroyed) {
       fate = "destroyed";
@@ -134,8 +136,9 @@ const statsOf = (sims: SimShip[], tallies: Map<ShipId, ShipTally>): BattleShipSt
       race: ship.race,
       name: ship.name,
       hullClass: ship.hullClass,
-      start: Math.ceil(ship.maxHp),
-      left,
+      start: shipsIn(ship.maxHp),
+      left: destroyed ? 0 : shipsIn(ship.hp),
+      hull: { start: ship.maxHp, left: destroyed ? 0 : ship.hp },
       fate,
       ...(t.fielded ? {} : { neverLaunched: true }),
       shots: t.shots,

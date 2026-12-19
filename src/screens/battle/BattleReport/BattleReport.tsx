@@ -1,7 +1,17 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  CellStyleModule,
+  TooltipModule,
+  type ColDef,
+  type GridOptions,
+  type ICellRendererParams,
+} from "ag-grid-community";
+import { AgGridReact } from "ag-grid-react";
+import { GRID_MODULES, gridTheme, ROW_H, tableOptions } from "../../../components/ListWindow/gridConfig";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { Text } from "../../../ui/Text";
 import { useT } from "../../../lib/i18n";
+import { useGame } from "../../../app/store";
 import { RACES } from "../../../engine/races";
 import { NATIVE_FPS } from "../../../engine/battle/sim";
 import type {
@@ -16,7 +26,7 @@ import { Thumb } from "../BattlePanel/BattlePanel";
 import "./BattleReport.css";
 
 // The after-battle report: a floating window over the field once the fight is over (victory, defeat or retreat), with each side's totals
-// and a row per ship (stack): ships left, fate, shots fired and landed per weapon kind, damage dealt and taken, kills. No native counterpart.
+// and one AG Grid (the economy tables' setup) with a row per ship of both sides: ships and hull left, fate, shots fired and landed per weapon kind, damage dealt and taken, kills. No native counterpart.
 
 type Kind = BattleProjectile["kind"];
 const KINDS: [Kind, string][] = [
@@ -98,25 +108,98 @@ const totalsOf = (rows: BattleShipStats[]): Totals => {
   return t;
 };
 
-type SortKey = "name" | "ships" | "fate" | Kind | "dealt" | "taken" | "kills";
 const FATE_ORDER: Record<BattleShipStats["fate"], number> = { intact: 0, damaged: 1, retreated: 2, destroyed: 3 };
-const sortValue = (r: BattleShipStats, k: SortKey): number | string => {
-  switch (k) {
-    case "name":
-      return r.name;
-    case "ships":
-      return r.left;
-    case "fate":
-      return FATE_ORDER[r.fate];
-    case "dealt":
-      return dealtOf(r);
-    case "taken":
-      return takenOf(r);
-    case "kills":
-      return r.kills;
-    default:
-      return r.shots[k].hit;
-  }
+type Row = BattleShipStats & { ship?: BattleShip; killer: string };
+
+const ThumbCell = ({ data }: ICellRendererParams<Row>) =>
+  data?.ship ? <Thumb ship={data.ship} className="report__thumb" /> : null;
+const FateCell = ({ data }: ICellRendererParams<Row>) => {
+  const t = useT();
+  return data ? <span className={`report__fate report__fate--${data.fate}`}>{t(FATES[data.fate])}</span> : null;
+};
+// the economy tables' modules, plus tooltips (shield / hull split) and per-cell classes
+const MODULES = [...GRID_MODULES, CellStyleModule, TooltipModule];
+const OPTIONS: GridOptions<Row> = {
+  ...tableOptions<Row>(),
+  defaultColDef: { minWidth: 40, sortable: true, resizable: false },
+  tooltipShowDelay: 300,
+  getRowId: (p) => String(p.data.id),
+  rowClassRules: {
+    "report__row--player": (p) => p.data?.side === "player",
+    "report__row--enemy": (p) => p.data?.side === "enemy",
+    "is-destroyed": (p) => p.data?.fate === "destroyed",
+  },
+};
+// the table's columns: sortable by a header click (side, then damage dealt, at first); a weapon column only when some ship fired it
+const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Row>[] => {
+  const shield = (d: { shield: number; hull: number }) =>
+    `${t("Shield")} ${num(d.shield)} · ${t("Hull")} ${num(d.hull)}`;
+  return [
+    { colId: "thumb", headerName: "", cellRenderer: ThumbCell, sortable: false, minWidth: 40, maxWidth: 40 },
+    {
+      colId: "side",
+      headerName: t("Side"),
+      valueGetter: (p) => (p.data?.side === "player" ? 0 : 1),
+      valueFormatter: (p) => t(p.value === 0 ? "Yours" : "Enemy"),
+      sort: "asc",
+      sortIndex: 0,
+    },
+    { colId: "name", headerName: t("Ship"), field: "name" },
+    { colId: "race", headerName: t("Race"), valueGetter: (p) => t(RACES[p.data?.race ?? -1]?.name ?? "") },
+    {
+      colId: "ships",
+      headerName: t("Ships"),
+      valueGetter: (p) => p.data?.left ?? 0,
+      valueFormatter: (p) => `${p.data?.left ?? 0} / ${p.data?.start ?? 0}`,
+    },
+    {
+      colId: "hull",
+      headerName: t("Hull"),
+      valueGetter: (p) => p.data?.hull.left ?? 0,
+      valueFormatter: (p) => `${num(p.data?.hull.left ?? 0)} / ${num(p.data?.hull.start ?? 0)}`,
+    },
+    {
+      colId: "fate",
+      headerName: t("Fate"),
+      valueGetter: (p) => FATE_ORDER[p.data?.fate ?? "intact"],
+      cellRenderer: FateCell,
+      tooltipValueGetter: (p) => (p.data?.neverLaunched ? t("Stayed in hangar") : undefined),
+    },
+    { colId: "killer", headerName: t("Destroyed by"), valueGetter: (p) => p.data?.killer ?? "" },
+    ...kinds.map(([k, label]): ColDef<Row> => ({
+      colId: k,
+      headerName: t(label),
+      headerClass: `report__head--${k}`,
+      valueGetter: (p) => p.data?.shots[k].hit ?? 0,
+      valueFormatter: (p) => {
+        const w = p.data?.shots[k];
+        return w?.fired ? `${w.hit} / ${w.fired} (${pct(w.hit, w.fired)})` : "–";
+      },
+      cellClass: (p) => (p.data?.shots[k].fired ? "" : "is-idle"),
+    })),
+    {
+      colId: "dealt",
+      headerName: t("Dealt"),
+      valueGetter: (p) => (p.data ? dealtOf(p.data) : 0),
+      valueFormatter: (p) => num(p.value ?? 0),
+      tooltipValueGetter: (p) => (p.data ? shield(p.data.dealt) : undefined),
+      sort: "desc",
+      sortIndex: 1,
+    },
+    {
+      colId: "taken",
+      headerName: t("Taken"),
+      valueGetter: (p) => (p.data ? takenOf(p.data) : 0),
+      valueFormatter: (p) => num(p.value ?? 0),
+      tooltipValueGetter: (p) => (p.data ? shield(p.data.taken) : undefined),
+    },
+    {
+      colId: "kills",
+      headerName: t("Kills"),
+      field: "kills",
+      valueFormatter: (p) => (p.value ? String(p.value) : "–"),
+    },
+  ];
 };
 
 const SideSummary = ({ title, races, rows }: { title: string; races: string; rows: BattleShipStats[] }) => {
@@ -188,32 +271,25 @@ export const BattleReport = ({
 }) => {
   const t = useT();
   const rows = result.stats ?? [];
-  const [tab, setTab] = useState<BattleSide>("player");
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "dealt", desc: true });
   // dragged by its title bar; null = centred
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const win = useRef<HTMLDivElement>(null);
   const shipById = new Map<number, BattleShip>(view.ships.map((s) => [s.id, s]));
-  const nameOf = (id: number | undefined): string => (id === undefined ? "" : (shipById.get(id)?.name ?? ""));
   const racesOf = (side: BattleSide): string => view.sides[side].map((r) => t(RACES[r]?.name ?? String(r))).join(", ");
-  const sideRows = rows.filter((r) => r.side === tab);
-  const sorted = [...sideRows].sort((a, b) => {
-    const x = sortValue(a, sort.key),
-      y = sortValue(b, sort.key);
-    const c = typeof x === "string" ? x.localeCompare(String(y)) : x - (y as number);
-    return sort.desc ? -c : c;
-  });
   const usedKinds = KINDS.filter(([k]) => rows.some((r) => r.shots[k].fired > 0));
-  const head = (key: SortKey, label: string, className = "") => (
-    <th
-      className={`${className} report__sortable${sort.key === key ? " is-sorted" : ""}`}
-      onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== "name" }))}
-    >
-      {t(label)}
-      {sort.key === key && <span>{sort.desc ? " ▾" : " ▴"}</span>}
-    </th>
+  const lang = useGame((g) => g.settings.language);
+  const columns = useMemo(() => columnsOf(t, usedKinds), [lang, usedKinds.map(([k]) => k).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const data = useMemo<Row[]>(
+    () =>
+      rows.map((r) => ({
+        ...r,
+        ship: shipById.get(r.id),
+        killer: r.killedBy === undefined ? "" : (shipById.get(r.killedBy)?.name ?? ""),
+      })),
+    [result], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const gridH = Math.min(data.length, 12) * ROW_H + ROW_H + 2;
   const down = (e: ReactPointerEvent) => {
     const r = win.current!.getBoundingClientRect();
     drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
@@ -252,84 +328,14 @@ export const BattleReport = ({
           />
           <SideSummary title={t("Enemy")} races={racesOf("enemy")} rows={rows.filter((r) => r.side === "enemy")} />
         </div>
-        <div className="report__tabs" role="tablist">
-          {(["player", "enemy"] as const).map((side) => (
-            <button
-              key={side}
-              role="tab"
-              aria-selected={tab === side}
-              className={`report__tab${tab === side ? " is-active" : ""}`}
-              onClick={() => setTab(side)}
-            >
-              {t(side === "player" ? "Your ships" : "Enemy ships")} ({rows.filter((r) => r.side === side).length})
-            </button>
-          ))}
-        </div>
-        <div className="report__tablewrap">
-          <table className="report__table">
-            <thead>
-              <tr>
-                <th />
-                {head("name", "Ship", "report__left")}
-                {head("ships", "Ships")}
-                {head("fate", "Fate")}
-                {usedKinds.map(([k, label]) => head(k, label))}
-                {head("dealt", "Dealt")}
-                {head("taken", "Taken")}
-                {head("kills", "Kills")}
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((r) => {
-                const ship = shipById.get(r.id);
-                return (
-                  <tr key={r.id} className={`report__row is-${r.fate}`}>
-                    <td className="report__thumbcell">{ship && <Thumb ship={ship} className="report__thumb" />}</td>
-                    <td className="report__left">
-                      <div className="report__name">{r.name}</div>
-                      <div className="report__sub">
-                        {t(RACES[r.race]?.name ?? "")}
-                        {r.neverLaunched ? ` · ${t("stayed in hangar")}` : ""}
-                      </div>
-                    </td>
-                    <td>
-                      {r.left} / {r.start}
-                    </td>
-                    <td>
-                      <span className={`report__fate report__fate--${r.fate}`}>{t(FATES[r.fate])}</span>
-                      {r.killedBy !== undefined && (
-                        <div className="report__sub">
-                          {t("by")} {nameOf(r.killedBy)}
-                        </div>
-                      )}
-                    </td>
-                    {usedKinds.map(([k]) => {
-                      const w = r.shots[k];
-                      return (
-                        <td key={k} className={w.fired ? "" : "is-idle"}>
-                          {w.fired ? (
-                            <>
-                              {w.hit} / {w.fired}
-                              <div className="report__sub">{pct(w.hit, w.fired)}</div>
-                            </>
-                          ) : (
-                            "–"
-                          )}
-                        </td>
-                      );
-                    })}
-                    <td title={`${t("Shield")} ${num(r.dealt.shield)} · ${t("Hull")} ${num(r.dealt.hull)}`}>
-                      {num(dealtOf(r))}
-                    </td>
-                    <td title={`${t("Shield")} ${num(r.taken.shield)} · ${t("Hull")} ${num(r.taken.hull)}`}>
-                      {num(takenOf(r))}
-                    </td>
-                    <td>{r.kills || "–"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="report__grid" style={{ height: gridH }}>
+          <AgGridReact<Row>
+            modules={MODULES}
+            gridOptions={OPTIONS}
+            theme={gridTheme}
+            columnDefs={columns}
+            rowData={data}
+          />
         </div>
         <footer className="report__footer">
           <PlateButton h={34} onPress={onContinue}>

@@ -170,99 +170,43 @@
   color: #b8b8c0;
 }
 
-.report__tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid #3a3a42;
+.report__grid {
+  flex: none;
+  max-height: 50vh;
 }
-.report__tab {
-  padding: 4px 12px;
-  border: 1px solid #3a3a42;
-  border-bottom: none;
-  border-radius: 4px 4px 0 0;
-  background: rgba(20, 20, 28, 0.7);
-  color: #9a9aa6;
-  font: inherit;
-  cursor: pointer;
+.report__grid .ag-row.report__row--player {
+  box-shadow: inset 3px 0 #6ad06a;
 }
-.report__tab.is-active {
-  background: rgba(60, 50, 20, 0.6);
-  border-color: #d8c068;
-  color: #ffe08a;
+.report__grid .ag-row.report__row--enemy {
+  box-shadow: inset 3px 0 #e06060;
 }
-.report__tablewrap {
-  flex: 1;
-  min-height: 120px;
-  overflow: auto;
+.report__grid .ag-row.is-destroyed {
+  color: #8a8a94;
 }
-.report__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-.report__table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 4px 6px;
-  background: #11131b;
-  color: #9a9aa6;
-  font-weight: normal;
-  text-transform: uppercase;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-align: center;
-  white-space: nowrap;
-}
-.report__sortable {
-  cursor: pointer;
-  user-select: none;
-}
-.report__sortable:hover,
-.report__sortable.is-sorted {
-  color: #ffe08a;
-}
-.report__table td {
-  padding: 2px 6px;
-  text-align: center;
-  border-top: 1px solid rgba(58, 58, 66, 0.6);
-  white-space: nowrap;
-}
-.report__table .report__left {
-  text-align: left;
-}
-.report__table td.is-idle {
-  color: #55555e;
-}
-.report__row:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-.report__row.is-destroyed .report__thumb {
+.report__grid .ag-row.is-destroyed .report__thumb {
   filter: grayscale(1) brightness(0.5);
 }
-.report__row.is-destroyed .report__name {
-  color: #8a8a94;
-  text-decoration: line-through;
+.report__grid .ag-cell.is-idle {
+  color: #55555e;
 }
-.report__thumbcell {
-  width: 56px;
-  padding: 0 !important;
+.report__grid .report__head--beam {
+  color: #ff6a6a;
+}
+.report__grid .report__head--bolt {
+  color: #6ad8ff;
+}
+.report__grid .report__head--rocket {
+  color: #ffc04a;
 }
 .report__thumb {
   display: block;
-  width: 56px;
-  height: 42px;
-}
-.report__name {
-  color: #f0f0f0;
-}
-.report__sub {
-  font-size: 11px;
-  color: #8a8a94;
+  width: 32px;
+  height: 24px;
 }
 .report__fate {
   display: inline-block;
-  padding: 1px 6px;
+  padding: 0 6px;
+  line-height: 18px;
   border-radius: 8px;
   font-size: 11px;
   font-weight: bold;

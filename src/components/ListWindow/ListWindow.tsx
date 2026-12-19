@@ -1,49 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import {
-  ClientSideRowModelModule,
-  ColumnAutoSizeModule,
-  GridStateModule,
-  RowStyleModule,
-  themeQuartz,
-  type AutoSizeStrategy,
-  type ColDef,
-  type GridOptions,
-  type GridState,
-} from "ag-grid-community";
+import type { ColDef, GridOptions, GridState } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
+import { GRID_MODULES, gridTheme, tableOptions } from "./gridConfig";
 import "./ListWindow.css";
 
-const GRID_MODULES = [ClientSideRowModelModule, RowStyleModule, ColumnAutoSizeModule, GridStateModule];
-// columns fit their contents, then grow to fill the window; redone when the rows, columns or window size change
-const AUTO_SIZE: AutoSizeStrategy = { type: "fitCellContents", scaleUpToFitGridWidth: true, continuous: true };
-const ROW_H = 26; // px, one table row
-// the bronze/dark look of the window, given to the grid's theme
-const gridTheme = themeQuartz.withParams({
-  backgroundColor: "rgba(8, 12, 18, 0.88)",
-  foregroundColor: "#e6eeeb",
-  headerBackgroundColor: "#2a2a2d",
-  headerTextColor: "#6e9bb4",
-  headerFontWeight: 700,
-  borderColor: "#5a4b40",
-  rowHoverColor: "rgba(217, 222, 222, 0.08)",
-  accentColor: "#6e9bb4",
-  fontFamily: "inherit",
-  fontSize: 13,
-  rowHeight: ROW_H,
-  headerHeight: ROW_H,
-  spacing: 4,
-  wrapperBorderRadius: 0,
-  wrapperBorder: { color: "#1d1b1d" },
-});
 type Row = { key: string; cells: string[] };
 // the options every table window shares (planet list, spaceport); each window adds only its columns, rows and saved state
-const TABLE_OPTIONS: GridOptions<Row> = {
-  autoSizeStrategy: AUTO_SIZE,
-  defaultColDef: { minWidth: 40, sortable: false, resizable: false },
-  getRowId: (p) => p.data.key,
-  suppressCellFocus: true,
-  suppressDragLeaveHidesColumns: true,
-};
+const TABLE_OPTIONS: GridOptions<Row> = { ...tableOptions<Row>(), getRowId: (p) => p.data.key };
 // the grid state of a table (column order, scroll, ...), per window id (kept apart from the positions, which a viewport change drops).
 // Only the widths the user dragged are kept: a width restored through the state counts as user-sized, so the auto-size strategy leaves
 // that column alone and keeps sizing the others; saving the auto-sized widths too would freeze every column.

@@ -69,6 +69,8 @@ export type SimShip = {
   speedCap: number | null;
   /** The native body type number (design sizeIndex, 0 fighter .. 10 platform): a beam lives longer at a big hull, explosions take its width. Absent = 0. */
   typeNo?: number;
+  /** The design's health: one ship's worth of the group's health (a new group's +0x24 is design.health), so the ships in it = ceil(pool / health). Absent = 1. */
+  health?: number;
   /** A retreating ship's speed this tick, in world units; it grows every tick (absent until the retreat starts). */
   fleeSpeed?: number;
 };

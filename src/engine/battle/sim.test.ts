@@ -119,8 +119,8 @@ describe("battle sim", () => {
     const cruiser = stats.find((x) => x.name === "Cruiser")!,
       scout = stats.find((x) => x.name === "Scout")!;
     expect(scout).toMatchObject({ side: "enemy", start: 1, left: 0, fate: "destroyed", killedBy: cruiser.id });
-    expect(scout.taken.hull).toBe(1); // the whole health of a one-ship stack
-    expect(cruiser).toMatchObject({ side: "player", start: 3, kills: 1 });
+    expect(scout.taken.hull).toBe(1); // the group's whole health
+    expect(cruiser).toMatchObject({ side: "player", start: 1, hull: { start: 3 }, kills: 1 }); // health 3 of a 60-health design: one ship
     expect(["intact", "damaged"]).toContain(cruiser.fate);
     for (const k of ["beam", "bolt", "rocket"] as const) {
       expect(cruiser.shots[k].hit).toBeLessThanOrEqual(cruiser.shots[k].fired);
@@ -129,6 +129,13 @@ describe("battle sim", () => {
     expect(hits(cruiser)).toBeGreaterThan(0);
     expect(cruiser.dealt).toEqual(scout.taken);
     expect(scout.dealt).toEqual(cruiser.taken);
+  });
+  it("the report counts ships as the group's health over the design's health", () => {
+    const v = fight(
+      [entry(6, "Pair", 120, [laser, rocket, beam], 60)], // two full 60-health ships' worth
+      [entry(2, "Scout", 1, [laser], 10)],
+    ).step(6000);
+    expect(v.result!.stats!.find((x) => x.name === "Pair")).toMatchObject({ start: 2, hull: { start: 120 } });
   });
   it("the weaker player loses", () => {
     const v = fight(

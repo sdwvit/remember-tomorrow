@@ -138,9 +138,11 @@ export type BattleShipStats = {
   race: number;
   name: string;
   hullClass: BattleHullClass;
-  /** Ships in the stack at the start and at the end (the group's health, rounded up). */
+  /** Ships in the group at the start and at the end: its health over the design's health, rounded up. */
   start: number;
   left: number;
+  /** The group's health (hit points) at the start and at the end. */
+  hull: { start: number; left: number };
   /** destroyed; retreated (left by the retreat link, with what was left of it); damaged (lost some of its health); intact. */
   fate: "destroyed" | "retreated" | "damaged" | "intact";
   /** It spent the whole fight in its carrier's hangar. */
