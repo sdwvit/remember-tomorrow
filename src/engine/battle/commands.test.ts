@@ -275,6 +275,48 @@ describe("orders", () => {
   });
 });
 
+describe("order queue", () => {
+  const posOf = (s: BattleSession, id: number) => s.view().ships.find((x) => x.id === id)!;
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < 3;
+  it("a pushed move goes first, then the ship resumes the order it had", () => {
+    const s = make(false);
+    const c = idOf(s, "Cruiser", 1);
+    s.command({ type: "move", ships: [c], to: { x: 700, y: 300 } });
+    s.command({ type: "move", ships: [c], to: { x: 300, y: 500 }, push: true });
+    let reached = false;
+    for (let i = 0; i < 400 && !reached; i++) {
+      s.step(1);
+      reached = near(posOf(s, c).pos, { x: 300, y: 500 });
+    }
+    expect(reached).toBe(true);
+    expect(posOf(s, c).order).toBe("move"); // back on the first move
+    reached = false; // then it gets to the first move's point (after which it may go off to fight by itself)
+    for (let i = 0; i < 400 && !reached; i++) {
+      s.step(1);
+      reached = near(posOf(s, c).pos, { x: 700, y: 300 });
+    }
+    expect(reached).toBe(true);
+  });
+  it("a pushed attack takes the place of the current order, which waits behind it", () => {
+    const s = make(false);
+    const c = idOf(s, "Cruiser", 1);
+    s.command({ type: "move", ships: [c], to: { x: 700, y: 300 } });
+    s.command({ type: "attack", ships: [c], target: idOf(s, "Raider"), push: true });
+    s.step(1);
+    expect(posOf(s, c).order).toBe("attack");
+  });
+  it("a plain order drops the queued ones", () => {
+    const s = make(false);
+    const c = idOf(s, "Cruiser", 1);
+    s.command({ type: "move", ships: [c], to: { x: 700, y: 300 } });
+    s.command({ type: "move", ships: [c], to: { x: 300, y: 500 }, push: true });
+    s.command({ type: "move", ships: [c], to: { x: 400, y: 400 } });
+    s.step(600);
+    expect(near(posOf(s, c).pos, { x: 400, y: 400 })).toBe(true);
+    expect(posOf(s, c).order).toBe("none");
+  });
+});
+
 describe("formation shapes (004773f0)", () => {
   it("front alternates left and right with growing offsets", () => {
     expect(formationOffsets("front", 4, 10).map((o) => o.y)).toEqual([10, -15, 20, -25]);

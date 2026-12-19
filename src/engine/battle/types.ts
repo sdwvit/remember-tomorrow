@@ -148,8 +148,10 @@ export type BattleView = {
 /** Orders of the player; ships of the enemy side are never commanded from outside. */
 export type BattleCommand =
   | { type: "select"; ships: ShipId[] }
-  | { type: "move"; ships: ShipId[]; to: Vec2 }
-  | { type: "attack"; ships: ShipId[]; target: ShipId }
+  /** `push`: on top of each ship's orders (it goes there first, then resumes what it was doing) instead of replacing them. */
+  | { type: "move"; ships: ShipId[]; to: Vec2; push?: boolean }
+  /** `push` as for move: attack this ship first, then resume the earlier orders. */
+  | { type: "attack"; ships: ShipId[]; target: ShipId; push?: boolean }
   /** Stop and fire at will (the default behaviour of an idle ship). */
   | { type: "hold"; ships: ShipId[] }
   /** The whole side leaves along the retreat link; the battle ends with "retreated". */

@@ -51,6 +51,8 @@ export type SimShip = {
   reloads: number[];
   shieldClock: number;
   order: ShipOrder;
+  /** Orders waiting behind `order`, next first: when the current order is done (or its target is gone) the next one starts. Absent = none. */
+  queue?: Exclude<ShipOrder, null>[];
   /** Speed limit in world units per tick set by "match speed"; null = the ship's own top speed. */
   speedCap: number | null;
   /** The native body type number (design sizeIndex, 0 fighter .. 10 platform): a beam lives longer at a big hull, explosions take its width. Absent = 0. */
@@ -234,13 +236,21 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   const shortestRange = (s: SimShip): number =>
     s.combat.mounts.length ? Math.min(...s.combat.mounts.map((m) => m.range)) * scale : 0;
 
+  /** The current order is done: the next queued one (if any) takes its place. */
+  const nextOrder = (s: SimShip): void => {
+    s.order = s.queue?.shift() ?? null;
+  };
+
   const chooseTarget = (s: SimShip): SimShip | null => {
     if (s.order?.kind === "attack") {
       const ordered = byId.get(s.order.target);
       if (ordered && alive(ordered)) {
         return ordered;
       }
-      s.order = null;
+      nextOrder(s);
+      if (s.order?.kind === "attack") {
+        return chooseTarget(s);
+      }
     }
     const current = s.ship.targetId === null ? undefined : byId.get(s.ship.targetId);
     if (current && alive(current) && (tick + s.ship.id) % RETARGET_EVERY_TICKS !== 0) {
@@ -286,10 +296,10 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       s.ship.action = "moving";
       s.ship.destination = order.to;
       if (s.ship.speed === 0) {
-        s.order = null;
+        nextOrder(s);
         s.ship.destination = null;
         s.ship.action = "idle";
-        s.ship.order = "none";
+        s.ship.order = orderKind(s);
       }
     } else if (order?.kind === "toHangars") {
       returnToHangar(s);
@@ -332,7 +342,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   const returnToHangar = (s: SimShip): void => {
     const carrier = s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
     if (!carrier || !alive(carrier)) {
-      s.order = null;
+      nextOrder(s);
       s.ship.action = "idle";
       return;
     }
@@ -351,13 +361,14 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     s.ship.action = "idle";
     s.ship.order = "none";
     s.order = null;
+    s.queue = undefined; // a docked fighter waits in the hangar for a new order
     place(s);
   };
 
   const escort = (s: SimShip, charge: ShipId): void => {
     const ward = byId.get(charge);
     if (!ward || !alive(ward)) {
-      s.order = null;
+      nextOrder(s);
       s.ship.action = "idle";
       return;
     }

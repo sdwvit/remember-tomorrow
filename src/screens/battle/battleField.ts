@@ -201,6 +201,30 @@ export const orderForClick = (
   return to && own.length ? { type: "move", ships: own, to } : null;
 };
 
+/** What a right click at a canvas pixel does, with own ships selected (otherwise nothing): on one of them it opens the command panel;
+ * on an enemy ship it puts an attack on it on top of their orders; on empty space it puts a move there on top of their orders
+ * (they do it first, then resume what they were doing). Any other ship: nothing. */
+export const rightClick = (
+  view: BattleView,
+  pr: Proj,
+  sx: number,
+  sy: number,
+): { panel: true } | BattleCommand | null => {
+  const own = ownSelected(view);
+  if (!own.length) {
+    return null;
+  }
+  const s = shipAt(view, pr, sx, sy);
+  if (s) {
+    if (own.includes(s.id)) {
+      return { panel: true };
+    }
+    return s.side === "enemy" ? { type: "attack", ships: own, target: s.id, push: true } : null;
+  }
+  const to = toWorld(pr, sx, sy);
+  return to ? { type: "move", ships: own, to, push: true } : null;
+};
+
 /** "Move" and "Attack" of the command panel arm the next click (native 8 / 9): the click then gives exactly that order, wherever it lands. */
 export type Armed = "move" | "attack" | "escort" | "add" | null;
 export const orderForArmedClick = (
@@ -468,8 +492,10 @@ export const drawField = (
     }
     drawEffects(ctx, shotsProj, view.effects, MIN_R);
   }
-  // The selection marker is the star map's (mapCanvas.ts brackets): white 1 px corner brackets with 5 px arms, 2 px outside the mark.
+  // The selection marker is the star map's (mapCanvas.ts brackets): white 1 px corner brackets with 5 px arms, 2 px outside the mark,
+  // with the ship's hp and, under it, its energy shield (light blue) as dashed bars (15 px dashes, 1 px gaps, 6 px tall; at least 10 dashes, smaller in a small rect) inside them along the top.
   if (sel.size) {
+    const bars: HpBar[] = [];
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -502,9 +528,23 @@ export const drawField = (
         ctx.moveTo(x1 - c, y1);
         ctx.lineTo(x1, y1);
         ctx.lineTo(x1, y1 - c);
+        // inside the brackets along the top, 2 px in from them: the hp, the shield (if any) just under it
+        const f = s.maxHp > 0 ? Math.max(0, s.hp) / s.maxHp : 0,
+          bx = x0 + 1.5,
+          bw = x1 - x0 - 3,
+          by = y0 + 1.5,
+          { n, h } = hpBarLayout(bw);
+        if (h < 1) {
+          continue;
+        }
+        bars.push({ x: bx, y: by, w: bw, n, h, f, color: f > 0.5 ? "#5fd35f" : f > 0.25 ? "#e8c840" : "#e04838" });
+        if (s.maxShield > 0) {
+          bars.push({ x: bx, y: by + h + 1, w: bw, n, h, f: Math.max(0, s.shield) / s.maxShield, color: "#8cd0ff" });
+        }
       }
     }
     ctx.stroke();
+    drawHpBars(ctx, bars);
   }
   if (box) {
     ctx.strokeStyle = "#d8c068";
@@ -517,6 +557,43 @@ export const drawField = (
     );
   }
   return drawn;
+};
+
+const HP_DASH = 15,
+  HP_GAP = 1,
+  HP_H = 6,
+  HP_MIN_DASHES = 10;
+/** The dashes of a bar w px wide and its height: the whole number nearest to HP_DASH wide each, stretched to fit; a bar too narrow for
+ * HP_MIN_DASHES full dashes keeps HP_MIN_DASHES (fewer only when they would be under 1 px) and its dashes and height shrink in proportion; a height under half a pixel gives 0, and then the bars are not drawn. */
+export const hpBarLayout = (w: number): { n: number; h: number } => {
+  const n = Math.min(
+    Math.max(HP_MIN_DASHES, Math.round((w + HP_GAP) / (HP_DASH + HP_GAP))),
+    Math.max(1, Math.floor((w + HP_GAP) / (1 + HP_GAP))),
+  );
+  const dash = (w + HP_GAP) / n - HP_GAP;
+  return { n, h: Math.min(HP_H, Math.round((HP_H * dash) / HP_DASH)) }; // h 0: too small to see, not drawn
+};
+type HpBar = { x: number; y: number; w: number; n: number; h: number; f: number; color: string };
+/** Hp and shield bars over the selection brackets: a whole number of dashes with small gaps, the filled part (fraction f) in the bar's colour, the rest dim. */
+const drawHpBars = (ctx: CanvasRenderingContext2D, bars: HpBar[]) => {
+  for (const b of bars) {
+    // a whole number of dashes (hpBarLayout) always fills the bar: whole pixels, widths differ by 1 px at most
+    const fill = b.w * Math.min(1, b.f),
+      { n, h } = b;
+    for (let i = 0; i < n; i++) {
+      const x = Math.round((i * (b.w + HP_GAP)) / n),
+        dw = Math.round(((i + 1) * (b.w + HP_GAP)) / n) - HP_GAP - x,
+        on = Math.max(0, Math.min(dw, fill - x));
+      if (on > 0) {
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x + x, b.y, on, h);
+      }
+      if (on < dw) {
+        ctx.fillStyle = "rgba(255,255,255,0.18)";
+        ctx.fillRect(b.x + x + on, b.y, dw - on, h);
+      }
+    }
+  }
 };
 
 // ---- minimap: the whole arena in a small canvas, ships as dots by side, the viewport as a rectangle; a click or drag recentres the camera ----

@@ -16,6 +16,7 @@ import {
   strengthBars,
   orderForClick,
   orderForShip,
+  rightClick,
   type Armed,
   projection,
   shipsInBox,
@@ -30,7 +31,7 @@ import { Starfield } from "../../../ui/Starfield";
 
 // The tactical battle screen (RT-190). Native HUD (0046b3b0 loads images/bt/*): a top bar, the playfield in the middle,
 // a footer with pause / speed / hold / retreat. It only reads a BattleView and sends BattleCommands (engine/battle/types.ts); the session runs the sim.
-// The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with own ships selected to attack it (with none, the click selects the enemy ship; a drag box over both sides keeps only the player's), click empty space with a selection to move there.
+// The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with own ships selected to attack it (with none, the click selects the enemy ship; a drag box over both sides keeps only the player's), click empty space with a selection to move there. Right click with own ships selected: on one of them opens the command panel, on an enemy ship or empty space puts that attack / move on top of their orders (they resume the old ones after).
 
 const TICK_MS = 100; // real time between sim steps at speed 1
 const LINGER_MS = 3000; // real time the field stays on after the fight ends, before the outcome dialog
@@ -252,7 +253,7 @@ export const BattleScreen = ({
     return () => window.removeEventListener("keydown", on);
   });
   const onDown = (e: React.PointerEvent) => {
-    if (e.button > 1) {
+    if (e.button > 2) {
       return;
     }
     if (e.button === 1) {
@@ -286,7 +287,7 @@ export const BattleScreen = ({
         x1: e.clientX - r.left,
         y1: e.clientY - r.top,
       };
-    } else {
+    } else if (d.button === 1) {
       const p = projection(d.from, r.width, r.height, view.arena);
       cam.current = pan(d.from, p.scale, dx, dy);
     }
@@ -296,10 +297,23 @@ export const BattleScreen = ({
       r = rect();
     drag.current = null;
     box.current = null;
-    if (!d || !r || d.button !== 0 || r.width <= 0) {
+    if (!d || !r || r.width <= 0) {
       return;
     }
     const p = proj(r);
+    if (d.button === 2) {
+      // a right click (a right drag does nothing): see battleField rightClick
+      const c = d.moved ? null : rightClick(view, p, e.clientX - r.left, e.clientY - r.top);
+      if (c && "panel" in c) {
+        setPanel(true);
+      } else if (c) {
+        send(c);
+      }
+      return;
+    }
+    if (d.button !== 0) {
+      return;
+    }
     if (d.moved) {
       const ids = shipsInBox(view, p, d.x - r.left, d.y - r.top, e.clientX - r.left, e.clientY - r.top);
       if (ids.length) {

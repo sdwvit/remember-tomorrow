@@ -168,13 +168,23 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       add,
     );
 
-  /** During deployment a move places the ship at once; during the fight it is an order. */
-  const move = (ids: ShipId[], to: Vec2): void => {
+  /** Gives a ship an order: replacing its orders, or with `push` on top of them (the order it had waits first in its queue). */
+  const give = (s: SimShip, order: Exclude<ShipOrder, null>, push: boolean): void => {
+    if (push && s.order) {
+      s.queue = [s.order, ...(s.queue ?? [])];
+    } else if (!push) {
+      s.queue = undefined;
+    }
+    s.order = { ...order };
+  };
+  /** During deployment a move places the ship at once; during the fight it is an order. A plain move replaces the ship's orders;
+   * `push` puts it on top: the ship goes there first, then carries on with the order it had (and the rest of its queue). */
+  const move = (ids: ShipId[], to: Vec2, push: boolean): void => {
     for (const s of mine(ids)) {
       if (deployment) {
         s.ship.pos = wrapPos(to);
       } else {
-        s.order = { kind: "move", to: wrapPos(to) };
+        give(s, { kind: "move", to: wrapPos(to) }, push);
       }
     }
   };
@@ -204,6 +214,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         s.ship.pos = wrapPos(slot);
       } else {
         s.order = { kind: "move", to: wrapPos(slot) };
+        s.queue = undefined;
       }
     });
   };
@@ -232,6 +243,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   const setOrder = (ids: ShipId[], order: ShipOrder): void => {
     for (const s of mine(ids)) {
       s.order = order && { ...order };
+      s.queue = undefined; // a new order replaces the queued ones
     }
   };
   const speedCommand = (ids: ShipId[], matched: boolean): void => {
@@ -273,9 +285,12 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         }
         return;
       case "move":
-        return move(cmd.ships, cmd.to);
+        return move(cmd.ships, cmd.to, cmd.push === true);
       case "attack":
-        return setOrder(cmd.ships, { kind: "attack", target: cmd.target });
+        for (const s of mine(cmd.ships)) {
+          give(s, { kind: "attack", target: cmd.target }, cmd.push === true);
+        }
+        return;
       // 00472e00 case 3: only small ships (class < 4) escort; the others ignore the command.
       case "escort":
         return setOrder(

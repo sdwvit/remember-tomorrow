@@ -1,4 +1,4 @@
-import { strength, strengthBars } from "./battleField";
+import { hpBarLayout, strength, strengthBars } from "./battleField";
 import { bodyOf, radiusOf, setFor } from "../../lib/hullSprites";
 import { describe, expect, it } from "vitest";
 import {
@@ -8,6 +8,7 @@ import {
   minimapScale,
   homeCam,
   orderForClick,
+  rightClick,
   projection,
   shipAt,
   shipsInBox,
@@ -316,5 +317,49 @@ describe("battle field camera and picking (the star map camera)", () => {
     expect(b.enemySel).toBe(0);
     expect(strengthBars({ ...v, ships, selected: [3] }).enemySel).toBeCloseTo(4 / 8);
     expect(strength(ships)).toBe(10);
+  });
+});
+
+describe("hpBarLayout", () => {
+  it("keeps 15 px dashes 6 px tall in a wide bar", () => {
+    expect(hpBarLayout(320 - 1)).toEqual({ n: 20, h: 6 });
+  });
+  it("keeps 10 dashes in a narrow bar and shrinks them and the height in proportion", () => {
+    expect(hpBarLayout(159)).toEqual({ n: 10, h: 6 });
+    expect(hpBarLayout(79)).toEqual({ n: 10, h: 3 });
+    expect(hpBarLayout(29)).toEqual({ n: 10, h: 1 });
+  });
+  it("uses fewer dashes only when they would be under 1 px, and gives height 0 (not drawn) when too small to see", () => {
+    expect(hpBarLayout(9)).toEqual({ n: 5, h: 0 });
+  });
+});
+
+describe("rightClick", () => {
+  const v = view(),
+    p = pr(v);
+  const at = (x: number, y: number) => {
+    const q = toScreen(p, x, y);
+    return [q.sx, q.sy] as const;
+  };
+  it("on one of the selected own ships opens the panel", () => {
+    expect(rightClick({ ...v, selected: [1, 2] }, p, ...at(100, 200))).toEqual({ panel: true });
+  });
+  it("on an enemy ship puts an attack on top of the selected ships' orders", () => {
+    expect(rightClick({ ...v, selected: [1] }, p, ...at(900, 400))).toEqual({
+      type: "attack",
+      ships: [1],
+      target: 4,
+      push: true,
+    });
+  });
+  it("on empty space puts a move there on top of their orders", () => {
+    const mv = rightClick({ ...v, selected: [1] }, p, ...at(500, 100));
+    expect(mv).toMatchObject({ type: "move", ships: [1], push: true });
+    expect((mv as { to: { x: number } }).to.x).toBeCloseTo(500, 6);
+  });
+  it("does nothing without own ships selected, or on an own ship that is not selected", () => {
+    expect(rightClick(v, p, ...at(500, 100))).toBeNull();
+    expect(rightClick({ ...v, selected: [4] }, p, ...at(900, 400))).toBeNull();
+    expect(rightClick({ ...v, selected: [2] }, p, ...at(100, 200))).toBeNull();
   });
 });
