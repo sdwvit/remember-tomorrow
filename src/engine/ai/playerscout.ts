@@ -103,15 +103,22 @@ const pathTo = (prev: Map<Star, Star>, from: Star, to: Star): Star[] => {
   return path;
 };
 
+/** How far each star is from the nearest star that refuels the fleet, over the links the player can fly. */
+const refuelDistances = (g: Galaxy, fleet: Fleet): Map<Star, number> =>
+  shortest(
+    g,
+    g.stars.filter((s) => refuelsAt(g, s, fleet)),
+    () => true,
+  ).dist;
+
 /** The route of a scouting fleet from where it stands, or null when there is nowhere to go: the nearest unknown star it can reach and come back from, else the nearest star that refuels it. */
-export function scoutRoute(g: Galaxy, fleet: Fleet): Star[] | null {
+export function scoutRoute(g: Galaxy, fleet: Fleet, homeDist?: (fleet: Fleet) => Map<Star, number>): Star[] | null {
   const from = fleet.star!;
   const row = g.races[g.player];
   // the stars the fleet may fly through: no fleets or only partner fleets there (relaxRoutes)
   const out = shortest(g, [from], (s) => s.fleetOwners.size === 0 || partnersCover(row, s.fleetOwners));
   // how far each star is from the nearest refuelling star, over the links the player can fly
-  const refuels = g.stars.filter((s) => refuelsAt(g, s, fleet));
-  const home = shortest(g, refuels, () => true).dist;
+  const home = homeDist ? homeDist(fleet) : refuelDistances(g, fleet);
   // the way back from a star once the player knows it: every link of it can be flown then
   const back = (t: Star): number =>
     refuelsAt(g, t, fleet) ? 0 : Math.min(Infinity, ...t.links.map((l) => l.dist + (home.get(l.star) ?? Infinity)));
@@ -145,9 +152,33 @@ export function scoutRoute(g: Galaxy, fleet: Fleet): Star[] | null {
   return null;
 }
 
+/** A scout that found nowhere to go: where it stood, its fuel, how many stars the player knew, and the step it searches again at anyway. */
+interface Idle {
+  star: Star;
+  fuel: number;
+  known: number;
+  retry: number;
+}
+const idle = new WeakMap<Fleet, Idle>();
+/** Steps an idle scout waits before it searches again while nothing it can see changed (the stars that block its way may have emptied meanwhile). */
+const IDLE_RETRY_STEPS = 10;
+
 /** Every step: the player's resting scouts get their next route. */
 export function orderPlayerScoutFleets(ctx: AiCtx): void {
   const { g } = ctx;
+  // the refuelling stars depend only on the owners of the fleet's groups: one search per owner set and step, shared by the scouts
+  const homes = new Map<string, Map<Star, number>>();
+  const homeDist = (fleet: Fleet): Map<Star, number> => {
+    const key = [...new Set(fleet.groups.map((grp) => grp.owner))].sort().join(",");
+    let d = homes.get(key);
+    if (!d) {
+      d = refuelDistances(g, fleet);
+      homes.set(key, d);
+    }
+    return d;
+  };
+  let known = -1;
+  const knownNow = (): number => (known >= 0 ? known : (known = g.stars.filter((s) => s.knownBy.has(g.player)).length));
   for (const fleet of g.fleets) {
     if (
       !fleet.autoScout ||
@@ -162,9 +193,16 @@ export function orderPlayerScoutFleets(ctx: AiCtx): void {
       fleet.autoScout = false; // the ships that could fly left the fleet
       continue;
     }
-    const route = scoutRoute(g, fleet);
+    const was = idle.get(fleet);
+    if (was && was.star === fleet.star && was.fuel === fuelNow(fleet) && was.known === knownNow() && ctx.tick < was.retry) {
+      continue; // nothing changed since it last found nowhere to go
+    }
+    const route = scoutRoute(g, fleet, homeDist);
     if (route) {
+      idle.delete(fleet);
       setFleetRoute(g, fleet, route);
+    } else {
+      idle.set(fleet, { star: fleet.star, fuel: fuelNow(fleet), known: knownNow(), retry: ctx.tick + IDLE_RETRY_STEPS });
     }
   }
 }

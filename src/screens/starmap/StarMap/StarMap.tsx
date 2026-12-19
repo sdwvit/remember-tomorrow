@@ -328,13 +328,33 @@ export const StarMap = ({
     return best;
   };
   // other races' fleets show at an explored star or a neighbour of one: parked there, or in flight with that star the nearest
-  const fleetSeen = (f: FleetMark) => {
+  const seenNow = (f: FleetMark) => {
     if (f.owner === playerRace) {
       return true;
     }
     const at = f.starId ?? nearestStarId(f);
     return at != null && seeableIds.has(at);
   };
+  // once per fleet list: which fleets are seen (a fleet in flight looks for its nearest star) and the seen fleets parked at each star, in list order
+  const { seenFleets, matesAt } = useMemo(() => {
+    const seenFleets = new Map<FleetMark, boolean>();
+    const matesAt = new Map<number, FleetMark[]>();
+    for (const f of fleets) {
+      const v = seenNow(f);
+      seenFleets.set(f, v);
+      if (v && f.starId != null) {
+        const list = matesAt.get(f.starId);
+        if (list) {
+          list.push(f);
+        } else {
+          matesAt.set(f.starId, [f]);
+        }
+      }
+    }
+    return { seenFleets, matesAt };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seenNow reads only the deps listed
+  }, [fleets, systems, seeableIds, playerRace]);
+  const fleetSeen = (f: FleetMark) => seenFleets.get(f) ?? seenNow(f);
   // The star's context menu lists the player's own planets (name as in the star panel); a star with none of them, e.g. one only enemies own, gets no menu.
   const starMenuPlanets = (y: Sys) =>
     (y.planetList ?? [])
@@ -343,7 +363,7 @@ export const StarMap = ({
   // where a fleet mark is drawn: its position, parked fleets spread over the ring round the star
   const fleetAt = (f: FleetMark) => {
     const q = toScreen({ x: f.x, y: f.y, z: f.z } as Sys);
-    const mates = f.starId == null ? [] : fleets.filter((o) => o.starId === f.starId && fleetSeen(o));
+    const mates = f.starId == null ? [] : (matesAt.get(f.starId) ?? []);
     const { a, r } = ringSlot(mates.indexOf(f), mates.length);
     return { q, px: q.px + Math.cos(a) * r, py: q.py + Math.sin(a) * r };
   };

@@ -77,7 +77,7 @@ const etaOf = (f: Fleet, speed: number): { etaSteps: number; etaStepsTotal: numb
 
 /** The fuel the fitted tanks hold: the sum of the fuel specials' value. design.range is the map's link-length sum (the jump range base), not the tanks. */
 /** The own-fleet panel lines: design names with counts, slowest design speed, smallest design range (the tank), colony modules loaded / possible. */
-const detailsOf = (f: Fleet) => {
+const detailsOf = (f: Pick<Fleet, "groups">) => {
   const counts = new Map<string, number>();
   let capacity = 0,
     loaded = 0,
@@ -126,18 +126,29 @@ const hullsOf = (f: Fleet): { cls: number; count: number }[] => {
 };
 
 /** One card per project (design) name and owner: the ships of that pair only, with the same details as the whole fleet. */
-const cardsOf = (f: Fleet): FleetCard[] => {
+const cardsOf = (f: Fleet, details: ReturnType<typeof detailsOf>): FleetCard[] => {
   const byKey = new Map<string, Fleet["groups"]>();
   for (const g of f.groups) {
     const key = `${g.design.name}|${g.owner ?? f.owner}`;
-    byKey.set(key, [...(byKey.get(key) ?? []), g]);
+    const list = byKey.get(key);
+    if (list) {
+      list.push(g);
+    } else {
+      byKey.set(key, [g]);
+    }
   }
   return [...byKey.values()].map((groups) => ({
     shipCount: groups.length,
     hp: groups.reduce((n, g) => n + g.count, 0),
     maxHp: groups.reduce((n, g) => n + g.design.health, 0),
-    ...detailsOf({ ...f, groups }),
+    ...(byKey.size === 1 ? details : detailsOf({ groups })), // one card holds the whole fleet: its details are the fleet's
   }));
+};
+
+/** The panel fields of a fleet with groups: its details and its cards. */
+const panelOf = (f: Fleet) => {
+  const details = detailsOf(f);
+  return { icon: fleetIcon(f), hulls: hullsOf(f), ...details, cards: cardsOf(f, details) };
 };
 
 /** `initFleets` supplies the ship lists of fleets that have no groups yet (an engine without the AI has no design table to build groups from). */
@@ -165,13 +176,6 @@ export const fleetViews = (g: Galaxy, initFleets: readonly FleetInit[] = []): Fl
       shipCount: [...ships.values()].reduce((n, c) => n + c, 0),
       ships: [...ships].map(([cls, count]) => ({ class: cls, count })),
       name: f.name,
-      ...(f.groups.length > 0
-        ? {
-            icon: fleetIcon(f),
-            hulls: hullsOf(f),
-            ...detailsOf(f),
-            cards: cardsOf(f),
-          }
-        : {}),
+      ...(f.groups.length > 0 ? panelOf(f) : {}),
     };
   });

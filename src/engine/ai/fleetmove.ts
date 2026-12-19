@@ -10,7 +10,7 @@ import { NO_EMPIRE, type Fleet, type Galaxy, type Star } from "./model";
 import { intersects } from "./empireSet";
 
 /** Speed of the slowest group, at least 3 (004aad10: min of design +0x30, raised to 3). */
-export const slowestSpeed = (fleet: Fleet): number => {
+export const slowestSpeed = (fleet: Pick<Fleet, "groups">): number => {
   let min = Infinity;
   // A design without an engine has no speed number (weight 0 gives NaN in the engine power / weight division): count it as 0, so it is raised to 3 like any slow ship
   // (otherwise progress became NaN and the fleet never arrived; the native int conversion of that division does not happen with real Constructor designs).

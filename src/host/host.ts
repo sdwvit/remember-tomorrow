@@ -423,7 +423,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     }
     return 10;
   };
-  const AUTOSAVE_MS = 8000;
+  const AUTOSAVE_MS = 60_000;
   const flushOnLeave = () => {
     if (engine && (typeof document === "undefined" || document.visibilityState !== "visible")) {
       void autosaveNow();
