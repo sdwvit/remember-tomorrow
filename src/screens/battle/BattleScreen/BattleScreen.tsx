@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState, type WheelEvent as ReactWheelEvent } from "react";
 import "./BattleScreen.css";
 import { Text } from "../../../ui/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
@@ -222,6 +222,14 @@ export const BattleScreen = ({
     redraw();
   };
   const lastWheel = useRef(0);
+  // the wheel over a footer slider moves it a step per notch: up is faster / closer
+  const sliderWheel = (e: ReactWheelEvent, step: (dir: 1 | -1) => void) => {
+    if (!e.deltaY || e.timeStamp - lastWheel.current < 70) {
+      return;
+    }
+    lastWheel.current = e.timeStamp;
+    step(e.deltaY < 0 ? 1 : -1);
+  };
   // the wheel must be non-passive to stop the page scroll; one step per notch, not per event of a fast wheel (as the ship designer)
   useEffect(() => {
     const el = canvas.current;
@@ -569,7 +577,7 @@ export const BattleScreen = ({
               {t(view.paused ? "Play" : "Pause")}
             </PlateButton>
           )}
-          <label className="battle__slider">
+          <label className="battle__slider" onWheel={(e) => sliderWheel(e, faster)}>
             <Text size={16}>{t("Speed")}</Text>
             <input
               type="range"
@@ -586,7 +594,7 @@ export const BattleScreen = ({
             />
             <Text size={16}>{`x${speed}`}</Text>
           </label>
-          <label className="battle__slider">
+          <label className="battle__slider" onWheel={(e) => sliderWheel(e, zoomBy)}>
             <Text size={16}>{t("Zoom")}</Text>
             <input
               type="range"
