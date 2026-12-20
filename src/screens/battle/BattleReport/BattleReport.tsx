@@ -320,13 +320,13 @@ export const BattleReport = ({
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const win = useRef<HTMLDivElement>(null);
   const shipById = new Map<number, BattleShip>(view.ships.map((s) => [s.id, s]));
-  // the side's races, each its leader's portrait (the star panel's look) and its name in its map colour
+  // the side's races, each its name in its map colour, then its leader's portrait (the star panel's look)
   const racesOf = (side: BattleSide): ReactNode =>
     view.sides[side].map((r, i) => (
       <span key={r} className="report__race" style={{ color: RACES[r]?.color }}>
         {i > 0 && <span className="report__racesep">,</span>}
-        <img className="starpanel__leader report__raceicon" src={leaderSrc(r)} alt="" />
         {t(RACES[r]?.name ?? String(r))}
+        <img className="starpanel__leader report__raceicon" src={leaderSrc(r)} alt="" />
       </span>
     ));
   const usedKinds = KINDS.filter(([k]) => rows.some((r) => r.shots[k].fired > 0));
