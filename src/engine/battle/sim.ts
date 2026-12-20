@@ -7,6 +7,7 @@ import { ARENA, delta, topSpeedOf, wrapDist, wrapPos } from "./ship";
 import { createFieldGrid } from "./field";
 import type { DesignCombat } from "./combat";
 import type { BattleDamage, BattleEffect, BattleOrderKind, BattleProjectile, BattleShip, BattleShotStats, BattleSound, ShipId, Vec2 } from "./types";
+import { hullOnWay } from "./hullMask";
 import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../ai/equip";
 import type { WeaponMount } from "./combat";
 import { HEADINGS, headingIndex, muzzleOffset } from "./muzzle";
@@ -798,8 +799,8 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         const big = typeOf(now) >= 4,
           range = mount.range * scale,
           range2 = mount.range2 * scale;
-        // 00453490: a MIRV aimed at a ship closer than its range splits short of it, at half the way (3/4 at a big hull); the rest goes to the warheads
-        const split = kind === "rocket" && (mount.warheads ?? 1) > 1 && range2 > 0 && d < range ? d * (big ? 0.75 : 0.5) : range;
+        // 00453490: a MIRV aimed at a ship closer than its range (measured as the fire check measures it, NOT NATIVE) splits short of it, at half the way (3/4 at a big hull); the rest goes to the warheads
+        const split = kind === "rocket" && (mount.warheads ?? 1) > 1 && range2 > 0 && d - s.radius <= range ? d * (big ? 0.75 : 0.5) : range;
         // 00453490 -> 0047dc50: a bolt with a second stage (Range2, not homing) ends its first one at the target's distance (a volley of several, /1.3;
         // at a big hull 3/4 of that), then plays Sound1 and carries Damage2
         const flight1 = d / ((mount.warheads ?? 1) > 1 ? 1.3 : 1);
@@ -884,13 +885,12 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       }
     }
     if (f.dir) {
-      // a straight bolt: it hits if this tick's stretch of flight passes within the target's hull, else flies on until its distance is spent
+      // a straight bolt: it hits where this tick's stretch of flight first crosses the target's drawn hull, else flies on until its distance is spent
       const t = f.target.ship.pos,
         v = delta(f.pos, t),
-        along = Math.max(0, Math.min(f.speed, v.x * f.dir.x + v.y * f.dir.y)),
-        at = { x: f.pos.x + f.dir.x * along, y: f.pos.y + f.dir.y * along };
-      if (dist(at, t) <= f.target.radius) {
-        hit(f.sim, f.kind, f.target, f.damage, { x: t.x - v.x + f.dir.x * along, y: t.y - v.y + f.dir.y * along }); // next to the target, as its shield flash is measured from its centre
+        on = hullAt(f.target, { x: -v.x, y: -v.y }, { x: -v.x + f.dir.x * f.speed, y: -v.y + f.dir.y * f.speed });
+      if (on) {
+        hit(f.sim, f.kind, f.target, f.damage, { x: t.x + on.x, y: t.y + on.y }); // next to the target, as its shield flash is measured from its centre
         return false;
       }
       f.pos = wrapPos({ x: f.pos.x + f.dir.x * f.speed, y: f.pos.y + f.dir.y * f.speed });
@@ -900,12 +900,19 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     return homeIn(f, f.target);
   };
 
+  /** The first point of the way a -> b (offsets from the target's centre) on its drawn hull, or null. */
+  const hullAt = (target: SimShip, a: Vec2, b: Vec2): Vec2 | null =>
+    hullOnWay(target.ship.bodyId, target.ship.facing, target.radius, a, b);
   /** A homing shot's step at its target; returns whether it flies on (false: it hit). */
   const homeIn = (f: Flight, target: SimShip): boolean => {
     const v = delta(f.pos, target.ship.pos),
       d = Math.hypot(v.x, v.y);
-    if (d <= Math.max(f.speed, target.radius)) {
-      hit(f.sim, f.kind, target, f.damage, { x: target.ship.pos.x - v.x, y: target.ship.pos.y - v.y }); // f.pos, on the target's side of the edge
+    // it hits where this tick's step first crosses the target's drawn hull (hullMask), or at the centre when it gets there
+    const step = d > 1e-9 ? Math.min(f.speed, d) / d : 0,
+      on = hullAt(target, { x: -v.x, y: -v.y }, { x: -v.x + v.x * step, y: -v.y + v.y * step });
+    if (on || d <= f.speed) {
+      const at = on ?? { x: 0, y: 0 };
+      hit(f.sim, f.kind, target, f.damage, { x: target.ship.pos.x + at.x, y: target.ship.pos.y + at.y });
       return false;
     }
     moveFlight(f, { x: (v.x / d) * f.speed, y: (v.y / d) * f.speed });

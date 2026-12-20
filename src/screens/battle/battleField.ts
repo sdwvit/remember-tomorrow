@@ -297,13 +297,8 @@ const hull = (ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number) 
 };
 
 /** Which of `count` heading frames shows a ship heading `facing` (native 0044f790: frame 0 faces +y, a quarter turn is count / 4 frames, going through +x first). */
-export const frameFor = (facing: number, count: number): number => {
-  const dx = Math.cos(facing),
-    dy = Math.sin(facing),
-    a = Math.acos(Math.max(-1, Math.min(1, dy))),
-    half = count / 2;
-  return Math.trunc(dx >= 0 ? (a * half) / Math.PI + 1 : count - (a * half) / Math.PI) % count;
-};
+import { frameFor } from "../../engine/battle/hullMask";
+export { frameFor };
 
 // An isometric frame, drawn as is (no rotation) and scaled so the ship is 2 * radius field units across, whatever zoom column the sheet is from; the frame keeps its aspect.
 const drawSprite = (
