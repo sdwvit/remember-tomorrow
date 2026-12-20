@@ -19,7 +19,6 @@ import { useGame, game } from "../../app/store";
 export const Screen = () => {
   const name = useGame((g) => g.screen);
   const battle = useGame((g) => g.battle);
-  const mapFocusN = useGame((g) => g.mapFocusN);
   const talking = useGame((g) => g.dialog?.speakerRace != null);
   const back = useRef<ScreenName | null>(null);
   // A script conversation with a speaking race opens the diplomacy screen (the native audience); the screen the player was on comes back when it is answered.
@@ -40,7 +39,7 @@ export const Screen = () => {
   if (name === "menu") {
     body = <MainMenu />;
   } else if (name === "starmap") {
-    body = <StarMap key={mapFocusN} />;
+    body = <StarMap />;
   } else if (name === "tech") {
     body = <Tech />;
   } else if (name === "design") {

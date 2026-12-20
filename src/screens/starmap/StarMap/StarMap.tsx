@@ -395,7 +395,7 @@ export const StarMap = ({
         cy: Math.max(-0.1, Math.min(1.1, start.y)),
       }
     : HOME; // Reset view: zoom and rotation reset, the pan centres the starting star
-  const asked = !preview && (mapState.focusFleet != null || mapState.focusStar != null); // a journal / spaceport request remounts the map: it keeps the camera it had, so a target already in the centre does not make the view jump
+  const asked = !preview && (mapState.focusFleet != null || mapState.focusStar != null); // a journal / spaceport request: the map keeps the camera it had, so a target already in the centre does not make the view jump
   const [view, setView] = useState<View>(preview || kept || asked ? mapState.view : homeView);
   const centred = useRef<number | null>(preview || kept || asked ? startStarId : null);
   useEffect(() => {
@@ -411,8 +411,9 @@ export const StarMap = ({
       mapState.star = centred.current;
     }
   }, [preview, view, selIds, start]); // kept for the settings backdrop and for coming back
+  const focusN = useGame((g) => g.mapFocusN);
   useEffect(() => {
-    // asked to show one fleet (spaceport row): select it and centre the map on it, once
+    // asked to show one fleet (spaceport row, journal entry) or one star (journal entry): select it and centre the map on it; runs on mount and on every journal click (mapFocusN), the map is not remounted
     const id = mapState.focusFleet;
     const starId = mapState.focusStar;
     if (preview) {
@@ -421,6 +422,8 @@ export const StarMap = ({
     mapState.focusStar = null;
     const st = starId == null ? undefined : systems.find((y) => y.id === starId);
     if (st && id == null) {
+      setSelFleets([]);
+      setSelIds([st.id]);
       setView((v) => centreOnPoint(v, st.x, st.y, st.z ?? 0)); // a journal entry for a star (a fleet that is gone): centre on it
     }
     if (id == null) {
@@ -441,7 +444,8 @@ export const StarMap = ({
       const p = project(v, Math.min(w, h) * 0.9 * v.zoom, f.x, f.y, f.z ?? 0);
       return Math.hypot(p.sx, p.sy) <= Math.min(w, h) * 0.3 ? v : centreOnPoint(v, f.x, f.y, f.z ?? 0);
     });
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a one-shot request per mapFocusN
+  }, [focusN]);
   // the camera with the point (x, y, z) exactly at the viewport centre, tilt and turn kept: the centre is a point of the z = 0 plane, so the point's depth offset is undone; not clamped (a tilted close-up needs a centre outside the pan range)
   const centreOnPoint = (v: View, x: number, y: number, z: number): View => {
     const o = project({ ...v, cx: x, cy: y, cz: 0 }, 1, x, y, z);
