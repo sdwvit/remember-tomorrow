@@ -10,8 +10,8 @@ import {
 
 // The AG Grid setup every table of the game shares (the economy's planet list and spaceport, the after-battle report).
 export const GRID_MODULES = [ClientSideRowModelModule, RowStyleModule, ColumnAutoSizeModule, GridStateModule];
-// columns fit their contents, then grow to fill the window; redone when the rows, columns or window size change
-export const AUTO_SIZE: AutoSizeStrategy = { type: "fitCellContents", scaleUpToFitGridWidth: true, continuous: true };
+// no horizontal scroll: the columns share the window's width (like the battle report's); redone when the window size changes
+export const AUTO_SIZE: AutoSizeStrategy = { type: "fitGridWidth", defaultMinWidth: 56 };
 export const ROW_H = 26; // px, one table row
 // the bronze/dark look of the windows, given to the grid's theme (a prop of its own: given through gridOptions the grid is drawn unstyled)
 export const gridTheme = themeQuartz.withParams({

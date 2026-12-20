@@ -140,7 +140,7 @@ const REPORT_THEME = gridTheme.withParams({ rowHeight: REPORT_ROW_H });
 const MODULES = [...GRID_MODULES, CellStyleModule, TooltipModule];
 const OPTIONS: GridOptions<Row> = {
   ...tableOptions<Row>(),
-  // no horizontal scroll: the columns share the grid's width (the economy tables fit their contents instead)
+  // no horizontal scroll: the columns share the grid's width, with room kept for the side and ship names
   autoSizeStrategy: {
     type: "fitGridWidth",
     defaultMinWidth: 56,
