@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.stubGlobal("location", { hash: "" });
 vi.stubGlobal("fetch", () => Promise.reject(new Error("no network in tests")));
-const { tr } = await import("./i18n");
+const { tr, keyText } = await import("./i18n");
 const { readFileSync } = await import("node:fs");
 const UK: Record<string, string> = JSON.parse(readFileSync(`${__dirname}/../../public/json/lang/uk.json`, "utf8"));
 const ui = Object.entries(UK).filter(([k]) => k.startsWith("ui."));
@@ -26,5 +26,13 @@ describe("dictionary", () => {
   it("race names", () => {
     expect(tr("uk", "Humans")).toBe("Люди");
     expect(tr("uk", "Vagals")).toBe("Вагалари");
+  });
+});
+
+describe("game over stories", () => {
+  it.each(["victory", "failure"])("outcome.%s exists in en and uk", (o) => {
+    for (const lang of ["en", "uk"] as const) {
+      expect(keyText(`outcome.${o}`, lang)?.trim().length).toBeGreaterThan(100);
+    }
   });
 });

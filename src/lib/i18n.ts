@@ -4,7 +4,7 @@ import { customNameUk } from "../game/scenarioNames";
 import { assetUrl } from "./assetUrl";
 
 // UI copy lives in public/json/lang/{en,uk}.json: "ui.<English text>" gives the Ukrainian (English is the key itself),
-// "say.<key>" a text of the AI script (public/script/rtq.rtq) in both languages. Missing entries fall back to English.
+// "say.<key>" a text of the AI script (public/script/rtq.rtq), "outcome.<victory|failure>" the game-over story, in both languages. Missing entries fall back to English.
 // main.tsx loads them before the first render (loadLang); tests set them from disk (test/setup.ts).
 let en: Record<string, string> = {},
   uk: Record<string, string> = {};
@@ -20,8 +20,10 @@ export const loadLang = () =>
 const get = (t: Record<string, string>, k: string) => (Object.hasOwn(t, k) ? t[k] : undefined);
 /** The Ukrainian of an English UI text, undefined when it has none. */
 export const ukOf = (s: string) => get(uk, `ui.${s}`);
+/** A keyed text ("say.<key>", "outcome.<outcome>") in a language, undefined when the key is unknown. */
+export const keyText = (key: string, lang: "en" | "uk") => get(lang === "en" ? en : uk, key);
 /** A text of the AI script by its key, undefined when the key is unknown. */
-export const dialogText = (key: string, lang: "en" | "uk") => get(lang === "en" ? en : uk, `say.${key}`);
+export const dialogText = (key: string, lang: "en" | "uk") => keyText(`say.${key}`, lang);
 
 // A text the engine took from the native game (Russian) is translated from nativeText.ts, in both languages; a key of the AI script uses the say.* entries; the others the ui.* ones (English keys).
 export const tr = (lang: "en" | "uk", s: string) => {
