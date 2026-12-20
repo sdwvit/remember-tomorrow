@@ -27,6 +27,12 @@ beforeEach(() => {
   vi.stubGlobal("fetch", emptyFetch);
 });
 
+// The UI and script texts (main.tsx fetches them in the app).
+const { readFileSync } = await import("node:fs");
+const { resolve } = await import("node:path");
+const lang = (l: string) => JSON.parse(readFileSync(resolve(__dirname, `../../public/json/lang/${l}.json`), "utf8"));
+(await import("../lib/i18n")).setLang(lang("en"), lang("uk"));
+
 // Fresh zustand state for every test (store.ts is imported lazily so pure tests that don't need it stay light).
 const { useGame } = await import("../app/store");
 const initial = useGame.getState();

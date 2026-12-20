@@ -1,5 +1,5 @@
 // Story texts of the game-over screens (native WIN.RUS / LOSE.RUS, decrypted by tools/assets/web_gameover.py). Paragraph structure follows the source.
-// English here; the Ukrainian paragraphs are D entries in lib/dataText.ts keyed by the English paragraph.
+// English here; the Ukrainian paragraphs are "ui.<English paragraph>" entries of public/json/lang/uk.json.
 import type { GameOutcome } from "../../engine";
 
 export const GAME_OVER_TEXT: Record<GameOutcome, string[]> = {

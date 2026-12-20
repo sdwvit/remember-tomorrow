@@ -9,7 +9,7 @@ import { assetUrl } from "../../../lib/assetUrl";
 
 // The end of the game (native loop 004bf510): victory = backdrop COL4NEW + story WIN.RUS + music "victory", failure = PERNEW + LOSE.RUS + "failure".
 // The music loops until a click; the click terminates the game and opens the main menu.
-// The picture is a static file (public/gameover/<BACKDROP>.png); the story is GAME_OVER_TEXT (gameOverText.ts, English; Ukrainian in dataText.ts).
+// The picture is a static file (public/gameover/<BACKDROP>.png); the story is GAME_OVER_TEXT (gameOverText.ts, English; Ukrainian in json/lang/uk.json).
 const BACKDROP = { victory: "COL4NEW", failure: "PERNEW" } as const;
 
 export const GameOver = () => {

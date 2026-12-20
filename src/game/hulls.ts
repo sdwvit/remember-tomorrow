@@ -23,6 +23,21 @@ export interface Hull {
 export const parseHulls = (json: string): Hull[] => JSON.parse(json) as Hull[];
 export const hullById = (hulls: Hull[], id: number) => hulls.find((h) => h.id === id);
 
+/** The native ship class (body type number 0..10) names, in native order (see WIDTH_OF_TYPE in lib/hullSprites.ts). */
+export const BODY_TYPE_NAMES = [
+  "Fighter",
+  "Interceptor",
+  "Heavy Fighter",
+  "Assault Shuttle",
+  "Corvette",
+  "Light Cruiser",
+  "Heavy Cruiser",
+  "Battlecruiser",
+  "Dreadnought",
+  "Combat Satellite",
+  "Orbital Platform",
+] as const;
+
 /** Ship size classes by ship class index (0 = smallest hull class), the words the game uses for them. */
 export const SHIP_CLASSES = ["satellite", "platform", "small", "large", "very large", "gigantic"] as const;
 export type ShipClass = (typeof SHIP_CLASSES)[number];

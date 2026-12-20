@@ -2,7 +2,7 @@ import { tr } from "../../lib/i18n";
 import { raceLabel } from "../../lib/raceLabel";
 
 // The text of a journal row in the UI language. The engine posts the finished Russian line plus its arguments (star / building / race names, tech id);
-// the line is rebuilt here from the kind and the arguments. Templates are D entries keyed by the English line, {0} / {1} = the arguments.
+// the line is rebuilt here from the kind and the arguments. Templates are ui.* entries of json/lang/uk.json keyed by the English line, {0} / {1} = the arguments.
 // Kind 0 (research) is built by the Journal from the tech table. An unknown kind or a missing argument shows the engine's line unchanged.
 const TEMPLATES: Record<number, string> = {
   3: "Not enough resources to keep the fleet.",

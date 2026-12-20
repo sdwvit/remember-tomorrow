@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.stubGlobal("location", { hash: "" });
 vi.stubGlobal("fetch", () => Promise.reject(new Error("no network in tests")));
-const { tr, D } = await import("./i18n");
+const { tr } = await import("./i18n");
+const { readFileSync } = await import("node:fs");
+const UK: Record<string, string> = JSON.parse(readFileSync(`${__dirname}/../../public/json/lang/uk.json`, "utf8"));
+const ui = Object.entries(UK).filter(([k]) => k.startsWith("ui."));
 
 describe("tr", () => {
   it("en returns the key", () => expect(tr("en", "New game")).toBe("New game"));
@@ -16,10 +19,9 @@ describe("tr", () => {
 });
 
 describe("dictionary", () => {
-  it("has entries", () => expect(Object.keys(D).length).toBeGreaterThan(50));
-  it.each(Object.entries(D))("%s has a non-empty uk and no ru", (_k, v) => {
-    expect(v.uk.trim()).not.toBe("");
-    expect(v).not.toHaveProperty("ru");
+  it("has entries", () => expect(ui.length).toBeGreaterThan(50));
+  it.each(ui)("%s has a non-empty uk", (_k, v) => {
+    expect(v.trim()).not.toBe("");
   });
   it("race names", () => {
     expect(tr("uk", "Humans")).toBe("Люди");

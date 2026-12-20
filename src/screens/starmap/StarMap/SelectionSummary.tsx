@@ -1,7 +1,7 @@
 import { numeral } from "../StarPanel/StarPanel";
 import { Text } from "../../../ui/Text";
 import { game, type FleetMark, type StarSystem } from "../../../app/store";
-import { BODY_TYPE_NAMES } from "../../../engine/bodyTypes";
+import { BODY_TYPE_NAMES } from "../../../game/hulls";
 import { queueText } from "../../../lib/queueText";
 
 export type PlanetRow = {

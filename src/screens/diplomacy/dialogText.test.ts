@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tr } from "../../lib/i18n";
-import { DIALOG_TEXT } from "../../lib/dataText";
+import EN from "../../../public/json/lang/en.json";
+import UK from "../../../public/json/lang/uk.json";
 
 describe("script dialog texts", () => {
   it("translate through tr() and keep the spaces the script glues pieces with", () => {
@@ -17,11 +18,8 @@ describe("script dialog texts", () => {
   it("unknown key shows as written", () => {
     expect(tr("uk", "Something new ")).toBe("Something new ");
   });
-  it.each(Object.entries(DIALOG_TEXT))(
-    "%s has English and Ukrainian",
-    (_k, v) => {
-      expect(v.en.trim()).not.toBe("");
-      expect(v.uk.trim()).not.toBe("");
-    },
-  );
+  it.each(Object.keys(EN).filter((k) => k.startsWith("say.")))("%s has English and Ukrainian", (k) => {
+    expect((EN as Record<string, string>)[k].trim()).not.toBe("");
+    expect((UK as Record<string, string>)[k]?.trim()).toBeTruthy();
+  });
 });

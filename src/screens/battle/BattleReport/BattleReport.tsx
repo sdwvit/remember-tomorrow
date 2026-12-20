@@ -13,7 +13,7 @@ import { Text } from "../../../ui/Text";
 import { useT } from "../../../lib/i18n";
 import { useGame } from "../../../app/store";
 import { RACES } from "../../../engine/races";
-import { BODY_TYPE_NAMES } from "../../../engine/bodyTypes";
+import { BODY_TYPE_NAMES } from "../../../game/hulls";
 import { NATIVE_FPS } from "../../../engine/battle/sim";
 import type {
   BattleProjectile,

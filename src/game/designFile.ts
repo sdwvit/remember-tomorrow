@@ -1,7 +1,7 @@
 // A design on disk: the Constructor's Export writes one as JSON, Import reads it back. Pure helpers, no React.
 import type { Draft, DraftItem } from "./designData";
 import { hullById } from "../engine/ai/designeditor";
-import { BODY_TYPE_NAMES } from "../engine/bodyTypes";
+import { BODY_TYPE_NAMES } from "./hulls";
 import { EMPIRE_RACES } from "../engine/races";
 
 export const DESIGN_FILE_FORMAT = "remember-tomorrow-design";

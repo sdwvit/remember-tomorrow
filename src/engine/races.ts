@@ -6,7 +6,7 @@ export type RaceCode = "SHARA" | "ERIAN" | "DRIL" | "GAVAK" | "LOGAN" | "MAGEL" 
 
 export interface Race {
   readonly slot: number;
-  readonly name: string; // the race word scenarios and saves write ("Sharatars"); also the i18n key (shown through t() / the D table)
+  readonly name: string; // the race word scenarios and saves write ("Sharatars"); also the i18n key (shown through t() / the ui.* entries of json/lang/uk.json)
   readonly code: RaceCode;
   readonly photo: string;
   readonly track: "shara" | "erian" | "drill" | "gavak" | "logan" | "magel" | "earth" | "vagal" | "urgan"; // diplomacy theme (0x4e1558)

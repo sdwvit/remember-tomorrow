@@ -7,7 +7,7 @@ import { assetUrl } from "../lib/assetUrl";
 import { raceByName, type RaceCode } from "../engine/races";
 export const empireOf = raceByName; // native slot order: engine/races.ts
 
-// English UI keys (translated through the D table)
+// English UI keys (translated through the ui.* entries of json/lang/uk.json)
 export const BAND_LABEL: Record<RelationBand, string> = {
   war: "War",
   hostile: "Hostile",

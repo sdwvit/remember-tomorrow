@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./Constructor.css";
-import { D, useT } from "../../../lib/i18n";
+import { ukOf, useT } from "../../../lib/i18n";
 import { Starfield } from "../../../ui/Starfield";
 import { ScrollBox } from "../../../ui/ScrollBox";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { GameClock } from "../../../components/GameClock/GameClock";
 import { game, useGame } from "../../../app/store";
-import { BODY_TYPE_NAMES } from "../../../engine/bodyTypes";
+import { BODY_TYPE_NAMES } from "../../../game/hulls";
 import { slotOfName } from "../../../engine/races";
 import { BODY_TYPE_TECH } from "../../../engine/ai/designworld";
 import { EQUIP_ENGINE, EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, WEAPON_TURRET } from "../../../engine/ai/equip";
@@ -1252,7 +1252,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             <dd>{`${t("Power")}: ${num(prevItem.power)}`}</dd>
             <dd>{`${t("Weight")}: ${num(prevItem.weight)}`}</dd>
             {Object.entries(prevItem.stats)
-              .filter(([k]) => Object.hasOwn(D, k))
+              .filter(([k]) => ukOf(k) !== undefined)
               .map(([k, v]) => (
                 <dd key={k}>{`${t(k)}: ${num(v)}`}</dd>
               ))}
