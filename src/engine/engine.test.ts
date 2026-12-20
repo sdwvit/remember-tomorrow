@@ -1,4 +1,4 @@
-import { DEFAULT_WEIGHT } from "./research";
+import { DEFAULT_WEIGHT, isApplied } from "./research";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -200,10 +200,7 @@ describe("fleets", () => {
 describe("applied quota bars sum to 100% (setTechShare)", () => {
   it("moving one bar redistributes the other open ones; closed techs take no share; production uses only the ratios; replay equal", () => {
     const e = createEngine({ scenario: king, seed: 1 });
-    const open = () =>
-      Object.entries(e.snapshot().research!.techs).filter(
-        ([id, t]) => t.open && !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
-      );
+    const open = () => Object.entries(e.snapshot().research!.techs).filter(([id, t]) => t.open && isApplied(id));
     const sum = () => open().reduce((a, [, t]) => a + t.weight, 0);
     const [first, second] = open().map(([id]) => id);
     expect(e.dispatch({ type: "setTechShare", techId: first, share: 0.4 }).ok).toBe(true);
@@ -217,9 +214,7 @@ describe("applied quota bars sum to 100% (setTechShare)", () => {
     expect(e.commandLog!().length).toBe(n);
     expect(e.snapshot().research!.techs[second].weight).toBe(0.2 * total);
     expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot().research).toEqual(e.snapshot().research);
-    const closed = Object.entries(e.snapshot().research!.techs).find(
-      ([id, t]) => !t.open && !["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"].includes(id),
-    )?.[0];
+    const closed = Object.entries(e.snapshot().research!.techs).find(([id, t]) => !t.open && isApplied(id))?.[0];
     if (closed) {
       expect(e.dispatch({ type: "setTechShare", techId: closed, share: 0.5 }).ok).toBe(false);
     }

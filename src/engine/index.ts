@@ -9,7 +9,7 @@ import { dumpPlanet, loadPlanet, loadPlannerData, loadTables } from "./economy/s
 import { INCOME_WINDOW_MONTHS, type EconPlanet, type TickOutTables } from "./economy/tickOutput";
 import { localFleetUpkeep } from "./economy/fleetUpkeep";
 import { StepTable } from "./ai/step";
-import { applyBars, barsFromScientists, DEFAULT_WEIGHT, DISCIPLINES } from "./research";
+import { applyBars, barsFromScientists, DEFAULT_WEIGHT, DISCIPLINES, isApplied } from "./research";
 import { genExtraPlanet } from "./economy/extraPlanets";
 import { Diplomacy } from "./diplomacy";
 import { buildScenarioEconomy, localEmpireOf } from "./economy/scenarioEconomy";
@@ -52,13 +52,11 @@ function initResearch(r: ResearchView): ResearchView {
   out.startDisciplineShares = [...out.disciplineShares];
   for (const [id, t] of Object.entries(out.techs)) {
     if (!(DISCIPLINES as readonly string[]).includes(id)) {
-      t.weight = t.open ? DEFAULT_WEIGHT : 0; // and equal quotas for the open applied techs (a tech opened later gets the average, see unlockTechs)
+      t.weight = t.open && isApplied(id) ? DEFAULT_WEIGHT : 0; // and equal quotas for the open applied techs (a tech opened later gets the average, see unlockTechs)
     }
   }
   out.scientistsTotal ??= out.share > 0 ? Math.round(core / out.share) : core;
-  const openApplied = Object.entries(out.techs).filter(
-    ([id, t]) => t.open && !(DISCIPLINES as readonly string[]).includes(id),
-  ).length;
+  const openApplied = Object.entries(out.techs).filter(([id, t]) => t.open && isApplied(id)).length;
   out.startShare = openApplied > 0 ? 1 / openApplied : 0;
   applyBars(
     out,
@@ -444,7 +442,10 @@ export function restoreEngine(saved: SavedState): Engine {
       return createEngine({ ...initOf(saved), restore: { ...loadState(saved.state, gen), commands } });
     }
   }
-  const e = createEngine({ ...initOf(saved), revision0: Math.max(0, (saved.revision ?? commands.length) - commands.length) });
+  const e = createEngine({
+    ...initOf(saved),
+    revision0: Math.max(0, (saved.revision ?? commands.length) - commands.length),
+  });
   for (const c of commands) {
     if ((c as { type: string }).type !== "setContactCheckEvery") {
       e.dispatch(c);

@@ -141,14 +141,12 @@ export const applyBars = (r: ResearchView, v: number[], total: number): void => 
 export const spreadTechScientists = (r: ResearchView): number => {
   const core = DISCIPLINES.reduce((n, d) => n + r.disciplines[d].scientists, 0);
   const pool = Math.max(0, (r.scientistsTotal ?? 0) - core);
-  const funded = Object.entries(r.techs).filter(
-    ([id, t]) => t.open && t.weight > 0 && !(DISCIPLINES as readonly string[]).includes(id),
-  );
+  const funded = Object.entries(r.techs).filter(([id, t]) => t.open && t.weight > 0 && isApplied(id));
   const wsum = funded.reduce((n, [, t]) => n + t.weight, 0);
   let left = pool;
   for (const [id, t] of Object.entries(r.techs)) {
     if (!(DISCIPLINES as readonly string[]).includes(id)) {
-      t.scientists = 0;
+      t.scientists = 0; // result techs included: they never get any
     }
   }
   if (wsum > 0) {
@@ -179,12 +177,20 @@ export const RESEARCH_MAX = 0x10ffffff;
 /** The tech tree of TECH.ALL: [id, [[parent, requiredPoints], ...]] in file order. */
 export type TechTree = { techs: [string, [string, number][]][] };
 /** A tech of public/json/TECH.json (the fields the engine reads). */
-export type TechJson = { id: string; parents: { id: string; points: number }[] };
+export type TechJson = { id: string; category?: string; parents: { id: string; points: number }[] };
 /** The tech tree, filled from TECH.json by setEngineData (engine/data.ts). */
 export const TECH_TREE: TechTree = { techs: [] };
+/** The applied techs of TECH.json (category "applied", native kind +0x10 == 0): the only techs 0048b310 gives scientists to. */
+const APPLIED = new Set<string>();
 export const setTechTree = (techs: readonly TechJson[]): void => {
   TECH_TREE.techs = techs.map((t) => [t.id, t.parents.map((p) => [p.id, p.points])]);
+  APPLIED.clear();
+  techs.filter((t) => t.category === "applied").forEach((t) => APPLIED.add(t.id));
 };
+/** Whether a tech is an applied science (takes a quota and a share of the scientists outside the core); the result techs (ships, equipment)
+ *  open with the tree but are never funded. Without a loaded tree every non-core tech counts as applied. */
+export const isApplied = (id: string): boolean =>
+  APPLIED.size ? APPLIED.has(id) : !(DISCIPLINES as readonly string[]).includes(id);
 
 /**
  * What a tech still needs (the hover popup of the native Tech screen: "progress is needed in these areas"): the parents whose
@@ -218,7 +224,7 @@ export function unlockTechs(r: ResearchView, tree: TechTree): string[] {
     }
     if (parents.every(([p, req]) => (r.techs[p]?.points ?? 0) >= req)) {
       t.open = true;
-      if (t.weight <= 0 && !(DISCIPLINES as readonly string[]).includes(id)) {
+      if (t.weight <= 0 && isApplied(id)) {
         t.weight = DEFAULT_WEIGHT; // a newly opened tech starts funded, not at 0
       }
       opened.push(id);
@@ -250,7 +256,9 @@ export function monthlyResearch(r: ResearchView, tree?: TechTree): string[] {
   for (const d of DISCIPLINES) {
     r.disciplines[d].points = grow(r.disciplines[d].points, r.disciplines[d].scientists);
   }
-  const funded = Object.values(r.techs).filter((t) => t.open && t.weight > 0);
+  const funded = Object.entries(r.techs)
+    .filter(([id, t]) => t.open && t.weight > 0 && isApplied(id))
+    .map(([, t]) => t);
   const wsum = funded.reduce((n, t) => n + t.weight, 0);
   if (wsum > 0 && rest > 0) {
     const pool = rest;

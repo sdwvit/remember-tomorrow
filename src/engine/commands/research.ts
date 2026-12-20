@@ -1,6 +1,6 @@
 import type { Command, CommandResult } from "../types";
 import type { EngineCtx } from "../context";
-import { applyBars, dragBar, dragWeights, DEFAULT_WEIGHT, DISCIPLINES } from "../research";
+import { applyBars, dragBar, dragWeights, DEFAULT_WEIGHT, isApplied } from "../research";
 import { fail } from "./result";
 
 type ResearchCommand = Extract<
@@ -36,7 +36,7 @@ export function researchCommand(ctx: EngineCtx, cmd: ResearchCommand): CommandRe
     key = "t" + cmd.techId;
   }
   const merge = key !== "" && ctx.run?.key === key && committed.length > 0;
-  const appliedIds = Object.keys(research.techs).filter((id) => !(DISCIPLINES as readonly string[]).includes(id));
+  const appliedIds = Object.keys(research.techs).filter(isApplied);
   let runBase; // the bars before the first command of this run
   if (merge) {
     runBase = ctx.run!.base;

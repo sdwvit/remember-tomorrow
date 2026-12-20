@@ -299,17 +299,11 @@ export const Tech = () => {
       byOpenThenName(a, b),
   );
   // the quota bars of the open applied techs sum to 100%: a row's bar is its weight / the sum of the open applied weights (the engine keeps them that way, setTechShare)
-  const openSum = Object.entries(research?.techs ?? {}).reduce(
-    (a, [id, x]) => (x.open && !DISC.some((d) => d.id === id) ? a + x.weight : a),
-    0,
-  );
-  const openCount = Object.entries(research?.techs ?? {}).filter(
-    ([id, x]) => x.open && !DISC.some((d) => d.id === id),
-  ).length;
-  const appliedPoints = Object.entries(research?.techs ?? {}).reduce(
-    (a, [id, x]) => (DISC.some((d) => d.id === id) ? a : a + x.points),
-    0,
-  ); // the applied window's knowledge total, like the core window's
+  const appliedIds = new Set(applied.map((e) => e.id)); // the result techs (ships, equipment) are in research.techs too, but no applied science
+  const appliedStates = Object.entries(research?.techs ?? {}).filter(([id]) => appliedIds.has(id));
+  const openSum = appliedStates.reduce((a, [, x]) => (x.open ? a + x.weight : a), 0);
+  const openCount = appliedStates.filter(([, x]) => x.open).length;
+  const appliedPoints = appliedStates.reduce((a, [, x]) => a + x.points, 0); // the applied window's knowledge total, like the core window's
   const shareOf = (id: string) => {
     const x = st(id);
     return x && x.open && openSum > 0 ? x.weight / openSum : 0;
