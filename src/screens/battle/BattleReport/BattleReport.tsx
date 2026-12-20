@@ -27,7 +27,7 @@ import { Thumb } from "../BattlePanel/BattlePanel";
 import "./BattleReport.css";
 
 // The after-battle report: a floating window over the field once the fight is over (victory, defeat or retreat), with each side's totals
-// and one AG Grid (the economy tables' setup) with a row per ship of both sides: hull left, fate, shots fired and landed per weapon kind, damage dealt and taken, kills. No native counterpart.
+// and one AG Grid (the economy tables' setup) with a row per ship of both sides: hull left (coloured by its fate), shots fired and landed per weapon kind, damage dealt and taken, kills. No native counterpart.
 
 type Kind = BattleProjectile["kind"];
 /** What each weapon kind is good at: the tooltip of its column header and of its line in the side totals. */
@@ -115,15 +115,10 @@ const totalsOf = (rows: BattleShipStats[]): Totals => {
   return t;
 };
 
-const FATE_ORDER: Record<BattleShipStats["fate"], number> = { intact: 0, damaged: 1, retreated: 2, destroyed: 3 };
 type Row = BattleShipStats & { ship?: BattleShip };
 
 const ThumbCell = ({ data }: ICellRendererParams<Row>) =>
   data?.ship ? <Thumb ship={data.ship} className="report__thumb" /> : null;
-const FateCell = ({ data }: ICellRendererParams<Row>) => {
-  const t = useT();
-  return data ? <span className={`report__fate report__fate--${data.fate}`}>{t(FATES[data.fate])}</span> : null;
-};
 // the economy tables' modules, plus tooltips (shield / hull split) and per-cell classes
 const REPORT_ROW_H = 48; // px: taller than the economy rows, for the hull picture
 // the economy theme with taller rows: the theme's rowHeight wins over the rowHeight grid option
@@ -138,7 +133,6 @@ const OPTIONS: GridOptions<Row> = {
     columnLimits: [
       { colId: "side", minWidth: 150 },
       { colId: "name", minWidth: 130 },
-      { colId: "fate", minWidth: 96 },
     ],
   },
   defaultColDef: { minWidth: 40, sortable: true, resizable: false },
@@ -182,18 +176,16 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       tooltipValueGetter: classOf,
     },
     {
+      // the ship's fate is the colour of its hull (intact, damaged, retreated, destroyed), named in the tooltip
       colId: "hull",
       headerName: t("Hull"),
-      tooltipValueGetter: classOf,
+      tooltipValueGetter: (p) =>
+        p.data
+          ? [t(FATES[p.data.fate]), ...(p.data.neverLaunched ? [t("Stayed in hangar")] : [])].join(" · ")
+          : undefined,
       valueGetter: (p) => p.data?.hull.left ?? 0,
       valueFormatter: (p) => `${num(p.data?.hull.left ?? 0)} / ${num(p.data?.hull.start ?? 0)}`,
-    },
-    {
-      colId: "fate",
-      headerName: t("Fate"),
-      valueGetter: (p) => FATE_ORDER[p.data?.fate ?? "intact"],
-      cellRenderer: FateCell,
-      tooltipValueGetter: (p) => (p.data?.neverLaunched ? t("Stayed in hangar") : undefined),
+      cellClass: (p) => (p.data ? `report__fate--${p.data.fate}` : undefined),
     },
     ...kinds.map(([k, label]): ColDef<Row> => ({
       colId: k,

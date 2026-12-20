@@ -211,30 +211,16 @@
   display: flex;
   align-items: center;
 }
-.report__fate {
-  display: inline-block;
-  padding: 0 6px;
-  line-height: 18px;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.report__fate--intact {
-  background: rgba(106, 208, 106, 0.18);
+.report__grid .ag-cell.report__fate--intact {
   color: #8ae08a;
 }
-.report__fate--damaged {
-  background: rgba(255, 192, 74, 0.18);
+.report__grid .ag-cell.report__fate--damaged {
   color: #ffc04a;
 }
-.report__fate--retreated {
-  background: rgba(158, 200, 255, 0.18);
+.report__grid .ag-cell.report__fate--retreated {
   color: #9ec8ff;
 }
-.report__fate--destroyed {
-  background: rgba(255, 106, 106, 0.2);
+.report__grid .ag-cell.report__fate--destroyed {
   color: #ff7a6a;
 }
 .report__footer {
