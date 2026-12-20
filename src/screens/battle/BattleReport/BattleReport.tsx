@@ -181,12 +181,6 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       cellRenderer: SideCell,
     },
     {
-      colId: "name",
-      headerName: t("Ship"),
-      field: "name",
-      tooltipValueGetter: classOf,
-    },
-    {
       // the ship's fate is the colour of its hull (intact, damaged, retreated, destroyed), named in the tooltip
       colId: "hull",
       headerName: t("Hull"),
@@ -198,6 +192,12 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       valueFormatter: (p) => `${num(p.data?.hull.left ?? 0)} / ${num(p.data?.hull.start ?? 0)}`,
       headerClass: "report__num",
       cellClass: (p) => ["report__num", ...(p.data ? [`report__fate--${p.data.fate}`] : [])],
+    },
+    {
+      colId: "name",
+      headerName: t("Ship"),
+      field: "name",
+      tooltipValueGetter: classOf,
     },
     ...kinds.map(([k, label]): ColDef<Row> => ({
       colId: k,
