@@ -48,11 +48,19 @@ export type BattleSlot = { pending: PendingBattle | null };
 
 type Survivors = BattleResult["playerSurvivors"];
 
-/** Cuts a stack down to the survivors of its design name still unassigned; a stack with none left leaves its fleet (and a hangar child leaves its carrier). */
-const applySurvivors = (g: Galaxy, host: BattleHost, entries: SideEntry[], survivors: Survivors): void => {
+/** Sets each stack to its own ship's health left (`health`, one per entry); a stack with none left leaves its fleet (and a hangar child leaves its carrier).
+ * Without `health` (a stub result) a stack takes what is left of its design name's total. Before, the total was always handed out in list order, so the damage of
+ * several stacks of one design piled onto the last ones: three damaged corvettes (one per stack) came back as two. */
+const applySurvivors = (
+  g: Galaxy,
+  host: BattleHost,
+  entries: SideEntry[],
+  survivors: Survivors,
+  health?: number[],
+): void => {
   const budget = new Map(survivors.map((s) => [s.name, s.count]));
-  for (const entry of entries) {
-    const kept = Math.min(entry.count, budget.get(entry.design.name) ?? 0);
+  for (const [i, entry] of entries.entries()) {
+    const kept = health ? Math.min(entry.count, health[i] ?? 0) : Math.min(entry.count, budget.get(entry.design.name) ?? 0);
     budget.set(entry.design.name, (budget.get(entry.design.name) ?? 0) - kept);
     if (kept > 0) {
       entry.group.count = kept;
@@ -91,8 +99,8 @@ export const applyBattleResult = (
   sides: BattleSides,
   result: BattleResult,
 ): void => {
-  applySurvivors(g, host, sides.player, result.playerSurvivors);
-  applySurvivors(g, host, sides.enemy, result.enemySurvivors);
+  applySurvivors(g, host, sides.player, result.playerSurvivors, result.playerHealth);
+  applySurvivors(g, host, sides.enemy, result.enemySurvivors, result.enemyHealth);
   host.fleetsChanged();
   host.redrawStar(star);
 };

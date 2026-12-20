@@ -121,6 +121,10 @@ export type BattleResult = {
   /** Ships of the player's side still alive, by design name and count; the star's fleets are reduced to these. */
   playerSurvivors: { name: string; count: number }[];
   enemySurvivors: { name: string; count: number }[];
+  /** Each side entry's health left (the group's +0x24), in the side list's order, 0 = destroyed; the stacks are set to these one by one.
+   * Absent (a stub result) = the by-name totals above are handed out over the stacks. */
+  playerHealth?: number[];
+  enemyHealth?: number[];
   ticks: number;
   /** Every ship of both sides as the fight ended, with what it did (the screen's after-battle report). Absent = not recorded. */
   stats?: BattleShipStats[];

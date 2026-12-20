@@ -115,6 +115,10 @@ const survivorsOf = (ships: BattleShip[], side: BattleSide): BattleResult["playe
   return [...byName].map(([name, count]) => ({ name, count }));
 };
 
+/** Each ship's health left, in spawn order (= the side list's order, one ship per entry), 0 for a destroyed one. */
+const healthOf = (ships: BattleShip[], side: BattleSide): number[] =>
+  ships.filter((s) => s.side === side).map((s) => (s.action === "destroyed" ? 0 : Math.ceil(s.hp)));
+
 /** The after-battle report: each ship's fate and what the sim counted for it. */
 const statsOf = (sims: SimShip[], tallies: Map<ShipId, ShipTally>): BattleShipStats[] =>
   sims.map(({ ship, health, typeNo }) => {
@@ -265,6 +269,8 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       outcome,
       playerSurvivors: survivorsOf(ships, "player"),
       enemySurvivors: survivorsOf(ships, "enemy"),
+      playerHealth: healthOf(ships, "player"),
+      enemyHealth: healthOf(ships, "enemy"),
       ticks: tick,
       stats: statsOf(simShips, sim.tallies()),
     };
