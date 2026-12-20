@@ -77,7 +77,7 @@ export function fleetMenus(ctx: EngineCtx): Pick<Engine, "fleetMenu" | "fleetSlo
         days: steps * 3,
         fuel: Math.ceil(tripFuel(g, f, route).used),
         risky,
-        hostile: route.slice(1).some(hostile),
+        hostile: risky.length > 0, // the risk line goes with the red legs
       };
     },
     fleetSlots(fleetId, order) {
