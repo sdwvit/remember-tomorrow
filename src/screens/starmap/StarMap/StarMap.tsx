@@ -1079,6 +1079,27 @@ export const StarMap = ({
     setFormationRows(new Map());
   }, [menu]);
   const formationFleet = fleets.find((f) => f.id === ownSelected[0]);
+  // "Merge fleet" (several own fleets selected): every ship of the other selected fleets at the first one's star joins it
+  const mergeFrom = ownSelected
+    .slice(1)
+    .map((id) => fleets.find((f) => f.id === id))
+    .filter((f): f is NonNullable<typeof f> => f?.starId != null && f.starId === formationFleet?.starId);
+  const mergeFleets = () => {
+    for (const f of mergeFrom) {
+      const counts: Record<string, number> = {};
+      (f.cards ?? []).forEach((c) => {
+        counts[c.model ?? ""] = (counts[c.model ?? ""] ?? 0) + (c.shipCount ?? 1);
+      });
+      game.runCommand({
+        type: "transferShips",
+        fromFleetId: f.id,
+        toFleetId: formationFleet!.id,
+        designs: Object.keys(counts),
+        counts,
+      });
+    }
+    setMenu(null);
+  };
   const landFleet = formationFleet;
   const formationCards = formationFleet?.cards ?? [];
   const shipTotal = formationCards.reduce((n, c) => n + (c.shipCount ?? 1), 0);
@@ -1641,6 +1662,16 @@ export const StarMap = ({
                                 {t(label)}
                               </button>
                             ))}
+                            {ownSelected.length > 1 && (
+                              <button
+                                role="menuitem"
+                                className="starmap__menu-item"
+                                disabled={mergeFrom.length === 0}
+                                onClick={mergeFleets}
+                              >
+                                {t("Merge fleet")}
+                              </button>
+                            )}
                             <button
                               role="menuitem"
                               className="starmap__menu-item"
