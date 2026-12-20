@@ -14,7 +14,7 @@ import { useT } from "../../../lib/i18n";
 import { useGame } from "../../../app/store";
 import { RACES } from "../../../engine/races";
 import { BODY_TYPE_NAMES } from "../../../game/hulls";
-import { NATIVE_FPS } from "../../../engine/battle/sim";
+import { NATIVE_FPS, widthOf } from "../../../engine/battle/sim";
 import type {
   BattleProjectile,
   BattleResult,
@@ -115,10 +115,28 @@ const totalsOf = (rows: BattleShipStats[]): Totals => {
   return t;
 };
 
-type Row = BattleShipStats & { ship?: BattleShip };
+type Row = BattleShipStats & { ship?: BattleShip; width?: number };
 
+// The thumbnail canvas (BattlePanel Thumb) and the hulls' sizes in it: as the field draws them at zoom 2 (S = 2: a ship 4 x its native
+// width in pixels, its whole frame, fighter 128 px), or at 1 or 1 / n of that, the same for every row, the biggest the battle's
+// biggest hull fits in (so the sizes compare as on the field). The canvas is twice the cell's size, shown scaled down to it: the
+// detail of zoom 2 at half its size (and whole device pixels on a high-density screen).
+const THUMB_W = 192,
+  THUMB_H = 144;
+// small craft (body types 0..3) are drawn no smaller than this (canvas px; 24 px on screen): beside a big ship their field size is a few pixels
+const SMALL_MIN_W = 48;
+const fieldScaleOf = (typeNos: number[]): number => {
+  const widest = Math.max(1, ...typeNos.map((n) => 2 * widthOf(n))),
+    fit = Math.min(THUMB_W / widest, THUMB_H / (widest * 0.75));
+  if (fit >= 2) {
+    return 2;
+  }
+  return fit >= 1 ? 1 : 1 / Math.ceil(1 / fit);
+};
 const ThumbCell = ({ data }: ICellRendererParams<Row>) =>
-  data?.ship ? <Thumb ship={data.ship} className="report__thumb" /> : null;
+  data?.ship ? (
+    <Thumb ship={data.ship} className="report__thumb" width={data.width} canvasW={THUMB_W} canvasH={THUMB_H} />
+  ) : null;
 // a weapon's shots (landed / fired (share)) over a thin bar in the weapon's colours, as long as the share that landed
 const ShotsCell = ({ data, valueFormatted, kind }: ICellRendererParams<Row> & { kind: Kind }) => {
   const w = data?.shots[kind];
@@ -134,22 +152,16 @@ const ShotsCell = ({ data, valueFormatted, kind }: ICellRendererParams<Row> & { 
   );
 };
 // the economy tables' modules, plus tooltips (shield / hull split) and per-cell classes
-const REPORT_ROW_H = 48; // px: taller than the economy rows, for the hull picture
+const REPORT_ROW_H = 72; // px: taller than the economy rows, for the hull picture
 // the economy theme with taller rows: the theme's rowHeight wins over the rowHeight grid option
 const REPORT_THEME = gridTheme.withParams({ rowHeight: REPORT_ROW_H });
 const MODULES = [...GRID_MODULES, CellStyleModule, TooltipModule];
 const OPTIONS: GridOptions<Row> = {
   ...tableOptions<Row>(),
-  // no horizontal scroll: the columns share the grid's width, with room kept for the side and ship names
-  autoSizeStrategy: {
-    type: "fitGridWidth",
-    defaultMinWidth: 56,
-    columnLimits: [
-      { colId: "side", minWidth: 150 },
-      { colId: "name", minWidth: 130 },
-    ],
-  },
-  defaultColDef: { minWidth: 40, sortable: true, resizable: false },
+  // no horizontal scroll: flex columns always share the grid's width, also when the vertical scrollbar comes or the window resizes
+  // (a one-off fitGridWidth left the columns wider than the grid once the scrollbar took its room)
+  autoSizeStrategy: undefined,
+  defaultColDef: { flex: 1, minWidth: 56, sortable: true, resizable: false },
   tooltipShowDelay: 300,
   getRowId: (p) => String(p.data.id),
   rowClassRules: {
@@ -170,13 +182,15 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       headerName: "",
       cellRenderer: ThumbCell,
       sortable: false,
-      minWidth: 72,
-      maxWidth: 72,
+      minWidth: 104,
+      maxWidth: 104,
       tooltipValueGetter: (p) => (p.data ? `${t("Class")}: ${classOf(p)}` : undefined),
     },
     {
       colId: "side",
       headerName: t("Side"),
+      flex: 0.75,
+      minWidth: 72, // "Yours" / "Enemy" and the header's sort arrow fit
       valueGetter: (p) => `${p.data?.side === "player" ? 0 : 1}${p.data?.race ?? 0}`, // your side first, then by race
       valueFormatter: (p) => (p.data ? t(p.data.side === "player" ? "Yours" : "Enemy") : ""),
       sort: "asc",
@@ -199,6 +213,8 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       colId: "name",
       headerName: t("Ship"),
       field: "name",
+      flex: 2,
+      minWidth: 110,
       tooltipValueGetter: classOf,
     },
     ...kinds.map(([k, label]): ColDef<Row> => ({
@@ -336,11 +352,14 @@ export const BattleReport = ({
   const lang = useGame((g) => g.settings.language);
   const columns = useMemo(() => columnsOf(t, usedKinds), [lang, usedKinds.map(([k]) => k).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const data = useMemo<Row[]>(
-    () =>
-      rows.map((r) => ({
+    () => {
+      const k = fieldScaleOf(rows.map((r) => r.typeNo));
+      return rows.map((r) => ({
         ...r,
         ship: shipById.get(r.id),
-      })),
+        width: Math.max(2 * widthOf(r.typeNo) * k, r.typeNo < 4 ? SMALL_MIN_W : 0),
+      }));
+    },
     [result], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const gridH = Math.min(data.length, 8) * REPORT_ROW_H + ROW_H + 2;

@@ -4,7 +4,7 @@ import { Text } from "../../../ui/Text";
 import { useT } from "../../../lib/i18n";
 import type { BattleCommand, BattleFormation, BattleView, ShipId } from "../../../engine/battle/types";
 import { frameFor, ownSelected, type Armed } from "../battleField";
-import { spriteOf } from "../../../lib/hullSprites";
+import { nativeWidthOf, spriteOf } from "../../../lib/hullSprites";
 import type { BattleShip } from "../../../engine/battle/types";
 import "./BattlePanel.css";
 
@@ -21,7 +21,20 @@ const FORMATIONS: [BattleFormation, string][] = [
   ["tripleHammer", "Triple hammer"],
 ];
 // The card picture: the ship's own isometric sprite (finest zoom column), nose to the right-down like the native card; drawn once the sheet has loaded.
-export const Thumb = ({ ship, className = "battlepanel__thumb" }: { ship: BattleShip; className?: string }) => {
+/** width: the frame's drawn width in canvas pixels (the battle report draws every hull at its field size); absent = the frame fits the canvas. */
+export const Thumb = ({
+  ship,
+  className = "battlepanel__thumb",
+  width,
+  canvasW = 96,
+  canvasH = 72,
+}: {
+  ship: BattleShip;
+  className?: string;
+  width?: number;
+  canvasW?: number;
+  canvasH?: number;
+}) => {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let id = 0,
@@ -29,7 +42,8 @@ export const Thumb = ({ ship, className = "battlepanel__thumb" }: { ship: Battle
     const draw = () => {
       const c = ref.current,
         g = c?.getContext("2d"),
-        sp = spriteOf(ship, 0.5);
+        // the sheet nearest the drawn size: native units per canvas pixel, the field's finest frames being 0.5 (hullSprites setFor)
+        sp = spriteOf(ship, width ? nativeWidthOf(ship) / width : 0.5);
       if (!c || !g) {
         return;
       }
@@ -40,8 +54,11 @@ export const Thumb = ({ ship, className = "battlepanel__thumb" }: { ship: Battle
         return;
       }
       const f = frameFor(Math.PI / 4, sp.frames),
-        k = Math.min(c.width / sp.w, c.height / sp.h);
+        // with a width: a whole number of canvas pixels per frame pixel, unsmoothed (crisp, as the field at a whole S), the nearest to the width
+        // asked for (the sheet is the nearest zoom, so the drawn size is close to it)
+        k = width ? Math.max(1, Math.round(width / sp.w)) : Math.min(c.width / sp.w, c.height / sp.h);
       g.clearRect(0, 0, c.width, c.height);
+      g.imageSmoothingEnabled = !width;
       g.drawImage(
         sp.img,
         (f % sp.cols) * sp.w,
@@ -56,8 +73,8 @@ export const Thumb = ({ ship, className = "battlepanel__thumb" }: { ship: Battle
     };
     draw();
     return () => clearTimeout(id);
-  }, [ship.bodyId, ship.race, ship.hullClass]);
-  return <canvas ref={ref} width={96} height={72} className={className} />;
+  }, [ship.bodyId, ship.race, ship.hullClass, width, canvasW, canvasH]);
+  return <canvas ref={ref} width={canvasW} height={canvasH} className={className} />;
 };
 
 export const BattlePanel = ({

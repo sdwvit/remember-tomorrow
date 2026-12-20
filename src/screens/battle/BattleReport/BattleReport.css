@@ -183,9 +183,6 @@
 .report__grid .ag-row.is-destroyed {
   color: #8a8a94;
 }
-.report__grid .ag-row.is-destroyed .report__thumb {
-  filter: grayscale(1) brightness(0.5);
-}
 .report__grid .ag-cell.report__num {
   justify-content: center;
   text-align: center;
@@ -224,8 +221,8 @@
 }
 .report__thumb {
   display: block;
-  width: 64px;
-  height: 48px;
+  width: 96px;
+  height: 72px;
 }
 .report__grid .ag-cell {
   display: flex;
