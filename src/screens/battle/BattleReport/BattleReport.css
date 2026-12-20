@@ -190,6 +190,26 @@
 .report__grid .ag-cell.is-idle {
   color: #55555e;
 }
+.report__shots {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  line-height: 1.2;
+}
+.report__shotbar {
+  width: 72px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.report__shotbar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--c2), var(--c));
+  border-radius: 2px;
+}
 .report__thumb {
   display: block;
   width: 64px;

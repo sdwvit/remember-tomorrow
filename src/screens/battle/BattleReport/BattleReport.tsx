@@ -119,6 +119,20 @@ type Row = BattleShipStats & { ship?: BattleShip };
 
 const ThumbCell = ({ data }: ICellRendererParams<Row>) =>
   data?.ship ? <Thumb ship={data.ship} className="report__thumb" /> : null;
+// a weapon's shots (landed / fired (share)) over a thin bar in the weapon's colours, as long as the share that landed
+const ShotsCell = ({ data, valueFormatted, kind }: ICellRendererParams<Row> & { kind: Kind }) => {
+  const w = data?.shots[kind];
+  return (
+    <span className="report__shots">
+      <span>{valueFormatted}</span>
+      {w?.fired ? (
+        <span className="report__shotbar">
+          <span style={{ width: `${(w.hit / w.fired) * 100}%` }} />
+        </span>
+      ) : null}
+    </span>
+  );
+};
 // the economy tables' modules, plus tooltips (shield / hull split) and per-cell classes
 const REPORT_ROW_H = 48; // px: taller than the economy rows, for the hull picture
 // the economy theme with taller rows: the theme's rowHeight wins over the rowHeight grid option
@@ -197,7 +211,9 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
         const w = p.data?.shots[k];
         return w?.fired ? `${w.hit} / ${w.fired} (${pct(w.hit, w.fired)})` : "–";
       },
-      cellClass: (p) => ["report__num", ...(p.data?.shots[k].fired ? [] : ["is-idle"])],
+      cellClass: (p) => ["report__num", `report__weapon--${k}`, ...(p.data?.shots[k].fired ? [] : ["is-idle"])],
+      cellRenderer: ShotsCell,
+      cellRendererParams: { kind: k },
     })),
     {
       colId: "dealt",
