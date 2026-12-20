@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import {
   CellStyleModule,
   TooltipModule,
@@ -119,16 +119,6 @@ type Row = BattleShipStats & { ship?: BattleShip };
 
 const ThumbCell = ({ data }: ICellRendererParams<Row>) =>
   data?.ship ? <Thumb ship={data.ship} className="report__thumb" /> : null;
-// "Yours (Race)" / "Enemy (Race)", the race's name in its map colour
-const SideCell = ({ data }: ICellRendererParams<Row>) => {
-  const t = useT();
-  return data ? (
-    <span>
-      {t(data.side === "player" ? "Yours" : "Enemy")} (
-      <span style={{ color: RACES[data.race]?.color }}>{t(RACES[data.race]?.name ?? "")}</span>)
-    </span>
-  ) : null;
-};
 // the economy tables' modules, plus tooltips (shield / hull split) and per-cell classes
 const REPORT_ROW_H = 48; // px: taller than the economy rows, for the hull picture
 // the economy theme with taller rows: the theme's rowHeight wins over the rowHeight grid option
@@ -174,11 +164,9 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       colId: "side",
       headerName: t("Side"),
       valueGetter: (p) => `${p.data?.side === "player" ? 0 : 1}${p.data?.race ?? 0}`, // your side first, then by race
-      valueFormatter: (p) =>
-        p.data ? `${t(p.data.side === "player" ? "Yours" : "Enemy")} (${t(RACES[p.data.race]?.name ?? "")})` : "",
+      valueFormatter: (p) => (p.data ? t(p.data.side === "player" ? "Yours" : "Enemy") : ""),
       sort: "asc",
       sortIndex: 0,
-      cellRenderer: SideCell,
     },
     {
       // the ship's fate is the colour of its hull (intact, damaged, retreated, destroyed), named in the tooltip
@@ -239,7 +227,7 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
   ];
 };
 
-const SideSummary = ({ title, races, rows }: { title: string; races: string; rows: BattleShipStats[] }) => {
+const SideSummary = ({ title, races, rows }: { title: string; races: ReactNode; rows: BattleShipStats[] }) => {
   const t = useT();
   const s = totalsOf(rows);
   return (
@@ -315,7 +303,14 @@ export const BattleReport = ({
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const win = useRef<HTMLDivElement>(null);
   const shipById = new Map<number, BattleShip>(view.ships.map((s) => [s.id, s]));
-  const racesOf = (side: BattleSide): string => view.sides[side].map((r) => t(RACES[r]?.name ?? String(r))).join(", ");
+  // the side's races, each name in its map colour
+  const racesOf = (side: BattleSide): ReactNode =>
+    view.sides[side].map((r, i) => (
+      <span key={r}>
+        {i > 0 && ", "}
+        <span style={{ color: RACES[r]?.color }}>{t(RACES[r]?.name ?? String(r))}</span>
+      </span>
+    ));
   const usedKinds = KINDS.filter(([k]) => rows.some((r) => r.shots[k].fired > 0));
   const lang = useGame((g) => g.settings.language);
   const columns = useMemo(() => columnsOf(t, usedKinds), [lang, usedKinds.map(([k]) => k).join()]); // eslint-disable-line react-hooks/exhaustive-deps
