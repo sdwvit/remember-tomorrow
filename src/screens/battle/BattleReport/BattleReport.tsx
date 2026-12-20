@@ -187,7 +187,7 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
           : undefined,
       valueGetter: (p) => p.data?.hull.left ?? 0,
       valueFormatter: (p) => `${num(p.data?.hull.left ?? 0)} / ${num(p.data?.hull.start ?? 0)}`,
-      headerClass: "report__right", // the "left / start" pairs line up on the right
+      headerClass: "report__num", // the "left / start" pairs line up on the right, under a centred header
       cellClass: (p) => ["report__right", ...(p.data ? [`report__fate--${p.data.fate}`] : [])],
     },
     ...kinds.map(([k, label]): ColDef<Row> => ({
