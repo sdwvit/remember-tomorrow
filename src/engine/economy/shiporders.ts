@@ -271,13 +271,14 @@ const shipBuilt = (env: ShipOrderEnv, serial: number, ship: ShipGroup, star: Sta
   }
   if (owner === g.player) {
     // 004ae480 (reduced): join a resting player fleet whose slot 0 ship is of the same kind (same design), else a new fleet.
+    // The new ship takes the fleet's next free slot, after the ships already in it.
     // Not native: with the "Separate Colonist ships on creation" rule a ship with colony modules always starts its own fleet (playercolony.ts gives colony orders to single-group fleets only).
     const alone = g.separateColonyFleets && (ship.design.colonyModules ?? 0) > 0;
     const mate = !alone && star.fleets.find(
       (f) => f.owner === owner && f.route.length === 0 && f.groups[0]?.design === ship.design,
     );
     if (mate) {
-      mate.groups.unshift(ship);
+      mate.groups.push(ship);
       mate.owners.add(owner);
     } else {
       createFleet(g, [ship], star);
