@@ -33,15 +33,15 @@ const row = (
 });
 
 export const RACES: readonly Race[] = [
-  row(0, "Sharatars", "SHARA", "jpg", "shara", "#ff6a6a", true),
-  row(1, "Erians", "ERIAN", "jpg", "erian", "#6ab0ff", true),
-  row(2, "Drils", "DRIL", "jpg", "drill", "#c58bff", false),
-  row(3, "Gavakens", "GAVAK", "jpg", "gavak", "#ffd24a", true),
-  row(4, "Loganes", "LOGAN", "jpg", "logan", "#ff9a4a", false),
-  row(5, "Magellanians", "MAGEL", "png", "magel", "#5ee0d0", true),
-  row(6, "Humans", "HUMAN", "jpg", "earth", "#7dff7d", true),
-  row(7, "Vagalars", "VAGAL", "jpg", "vagal", "#ff7ad9", true),
-  row(8, "Urgans", "URGAN", "jpg", "urgan", "#b0e060", false),
+  row(0, "Sharatars", "SHARA", "jpg", "shara", "#b70000", true),
+  row(1, "Erians", "ERIAN", "jpg", "erian", "#30C7C7", true),
+  row(2, "Drils", "DRIL", "jpg", "drill", "#B4905C", false),
+  row(3, "Gavakens", "GAVAK", "jpg", "gavak", "#C86000", true),
+  row(4, "Loganes", "LOGAN", "jpg", "logan", "#A08C28", false),
+  row(5, "Magellanians", "MAGEL", "png", "magel", "#00C700", true),
+  row(6, "Humans", "HUMAN", "jpg", "earth", "#6464B0", true),
+  row(7, "Vagalars", "VAGAL", "jpg", "vagal", "#C49080", true),
+  row(8, "Urgans", "URGAN", "jpg", "urgan", "#7000C8", false),
 ];
 
 /** Number of native empire slots (DAT_00608c80 rows, per-empire arrays). */
