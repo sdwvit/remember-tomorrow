@@ -7,6 +7,7 @@ import { NO_EMPIRE } from "./model";
 import { relationValue } from "./relations";
 import { attitudeBand } from "../diplomacy";
 import { arriveHere, findPayingStar, resetOrders, routeTo, setOrders } from "./orderhandlers";
+import { canPayColony } from "./arrival";
 import { setFleetRoute } from "./fleetops";
 import { pickTargetStar } from "./targets";
 
@@ -39,6 +40,14 @@ export const hostileTo =
     return band === "war" || band === "hostile";
   };
 
+/** Not native: the races at war with `e` (its enemies, or an attitude in the war band); a hostile attitude alone is not war. */
+export const atWarWith =
+  (ctx: AiCtx, e: Empire) =>
+  (owner: Empire): boolean =>
+    owner !== e &&
+    owner !== NO_EMPIRE &&
+    (ctx.g.races[e].enemies.has(owner) || attitudeBand(relationValue(ctx.g, ctx.script, ctx.tick, e, owner)) === "war");
+
 /** Fleet order state of the colony ship automation. */
 const WANTS_TARGET = 5,
   GOING_TO_COLONY_TARGET = 2,
@@ -58,9 +67,10 @@ export function orderColonyFleet(ctx: AiCtx, fleet: Fleet): void {
     if (sum8(fleet.groups.map((group) => group.modules)) !== 0) {
       const pick = pickTargetStar(g, ctx.rng, ctx.tick, owner, star, shortestRange(fleet), hostileTo(ctx, owner));
       if (pick.star === null) {
+        fleet.idle = { reason: "noColonyTarget" };
         return;
       }
-      setOrders(fleet, GOING_TO_COLONY_TARGET, pick.star);
+      setOrders(fleet, GOING_TO_COLONY_TARGET, pick.star); // the reason stays until a route is found: a target without a route is picked again next step
       head.dpn = pick.cls & 0xff;
       return;
     }
@@ -68,6 +78,10 @@ export function orderColonyFleet(ctx: AiCtx, fleet: Fleet): void {
     const buildStar = findPayingStar(ctx, star, 0, owner, shortestRange(fleet) + 1);
     if (buildStar !== null) {
       setOrders(fleet, GOING_TO_BUILD_TARGET, buildStar);
+      // a star that cannot pay yet is the one whose colonists grow most: the fleet waits there
+      fleet.idle = canPayColony(g, buildStar, owner) ? undefined : { reason: "waitColonists", star: buildStar };
+    } else {
+      fleet.idle = { reason: "noBoardStar" };
     }
     return;
   }
@@ -78,9 +92,11 @@ export function orderColonyFleet(ctx: AiCtx, fleet: Fleet): void {
     } else {
       const route = routeTo(ctx, star, target, owner, fleet);
       if (route !== null) {
+        fleet.idle = undefined;
         setFleetRoute(g, fleet, route);
         return;
       }
+      fleet.idle = { reason: "noRoute", star: target };
     }
   }
   // route not found (or arrived): ask for a new target next step

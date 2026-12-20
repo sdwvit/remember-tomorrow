@@ -10,7 +10,7 @@ import {
   slotChoices,
   tripFuel,
 } from "../ai/playerorders";
-import { hostileTo } from "../ai/playercolony";
+import { atWarWith, hostileTo } from "../ai/playercolony";
 
 /** The player's fleet context menu (native fleet menu, ai/playerorders.ts): only fleets at a star that belong to the player have one. */
 export function fleetMenus(ctx: EngineCtx): Pick<Engine, "fleetMenu" | "fleetSlots" | "routePreview"> {
@@ -33,6 +33,7 @@ export function fleetMenus(ctx: EngineCtx): Pick<Engine, "fleetMenu" | "fleetSlo
       const { g, f } = own;
       const ai = ctx.aiContext?.({ tick: ctx.tick, rng: ctx.rng });
       const hostile = ai ? hostileStar(hostileTo(ai, g.player)) : () => false;
+      const atWar = ai ? hostileStar(atWarWith(ai, g.player)) : () => false;
       const avoid = safe ? hostile : undefined;
       const route = playerRoute(g, f, target, avoid);
       if (!route) {
@@ -67,11 +68,17 @@ export function fleetMenus(ctx: EngineCtx): Pick<Engine, "fleetMenu" | "fleetSlo
       const risky: number[] = [];
       for (let i = 0; i + 1 < route.length; i++) {
         steps += Math.ceil(route[i].links.find((l) => l.star === route[i + 1])!.dist / (slowestSpeed(f) * 3));
-        if (hostile(route[i + 1])) {
+        if (atWar(route[i + 1])) {
           risky.push(i);
         }
       }
-      return { stars: route.map((s) => s.id), days: steps * 3, fuel: Math.ceil(tripFuel(g, f, route).used), risky };
+      return {
+        stars: route.map((s) => s.id),
+        days: steps * 3,
+        fuel: Math.ceil(tripFuel(g, f, route).used),
+        risky,
+        hostile: route.slice(1).some(hostile),
+      };
     },
     fleetSlots(fleetId, order) {
       const own = ownFleet(fleetId);

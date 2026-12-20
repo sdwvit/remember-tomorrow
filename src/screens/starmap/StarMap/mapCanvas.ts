@@ -29,7 +29,7 @@ export type SceneLane = {
   y2: number;
   known: boolean;
   route: boolean;
-  risky?: boolean; // a leg of the previewed route that ends at a hostile star: dashed red
+  risky?: boolean; // a leg of the previewed route that ends at a star of a race at war with the player: dashed red
   color: string;
   width: number;
   reach: number; // fraction of the lane (0..0.5) drawn in each end star's owner colours
@@ -270,7 +270,7 @@ export const drawScene = (canvas: HTMLCanvasElement, s: Scene) => {
     g.drawImage(sky, Math.round(-SKY_OVER * s.w + s.sky.sx), Math.round(-SKY_OVER * s.h + s.sky.sy));
     g.globalAlpha = 1;
   }
-  // tunnels: dashed while one end is unexplored, solid when both are known; the previewed route on top, its legs into hostile stars dashed red
+  // tunnels: dashed while one end is unexplored, solid when both are known; the previewed route on top, its legs into stars of races at war with the player dashed red
   for (const pass of [false, true]) {
     for (const l of s.lanes) {
       if (l.route !== pass) {

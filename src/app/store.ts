@@ -119,6 +119,9 @@ export type FleetMark = {
   troopShips?: number;
   troops?: { loaded: number; capacity: number };
   cards?: FleetCard[];
+  auto?: "colonize" | "scout";
+  idleReason?: string;
+  idleStar?: string;
 }; // flight data (engine FleetView)
 export type Tunnel = { a: number; b: number; cost: number }; // star ids
 export type LastCommand = {

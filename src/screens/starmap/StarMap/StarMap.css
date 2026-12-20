@@ -490,6 +490,13 @@
   min-width: 3.5em;
   text-align: right;
 }
+.starmap .starmap__sum .starmap__sum-fleet.has-reason {
+  grid-template-columns: auto 1fr auto auto;
+}
+.starmap .starmap__sum-fleet > span.starmap__sum-reason {
+  min-width: 0;
+  text-align: left;
+}
 .starmap .starmap__sum-head {
   padding: 2px 0;
   opacity: 0.7;

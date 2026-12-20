@@ -80,6 +80,10 @@ export const compositionLines = (ships: { class: number; count: number }[]): str
   return ORDER.filter((w) => (n.get(w) ?? 0) > 0).map((w) => compositionKey(SHIP_CLASSES.indexOf(w), n.get(w)!));
 };
 
+/** Why a fleet in an auto mode (auto-colonization, auto-scouting) stands still, translated; undefined for a fleet in no auto mode or with no reason known. */
+export const idleText = (f: Pick<FleetMark, "auto" | "idleReason" | "idleStar">, t: (s: string) => string) =>
+  f.auto && f.idleReason ? t(f.idleReason).replace("{star}", t(f.idleStar ?? "")) : undefined;
+
 const OwnCard = ({
   f,
   hp,
@@ -96,6 +100,7 @@ const OwnCard = ({
   arrival: boolean;
 }) => {
   const t = useT();
+  const idle = arrival && !f.moving ? idleText(f, t) : undefined;
   return (
     <div className="fleetp fleetp--own">
       <div className="fleetp__head">
@@ -127,6 +132,11 @@ const OwnCard = ({
       {f.fuelReserve != null && (
         <Text size={16}>
           {t("Fuel reserve")} {Math.max(0, Math.round(f.fuelReserve))}
+        </Text>
+      )}
+      {idle && (
+        <Text size={16}>
+          {idle}
         </Text>
       )}
       {f.colony != null && f.colony.capacity > 0 && (

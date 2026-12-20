@@ -110,7 +110,12 @@ export type Fleet = {
   owner: Empire; // +0x4c
   owners: EmpireSet; // +0x50 the owners of the groups
   autoScout?: boolean; // not native: the player's fleet explores unknown stars on its own (playerscout.ts)
+  idle?: { reason: IdleReason; star?: Star }; // not native: why the player's auto-colonizing or auto-scouting fleet got no order last time it was asked (playercolony.ts, playerscout.ts)
 };
+
+/** Why a player's fleet in an auto mode stands still: no colony target in range, no route to the one picked, waiting for colonists at `star`, no star in range to board colonists,
+ *  no unknown star in reach, no refuelling star in reach. */
+export type IdleReason = "noColonyTarget" | "noRoute" | "waitColonists" | "noBoardStar" | "noUnknownStar" | "noRefuelStar";
 
 /** One posted message as data. `star` / `fleet` are the object the native ref points at (a fleet that died has none, like 00490e50). */
 export type LogEvent = {

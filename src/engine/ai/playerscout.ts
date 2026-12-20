@@ -211,8 +211,11 @@ export function orderPlayerScoutFleets(ctx: AiCtx): void {
     const route = scoutRoute(g, fleet, homeDist, hostile);
     if (route) {
       idle.delete(fleet);
+      fleet.idle = undefined;
       setFleetRoute(g, fleet, route);
     } else {
+      // at a star that refuels it: nothing unknown in reach; elsewhere it cannot get to a star that refuels it
+      fleet.idle = { reason: refuelsAt(g, fleet.star, fleet) ? "noUnknownStar" : "noRefuelStar" };
       idle.set(fleet, { star: fleet.star, fuel: fuelNow(fleet), known: knownNow(), retry: ctx.tick + IDLE_RETRY_STEPS });
     }
   }

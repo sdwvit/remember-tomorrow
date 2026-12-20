@@ -2099,6 +2099,7 @@
  "ui.Select the fleet to transfer to": "Виберіть флот, у який перенести",
  "ui.Route is unknown": "Маршрут невідомий",
  "ui.No route possible due to hostilities": "Маршрут неможливий через ворожнечу",
+ "ui.some hostilities risk": "є ризик ворожнечі",
  "ui.Not enough fuel. Need {need}, have {have}.": "Не вистачає пального. Потрібно {need}, є {have}.",
  "ui.Need {days} days and {fuel} fuel": "Потрібно {days} днів і {fuel} пального",
  "ui.Unknown system": "Невідома система",
@@ -2396,5 +2397,12 @@
  "ui.Light cruiser": "Легкий крейсер",
  "ui.Heavy cruiser": "Важкий крейсер",
  "ui.Combat satellite": "Бойовий супутник",
- "ui.Orbital platform": "Орбітальна платформа"
+ "ui.Orbital platform": "Орбітальна платформа",
+ "ui.Reason": "Причина",
+ "ui.No star to colonize within range": "Немає зірки для колонізації в межах досяжності",
+ "ui.No route to {star}": "Немає маршруту до {star}",
+ "ui.Waiting for colonists at {star}": "Чекає на колоністів біля {star}",
+ "ui.No star within range to take colonists aboard": "Немає зірки в межах досяжності, щоб узяти колоністів на борт",
+ "ui.No unknown star within reach": "Немає невідомих зірок у межах досяжності",
+ "ui.No refuelling star within reach": "Немає зірки для дозаправки в межах досяжності"
 }

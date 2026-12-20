@@ -1,5 +1,5 @@
 // The UI's fleet list, read from the AI galaxy (the single fleet state of the engine once the AI runs).
-import { NO_EMPIRE, type Galaxy } from "./ai/model";
+import { GroupState, NO_EMPIRE, type Galaxy, type IdleReason } from "./ai/model";
 import type { FleetCard, FleetIcon, FleetInit, FleetView } from "./types";
 import type { Fleet } from "./ai/model";
 import { slowestSpeed } from "./ai/fleetmove";
@@ -151,6 +151,36 @@ const panelOf = (f: Fleet) => {
   return { icon: fleetIcon(f), hulls: hullsOf(f), ...details, cards: cardsOf(f, details) };
 };
 
+/** The UI text of an idle reason ("{star}" stands for the star it names). */
+const IDLE_TEXT: Record<IdleReason, string> = {
+  noColonyTarget: "No star to colonize within range",
+  noRoute: "No route to {star}",
+  waitColonists: "Waiting for colonists at {star}",
+  noBoardStar: "No star within range to take colonists aboard",
+  noUnknownStar: "No unknown star within reach",
+  noRefuelStar: "No refuelling star within reach",
+};
+
+/** The auto mode of a fleet: auto-colonization as the fleet menu tells it (one group with colony module slots, not in the free state), or auto-scouting. */
+const autoOf = (f: Fleet): "colonize" | "scout" | undefined => {
+  if (f.autoScout) {
+    return "scout";
+  }
+  const colonizes =
+    f.groups.length === 1 && (f.groups[0].design.colonyModules ?? 0) > 0 && f.groups[0].state !== GroupState.Free;
+  return colonizes ? "colonize" : undefined;
+};
+
+/** The auto mode of a player's fleet and, when it stands at a star, why it stands still. */
+const autoFields = (g: Galaxy, f: Fleet, moving: boolean) => {
+  const auto = f.owner === g.player ? autoOf(f) : undefined; // the AI races' fleets have no auto modes
+  if (!auto) {
+    return {};
+  }
+  const idle = !moving && f.idle ? { idleReason: IDLE_TEXT[f.idle.reason], idleStar: f.idle.star?.name } : {};
+  return { auto, ...idle };
+};
+
 /** `initFleets` supplies the ship lists of fleets that have no groups yet (an engine without the AI has no design table to build groups from).
  *  A killed fleet (owner 9, no groups) stays in g.fleets until the fleet step unlinks it; it is left out. */
 export const fleetViews = (g: Galaxy, initFleets: readonly FleetInit[] = []): FleetView[] =>
@@ -181,5 +211,6 @@ export const fleetViews = (g: Galaxy, initFleets: readonly FleetInit[] = []): Fl
       ships: [...ships].map(([cls, count]) => ({ class: cls, count })),
       name: f.name,
       ...(f.groups.length > 0 ? panelOf(f) : {}),
+      ...autoFields(g, f, moving),
     };
   });

@@ -309,6 +309,7 @@ export const startAutoColonize = (fleet: Fleet): void => {
 };
 /** "Abort auto-colonization" (004ddaac): 004aab20 + 004ada60. */
 export const cancelAutoColonize = (fleet: Fleet): void => {
+  fleet.idle = undefined;
   clearFleetOrders(fleet);
   trimRoute(fleet);
 };
@@ -319,6 +320,7 @@ export const startAutoScout = (fleet: Fleet): void => {
 };
 export const cancelAutoScout = (fleet: Fleet): void => {
   fleet.autoScout = false;
+  fleet.idle = undefined;
   trimRoute(fleet);
 };
 

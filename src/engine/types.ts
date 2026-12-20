@@ -249,6 +249,9 @@ export type FleetView = {
   troopShips?: number; // ships fitted with descent (troop) modules
   troops?: { loaded: number; capacity: number }; // descent modules on board / the designs' slots
   cards?: FleetCard[]; // the panel shows one card per project name
+  auto?: "colonize" | "scout"; // the player's fleet is in auto-colonization / auto-scouting mode
+  idleReason?: string; // in an auto mode: why the fleet stands still, an English UI text with "{star}" for idleStar
+  idleStar?: string; // the star the reason names
 };
 
 // Game clock. The native counter (DAT_005a7288) ticks once per 3 game days: 10 ticks = 1 month, 120 = 1 year, day of month =
@@ -410,14 +413,16 @@ export type SpaceportRow = { id: number; label: string; stock?: number };
 // ---- the engine ---------------------------------------------------------------------------------------------------
 /** The route a route order would give a fleet: the star ids, the days it takes and the fuel (jump range) it needs between two refuelling stars. */
 /** noFuel: a path exists but the fleet's range does not cover it (the first stretch it cannot fly: the fuel it needs and has); stars is empty then and the order would be refused. */
-/** stars: the route (empty when there is none); risky: the indices i of the legs stars[i] -> stars[i+1] that end at a hostile star (hostileStar); blocked: a safe route
- *  found no way past the hostile stars though a shortest route would have one. */
+/** stars: the route (empty when there is none); risky: the indices i of the legs stars[i] -> stars[i+1] that end at a star of a race at war with the player (atWarWith);
+ *  hostile: the route goes through or to a star of a race at war with the player or hostile to it (hostileTo); blocked: a safe route found no way past the hostile stars
+ *  though a shortest route would have one. */
 export type RoutePreview = {
   stars: number[];
   days: number;
   fuel: number;
   noFuel?: { need: number; have: number };
   risky?: number[];
+  hostile?: boolean;
   blocked?: boolean;
 };
 

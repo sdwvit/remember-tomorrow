@@ -3,6 +3,7 @@ import { Text } from "../../../ui/Text";
 import { game, type FleetMark, type StarSystem } from "../../../app/store";
 import { BODY_TYPE_NAMES } from "../../../game/hulls";
 import { queueText } from "../../../lib/queueText";
+import { idleText } from "../FleetPanel/FleetPanel";
 
 export type PlanetRow = {
   id: number;
@@ -181,6 +182,9 @@ export const FleetSummary = ({
   t: (s: string) => string;
 }) => {
   const sum = summarizeFleets(fleets, playerRace);
+  // the reason column shows only when an idle fleet is in an auto mode
+  const reasons = sum.idle.some((f) => f.auto);
+  const rowClass = `starmap__sum-fleet${reasons ? " has-reason" : ""}`;
   const line = (label: string, value: string | number, warn = false) => (
     <Text key={label} size={16} className={warn ? "starmap__sum-row is-warn" : "starmap__sum-row"}>
       {t(label)}: {value}
@@ -201,8 +205,9 @@ export const FleetSummary = ({
       {line("Fleets idle", sum.idle.length, sum.idle.length > 0)}
       {sum.idle.length > 0 && (
         <div className="starmap__sum-list starmap__sum-fleets">
-          <div className="starmap__sum-fleet starmap__sum-head">
+          <div className={`${rowClass} starmap__sum-head`}>
             <span>{t("Fleet")}</span>
+            {reasons && <span className="starmap__sum-reason">{t("Reason")}</span>}
             <span>{t("Colonists")}</span>
             <span>{t("Troops")}</span>
           </div>
@@ -210,10 +215,11 @@ export const FleetSummary = ({
             <button
               key={f.id}
               type="button"
-              className="starmap__sum-star starmap__sum-fleet"
+              className={`starmap__sum-star ${rowClass}`}
               onClick={() => onPick(f.id)}
             >
               <span>{f.name}</span>
+              {reasons && <span className="starmap__sum-reason">{idleText(f, t) ?? ""}</span>}
               <span>{modules(f.colonyShips, f.colony)}</span>
               <span>{modules(f.troopShips, f.troops)}</span>
             </button>

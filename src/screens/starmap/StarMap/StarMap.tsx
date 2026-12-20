@@ -1214,7 +1214,8 @@ export const StarMap = ({
             : routeInfo
               ? t("Need {days} days and {fuel} fuel")
                   .replace("{days}", String(routeInfo.days))
-                  .replace("{fuel}", String(routeInfo.fuel))
+                  .replace("{fuel}", String(routeInfo.fuel)) +
+                (routeInfo.hostile ? `, ${t("some hostilities risk")}` : "")
               : t("Route is unknown");
   const selFleetShown = selFleet != null ? fleets.find((f) => f.id === selFleet && fleetSeen(f)) : undefined;
   let sideContent: ReactNode;

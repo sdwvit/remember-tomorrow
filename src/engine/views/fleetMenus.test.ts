@@ -220,10 +220,10 @@ describe("player route through foreign stars", () => {
     return { at };
   };
   it("the shortest route goes through a star with a fleet at war with the player, its leg into that star marked risky", () => {
-    expect(warMap().at(false)).toMatchObject({ stars: [0, 1, 3], risky: [0] });
+    expect(warMap().at(false)).toMatchObject({ stars: [0, 1, 3], risky: [0], hostile: true });
   });
   it("the safe route goes round the hostile star", () => {
-    expect(warMap().at(true)).toMatchObject({ stars: [0, 2, 3], risky: [] });
+    expect(warMap().at(true)).toMatchObject({ stars: [0, 2, 3], risky: [], hostile: false });
   });
   it("the safe route says it is blocked when only the hostile star leads there", () => {
     const { at } = warMap(false);
