@@ -164,7 +164,7 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       sortable: false,
       minWidth: 72,
       maxWidth: 72,
-      tooltipValueGetter: (p) => (p.data ? `${p.data.name} - ${classOf(p)}` : undefined), // the picture: design name and class
+      tooltipValueGetter: (p) => (p.data ? `${t("Class")}: ${classOf(p)}` : undefined),
     },
     {
       colId: "side",
