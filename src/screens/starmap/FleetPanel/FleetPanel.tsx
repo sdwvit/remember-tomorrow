@@ -91,6 +91,7 @@ const OwnCard = ({
   model,
   speed,
   arrival,
+  onStar,
 }: {
   f: FleetMark;
   hp: number;
@@ -98,9 +99,12 @@ const OwnCard = ({
   model?: string;
   speed?: number;
   arrival: boolean;
+  onStar?: (name: string) => void;
 }) => {
   const t = useT();
   const idle = arrival && !f.moving ? idleText(f, t) : undefined;
+  // the star the idle reason names is a link to it, split around "{star}"
+  const [before, after] = idle && f.idleStar && onStar ? t(f.idleReason!).split("{star}") : [];
   return (
     <div className="fleetp fleetp--own">
       <div className="fleetp__head">
@@ -136,7 +140,17 @@ const OwnCard = ({
       )}
       {idle && (
         <Text size={16}>
-          {idle}
+          {after !== undefined ? (
+            <>
+              {before}
+              <button type="button" className="fleetp__link" onClick={() => onStar!(f.idleStar!)}>
+                {t(f.idleStar!)}
+              </button>
+              {after}
+            </>
+          ) : (
+            idle
+          )}
         </Text>
       )}
       {f.colony != null && f.colony.capacity > 0 && (
@@ -163,11 +177,14 @@ export const FleetPanel = ({
   own,
   model,
   speed,
+  onStar,
 }: {
   f: FleetMark;
   own: boolean;
   model?: string;
   speed?: number;
+  /** goes to the star named in the idle reason */
+  onStar?: (name: string) => void;
 }) => {
   const t = useT();
   if (own) {
@@ -189,6 +206,7 @@ export const FleetPanel = ({
             model={model}
             speed={speed}
             arrival={i === 0}
+            onStar={onStar}
           />
         ))}
       </>

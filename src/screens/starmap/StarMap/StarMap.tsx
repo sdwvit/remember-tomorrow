@@ -1224,6 +1224,13 @@ export const StarMap = ({
       <FleetPanel
         f={fleets.find((f) => f.id === selFleet)!}
         own={fleets.find((f) => f.id === selFleet)!.owner === playerRace}
+        onStar={(name) => {
+          const st = systems.find((y) => y.name === name);
+          if (st) {
+            select(st.id);
+            centerOn(st.id);
+          }
+        }}
       />
     );
   } else if (selFleets.length > 1) {

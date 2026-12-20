@@ -185,6 +185,9 @@ export const FleetSummary = ({
   // the reason column shows only when an idle fleet is in an auto mode
   const reasons = sum.idle.some((f) => f.auto);
   const rowClass = "starmap__sum-fleet";
+  // the troops column shows only when an idle fleet has troop room (not 0/0)
+  const troops = sum.idle.some((f) => (f.troopShips ?? 0) > 0 && (f.troops?.capacity ?? 0) > 0);
+  const columns = [reasons ? "minmax(0, auto) minmax(0, 1fr)" : "minmax(0, 1fr)", "auto", troops ? "auto" : ""].join(" ");
   const line = (label: string, value: string | number, warn = false) => (
     <Text key={label} size={16} className={warn ? "starmap__sum-row is-warn" : "starmap__sum-row"}>
       {t(label)}: {value}
@@ -204,12 +207,12 @@ export const FleetSummary = ({
       {line("Fleets moving", sum.moving)}
       {line("Fleets idle", sum.idle.length, sum.idle.length > 0)}
       {sum.idle.length > 0 && (
-        <div className={`starmap__sum-list starmap__sum-fleets${reasons ? " has-reason" : ""}`}>
+        <div className="starmap__sum-list starmap__sum-fleets" style={{ gridTemplateColumns: columns }}>
           <div className={`${rowClass} starmap__sum-head`}>
             <span>{t("Fleet")}</span>
             {reasons && <span className="starmap__sum-reason">{t("Reason")}</span>}
             <span>{t("Colonists")}</span>
-            <span>{t("Troops")}</span>
+            {troops && <span>{t("Troops")}</span>}
           </div>
           {sum.idle.map((f) => (
             <button
@@ -221,7 +224,7 @@ export const FleetSummary = ({
               <span>{f.name}</span>
               {reasons && <span className="starmap__sum-reason">{idleText(f, t) ?? ""}</span>}
               <span>{modules(f.colonyShips, f.colony)}</span>
-              <span>{modules(f.troopShips, f.troops)}</span>
+              {troops && <span>{modules(f.troopShips, f.troops)}</span>}
             </button>
           ))}
         </div>

@@ -484,11 +484,7 @@
 /* one grid for the whole idle list: the rows are subgrids, so every column lines up across rows */
 .starmap .starmap__sum .starmap__sum-fleets {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: 0.8em;
-}
-.starmap .starmap__sum .starmap__sum-fleets.has-reason {
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto auto;
+  column-gap: 0.8em; /* the columns are set inline: the reason and troops columns show only when needed */
 }
 .starmap .starmap__sum .starmap__sum-fleet {
   display: grid;

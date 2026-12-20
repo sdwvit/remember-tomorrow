@@ -35,3 +35,15 @@
   font-size: calc(6.237cqw * 0.9);
   line-height: 1.25;
 }
+.fleetp .fleetp__link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.fleetp .fleetp__link:hover {
+  color: #fff;
+}
