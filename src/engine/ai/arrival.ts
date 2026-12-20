@@ -215,7 +215,7 @@ export const loadDescentModules = (g: Galaxy, fleet: Fleet, race: Empire): boole
 
 /** 004aad70(star, fleet): every group whose race has a partner level above 1 towards an empire present at the star gets its jump range back from the design (+0x18 = design +0x2c).
  *  Not native: at partner level 3 or more toward another empire present at the star the group (and its escort children) is also repaired to its design's health,
- *  as the treaty dialog promises at that level ("to repair and refuel your ships"). The own race's level (3, from the own allies bit) does not count for repair. */
+ *  as the treaty dialog promises at that level ("to repair and refuel your ships"). The own race is level 3 toward itself (the own allies bit), so its own stars repair too. */
 export const applyPartnerRange = (g: Galaxy, star: Star, fleet: Fleet): void => {
   const presence = star.presence;
   // the answer depends only on the group's owner (a fleet's groups mostly share one): kept for the last owner asked within this call
@@ -233,7 +233,7 @@ export const applyPartnerRange = (g: Galaxy, star: Star, fleet: Fleet): void => 
         for (let i = 0; i < levels.length; i++) {
           if (levels[i] > 1 && presence.has(i)) {
             lastPartnered = true;
-            if (levels[i] >= 3 && i !== owner) {
+            if (levels[i] >= 3) {
               lastRepairs = true;
               break;
             }
