@@ -212,9 +212,9 @@ describe("applied quota bars sum to 100% (setTechShare)", () => {
     expect(e.snapshot().research!.techs[first].weight).toBe(0.4 * total);
     expect(e.dispatch({ type: "setTechShare", techId: second, share: 0.1 }).ok).toBe(true);
     expect(sum()).toBe(total);
-    const n = e.save().commands.length;
+    const n = e.commandLog!().length;
     e.dispatch({ type: "setTechShare", techId: second, share: 0.2 }); // a drag coalesces
-    expect(e.save().commands.length).toBe(n);
+    expect(e.commandLog!().length).toBe(n);
     expect(e.snapshot().research!.techs[second].weight).toBe(0.2 * total);
     expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot().research).toEqual(e.snapshot().research);
     const closed = Object.entries(e.snapshot().research!.techs).find(
@@ -609,7 +609,7 @@ describe("command log coalescing", () => {
       e.dispatch({ type: "setDisciplineShare", index: 1, share: i / 100 });
     }
     const saved = e.save();
-    expect(saved.commands).toEqual([{ type: "setDisciplineShare", index: 1, share: 0.6 }]);
+    expect(e.commandLog!()).toEqual([{ type: "setDisciplineShare", index: 1, share: 0.6 }]);
     expect(saved.revision).toBe(60);
     expect(round(e).snapshot()).toEqual(e.snapshot());
   });
@@ -635,7 +635,7 @@ describe("command log coalescing", () => {
     ] as Command[]) {
       expect(e.dispatch(c).ok).toBe(true);
     }
-    expect(e.save().commands.map((c) => c.type)).toEqual([
+    expect(e.commandLog!().map((c) => c.type)).toEqual([
       "setDisciplineShare",
       "setDisciplineShare",
       "setScientistShare",

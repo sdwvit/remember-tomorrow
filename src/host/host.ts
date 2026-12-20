@@ -401,8 +401,10 @@ export function createHost(over: Partial<HostDeps> = {}) {
     info && useGame.setState((g) => ({ slots: g.slots.map((x) => (x.n === info.n ? info : x)) }));
   // Autosave after a committed command; writes queue one after the other, a failed write is reported and leaves the previous save in place.
   // While a battle is waiting or being fought there is no autosave (the one made as it opened stays), unless `atBattle`: that one, as the battle opens.
+  // While a conversation is open there is none either: the script VM is mid-run, so the save would carry no state snapshot, only the command log, whose
+  // replay is refused at the open conversation ("replay failed"). The save made before it stays; answering it saves again.
   const autosave = (atBattle = false) => {
-    if (!engine || (!atBattle && engine.pendingBattle?.())) {
+    if (!engine || engine.dialogOpen?.() || (!atBattle && engine.pendingBattle?.())) {
       return saving;
     }
     const state = engine.save();
@@ -715,9 +717,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
     async restore() {
       try {
         const rec = await d.persist.loadAuto();
-        if (!rec || rec.version !== realPersist.SAVE_VERSION) {
+        if (!rec) {
           return false;
-        }
+        } // a record of another version is still tried: the engine loads what it can (restoreEngine)
         const p = rec.payload as {
           engine: SavedState;
           scenarioFile: string;
@@ -738,6 +740,10 @@ export function createHost(over: Partial<HostDeps> = {}) {
     /** Slot save / load (the same record format as the autosave). */
     async saveToSlot(n: number) {
       if (!engine) {
+        return false;
+      }
+      if (engine.dialogOpen?.()) {
+        set({ saveError: "A conversation is open: answer it first, then save" }); // such a save could not be loaded (see autosave)
         return false;
       }
       const state = engine.save();
@@ -765,9 +771,6 @@ export function createHost(over: Partial<HostDeps> = {}) {
         const rec = await d.persist.loadSlotRecord(n);
         if (!rec) {
           throw new Error("This slot is empty");
-        }
-        if (rec.version !== realPersist.SAVE_VERSION) {
-          throw new Error("This save was made by another version");
         }
         const p = rec.payload as {
           engine?: SavedState;

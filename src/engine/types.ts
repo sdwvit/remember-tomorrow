@@ -354,7 +354,7 @@ export type SavedState = {
   seed: number;
   revision: number;
   scenario: string; // base64 of the original .SCN bytes
-  commands: Command[]; // committed commands in order; restore replays them (state-dump format may replace this later)
+  commands?: Command[]; // committed commands in order: written only when the save has no `state` (the script VM was mid-run), as the best-effort fallback
   economy?: EconSnapshot | false; // the initial economy state the engine was created with (plain JSON); false = created with economy:false
   fleets?: FleetInit[]; // the initial fleets the engine was created with (plain JSON)
   ai?: boolean; // the engine runs the ported AI; a save without the flag is older than it and restores with the AI on (the browser always ran it)
@@ -365,7 +365,7 @@ export type SavedState = {
   newGameTick?: boolean; // the engine was created with the New-game economy tick applied
   playerRace?: string; // race the player chose; a scenario without a native economy regenerates its start economy from seed + this
   extraPlanets?: ExtraPlanet[]; // the extra planets the engine was created with
-  /** The state at the save point (RT-199): a restore installs it instead of replaying `commands`, which stay as the fallback for a save without it or of another version. */
+  /** The state at the save point (RT-199): a restore installs it. Without it (or of another version) a restore replays `commands` as a best-effort approximation. */
   state?: import("./snapshot/state").StateSnapshot;
 };
 
@@ -416,6 +416,7 @@ export interface Engine {
   /** Cheap parts of the snapshot for per-step polling (the host timer): same values as snapshot().clock, a script conversation is open, a fleet has a route. */
   clock?(): Snapshot["clock"];
   dialogOpen?(): boolean;
+  commandLog?(): Command[];
   fleetInFlight?(): boolean;
   /** The entries of the context menu of a player fleet (native 004a51e0); empty without the AI galaxy or for another empire's fleet. */
   /** The interactive battle the player has to play now (answer it with the battleResult command), null when none waits. */

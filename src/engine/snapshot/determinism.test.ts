@@ -34,7 +34,8 @@ describe("state snapshot save", () => {
     const e = live();
     const saved = JSON.parse(JSON.stringify(e.save()));
     expect(saved.state).toBeDefined();
-    const back = restoreEngine({ ...saved, commands: saved.commands.slice(0, 1) }); // a log that could not rebuild the game
+    expect(saved.commands).toBeUndefined(); // the log is not written when the state is
+    const back = restoreEngine(saved);
     expect(back.snapshot()).toEqual(e.snapshot());
   });
 
@@ -53,11 +54,13 @@ describe("state snapshot save", () => {
     expect(back.snapshot()).toEqual(e.snapshot());
   });
 
-  it("a save of another snapshot version restores from its command log", () => {
+  it("a save of another snapshot version loads as a best-effort approximation (its log replayed, refused commands skipped)", () => {
     const e = live();
     const saved = JSON.parse(JSON.stringify(e.save()));
     saved.state.version = 0;
-    expect(stateOf(restoreEngine(saved))).toBe(stateOf(e));
+    saved.commands = [{ type: "advanceTick" }, { type: "answerDialog", choice: 0 }, { type: "advanceTick" }]; // the answer is refused: no conversation is open
+    const back = restoreEngine(saved);
+    expect(back.snapshot().revision).toBe(saved.revision - 1);
   });
 
   it("a save made while the script waits on a conversation carries the log only", () => {
@@ -70,6 +73,6 @@ describe("state snapshot save", () => {
     expect(opened).toBe(true);
     const saved = e.save();
     expect(saved.state).toBeUndefined();
-    expect(saved.commands.length).toBeGreaterThan(0);
+    expect(saved.commands!.length).toBeGreaterThan(0);
   });
 });

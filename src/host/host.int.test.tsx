@@ -126,7 +126,7 @@ const fake = {
     return e;
   },
   restoreEngine(s: SavedState) {
-    return fake.createEngine({ scenario: new Uint8Array(), seed: s.seed }, s.commands);
+    return fake.createEngine({ scenario: new Uint8Array(), seed: s.seed }, s.commands ?? []);
   },
 };
 const mk = (over = {}) =>
@@ -610,5 +610,33 @@ describe("host: research slider commands are cheap", () => {
     expect(saveAuto.mock.calls.length).toBe(base); // nothing written yet
     await h.flush();
     expect(saveAuto.mock.calls.length).toBe(base + 1); // one write for the whole burst
+  });
+});
+
+describe("host: no save while a conversation is open", () => {
+  it("a committed command makes no autosave while a conversation is open, a slot save is refused; once it is answered the autosave follows", async () => {
+    let talking = false;
+    const liveEngine = {
+      ...fake,
+      createEngine: (i: EngineInit, r: Command[] = []) => {
+        const e = fake.createEngine(i, r);
+        return { ...e, dialogOpen: () => talking } as Engine;
+      },
+    };
+    const saveAuto = vi.fn(realPersist.saveAuto);
+    const h = mk({ engine: liveEngine, persist: { ...realPersist, saveAuto } });
+    await h.newGame({ scenario: "TheKingOnAHill.SCN" });
+    await h.flush();
+    const base = saveAuto.mock.calls.length;
+    talking = true;
+    expect(h.dispatch({ type: "advanceTick" })?.ok).toBe(true);
+    await h.flush();
+    expect(saveAuto.mock.calls.length).toBe(base);
+    expect(await h.saveToSlot(2)).toBe(false);
+    expect(useGame.getState().saveError).toMatch(/conversation/);
+    talking = false;
+    expect(h.dispatch({ type: "advanceTick" })?.ok).toBe(true);
+    await h.flush();
+    expect(saveAuto.mock.calls.length).toBe(base + 1);
   });
 });

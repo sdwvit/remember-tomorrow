@@ -11,7 +11,7 @@ import { scriptNodeTable } from "../ai/vm/interp";
 import type { RtqGen } from "../ai/vm/rtqgen";
 import { decodeGraph, encodeGraph, type EncodedGraph, type GraphOpts } from "./graph";
 
-/** Bump when a field of the state changes shape; a save of another version restores from its command log. */
+/** Bump when a field of the state changes shape; a save of another version loads as a best-effort replay of its command log, if it carries one. */
 export const SNAPSHOT_VERSION = 1;
 
 export type Scalars = {
@@ -26,7 +26,7 @@ export type Scalars = {
 
 /** What `createEngine` takes instead of building the galaxy, the economy and the AI from the scenario. */
 export type RestoredState = {
-  /** The command log of the save, kept so a later save still carries the fallback. */
+  /** The command log of the save, if it carried one (a save without a usable state), kept so the engine's log goes on from it. */
   commands: import("../types").Command[];
   galaxy: Galaxy;
   econPlanets: (EconPlanet | undefined)[];

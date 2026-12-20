@@ -381,6 +381,8 @@ export function createEngine(init: EngineInit): Engine {
     /** Cheap reads for the host's timer loop, which asks every step and must not build the whole snapshot. */
     clock: () => clockView(ctx),
     dialogOpen: () => !!ctx.aiScript?.pendingDialog?.(),
+    /** The committed commands so far (coalesced); a save carries them only when it has no state snapshot. */
+    commandLog: () => [...committed],
     fleetInFlight: () => ctx.galaxy.fleets.some((f) => f.route.length > 0),
     /** The fight the player has to play now (answer it with the battleResult command), null when none waits. */
     pendingBattle: () => ctx.battle.pending?.session ?? null,
@@ -400,8 +402,7 @@ export function createEngine(init: EngineInit): Engine {
       seed: init.seed >>> 0,
       revision: ctx.revision,
       scenario: b64.enc(init.scenario),
-      commands: [...committed],
-      ...(canSnapshot(ctx) ? { state: dumpState(ctx) } : {}),
+      ...(canSnapshot(ctx) ? { state: dumpState(ctx) } : { commands: [...committed] }), // the log only when there is no state to restore from
       ...savedEconomy(),
       ...(init.fleets ? { fleets: init.fleets } : {}),
       ...(init.newGameTick ? { newGameTick: true } : {}),
@@ -434,28 +435,20 @@ export function restoreEngine(saved: SavedState): Engine {
   if (saved.version !== 1) {
     throw new Error(`unsupported save version ${String(saved.version)}`);
   }
+  // A save is restored from its state snapshot. A save without a usable one (made mid-conversation, of another snapshot version, or a script world whose
+  // script is not installed) is loaded as a best-effort approximation: its command log is replayed, a command the replay refuses is skipped.
+  const commands = saved.commands ?? [];
   if (saved.state && saved.state.version === SNAPSHOT_VERSION) {
     const gen = parseInstalledScript();
     if (!saved.state.hasVm || gen) {
-      const restore = { ...loadState(saved.state, gen), commands: saved.commands };
-      return createEngine({ ...initOf(saved), restore });
+      return createEngine({ ...initOf(saved), restore: { ...loadState(saved.state, gen), commands } });
     }
-  } // else the log below replays the game: a save of another version, or a script world whose script is not installed
-  const e = createEngine({
-    ...initOf(saved),
-    revision0: Math.max(0, (saved.revision ?? saved.commands.length) - saved.commands.length),
-  });
-  for (const c of saved.commands) {
-    if ((c as { type: string }).type === "setContactCheckEvery") {
-      continue;
+  }
+  const e = createEngine({ ...initOf(saved), revision0: Math.max(0, (saved.revision ?? commands.length) - commands.length) });
+  for (const c of commands) {
+    if ((c as { type: string }).type !== "setContactCheckEvery") {
+      e.dispatch(c);
     } // retired command: the contact cadence is a UI setting now
-    const r = e.dispatch(c);
-    if (!r.ok && c.type === "answerDialog") {
-      continue;
-    } // an answer to a conversation the rules no longer open (a repeated first meeting): nothing to answer
-    if (!r.ok) {
-      throw new Error(`replay failed: ${r.error.message}`);
-    }
   }
   return e;
 }
