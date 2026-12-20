@@ -7,7 +7,7 @@ const KV = "kv"; // key "settings" -> object
 const SLOTS = "slots"; // key n -> { n, date, version, meta, payload }
 const AUTO = "auto"; // key "current" -> { date, version, meta, payload }: the game as it was after the last committed command
 export const SAVE_VERSION = 2; // version of the record format around the engine's own save (which carries its own version)
-export type SaveMeta = { scenario?: string; revision?: number };
+export type SaveMeta = { scenario?: string; revision?: number; slot?: number }; // slot: the save slot the game occupies (the autosave writes into it too)
 export type SaveRecord = {
   date: string;
   version: number;
@@ -125,7 +125,7 @@ export const listSlots = async (): Promise<SlotInfo[]> => {
   }));
 };
 
-// The autosave: written after every committed command so a reload gets the game back.
+// The autosave: written after every committed command so a reload gets the game back (and into the game's own slot, see host.ts).
 export const saveAuto = (payload: unknown, meta: SaveMeta = {}, when?: Date) =>
   putAtomic(AUTO, { date: stamp(when), version: SAVE_VERSION, meta, payload }, "current");
 export const clearAuto = async (): Promise<void> => void (await run(AUTO, "readwrite", (s) => s.delete("current")));

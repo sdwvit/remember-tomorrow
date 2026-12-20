@@ -27,6 +27,15 @@ import { assetUrl } from "../lib/assetUrl";
 
 // Game-owned values live here; the game will push them in. Stub data for the browser.
 export type Slot = { n: number; date: string | null };
+export type NewGameArgs = {
+  scenario: string;
+  race: string;
+  level: string;
+  aiTuning?: AiTuning;
+  aiDesigns?: AiDesigns;
+  winConditions?: WinCondition[];
+  slot?: number; // the save slot the game occupies: its autosaves are written there too
+};
 export type Lang = "en" | "uk";
 // All F10 settings of the game (modules/options/options.c, categories Display / Interface / Map / Gameplay). Values are the game's own numbers.
 export type Settings = {
@@ -166,7 +175,8 @@ export const useGame = create<{
   lastCommand: LastCommand | null;
   engineError: string | null; // the last failed load / restore
   saveError: string | null; // the last failed save (the previous save is kept)
-  slotsMode: "save" | "load" | null; // which slot action the menu is in: slots are inert until Save game / Load game is pressed
+  slotsMode: "save" | "load" | "new" | null; // which slot action the menu is in: slots are inert until Save game / Load game / New game is pressed
+  pendingNewGame: NewGameArgs | null; // New game was pressed: the game starts once the player picks the slot it occupies
   running: { scenario: string; race: string; level: string } | null; // the game in progress (scenario file, race code, level code), shown selected in the menu
 }>(() => ({
   settings: {
@@ -223,6 +233,7 @@ export const useGame = create<{
   screen: initialRoute.screen,
   economyPlanetId: initialRoute.planetId ?? null,
   slotsMode: null,
+  pendingNewGame: null,
   running: null,
   scenarios: [] as { file: string; en: string; uk?: string; races: string[] }[], // the game pushes the list (from its SCENARIO folder)
   slots: Array.from({ length: 8 }, (_, i) => ({ n: i + 1, date: null })), // filled from IndexedDB below
@@ -279,15 +290,10 @@ let battleDone: ((result: BattleResult) => void) | null = null; // set by openBa
 export const game = {
   // The custom-difficulty form's defaults for a scenario (the menu's Shift+click on a difficulty).
   previewAiSetup: (a: { scenario: string; race: string; level: string }) => host.previewAiSetup(a),
+  // New game in the menu first asks for the save slot the game will occupy (its autosaves go there); pressing a slot starts it.
+  chooseNewGameSlot: (a: NewGameArgs) => useGame.setState({ slotsMode: "new", pendingNewGame: a }),
   // New game goes to the star map at once; the host loads the scenario bytes into the engine and the map fills when it is ready.
-  newGame: (a: {
-    scenario: string;
-    race: string;
-    level: string;
-    aiTuning?: AiTuning;
-    aiDesigns?: AiDesigns;
-    winConditions?: WinCondition[];
-  }) => {
+  newGame: (a: NewGameArgs) => {
     console.log("newGame", a);
     useGame.setState({ screen: "starmap", inGame: true });
     useGame.setState({ diplomacy: null, diplomacyReply: null });
@@ -299,8 +305,14 @@ export const game = {
         aiTuning: a.aiTuning,
         aiDesigns: a.aiDesigns,
         winConditions: a.winConditions,
+        slot: a.slot,
       }),
-    ).then(applyPausePrefs);
+    ).then((ok) => {
+      applyPausePrefs();
+      if (ok && a.slot) {
+        refreshSlots();
+      }
+    });
   },
   // Terminate game: the engine and the autosave go; the menu stays and its first button is New game again.
   terminateGame: () => {
@@ -528,12 +540,18 @@ export const game = {
     useGame.setState((g) => ({
       slotsMode: g.slotsMode === "load" ? null : "load",
     })),
-  slotsOff: () => useGame.setState({ slotsMode: null }),
+  slotsOff: () => useGame.setState({ slotsMode: null, pendingNewGame: null }),
   // a slot was pressed: in save mode the game goes into it (empty or filled, no question), in load mode the game is loaded from it
   pressSlot: (n: number) => {
     const m = useGame.getState().slotsMode;
     if (m === "load") {
       game.loadSlot(n);
+    } else if (m === "new") {
+      const a = useGame.getState().pendingNewGame;
+      useGame.setState({ slotsMode: null, pendingNewGame: null });
+      if (a) {
+        game.newGame({ ...a, slot: n });
+      }
     } else if (m === "save") {
       useGame.setState({ slotsMode: null });
       void host.saveToSlot(n).then(() => refreshSlots());
@@ -552,8 +570,9 @@ export const game = {
 
 // Which buttons are on or off is decided here from raw facts the game pushes (slots, inGame, the picked scenario); the game no longer decides.
 export const canContinue = (g: { slots: Slot[] }) => g.slots.some((s) => s.date !== null); // a save exists
-export const canPickSlot = (g: { slotsMode: "save" | "load" | null; slots: Slot[] }, n: number) =>
-  g.slotsMode === "save" || (g.slotsMode === "load" && g.slots[n - 1].date !== null); // save: every slot; load: only filled ones
+export const canPickSlot = (g: { slotsMode: "save" | "load" | "new" | null; slots: Slot[] }, n: number) =>
+  g.slotsMode === "save" ||
+  g.slotsMode === "new" || (g.slotsMode === "load" && g.slots[n - 1].date !== null); // save / new game: every slot; load: only filled ones
 export const canSave = (g: { inGame: boolean }) => g.inGame; // nothing to save at the title menu
 export const canStart = (scenario: number | null) => scenario !== null; // New game needs a scenario
 

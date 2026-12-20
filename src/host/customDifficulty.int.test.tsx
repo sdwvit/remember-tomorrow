@@ -76,7 +76,10 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   fireEvent.change(pay, { target: { value: "9" } });
   expect(pay.value).toBe("9");
   await user.click(within(dialog).getByText("New game"));
+  expect(start).not.toHaveBeenCalled(); // the menu asks for the save slot first
+  await user.click(document.querySelector('img[src$="/ui/menu/slots/3.jpg"]')!.closest(".button") as HTMLElement);
   const args = start.mock.calls[0][0];
+  expect(args.slot).toBe(3);
   expect(args.aiTuning).toBeTruthy();
   const races = Object.keys(args.aiTuning!);
   expect(races).toHaveLength(1);

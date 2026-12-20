@@ -293,6 +293,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
   let levelCode = "NORM";
   let startStar: number | null = null; // the star the game began on: fixed once, so that owning a planet elsewhere (or losing one) does not move the map's home and reset the camera
   let saving: Promise<void> = Promise.resolve();
+  let homeSlot: number | null = null; // the save slot this game occupies (picked at New game, or the slot it was last saved to / loaded from): every autosave writes into it too
   const set = (p: Partial<ReturnType<typeof useGame.getState>>) => useGame.setState(p); // lazy: store.ts and this file import each other
 
   const publish = () => {
@@ -395,6 +396,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
     }
     return autosave();
   };
+  // A slot just written: its date shows in the menu at once.
+  const showSlot = (info?: { n: number; date: string | null }) =>
+    info && useGame.setState((g) => ({ slots: g.slots.map((x) => (x.n === info.n ? info : x)) }));
   // Autosave after a committed command; writes queue one after the other, a failed write is reported and leaves the previous save in place.
   // While a battle is waiting or being fought there is no autosave (the one made as it opened stays), unless `atBattle`: that one, as the battle opens.
   const autosave = (atBattle = false) => {
@@ -402,10 +406,13 @@ export function createHost(over: Partial<HostDeps> = {}) {
       return saving;
     }
     const state = engine.save();
-    const meta = { scenario: scenarioFile, revision: state.revision };
+    const slot = homeSlot;
+    const meta = { scenario: scenarioFile, revision: state.revision, ...(slot ? { slot } : {}) };
+    const payload = { engine: state, scenarioFile, race: raceName, level: levelCode, view: mapState.view };
     saving = saving.then(() =>
       d.persist
-        .saveAuto({ engine: state, scenarioFile, race: raceName, level: levelCode, view: mapState.view }, meta)
+        .saveAuto(payload, meta)
+        .then(() => (slot ? d.persist.saveSlot(slot, payload, undefined, meta).then(showSlot) : undefined))
         .then(
           () => void set({ saveError: null }),
           (e) => void set({ saveError: String(e?.message ?? e) }),
@@ -592,7 +599,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
       aiTuning?: AiTuning;
       aiDesigns?: AiDesigns;
       winConditions?: WinCondition[];
+      slot?: number; // the save slot the new game occupies
     }) {
+      homeSlot = a.slot ?? null;
       set({
         engineError: null,
         systems: [],
@@ -719,6 +728,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         await loadScriptData().catch(() => {}); // the replay must run with the same AI scripts as the saved game: without them it diverges and the races do not talk
         const e = d.engine.restoreEngine(p.engine);
         adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets, p.view);
+        homeSlot = rec.meta?.slot ?? null;
         return true;
       } catch (e) {
         set({ engineError: String((e as Error)?.message ?? e) });
@@ -732,6 +742,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       }
       const state = engine.save();
       try {
+        homeSlot = n; // the game now lives in this slot: later autosaves go there
         await d.persist.saveSlot(
           n,
           { engine: state, scenarioFile, race: raceName, level: levelCode, view: mapState.view },
@@ -739,6 +750,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
           {
             scenario: scenarioFile,
             revision: state.revision,
+            slot: n,
           },
         );
         set({ saveError: null });
@@ -770,6 +782,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         await loadScriptData().catch(() => {}); // the replay must run with the same AI scripts as the saved game: without them it diverges and the races do not talk
         const e = d.engine.restoreEngine(p.engine);
         adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets, p.view);
+        homeSlot = n; // a loaded game goes on in its slot
         await autosave();
         return true;
       } catch (e) {
@@ -780,6 +793,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     /** Terminate Game: drop the engine and the autosave (after queued writes, so none can bring the game back); the store goes back to the title state. */
     async terminate() {
       stopClock();
+      homeSlot = null;
       resetMapState();
       startStar = null;
       engine = null;

@@ -96,7 +96,7 @@ export const SlotButton = ({ n, w, h }: { n: number; w: number; h: number }) => 
   const date = useGame((g) => g.slots[n - 1].date);
   const on = useGame((g) => canPickSlot(g, n));
   const t = useT();
-  const saving = useGame((g) => g.slotsMode === "save");
+  const saving = useGame((g) => g.slotsMode === "save" || g.slotsMode === "new"); // every slot shows its date or Empty
   return (
     <Button disabled={!on} onPress={() => game.pressSlot(n)} w={w} h={h}>
       {(s) => (

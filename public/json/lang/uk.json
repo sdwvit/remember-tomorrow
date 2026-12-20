@@ -1866,6 +1866,7 @@
  "ui.Empty": "Порожньо",
  "ui.Terminate game": "Завершити гру",
  "ui.New game": "Нова гра",
+ "ui.Pick a save slot for the new game": "Оберіть слот збереження для нової гри",
  "ui.Edit in the Constructor": "Змінити в Конструкторі",
  "ui.This design cannot be edited": "Цей проєкт не можна змінити",
  "ui.Select scenario for new game": "Оберіть сценарій для нової гри",

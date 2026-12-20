@@ -57,6 +57,8 @@ describe("screen switch", () => {
     expect(useGame.getState().screen).toBe("menu");
     await u.click(screen.getByText("The King On a Hill"));
     await u.click(screen.getByText("New game"));
+    expect(useGame.getState().screen).toBe("menu"); // first the save slot the game occupies
+    await u.click(document.querySelector('img[src$="/ui/menu/slots/1.jpg"]')!.closest(".button") as HTMLElement);
     expect(useGame.getState()).toMatchObject({
       screen: "starmap",
       inGame: true,

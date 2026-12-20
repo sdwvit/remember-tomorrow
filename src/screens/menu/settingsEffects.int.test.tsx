@@ -112,9 +112,9 @@ describe("map contrast setting", () => {
       return sys(far).color;
     };
     const [off, med, high] = [col(0), col(1), col(2)];
-    expect(off).toBe(shadeColor("#7dff7d", dim, 0));
-    expect(med).toBe(shadeColor("#7dff7d", dim, 1));
-    expect(high).toBe(shadeColor("#7dff7d", dim, 2));
+    expect(off).toBe(shadeColor("#6464B0", dim, 0));
+    expect(med).toBe(shadeColor("#6464B0", dim, 1));
+    expect(high).toBe(shadeColor("#6464B0", dim, 2));
     expect(new Set([off, med, high]).size).toBe(3);
     expect(lum(off)).toBeLessThan(0.22); // dimmed below 3:1
     expect(lum(med)).toBeGreaterThanOrEqual(0.215); // lifted to 3:1 (luminance 0.22)

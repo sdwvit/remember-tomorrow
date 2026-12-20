@@ -85,10 +85,12 @@ describe("MainMenu races", () => {
     expect(screen.getByText("Humans")).toBeInTheDocument();
     await user.click(raceButton("VAGAL")); // inert: ignored
     await user.click(textButton("New game"));
+    await user.click(slotButton(2)); // New game asks for the slot the game occupies
     expect(spy).toHaveBeenCalledWith({
       scenario: "TheKingOnAHill.SCN",
       race: "HUMAN",
       level: "NORM",
+      slot: 2,
     });
   });
 
@@ -101,10 +103,12 @@ describe("MainMenu races", () => {
     expect(isInert(raceButton("SHARA"))).toBe(true);
     await user.click(raceButton("VAGAL"));
     await user.click(textButton("New game"));
+    await user.click(slotButton(2)); // New game asks for the slot the game occupies
     expect(spy).toHaveBeenCalledWith({
       scenario: "Tryptophan.SCN",
       race: "VAGAL",
       level: "NORM",
+      slot: 2,
     });
   });
 
@@ -116,10 +120,12 @@ describe("MainMenu races", () => {
     await user.click(raceButton("VAGAL"));
     await user.click(screen.getByText("The King On a Hill"));
     await user.click(textButton("New game"));
+    await user.click(slotButton(2)); // New game asks for the slot the game occupies
     expect(spy).toHaveBeenCalledWith({
       scenario: "TheKingOnAHill.SCN",
       race: "HUMAN",
       level: "NORM",
+      slot: 2,
     });
   });
 });
@@ -137,7 +143,12 @@ describe("MainMenu buttons", () => {
     await user.click(screen.getByText("Split 2"));
     expect(isInert(textButton("New game"))).toBe(false);
     await user.click(textButton("New game"));
+    expect(spy).not.toHaveBeenCalled(); // the slot comes first
+    expect(useGame.getState().slotsMode).toBe("new");
+    expect(screen.getByText("Pick a save slot for the new game")).toBeInTheDocument();
+    await user.click(slotButton(5));
     expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0]).toMatchObject({ slot: 5 });
     expect(useGame.getState().screen).toBe("starmap");
 
     useGame.setState({ screen: "menu", inGame: false }); // New game started a game: the menu would now offer Terminate game

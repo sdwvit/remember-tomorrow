@@ -15,6 +15,12 @@ import { useGame, game, canContinue as canContinueSel, canSave, canStart } from 
 import { assetUrl } from "../../../lib/assetUrl";
 
 // The difficulty row is DIFF_ROW_H tall at full size and scales down with the window; its buttons are shares of it.
+const newGameLabel = (mode: string | null, ok: boolean) => {
+  if (mode === "new") {
+    return "Pick a save slot for the new game";
+  }
+  return ok ? "New game" : "Select scenario for new game";
+};
 // Every save slot has the same box (concept art is 800 px tall, about 0.7-0.8 wide to high, cropped to fit); 4 slots plus gaps fill the column.
 const SLOT_W = 130;
 const SLOT_H = 159; // 130 x 159 keeps the 80:98 ratio
@@ -183,14 +189,14 @@ export function MainMenu() {
                   disabled={modal || !canStart(scenario)}
                   onPress={() => {
                     scenario !== null &&
-                      game.newGame({
+                      game.chooseNewGameSlot({
                         scenario: scenarios[scenario].file,
                         race,
                         level,
                       });
                   }}
                 >
-                  {t(canStart(scenario) ? "New game" : "Select scenario for new game")}
+                  {t(newGameLabel(slotsMode, canStart(scenario)))}
                 </PlateButton>
               )}
               {engineError && (

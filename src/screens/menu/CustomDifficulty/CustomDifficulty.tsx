@@ -76,7 +76,7 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
         (aiDesigns[d.race] ??= []).push({ type: d.type, sub: d.sub, draft });
       }
     }
-    game.newGame({
+    game.chooseNewGameSlot({
       ...start,
       aiTuning: Object.keys(changed).length ? changed : undefined,
       aiDesigns: Object.keys(aiDesigns).length ? aiDesigns : undefined,

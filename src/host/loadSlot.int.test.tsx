@@ -61,6 +61,28 @@ describe("load a slot (real engine, TheKingOnAHill.SCN)", () => {
   });
 });
 
+describe("a new game occupies the slot picked for it", () => {
+  it("its autosave fills the slot without a Save game, and a restored autosave keeps writing there", async () => {
+    const a = createHost({ fetchScenario: async () => bytes });
+    await a.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN", level: "NORM", slot: 6 });
+    const rec = await realPersist.loadSlotRecord(6);
+    expect(rec?.meta.slot).toBe(6);
+    expect(useGame.getState().slots[5].date).toBe(rec?.date); // the menu shows the slot as filled at once
+    expect((await realPersist.loadAuto())?.meta.slot).toBe(6);
+
+    const b = createHost({ fetchScenario: async () => bytes });
+    expect(await b.restore()).toBe(true); // a reload / Continue: the autosave remembers the slot
+    const rev = (await realPersist.loadSlotRecord(6))!.meta.revision!;
+    expect(b.dispatch({ type: "advanceStep" })?.ok).toBe(true);
+    await b.saveToSlot(7); // a manual save moves the game to slot 7
+    const rev7 = (await realPersist.loadSlotRecord(7))!.meta.revision!;
+    b.dispatch({ type: "advanceStep" });
+    await b.terminate(); // waits for the queued autosaves
+    expect((await realPersist.loadSlotRecord(6))!.meta.revision).toBeGreaterThan(rev); // the first command's autosave went to slot 6
+    expect((await realPersist.loadSlotRecord(7))!.meta.revision).toBeGreaterThan(rev7); // the next one to slot 7
+  });
+});
+
 const sol = () => useGame.getState().systems.find((x) => ["Sun", "Солнце"].includes(x.name))!;
 
 describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras keeps them", () => {
