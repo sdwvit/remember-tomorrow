@@ -85,6 +85,19 @@
   font-size: 13px;
   text-align: right;
 }
+.report__race {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.report__racesep {
+  color: #9a9aa6;
+  margin-right: 4px;
+}
+/* the star panel's leader portrait (.starpanel__leader), small */
+.report__raceicon.starpanel__leader {
+  height: 26px;
+}
 .report__totals {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
