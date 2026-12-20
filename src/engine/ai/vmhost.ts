@@ -5,9 +5,7 @@ import { type Galaxy } from "./model";
 import { FIRST_RACE_SCOPE, raceOfScript } from "../views/dialogView";
 import { Handles, makeGalaxyScriptState, type ScriptStateEnv } from "./scriptbind";
 import { unansweredScript, type ScriptArg, type ScriptDialog, type ScriptHost } from "./script";
-import type { Dipsav } from "../nativeTypes";
 import { Interpreter } from "./vm/interp";
-import { loadSavedWorld, racesWithRules } from "./vm/loadworld";
 import { parseRtqText } from "./vm/rtqtext";
 import type { RtqGen } from "./vm/rtqgen";
 
@@ -33,8 +31,7 @@ export function makeVmScriptHost(
   env: Omit<ScriptStateEnv, "random"> | undefined,
   random: () => number,
   dialog?: ScriptDialog,
-  saved?: Dipsav,
-  /** A save of this engine's own world (RT-199): installed instead of the new-game statements / the native world. */
+  /** A save of this engine's own world (RT-199): installed instead of the new-game statements. */
   restored?: { state: Record<string, unknown>; handles: object[]; gen: RtqGen },
 ): ScriptHost {
   if (!installed) {
@@ -80,11 +77,6 @@ export function makeVmScriptHost(
   if (restored) {
     handles.load(restored.handles);
     vm.importState(restored.state);
-  } else if (saved) {
-    for (const race of racesWithRules(saved)) {
-      host.ask(`REGISTER RACE ${race}`);
-    }
-    loadSavedWorld(vm, saved);
   } else {
     startNewGame(host, g.player);
   }

@@ -237,7 +237,7 @@ export type Galaxy = {
   valueList: StarNode | null; // DAT_005b457c head of the star-value list (00497e60)
   distCache: StarNode[]; // DAT_005b4584: cache of distance-sorted lists built by 00498110, most recently used first (entry = {list head, next}); a list's head node is its start star
   lastListHead: StarNode | null; // DAT_005b4574 the list head the last list builder left behind (00497a10 / 00497e60 / 00498110 store it)
-  /** DAT_004dd17f as a number: native saves it as "AISkill" (aistate.dat); partnerMode below is its non-zero test, the attacker orders (0049bfc0) compare it > 1. The engine fills it from aistate.dat. */
+  /** DAT_004dd17f as a number: native saves it as "AISkill" (aistate.dat); partnerMode below is its non-zero test, the attacker orders (0049bfc0) compare it > 1. The engine fills it from EngineInit.aiSkill. */
   aiSkill: number;
   tuning?: (Partial<import("./tuning").AiTuningValues> | undefined)[]; // per empire, custom difficulty (tuning.ts); unset = the game's aiSkill and the native constants
   partnerMode: boolean; // DAT_004dd17f (copied from DAT_004dcf07 by start_new_game): 00496440 also lets partners of the owners through

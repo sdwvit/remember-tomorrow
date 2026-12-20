@@ -1,5 +1,5 @@
 // What a ship design contributes to a tactical battle: the numbers 0045bcc0 copies from the design record into the ship record.
-// Two sources fill it: a freshly made DesignRecord (ai/createDesign, toShipDesign) and a design stored in a native save (game/designs.ts, shipDesignOf).
+// It is filled from a freshly made DesignRecord (ai/createDesign, toShipDesign).
 import type { Design } from "../../game/designs";
 import type { DesignRecord } from "../ai/createDesign";
 import { EQUIP_WEAPON, EQUIPMENT } from "../ai/equip";

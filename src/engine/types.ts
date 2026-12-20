@@ -1,8 +1,6 @@
 import type { DesignDraft } from "./ai/playerdesign";
 import type { DesignStats, PlacedItem } from "./ai/designeditor";
 import type { ScienceState } from "./nativeTypes";
-import type { NativeAiState } from "./nativeTypes";
-import type { Design } from "../game/designs";
 import type { EconSnapshot } from "./economy/state";
 import type { DiplomacyView } from "./diplomacy";
 // Public API of the TypeScript game engine (WEB_MIGRATION_PLAN.md, Stage 0).
@@ -482,18 +480,12 @@ export type EngineInit = {
   economy?: EconSnapshot | false; // initial planet economy. Omitted: the bundled KING economy when the scenario bytes are TheKingOnAHill.SCN (sha256 match), else none. false: none. Without an economy tickOutput/advanceTick reject with "no-economy" and snapshot planets have no econ
   playerRace?: string; // chosen race name (as in the scenario's race list); picks the local empire of a generated start economy
   ai?: boolean; // run the ported AI (science + driver) in the step table; off until all its seams are wired
-  aiSkill?: AiSkill; // new game only: the difficulty (default 1 = normal); a native save brings its own (aiSave)
+  aiSkill?: AiSkill; // the difficulty (default 1 = normal)
   aiTuning?: AiTuning; // custom difficulty: per-race AI knobs (ai/tuning.ts), saved in SavedState
   winConditions?: readonly WinCondition[]; // custom difficulty: when the player wins (winConditions.ts); default conquest only, saved in SavedState
   aiDesigns?: AiDesigns; // custom difficulty: replaces slots of a race's design table at game start (ai/racedesigns.ts), saved in SavedState
   newGameTick?: boolean; // run the economy tick that the native New game does once (InitECO1) on the economy snapshot before the first command; the snapshot dump is the state BEFORE it. Default false.
   fleets?: FleetInit[]; // initial fleets (native dump today, the constructor port later); omitted = no fleets
-  aiSave?: {
-    science: ScienceState;
-    ai: NativeAiState;
-    designs: Design[];
-    dipsav?: import("./nativeTypes").Dipsav;
-  }; // what a native save holds for the AI: science.dat, aistate.dat, designs.dat, and the script world dipsav.11 (installed when `ai` runs)
   seed: number; // 32-bit unsigned; drives the (MSVCR100-compatible) RNG once rules draw from it
 };
 

@@ -38,7 +38,7 @@ Node kinds the script uses (counts of distinct kinds): done 41 / 45 (adds the co
 
 ## Open seams
 
-- Object model (classes, instances, attribute tables) is declared by `initClasses`; a loaded native save puts its values on top (`loadworld.ts`, see its header for the mapping).
+- Object model (classes, instances, attribute tables) is declared by `initClasses`.
 - Not restored from dipsav, with the reasons: `world.ints` are the object-reference cells (LOCAL n): in native_save8 LOCAL 1 (the player) is 0 and the rest are leftovers of rule runs, every rule assigns them before reading, so nothing depends on them. The three file-level globals are the current room (one room, MAIN). `var N` lists: world objects 0..2 hold scratch lists of the last rule run (e.g. var 0 holds 2 races while all 9 exist) that rules refill before reading. Countdowns of timers inside live rules: the sample save has none (tickLists[0] counters are all -1); only the forgetting timers of sticky choices and run-once keys (tickLists[1]) are restored.
 - Races: use `engine/races.ts` only. No local race tables.
 

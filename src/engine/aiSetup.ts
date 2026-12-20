@@ -3,15 +3,12 @@ import { retreatLinks } from "./ai/orbit";
 import type { EngineCtx } from "./context";
 import type { TickEconomyOpts } from "./economy/tick";
 import { finishShipOrder, takeShipToBuild } from "./economy/shiporders";
-import { installFleetGroups } from "./ai/galaxy";
 import type { Galaxy } from "./ai/model";
-import { applyAiState } from "./ai/aiload";
 import { makeTurnHost } from "./aiHost";
 import { unansweredScript, type ScriptHost } from "./ai/script";
 import { makeVmScriptHost } from "./ai/vmhost";
 import { buildTimeRange } from "./economy/buildtime";
 import { wireAi } from "./ai/wiring";
-import { installNativeAiState } from "./ai/nativeState";
 import { newGameScienceModel, openStartingTechs } from "./ai/science";
 import { RACES } from "./races";
 import { DEFAULT_WIN_CONDITIONS, validateWinConditions } from "./winConditions";
@@ -35,7 +32,7 @@ export function startAi(
   let finishShip: TickEconomyOpts["finishShip"];
   if (init.aiSkill !== undefined && !restored) {
     g.aiSkill = init.aiSkill;
-  } // a native save overrides it below (applyAiState)
+  }
   if (init.aiTuning) {
     // custom difficulty: per-race AI knobs (ai/tuning.ts); the economy reads them through the planner data
     const checked = validateAiTuning(init.aiTuning);
@@ -81,20 +78,6 @@ export function startAi(
       }
       startInteractiveBattle(ctx.battle, g, aiTurnHost, setup, false);
     }
-  } else if (init.aiSave) {
-    const designs = installNativeAiState(g, init.aiSave);
-    const dropped = installFleetGroups(
-      g,
-      init.fleets ?? [],
-      (id, name) => designs.get(id) ?? [...designs.values()].find((d) => d.name === name),
-    );
-    if (dropped.length > 0) {
-      console.warn(
-        "native save: ship groups whose design is in neither designs.dat by id nor by name were dropped:",
-        dropped.map((x) => `${x.designName ?? "?"} #${x.designId} x${x.count}`),
-      );
-    }
-    applyAiState(g, init.aiSave.ai);
   } else {
     g.science = newGameScienceModel();
     openStartingTechs(g);
@@ -102,15 +85,14 @@ export function startAi(
   } // a new game: the four core sciences and the techs that ask for no points are open at tick 0; designs are created lazily (00494df0)
   if (init.aiDesigns && !restored) {
     applyAiDesigns(g, init.aiDesigns);
-  } // custom difficulty: after a native save's designs, so the override wins
+  } // custom difficulty
   vmScript = makeVmScriptHost(
     g,
     { colonize: aiTurnHost.colonize },
     () => rng.rand() / 32768,
     undefined,
-    init.aiSave?.dipsav,
     restored?.vm,
-  ); // a loaded native save brings its script world (dipsav.11); a new game runs the startup statements
+  ); // a new game runs the startup statements
   diplomacy.attitudeSource = (e) => script.ask(`GET RELATIONS VALUE ${e}`); // the player's attitude is script state (update_relation_value 0044f0e0)
   const wired = wireAi(steps, {
     keepState: !!restored,

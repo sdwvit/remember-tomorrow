@@ -10,7 +10,7 @@
 //
 // The host speaks booleans/null; the VM alone maps them to the script world's -11111 (true) / -11110 (false) cells.
 // STATUS (w1, 2026-12-13): the VM is bound. scriptbind.ts is the ScriptEngineState over the Galaxy (all ids 19-77 and 80), vmhost.ts creates the VM host
-// (new game startup statements, or the saved script world of a native save through vm/loadworld.ts), the script clock runs from step 0044bbc0 (ScriptHost.tick).
+// (new game startup statements), the script clock runs from step 0044bbc0 (ScriptHost.tick).
 //  - Ids 48/65/66/67/71/75 resolved from the native code (see their doc comments). Id 65 (g_0044c640, the test battle against the race's design) is
 //    auto-resolved from the ships' strengths (startStrongestDesignBattle), not a UI fight.
 //  - Conversations (SAY / SAYTO / menus) only open when the player is a party. The run parks on them (ScriptHost.pendingDialog / answerDialog) until the player answers, like native

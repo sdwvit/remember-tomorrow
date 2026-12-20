@@ -1,5 +1,4 @@
-// The native-save state the engine carries (EngineInit.aiSave, the saved engine state): research of all races, the AI's queued work and the diplomacy
-// script world. They were filled by the converter of an original game's save, now removed, and are only read here.
+// Native record shapes the engine keeps: the research state of all races (the layout of science.dat) and the script tree node of rtq.gen.
 
 // ---- science.dat
 export type ScienceTech = {
@@ -45,115 +44,10 @@ export type ScienceState = {
   designToCreate: { design: number; extra: number }[]; // DAT_004dd9c0[i] / DAT_0058534c[i] per race; design -1 = none
 };
 
-// ---- aistate.dat
-/** One InvasionPlan block (native record, list DAT_005a2cd4[race], 0x1c bytes). */
-export type NativeInvasionPlan = {
-  target: string; // +0: the target star
-  startStar: string | null; // +4: "StartStar" (absent = none)
-  value: number; // +8
-  primary: boolean; // +0xc "Primary"
-  plannedEnemiesMask: number; // +0x10 "PlannedEnemiesMask" (absent = 0)
-  executing: boolean; // +0x14 "Executing"
-};
-
-/** One queued ship node (native node of 0x1c bytes, see plans.ts PlanNode): `Ship kind` / `Role n DPN n Order n id n` / optional Target, BuildStar, Build. */
-export type NativeShipNode = {
-  kind: number; // `Ship` value, node +1
-  role: number; // node +2
-  dpn: number; // node +8
-  order: number; // node +9 (3 puts the node in the race's first queue)
-  id: number; // node +0x18 (the serial; the loader first draws a fresh serial from id_counter, then overwrites it with this id)
-  target: string | null; // +4: a star name
-  buildStar: string | null; // +0x14: a star name
-  build: string | null; // +0x10: the name of a design
-};
-
-export type NativeAiRace = {
-  race: number; // the `Race n` value
-  designs: number[][]; // 7 types x 6 slots of design ids (-1 = no design); native table DAT_005e13a0 + (race*7 + type)*6
-  invasionPlans: NativeInvasionPlan[]; // file order = list order for the loader's rule: primary plans first (pushed at the head), the others appended
-  ships: NativeShipNode[];
-};
-
-export type NativeAiState = {
-  aliveMask: number; // AliveBitscale: bit r = race r alive
-  races: NativeAiRace[];
-  idCounter: number; // DAT_005b4588: next node serial
-  humansFleetNum: number; // DAT_004dd5c4
-  aiSkill: number; // DAT_004dd17f
-};
-
-
-// ---- dipsav.11
 /** A node of a serialised script tree (the rtq.gen node, 00436680 / 00438b50). `text` is set when the node carries a string. */
 export interface ScriptNode {
   type: number;
   value: number;
   text?: string;
   children: ScriptNode[];
-}
-
-/** One attribute of a class table: 00437e30 first section. `kind` 0 = int64 default, else a string default. */
-export interface ClassAttr {
-  name: string;
-  kind: number;
-  a: number;
-  b: number;
-  value: number | string;
-}
-/** One method of a class table: 00437e30 second section (name, method id, 9 = method symbol kind). */
-export interface ClassMethod {
-  name: string;
-  id: number;
-  kind: number;
-}
-export interface ClassTable {
-  attrs: ClassAttr[];
-  methods: ClassMethod[];
-  /** ScriptSymTable.field_100 */
-  tail: number;
-}
-
-/** An entry of an object token list (004386c0): an integer, a string, or a reference (p0, p1 = symbol kind and index; a, b = flags). */
-export type ObjectEntry =
-  | { kind: "int"; value: number }
-  | { kind: "string"; value: string }
-  | { kind: "ref"; p0: number; p1: number; a: number; b: number };
-/** `head` is the first token (-111 would be a null object; the game then drops the object). */
-export interface ScriptObject {
-  head: number;
-  entries: ObjectEntry[];
-}
-
-export interface WorldSnapshot {
-  /** int64 cells (one per script variable, 8 bytes each in the world) */
-  vars: number[];
-  strings: string[];
-  /** null where the save has no table for that class */
-  classes: (ClassTable | null)[];
-  ints: number[];
-  objects: (ScriptObject | null)[];
-}
-
-/** A scheduled script task (TickTask, 0x84 bytes native). Field meaning follows the native record: `slot` is the bucket id,
- *  `counters` the 10 int64 + 10 token fields (-1 when unused), `trees` the four node lists (g_00438b50 x4). */
-export interface TickTask {
-  slot: number;
-  sub: number;
-  counters: number[];
-  flag: number;
-  trees: ScriptNode[][];
-  end: number;
-  /** present only in records of the second list (the one after the first TickTasks marker) */
-  more?: number;
-}
-
-export interface Dipsav {
-  rooms: { a: number; b: number; name: string; version: string }[];
-  globals: [number, number, number];
-  world: WorldSnapshot;
-  pairs: [number, number][];
-  ints: number[];
-  /** record lists separated by the "TickTasks" markers (the first list is keyed by time bucket) */
-  tickLists: TickTask[][];
 }

@@ -93,7 +93,7 @@ export class Diplomacy {
     return this.rec;
   }
   private readonly attitude: number[]; // local empire's value per other empire (script state in the original); the fallback without a script world
-  /** The script world's answer to "GET RELATIONS VALUE <race>" (0044f0e0): the native source of the player's attitude, loaded from dipsav.11 for a native save. Set by the engine when the AI runs. */
+  /** The script world's answer to "GET RELATIONS VALUE <race>" (0044f0e0): the native source of the player's attitude. Set by the engine when the AI runs. */
   attitudeSource?: (empire: number) => number | undefined;
   /** The game tick, stamped on a new joint-research agreement as its signing date (the engine sets it; 0 without). */
   now: () => number = () => 0;
