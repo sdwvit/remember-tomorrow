@@ -190,7 +190,7 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
     ...kinds.map(([k, label]): ColDef<Row> => ({
       colId: k,
       headerName: t(label),
-      headerClass: ["report__num", `report__head--${k}`],
+      headerClass: "report__num",
       headerTooltip: t(KIND_HINTS[k]),
       valueGetter: (p) => p.data?.shots[k].hit ?? 0,
       valueFormatter: (p) => {

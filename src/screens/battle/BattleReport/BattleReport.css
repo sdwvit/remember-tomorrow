@@ -146,9 +146,6 @@
   --c: #be2061;
   --c2: #e75118;
 }
-.report__weaponname {
-  color: var(--c);
-}
 .report__bar {
   height: 6px;
   background: rgba(255, 255, 255, 0.08);
@@ -192,15 +189,6 @@
 }
 .report__grid .ag-cell.is-idle {
   color: #55555e;
-}
-.report__grid .report__head--beam {
-  color: #49e720;
-}
-.report__grid .report__head--bolt {
-  color: #efff61;
-}
-.report__grid .report__head--rocket {
-  color: #be2061;
 }
 .report__thumb {
   display: block;
