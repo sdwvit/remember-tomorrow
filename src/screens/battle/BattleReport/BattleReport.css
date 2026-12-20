@@ -140,14 +140,18 @@
 .report__weaponname {
   font-weight: bold;
 }
+/* each weapon in its shot's two colours (as the field draws it): --c the main one, --c2 the other */
 .report__weapon--beam {
-  --c: #ff6a6a;
+  --c: #49e720;
+  --c2: #f7ffef;
 }
 .report__weapon--bolt {
-  --c: #6ad8ff;
+  --c: #efff61;
+  --c2: #e75118;
 }
 .report__weapon--rocket {
-  --c: #ffc04a;
+  --c: #be2061;
+  --c2: #e75118;
 }
 .report__weaponname {
   color: var(--c);
@@ -160,7 +164,7 @@
 }
 .report__bar > span {
   display: block;
-  background: var(--c);
+  background: linear-gradient(90deg, var(--c2), var(--c));
   height: 100%;
   border-radius: 3px;
   transition: width 0.6s ease-out;
@@ -190,13 +194,13 @@
   color: #55555e;
 }
 .report__grid .report__head--beam {
-  color: #ff6a6a;
+  color: #49e720;
 }
 .report__grid .report__head--bolt {
-  color: #6ad8ff;
+  color: #efff61;
 }
 .report__grid .report__head--rocket {
-  color: #ffc04a;
+  color: #be2061;
 }
 .report__thumb {
   display: block;
