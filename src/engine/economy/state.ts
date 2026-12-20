@@ -2,13 +2,19 @@ import type { ResearchView } from "../types";
 // Plain-JSON economy state: what the engine needs besides the scenario to run tickOutput. Today it comes from a native
 // dump (tools/export_engine_data.py); the planet constructor port (g_00424250 + new-game setup) will produce the same shape,
 // so tickOutput does not change when it replaces the dump.
-import { loadPlanner, type PlannerData, type PlannerJson } from "./planner";
 import {
-  EconPlanet,
-  type CostNode,
-  type Item,
-  type TickOutTables,
-} from "./tickOutput";
+  HI_IDX,
+  HI_IDX_BYTES,
+  HI_VAL,
+  LO_IDX,
+  LO_IDX_COUNT,
+  LO_VAL,
+  PROD_B,
+  PROD_B_COUNT,
+  SCALE,
+} from "./nativeTables";
+import { loadPlanner, type PlannerData, type PlannerJson } from "./planner";
+import { EconPlanet, type CostNode, type Item, type TickOutTables } from "./tickOutput";
 
 export type EconItemJson = {
   type: number;
@@ -40,29 +46,25 @@ export type EconSnapshot = {
   planner?: PlannerJson; // idle planner inputs (type records, constants); without it the tick skips the planner
 };
 
-export const unhex = (h: string) =>
-  Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
-const hex = (b: Uint8Array) =>
-  Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+export const unhex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
 export function loadTables(s: EconSnapshot): TickOutTables {
   const img = unhex(s.tables.hex);
   const buf = img.buffer.slice(img.byteOffset, img.byteOffset + img.byteLength);
   const at = (a: number) => a - s.tables.base;
-  const i32 = (a: number, n: number) =>
-    new Int32Array(buf.slice(at(a), at(a) + n * 4));
-  const f32 = (a: number, n: number) =>
-    Float64Array.from(new Float32Array(buf.slice(at(a), at(a) + n * 4))); // float32 data read from the native tables, held as plain numbers
+  const i32 = (a: number, n: number) => new Int32Array(buf.slice(at(a), at(a) + n * 4));
+  const f32 = (a: number, n: number) => Float64Array.from(new Float32Array(buf.slice(at(a), at(a) + n * 4))); // float32 data read from the native tables, held as plain numbers
   return {
-    hiIdx: i32(0x5099d4, 0x1bc / 4),
-    loIdx: i32(0x509b90, 120),
-    hiVal: f32(0x509de4, (0x509fa0 - 0x509de4) / 4),
-    loVal: f32(0x509fa0, (0x50aaa4 - 0x509fa0) / 4),
-    prodB: f32(0x50abd0, 81),
+    hiIdx: i32(HI_IDX, HI_IDX_BYTES / 4),
+    loIdx: i32(LO_IDX, LO_IDX_COUNT),
+    hiVal: f32(HI_VAL, (LO_VAL - HI_VAL) / 4),
+    loVal: f32(LO_VAL, (SCALE - LO_VAL) / 4),
+    prodB: f32(PROD_B, PROD_B_COUNT),
     prov: Array.from({ length: 9 }, (_, e) => ({
       total: s.provTotals?.[e] ?? 0,
     })),
-    scale: f32(0x50aaa4, 1)[0],
+    scale: f32(SCALE, 1)[0],
   };
 }
 
@@ -71,13 +73,9 @@ export function loadPlanet(p: EconPlanetJson): EconPlanet {
   // node amounts are float32 in the original
   e.items = p.items.map((i): Item => ({
     type: i.type,
-    costs: i.costs
-      ? i.costs.map(([kind, amt]): CostNode => ({ kind, amt: amt }))
-      : null,
+    costs: i.costs ? i.costs.map(([kind, amt]): CostNode => ({ kind, amt: amt })) : null,
     ...(i.w8 ? { w8: i.w8 } : {}),
-    ...(i.sub?.length
-      ? { sub: i.sub.map(([kind, amt]) => ({ kind, amt: amt })) }
-      : {}),
+    ...(i.sub?.length ? { sub: i.sub.map(([kind, amt]) => ({ kind, amt: amt })) } : {}),
     ...(i.shipName ? { shipName: i.shipName } : {}),
   }));
   return e;
@@ -86,6 +84,4 @@ export function loadPlanet(p: EconPlanetJson): EconPlanet {
 export const dumpPlanet = (e: EconPlanet): string => hex(e.encode());
 
 export const loadPlannerData = (s: EconSnapshot): PlannerData | undefined =>
-  s.planner
-    ? loadPlanner(s.tables.base, s.tables.hex, s.planner, s.localEmpire)
-    : undefined;
+  s.planner ? loadPlanner(s.tables.base, s.tables.hex, s.planner, s.localEmpire) : undefined;

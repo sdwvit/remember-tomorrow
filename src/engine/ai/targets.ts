@@ -1,4 +1,5 @@
 // Target selection of the invasion AI (c15): 00497150 (value of one star) and 004972f0 (best reachable target star).
+import { INT32_MIN } from "./nativeInts";
 import type { MsvcRng } from "../rng";
 import type { Empire, Galaxy, Star, StarNode } from "./model";
 import { NO_EMPIRE } from "./model";
@@ -27,7 +28,7 @@ export const evaluateStar = (
   if (first < 0) {
     first = 0;
   }
-  let best = -0x80000000;
+  let best = INT32_MIN;
   let bestIdx = -1;
   let foreign = false;
   for (let k = 0; k < n; k++) {
@@ -74,7 +75,7 @@ export const pickTargetStar = (
   maxDist: number,
   blocks?: (owner: Empire) => boolean,
 ): { star: Star | null; value: number; cls: number } => {
-  let outVal = -0x80000000;
+  let outVal = INT32_MIN;
   let outCls = 0x6f;
   buildSortedStarList(g, e, blocks);
   let maxOpen = 0;
@@ -125,7 +126,7 @@ export const pickTargetStar = (
       if (reachCheck !== null && cand !== null) {
         if (!starIsReachable(g, rng, tick, reachCheck, cand, e)) {
           excluded.add(cand);
-          outVal = -0x80000000;
+          outVal = INT32_MIN;
           outCls = 0x6f;
         } else {
           reachCheck = null;

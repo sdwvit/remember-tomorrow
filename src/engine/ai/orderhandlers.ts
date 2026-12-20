@@ -1,6 +1,7 @@
 // The per-fleet order handlers of the AI turn (c16_ai_orders): 0049b610 (colony ships), 0049b4c0 (kind 1), 0049bb40 (invaders), 0049bfc0 (attackers), 0049c580 (state 7), 0049c630 (gift to the player)
 // and the star-search helpers they use (00498630, 00498ba0, 00498d10, 00498d70, 00498f30, 00498de0, 00498980, 0049be80, 00499030, 0049ade0, 00498ca0, 00498f70, 0049aa00, 0049bad0, 0049ae80, 0049ab20, 004aa780).
 // Debug logs (00485670) are dropped. Group byte +8 is `dpn`; resetting it to 0 is part of every "reset orders" below (native: state +2, target +4, byte +8 cleared).
+import { INT32_MIN, UINT32_MAX } from "./nativeInts";
 import type { AiCtx } from "./aictx";
 import { canPayColony, canPayDescent, descentLoaded, killFleet, stocks } from "./arrival";
 import { availableFightersToLoad } from "./fighters";
@@ -22,7 +23,7 @@ import {
 import { enterOrbit } from "./orbit";
 import { addPlan } from "./plans";
 import { fuelRoute, routeShortfall } from "./playerorders";
-import { initRoute, relaxRoutes, routeResult } from "./reach";
+import { initRoute, routeLimit, relaxRoutes, routeResult } from "./reach";
 import { buildDistList, nearestOwnStar, UNREACHED } from "./starlists";
 import { pickTargetStar } from "./targets";
 import { secondaryAttackOf } from "./tuning";
@@ -56,7 +57,7 @@ export const setOrders = (fleet: Fleet, state: number, target: Star | null): voi
  * on the way (fuelRoute), when there is one; the range comes from the fuel tanks, so the native shortest route would leave the fleet stranded short of fuel.
  */
 export const routeTo = (ctx: AiCtx, from: Star, to: Star, e: Empire, fleet?: Fleet): Star[] | null => {
-  initRoute(ctx.g, from, to, e, e !== ctx.g.player ? 0x80000000 : 0xffffffff);
+  initRoute(ctx.g, from, to, e, routeLimit(ctx.g, e));
   relaxRoutes(ctx.g, e, from);
   const route = routeResult(ctx.g);
   if (route === null || fleet === undefined || fleet.star !== from || !routeShortfall(ctx.g, fleet, route)) {
@@ -173,7 +174,7 @@ export const findInvasionStar = (ctx: AiCtx, from: Star, e: Empire): Star | null
 export const findPayingStar = (ctx: AiCtx, from: Star, flag: number, e: Empire, maxDist: number): Star | null => {
   const { g } = ctx;
   let bestStar: Star | null = null;
-  let bestStock = -0x80000000;
+  let bestStock = INT32_MIN;
   const enemies = g.races[e].enemies;
   for (let node = buildDistList(g, from, e); node !== null && node.dist < maxDist; node = node.next) {
     const star = node.star;
@@ -256,7 +257,7 @@ export const findStrandedInvader = (ctx: AiCtx, e: Empire): Fleet | null =>
 
 /** 004aa780 (fleet): the slowest group's speed (design +0x30), at least 3 (0xffffffff for an empty fleet). */
 export const fleetSpeed = (fleet: Fleet): number => {
-  let slowest = 0xffffffff;
+  let slowest = UINT32_MAX;
   if (fleet.groups.length === 0) {
     return slowest;
   }

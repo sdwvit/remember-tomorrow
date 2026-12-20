@@ -6,16 +6,28 @@ import type { Empire } from "./model";
 /** Body record as the selectors read it (body +0xe0 -> hull record, +0x24 type number 0..10). */
 export type BodyRecord = { typeNo: number };
 
+/** The native globals DAT_005868xx holding the body technology objects, by tech name (set by name in 0048a930). */
+export const TECH_GLOBAL = {
+  LIGHTCRUISER: 0x5868c4,
+  DREDNOUGHT: 0x5868c8,
+  INTERCEPTOR: 0x5868d0,
+  HEAVYCRUISER: 0x5868d8,
+  BATTLEPLATFORM: 0x5868dc,
+  SHUTTLE: 0x5868e0,
+  HEAVYFIGHTER: 0x5868e4,
+  LINEARCRUISER: 0x5868e8,
+} as const;
+
 /** Addresses of the technology objects whose per-race flag (byte at +0xd8 + race) says a body type is researched, by body type number (switch of 00404570 / 00494b90 / 00494c60). */
 export const BODY_TECH_GLOBAL: Readonly<Record<number, number>> = {
-  1: 0x5868d0,
-  2: 0x5868e4,
-  3: 0x5868e0,
-  5: 0x5868c4,
-  6: 0x5868d8,
-  7: 0x5868e8,
-  8: 0x5868c8,
-  10: 0x5868dc,
+  1: TECH_GLOBAL.INTERCEPTOR,
+  2: TECH_GLOBAL.HEAVYFIGHTER,
+  3: TECH_GLOBAL.SHUTTLE,
+  5: TECH_GLOBAL.LIGHTCRUISER,
+  6: TECH_GLOBAL.HEAVYCRUISER,
+  7: TECH_GLOBAL.LINEARCRUISER,
+  8: TECH_GLOBAL.DREDNOUGHT,
+  10: TECH_GLOBAL.BATTLEPLATFORM,
 };
 
 /** What the selectors need of the world: the body table and the per-race tech flags. */

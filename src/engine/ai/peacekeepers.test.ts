@@ -7,6 +7,7 @@ import { createFleet } from "./fleetops";
 import { processPeaceMakers } from "./peacekeepers";
 import {} from "./model";
 import type { ShipDesign, ShipGroup } from "./model";
+import { UINT32_MAX } from "./nativeInts";
 
 const d: ShipDesign = {
   id: 1,
@@ -15,7 +16,7 @@ const d: ShipDesign = {
   shipClass: 2,
   attack: 40,
   defence: 20,
-  range: 0xffffffff,
+  range: UINT32_MAX,
   refs: 1,
   name: "",
   capacity: 0,
@@ -31,7 +32,7 @@ const keeper = (): ShipGroup => ({
   modules: 0,
   children: [],
   loaded: 0,
-  range: 0xffffffff,
+  range: UINT32_MAX,
   owner: 0,
 });
 

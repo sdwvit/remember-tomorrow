@@ -1,5 +1,6 @@
 // 004ac800 run_brief_battle: the automatic (AI against AI) battle at a star, and the seam the interactive battle of 004ad290 goes through.
 // Debug logs (00485670) are dropped. `first` is DAT_005e19a9, the race whose fleet entered the star.
+import { INT32_MIN } from "./nativeInts";
 import type { EmpireSet } from "./empireSet";
 import { killFleet, type OrderHost } from "./arrival";
 import { hangarDivisor, type Empire, type Fleet, type Galaxy, type ShipGroup, type Star, type StarLink } from "./model";
@@ -59,7 +60,7 @@ export const unwiredBattleHost: BattleHost = {
 };
 
 const f32 = Math.fround;
-const INDEFINITE = -0x80000000; // x87 fistp of a value outside the int range
+const INDEFINITE = INT32_MIN; // x87 fistp of a value outside the int range
 
 /** (uint)(longlong)((p * def) / avg): the x87 expression, truncated; NaN / infinity give the indefinite value. */
 const threshold = (p: number, def: number, avg: number): number => {

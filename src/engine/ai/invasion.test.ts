@@ -10,6 +10,7 @@ import { invasionModulesTotal, plannedStrength, prepareInvasion } from "./invasi
 import { addPlan } from "./plans";
 import { unansweredScript } from "./script";
 import type { ShipDesign, ShipGroup } from "./model";
+import { UINT32_MAX } from "./nativeInts";
 
 const mk = (attack: number, defence: number): ShipDesign => ({
   id: 1,
@@ -18,7 +19,7 @@ const mk = (attack: number, defence: number): ShipDesign => ({
   shipClass: 2,
   attack,
   defence,
-  range: 0xffffffff,
+  range: UINT32_MAX,
   refs: 50,
   name: "",
   capacity: 0,
@@ -52,7 +53,7 @@ const setup = () => {
     modules: 0,
     children: [],
     loaded: 0,
-    range: 0xffffffff,
+    range: UINT32_MAX,
     owner,
   });
   return { g, target, start, grp };

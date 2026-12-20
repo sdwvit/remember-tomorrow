@@ -5,6 +5,7 @@ import { fuelOf } from "../ai/equip";
 import { DESIGNS_PER_RACE } from "../ai/designs";
 import type { Galaxy, ShipDesign } from "../ai/model";
 import { loVal, newShipItem, type PlannerData } from "./planner";
+import { HI_VAL, ITEM_AMT, LO_IDX, LO_VAL, PER_EMPIRE, PER_LI, SUB_AMT, WORK } from "./nativeTables";
 import { unpaidProduction } from "./buildtime";
 import { factoryCount, queueShipOrder } from "./shiporders";
 import type { EconPlanet } from "./tickOutput";
@@ -199,7 +200,7 @@ export const BUILDING_NAMES = [...PROJECT_KINDS, COLONY_COMPLEX] as const;
 const LABORATORY = 6;
 /** DAT_00509fd0 value of the kind: the work (production units) its construction needs. */
 const workOf = (p: EconPlanet, kind: number, d: PlannerData): number =>
-  d.img.f(0x509fd0 + 4 * (d.img.i(0x509b90 + 4 * (kind + p.empire * 12)) * 0x6c + kind));
+  d.img.f(WORK + 4 * (d.img.i(LO_IDX + 4 * (kind + p.empire * PER_EMPIRE)) * PER_LI + kind));
 
 export type ProjectInfo = {
   name: string;
@@ -219,18 +220,18 @@ export const projectInfo = (p: EconPlanet, d: PlannerData, item: string): Projec
   }
   const k = Number(kind),
     m = d.img,
-    li = m.i(0x509b90 + 4 * (k + p.empire * 12));
+    li = m.i(LO_IDX + 4 * (k + p.empire * PER_EMPIRE));
   let production: string;
   if (k === LABORATORY) {
-    const v = m.f(0x50aaa0 + m.i(0x509ba8 + p.empire * 0x30) * 0x30);
+    const v = m.f(ITEM_AMT + 4 * (LABORATORY + m.i(LO_IDX + 4 * (LABORATORY + p.empire * PER_EMPIRE)) * PER_EMPIRE));
     production = `${Math.trunc(v)}.${Math.trunc((v - Math.trunc(v)) * 10)}`;
   } else {
-    production = String(Math.trunc(m.f(0x50aa88 + 4 * (k + li * 12))));
+    production = String(Math.trunc(m.f(ITEM_AMT + 4 * (k + li * PER_EMPIRE))));
   }
   const f54 = p.production;
   const costs: ProjectInfo["costs"] = [];
   for (let r = 0; r < 8; r++) {
-    const amount = Math.trunc(m.f(0x509e50 + 4 * (r * 0xc + li * 0x6c + k)));
+    const amount = Math.trunc(m.f(SUB_AMT + 4 * (r * PER_EMPIRE + li * PER_LI + k)));
     if (amount > 0) {
       costs.push({ label: COST_LABELS[r], amount });
     }
@@ -325,7 +326,7 @@ export const cancelProject = (p: EconPlanet, d: PlannerData, index: number): Pro
     return refuse(`no queued order at ${index}`);
   }
   if (!isShipOrderType(item.type)) {
-    p.freeStock = p.freeStock + d.img.f(0x509de4 + 4 * ((item.w8 ?? 0) * 0x6c + item.type));
+    p.freeStock = p.freeStock + d.img.f(HI_VAL + 4 * ((item.w8 ?? 0) * PER_LI + item.type));
   } else if (item.ship) {
     item.ship.design.refs = (item.ship.design.refs ?? 1) - 1;
   }
@@ -402,7 +403,7 @@ export const buildingInfo = (kind: number): BuildingInfo => {
 
 /** The cost the planet gets back when a building goes: DAT_00509fa0[item +8 * 0x6c + type] (0042c2a0), added to the stock f50. */
 const refundOf = (p: EconPlanet, item: EconPlanet["items"][number], d: PlannerData): number =>
-  d.img.f(0x509fa0 + 4 * ((item.w8 ?? 0) * 0x6c + item.type));
+  d.img.f(LO_VAL + 4 * ((item.w8 ?? 0) * PER_LI + item.type));
 
 const demolish = (p: EconPlanet, item: EconPlanet["items"][number], d: PlannerData): void => {
   p.freeStock = p.freeStock + refundOf(p, item, d);

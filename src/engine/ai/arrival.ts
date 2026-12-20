@@ -1,6 +1,7 @@
 // Fleet arrival handlers of the AI orders (c16_ai_orders): 0049cd80 and its children 0049c790, 0049c9f0, 0049cc50, 0049cd30, 0049d1b0, 0049ab80, plus the helpers 004aa520, 004aa380,
 // 004aa360, 004aa340, 004aad70, 004978c0, 00492a90. Debug logs (00485670) are dropped.
 // Everything the native code hands to the economy / script / UI is behind `OrderHost` (see below); the engine wires it, the default throws.
+import { INT32_MIN } from "./nativeInts";
 import type { DesignWorld } from "./bodies";
 import { removeFleet } from "./fleetops";
 import { hangarIsFull } from "./invasion";
@@ -470,7 +471,7 @@ export const arrivedInvader = (g: Galaxy, rng: MsvcRng, tick: number, host: Orde
           break;
         }
         let best = -1;
-        let bestValue = -0x80000000;
+        let bestValue = INT32_MIN;
         star.slots.forEach((s, i) => {
           if (
             s.owner !== NO_EMPIRE &&

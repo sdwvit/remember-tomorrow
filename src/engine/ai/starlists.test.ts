@@ -14,9 +14,12 @@ import {
   nearestOwnStar,
   partnersCover,
   starOpenTo,
+  UNREACHED,
 } from "./starlists";
 
-const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
+const scn = parseScenarioFull(
+  readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
+);
 const nodes = (head: ReturnType<typeof buildGalaxy>["starList"]) => {
   const out = [];
   for (let n = head; n; n = n.next) {
@@ -95,16 +98,16 @@ describe("distance list, nearest own star, average slot value (00498110 / 004979
     const g = buildGalaxy(scn);
     const home = g.stars.find((s) => s.presence.has(0))!;
     const l = buildDistList(g, home, 0)!;
-    const other = nodes(l).find((n) => n.dist > 0 && n.dist < 0x7fffffff)!.star;
+    const other = nodes(l).find((n) => n.dist > 0 && n.dist < UNREACHED)!.star;
     expect(l.star).toBe(home);
     expect(l.dist).toBe(0);
     const ns = nodes(l);
     for (let i = 1; i < ns.length; i++) {
-      if (ns[i].dist !== 0x7fffffff) {
+      if (ns[i].dist !== UNREACHED) {
         expect(ns[i].dist).toBeGreaterThanOrEqual(ns[i - 1].dist);
       }
     }
-    expect(ns.every((n) => n.flags === 1 || n.dist === 0x7fffffff || n.flags < 0)).toBe(true);
+    expect(ns.every((n) => n.flags === 1 || n.dist === UNREACHED || n.flags < 0)).toBe(true);
     expect(buildDistList(g, home, 0)).toBe(l);
     const l2 = buildDistList(g, other, 0);
     expect(g.distCache[0]).toBe(l2);

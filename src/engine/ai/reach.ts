@@ -1,4 +1,5 @@
 // StarIsReachable and the route search under it (c18_ai_reach): 004af0b0 (cached query), 004aeb80 (init), 004aed80 (recursive relaxation), 004aecc0 (result), 00487aa0 (blocking owners).
+import { AI_ROUTE_LIMIT, UINT32_MAX } from "./nativeInts";
 import type { Empire, Galaxy, Star } from "./model";
 import type { MsvcRng } from "../rng";
 import { partnersCover } from "./starlists";
@@ -18,6 +19,9 @@ export const noteBlockingOwners = (g: Galaxy, e: Empire, blockers: ReadonlySet<E
 
 /** 004aeb80 (from, to, e, maxLen): reset the route search: visited = e, destination, every star's route length = maxLen, origin = 0 with no predecessor.
  *  The partner list copy DAT_005b46a0 equals races[e].partners and is only read, so the race row is used directly. */
+/** The maximum route length 004aef10 gives empire e. */
+export const routeLimit = (g: Galaxy, e: Empire): number => (e !== g.player ? AI_ROUTE_LIMIT : UINT32_MAX);
+
 export const initRoute = (g: Galaxy, from: Star, to: Star, e: Empire, maxLen: number): void => {
   const r = g.reach;
   r.empire = e;
@@ -68,13 +72,13 @@ export const routeResult = (g: Galaxy): Star[] | null => {
   if (r.dest!.routePrev === null) {
     r.limit = 0;
   } else {
-    if (r.limit < 0x80000000) {
+    if (r.limit < AI_ROUTE_LIMIT) {
       path = [];
       for (let s: Star | null = r.dest; s !== null; s = s.routePrev) {
         path.unshift(s);
       }
     }
-    if (r.limit === 0xffffffff) {
+    if (r.limit === UINT32_MAX) {
       r.limit = 0;
     }
   }
@@ -96,7 +100,7 @@ export const starIsReachable = (
   if ((r.stamp !== tick || e !== c[0].e) && c[0].a !== null) {
     for (const x of c) {
       x.a = null;
-      x.e = 0xffffffff;
+      x.e = UINT32_MAX;
     }
     r.stamp = tick;
   }
@@ -113,7 +117,7 @@ export const starIsReachable = (
       last = i;
     }
   }
-  initRoute(g, a, b, e, e !== g.player ? 0x80000000 : 0xffffffff);
+  initRoute(g, a, b, e, routeLimit(g, e));
   relaxRoutes(g, e, a);
   const path = routeResult(g);
   let slot = last + 1;

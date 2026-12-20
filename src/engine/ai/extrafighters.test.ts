@@ -10,6 +10,7 @@ import { createFleet } from "./fleetops";
 import { buildGalaxy } from "./galaxy";
 import { addPlan } from "./plans";
 import { type ShipDesign, type ShipGroup } from "./model";
+import { UINT32_MAX } from "./nativeInts";
 
 const mk = (attack: number, defence: number): ShipDesign => ({
   id: 1,
@@ -18,7 +19,7 @@ const mk = (attack: number, defence: number): ShipDesign => ({
   shipClass: 2,
   attack,
   defence,
-  range: 0xffffffff,
+  range: UINT32_MAX,
   refs: 5,
   name: "",
   capacity: 0,
@@ -69,7 +70,7 @@ describe("0049e380 removeExtraDefenders", () => {
       modules: 0,
       children: [],
       loaded: 0,
-      range: 0xffffffff,
+      range: UINT32_MAX,
       owner: 0,
     });
     const f = createFleet(g, [grp(), grp(), grp()], star);

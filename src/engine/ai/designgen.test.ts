@@ -7,6 +7,7 @@ import { generateShipDesigns } from "./designgen";
 import { buildGalaxy } from "./galaxy";
 import { setDesign } from "./designs";
 import type { ShipDesign } from "./model";
+import { UINT32_MAX } from "./nativeInts";
 
 const mk = (shipClass: number, attack: number, defence: number): ShipDesign => ({
   id: 1,
@@ -15,7 +16,7 @@ const mk = (shipClass: number, attack: number, defence: number): ShipDesign => (
   shipClass,
   attack,
   defence,
-  range: 0xffffffff,
+  range: UINT32_MAX,
   refs: 1,
   name: "",
   capacity: 0,

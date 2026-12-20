@@ -2,7 +2,7 @@
 // createDesign (00406240). The engine (wiring.ts) installs the result as `designContext` before every AI step.
 import { designModeOf } from "./tuning";
 import type { MsvcRng } from "../rng";
-import { BODY_TECH_GLOBAL, type DesignWorld } from "./bodies";
+import { BODY_TECH_GLOBAL, TECH_GLOBAL, type DesignWorld } from "./bodies";
 import { BODY_TABLE } from "./bodyTable";
 import type { CreateEnv } from "./createDesign";
 import { EQUIPMENT } from "./equip";
@@ -10,17 +10,10 @@ import { fitValue } from "./fitmap";
 import type { DesignContext } from "./designs";
 import type { Empire, Galaxy } from "./model";
 
-/** The tech whose researched flag unlocks each body type: the native globals DAT_005868xx hold these tech objects, set by name in 0048a930. */
-const BODY_TECH_NAME: Readonly<Record<number, string>> = {
-  0x5868d0: "INTERCEPTOR",
-  0x5868e4: "HEAVYFIGHTER",
-  0x5868e0: "SHUTTLE",
-  0x5868c4: "LIGHTCRUISER",
-  0x5868d8: "HEAVYCRUISER",
-  0x5868e8: "LINEARCRUISER",
-  0x5868c8: "DREDNOUGHT",
-  0x5868dc: "BATTLEPLATFORM",
-};
+/** The tech name of each native tech global (TECH_GLOBAL reversed). */
+const BODY_TECH_NAME: Readonly<Record<number, string>> = Object.fromEntries(
+  Object.entries(TECH_GLOBAL).map(([name, global]) => [global, name]),
+);
 
 /** The tech that unlocks each body type number (types without one, 0, 4 and 9, are always available). */
 export const BODY_TYPE_TECH: Readonly<Record<number, string>> = Object.fromEntries(

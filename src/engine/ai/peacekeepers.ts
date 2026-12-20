@@ -3,7 +3,7 @@ import { createFleet, removeFleet, setFleetRoute } from "./fleetops";
 import { type Empire, type Galaxy } from "./model";
 import { nearestFreeKeeper, starUrgency } from "./defenders";
 import { fatal } from "./fatal";
-import { initRoute, relaxRoutes, routeResult } from "./reach";
+import { initRoute, routeLimit, relaxRoutes, routeResult } from "./reach";
 import { fleetStrength, winProbability } from "./strength";
 import { GroupKind as K, GroupState as S } from "./model";
 import { intersects } from "./empireSet";
@@ -65,7 +65,7 @@ export function processPeaceMakers(
     }
     const { fleet, group } = found;
     const from = fleet.star!;
-    initRoute(g, from, best, e, e !== g.player ? 0x80000000 : 0xffffffff);
+    initRoute(g, from, best, e, routeLimit(g, e));
     relaxRoutes(g, e, from);
     const route = routeResult(g);
     if (route === null) {

@@ -1,4 +1,5 @@
 // Fleet record operations of the native game (c18/fleets). Lists keep native order, see model.ts.
+import { UINT32_MAX } from "./nativeInts";
 import { fatal } from "./fatal";
 import { logMessage, MESSAGE_KIND, purgeFleetMessages } from "./messages";
 import { NO_EMPIRE, type Empire, type Fleet, type Galaxy, type ShipGroup, type Star } from "./model";
@@ -131,7 +132,7 @@ export function setFleetRoute(g: Galaxy, fleet: Fleet, route: readonly Star[]): 
       fleet.dest = null;
       return;
     }
-    let minRange = 0xffffffff;
+    let minRange = UINT32_MAX;
     for (const s of fleet.groups) {
       if (s.range! < minRange) {
         minRange = s.range!;

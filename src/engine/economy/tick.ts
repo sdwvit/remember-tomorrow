@@ -7,6 +7,7 @@
 //   5c-3b tail: planet_idle (g_00423800, the planner that appends the type-119 item) is a hook; message/ship parts need fleets
 // Planets must be passed in native order (reverse star order, see king_planets.json rule) because the balance phase scans
 // "the other planets of the empire" in array order.
+import { ITEM_AMT, PER_EMPIRE } from "./nativeTables";
 import { tickCountPositive, tickFoodBalance, tickStockPay } from "./tickBalance";
 import { computeNeed, NeedTables, planetIdle, type PlannerData } from "./planner";
 import { payItemSublist, shareStock } from "./tickQueue";
@@ -140,6 +141,6 @@ export function growTowardTypeCaps(planet: EconPlanet, typeRecord: DataView | un
 function finishedItem(order: Item, img: PlannerData["img"]): Item {
   const k = order.type - PROJECT_ORDER_TYPE;
   const li = order.w8 ?? 0;
-  const costs = k < 12 && k in KIND ? [{ kind: KIND[k], amt: img.f(0x50aa88 + 4 * (k + li * 12)) }] : null;
+  const costs = k < 12 && k in KIND ? [{ kind: KIND[k], amt: img.f(ITEM_AMT + 4 * (k + li * PER_EMPIRE)) }] : null;
   return { type: k, costs, ...(order.w8 ? { w8: order.w8 } : {}) };
 }

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { MsvcRng } from "../rng";
 import { genRand, type PlanetGenRows } from "./planetGen";
+import { ITEM_AMT } from "./nativeTables";
 
 // Rows from Remember.exe .data (DAT_004e1c80 rows 0 and 1, DAT_004e1ce0).
 const rows: PlanetGenRows = {
@@ -67,7 +68,7 @@ it("genPlanet rebuilds all 50 constructor records and queues (before the first t
   const tableBuf = Buffer.from(pre.tableHex, "hex");
   const itemAmt = new Float64Array(12);
   for (let i = 0; i < 12; i++) {
-    itemAmt[i] = tableBuf.readFloatLE(0x50aa88 - pre.tableBase + 4 * i);
+    itemAmt[i] = tableBuf.readFloatLE(ITEM_AMT - pre.tableBase + 4 * i);
   }
   const typeRec: Record<number, number[]> = {};
   for (const p of pre.planets) {

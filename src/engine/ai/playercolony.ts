@@ -1,5 +1,6 @@
 // Automatic orders for the PLAYER's idle colony ships: every step the AI driver gives them a colony target, the way it does for the AI races (native 0049ba50 -> 0049b850).
 // Debug logs are dropped.
+import { UINT32_MAX } from "./nativeInts";
 import type { AiCtx } from "./aictx";
 import type { Empire, Fleet } from "./model";
 import { NO_EMPIRE } from "./model";
@@ -9,7 +10,7 @@ import { arriveHere, findPayingStar, resetOrders, routeTo, setOrders } from "./o
 import { setFleetRoute } from "./fleetops";
 import { pickTargetStar } from "./targets";
 
-const NO_RANGE_LIMIT = 0xffffffff;
+const NO_RANGE_LIMIT = UINT32_MAX;
 
 /** The shortest jump range among the groups of a fleet (native 004aa7b0). */
 const shortestRange = (fleet: Fleet): number =>

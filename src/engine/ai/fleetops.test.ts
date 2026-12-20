@@ -7,9 +7,14 @@ import {} from "./model";
 import type { ShipDesign, ShipGroup } from "./model";
 import { addFleetToStar, createFleet, moveToTransit, removeFleet, setFleetRoute } from "./fleetops";
 import { logMessage } from "./messages";
+import { UINT32_MAX } from "./nativeInts";
 
 const g0 = () =>
-  buildGalaxy(parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"))), [], 6);
+  buildGalaxy(
+    parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"))),
+    [],
+    6,
+  );
 const design = (range: number): ShipDesign => ({
   id: 1,
   invasionModules: 0,
@@ -75,7 +80,7 @@ describe("fleet ops", () => {
     expect(f.route).toEqual([]);
     expect(g.messages.count).toBe(1);
     expect(g.messages.texts[0]).toContain(s.name);
-    f.groups[0].range = 0xffffffff;
+    f.groups[0].range = UINT32_MAX;
     setFleetRoute(g, f, [s, next]);
     expect(f.route).toEqual([next]);
     expect(s.fleets).not.toContain(f);

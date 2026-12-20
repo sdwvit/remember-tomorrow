@@ -9,6 +9,7 @@ import { buildGalaxy } from "./galaxy";
 import { setDesign } from "./designs";
 import { winProbability } from "./strength";
 import type { ShipDesign, ShipGroup } from "./model";
+import { UINT32_MAX } from "./nativeInts";
 
 const mk = (attack: number, defence: number): ShipDesign => ({
   id: 1,
@@ -17,7 +18,7 @@ const mk = (attack: number, defence: number): ShipDesign => ({
   shipClass: 2,
   attack,
   defence,
-  range: 0xffffffff,
+  range: UINT32_MAX,
   refs: 1,
   name: "",
   capacity: 0,
@@ -28,9 +29,7 @@ const mk = (attack: number, defence: number): ShipDesign => ({
 describe("0049df80 buildDangerFleet", () => {
   it("puts the free fighters on guard, then queues plans until the defence wins", () => {
     const g = buildGalaxy(
-      parseScenarioFull(
-        readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
-      ),
+      parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"))),
       [],
       6,
     );
@@ -49,7 +48,7 @@ describe("0049df80 buildDangerFleet", () => {
       modules: 0,
       children: [],
       loaded: 0,
-      range: 0xffffffff,
+      range: UINT32_MAX,
       owner: 0,
     };
     createFleet(g, [grp], star).owner = 0;
@@ -60,13 +59,6 @@ describe("0049df80 buildDangerFleet", () => {
     const plans = g.ai[0].plans.q0.flatMap((b) => b.nodes);
     expect(plans.length).toBeGreaterThan(0);
     expect(plans.every((n) => n.flag === 3 && n.target === star)).toBe(true);
-    expect(
-      winProbability(
-        star.force[8] + star.force[0],
-        star.force[9] + star.force[1],
-        1,
-        1,
-      ),
-    ).toBeGreaterThan(499);
+    expect(winProbability(star.force[8] + star.force[0], star.force[9] + star.force[1], 1, 1)).toBeGreaterThan(499);
   });
 });

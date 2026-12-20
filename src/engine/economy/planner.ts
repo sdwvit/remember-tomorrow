@@ -3,6 +3,7 @@
 // Decides what the planet builds next, pays for it out of f50 and appends a ship item (type 0x6f + kind) with its sub-list.
 // Numeric note: the exe keeps intermediate results on the x87; here intermediates are doubles, stores to the planet record are float32.
 // Hooks the engine fills in (PlannerData): `aiShipToBuild` = g_004230e0 + 004234c0 (the AI takes a planned ship for a non-local empire, shiporders.ts), `selectedPlanet` = the UI selection global of g_00422ef0.
+import { ITEM_AMT, LO_IDX, LO_VAL, PER_EMPIRE, PER_LI, SUB_AMT, WORK } from "./nativeTables";
 import type { EconPlanet, Item, SubNode } from "./tickOutput";
 import { PROJECT_ORDER_TYPE } from "./itemTypes";
 
@@ -133,19 +134,19 @@ const trunc = Math.trunc;
 export function newShipItem(p: EconPlanet, k: number, d: PlannerData): Item {
   const m = d.img,
     e = p.empire;
-  const li = m.i(0x509b90 + 4 * (k + e * 12));
-  const sub: SubNode[] = [{ kind: 0, amt: m.f(0x509e50 + 4 * (li * 0x6c + k)) }];
+  const li = m.i(LO_IDX + 4 * (k + e * PER_EMPIRE));
+  const sub: SubNode[] = [{ kind: 0, amt: m.f(SUB_AMT + 4 * (li * PER_LI + k)) }];
   for (let kind = 1; kind < 7; kind++) {
     sub.unshift({
       kind,
-      amt: m.f(0x509e50 + 4 * (kind * 0xc + li * 0x6c + k)),
+      amt: m.f(SUB_AMT + 4 * (kind * PER_EMPIRE + li * PER_LI + k)),
     });
   }
-  sub.unshift({ kind: 8, amt: m.f(0x509fd0 + 4 * (li * 0x6c + k)) });
+  sub.unshift({ kind: 8, amt: m.f(WORK + 4 * (li * PER_LI + k)) });
   return { type: k + 0x6f, costs: null, w8: li, sub, mark: 0 };
 }
 export const loVal = (m: Img, k: number, e: number) =>
-  m.f(0x509fa0 + 4 * (m.i(0x509b90 + 4 * (k + e * 12)) * 0x6c + k));
+  m.f(LO_VAL + 4 * (m.i(LO_IDX + 4 * (k + e * PER_EMPIRE)) * PER_LI + k));
 
 const itemsOfKind = (p: EconPlanet, kind: number): number =>
   p.items.filter((it) => it.type === kind || it.type === kind + PROJECT_ORDER_TYPE).length;
@@ -234,20 +235,20 @@ const automatonLimit = (p: EconPlanet, count: Int32Array): number => {
 const factoryPaysBack = (p: EconPlanet, all: EconPlanet[], d: PlannerData, kind: number, q64: number): boolean => {
   const m = d.img,
     e = p.empire;
-  const factoryIndex = m.i(0x509b90 + 4 * (8 + e * 12));
-  const work = m.f(0x509fd0 + 4 * (m.i(0x509b90 + 4 * (kind + e * 12)) * 0x6c + kind));
+  const factoryIndex = m.i(LO_IDX + 4 * (8 + e * PER_EMPIRE));
+  const work = m.f(WORK + 4 * (m.i(LO_IDX + 4 * (kind + e * PER_EMPIRE)) * PER_LI + kind));
   const rate = p.production;
   const selected = d.selectedPlanet?.() ?? all[0];
   let wait = 0;
   if (selected) {
-    const cost = trunc(m.f(0x509fa0 + 4 * (m.i(0x509b90 + 4 * (8 + selected.empire * 12)) * 0x6c + 8)));
+    const cost = trunc(m.f(LO_VAL + 4 * (m.i(LO_IDX + 4 * (8 + selected.empire * PER_EMPIRE)) * PER_LI + 8)));
     const stock = selected.freeStock - 10;
     if (!(cost <= stock)) {
       wait = (cost - stock) / (selected.population / 600);
     }
   }
-  const a = m.f(0x509fa0 + 4 * (factoryIndex * 0x6c + 20)) / rate;
-  const b = (work * q64) / (trunc(m.f(0x50aaa8 + factoryIndex * 0x30)) + rate);
+  const a = m.f(LO_VAL + 4 * (factoryIndex * PER_LI + 20)) / rate;
+  const b = (work * q64) / (trunc(m.f(ITEM_AMT + 4 * (8 + factoryIndex * PER_EMPIRE))) + rate);
   return a + b + wait < (work * q64) / rate;
 };
 
@@ -360,13 +361,13 @@ export function planetIdle(p: EconPlanet, n: NeedTables, all: EconPlanet[], d: P
         kind = picked ?? 6;
       } else {
         if (
-          trunc(m.f(0x50aaa4 + m.i(0x509b90 + 4 * (7 + e * 12)) * 0x30)) + yields[5] <=
+          trunc(m.f(ITEM_AMT + 4 * (7 + m.i(LO_IDX + 4 * (7 + e * PER_EMPIRE)) * PER_EMPIRE))) + yields[5] <=
           d.types[I(8)].getFloat32(0x3c, true)
         ) {
           kind = 7;
         }
-        const li = m.i(0x509b90 + 4 * (kind + e * 12));
-        q64 = Math.max(2, trunc((limit - yields[5]) / trunc(m.f(0x50aa88 + 4 * (kind + li * 0xc)))));
+        const li = m.i(LO_IDX + 4 * (kind + e * PER_EMPIRE));
+        q64 = Math.max(2, trunc((limit - yields[5]) / trunc(m.f(ITEM_AMT + 4 * (kind + li * PER_EMPIRE)))));
       }
     } else {
       n.flags[needed + e * 9] = 0;

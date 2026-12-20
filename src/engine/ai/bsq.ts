@@ -1,5 +1,6 @@
 // Best-target scoring of the invasion planner (c15_ai_invasion): 00496860, 004968d0 ("BSQ", the value of a star as an invasion target for one empire), 00496f70 and 00496fd0 (best target over the sorted-star list).
 // Debug logs (00485670) are dropped. The temporary star changes of 004968d0 (all slots owned by the empire, own value list) are undone before it returns, as natively.
+import { INT32_MIN } from "./nativeInts";
 import type { MsvcRng } from "../rng";
 import type { DesignWorld } from "./bodies";
 import { selectLargeBody } from "./bodies";
@@ -55,10 +56,7 @@ const attackOf = (d: ShipDesign | null): number => (d === null ? 0 : shipStrengt
 /** The sum of the star's slot values as `e` sees them: enemy slots count 1.5x, own slots at a contested star 3x, plus the planet quality; allied slots count a quarter; only positive terms add. */
 const slotValueSum = (g: Galaxy, star: Star, e: Empire): number => {
   const row = g.races[e];
-  let idx = Math.max(
-    0,
-    firstPlanetIndex(g, star),
-  );
+  let idx = Math.max(0, firstPlanetIndex(g, star));
   let sum = 0;
   for (const slot of star.slots) {
     if (slot.owner !== NO_EMPIRE) {
@@ -227,13 +225,13 @@ export const bestInvasionTarget = (
   e: Empire,
   anyOwner: boolean,
 ): { star: Star | null; value: number } => {
-  let best = -0x80000000;
+  let best = INT32_MIN;
   let result: Star | null = null;
   buildSortedStarList(g, e);
   const row = g.races[e];
   for (let n = g.starList; n !== null; n = n.next) {
     const star = n.star;
-    let value = -0x80000000;
+    let value = INT32_MIN;
     if (star.knownBy.has(e)) {
       let candidate = false;
       let foreign = -1;
@@ -260,7 +258,7 @@ export const bestInvasionTarget = (
         }
       }
       const head = g.ai[e].invasions[0];
-      if (head !== undefined && head.primary && head.target === star && -0x80000000 < value) {
+      if (head !== undefined && head.primary && head.target === star && INT32_MIN < value) {
         head.value = value;
       }
     }

@@ -6,11 +6,15 @@ import { MsvcRng } from "../rng";
 import { buildGalaxy } from "./galaxy";
 import { NO_EMPIRE } from "./model";
 import { evaluateStar, pickTargetStar } from "./targets";
+import { INT32_MIN } from "./nativeInts";
+import { UNREACHED } from "./starlists";
 
 const scn = parseScenarioFull(
   readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
 );
-const fx = JSON.parse(readFileSync(resolve(__dirname, "../../../tools/native-save/fixtures/king/king_planets.json"), "utf8"));
+const fx = JSON.parse(
+  readFileSync(resolve(__dirname, "../../../tools/native-save/fixtures/king/king_planets.json"), "utf8"),
+);
 const galaxy = (known = false) => {
   const g = buildGalaxy(scn);
   if (known) {
@@ -67,35 +71,35 @@ describe("004972f0 pickTargetStar", () => {
   it("nothing is known at game start: no candidate, and the home star has no neutral slot", () => {
     const g = galaxy();
     const home = g.stars.find((s) => s.presence.has(0))!;
-    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, 0x7fffffff)).toEqual({
+    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, UNREACHED)).toEqual({
       star: null,
-      value: -0x80000000,
+      value: INT32_MIN,
       cls: 0x6f,
     });
   });
   it("with the stars known it picks a neutral star, deterministic, a second call agrees", () => {
     const g = galaxy(true);
     const home = g.stars.find((s) => s.presence.has(0))!;
-    const a = pickTargetStar(g, new MsvcRng(1), 1, 0, home, 0x7fffffff);
+    const a = pickTargetStar(g, new MsvcRng(1), 1, 0, home, UNREACHED);
     expect(a.star).not.toBeNull();
     expect(a.cls).toBeLessThan(9);
     const g2 = galaxy(true);
-    const b = pickTargetStar(g2, new MsvcRng(1), 1, 0, g2.stars[home.id], 0x7fffffff);
+    const b = pickTargetStar(g2, new MsvcRng(1), 1, 0, g2.stars[home.id], UNREACHED);
     expect(b.star?.id).toBe(a.star!.id);
     expect(b.value).toBe(a.value);
   });
   it("with a hostility test a peaceful race's fleet leaves a star open, a hostile one closes it", () => {
     const g = galaxy(true);
     const home = g.stars.find((s) => s.presence.has(0))!;
-    const first = pickTargetStar(g, new MsvcRng(1), 1, 0, home, 0x7fffffff, () => false).star!;
+    const first = pickTargetStar(g, new MsvcRng(1), 1, 0, home, UNREACHED, () => false).star!;
     const visitor = g.races.findIndex((_, i) => i !== 0 && !g.races[0].allies.has(i) && !g.races[0].enemies.has(i));
     first.fleetOwners.add(visitor);
     g.starList = null;
-    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, 0x7fffffff, () => false).star).toBe(first);
+    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, UNREACHED, () => false).star).toBe(first);
     g.starList = null;
-    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, 0x7fffffff, (o) => o === visitor).star).not.toBe(first);
+    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, UNREACHED, (o) => o === visitor).star).not.toBe(first);
     g.starList = null;
-    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, 0x7fffffff).star).not.toBe(first);
+    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, UNREACHED).star).not.toBe(first);
   });
   it("maxDist 0 leaves only the start star: nothing to pick, falls back to the from star evaluation", () => {
     const g = galaxy(true);

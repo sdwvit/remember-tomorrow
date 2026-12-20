@@ -2,6 +2,7 @@
 // web game's extra planets, and the inputs scenarioEconomy.ts constructs every start planet from.
 import type { MsvcRng } from "../rng";
 import { genPlanet, type PlanetGenData, type PlanetGenRows } from "./planetGen";
+import { ITEM_AMT, PER_EMPIRE, START_STOCK } from "./nativeTables";
 import { unhex, type EconSnapshot } from "./state";
 import type { EconPlanet, TickOutTables } from "./tickOutput";
 import { PLANET_TYPE } from "../nativeWords";
@@ -21,7 +22,10 @@ const TYPE_INDEX: Record<string, number> = {
 };
 
 /** The constructor's inputs, all from the shared economy data: rows (Remember.exe .data), the type records, the item tables. */
-export const planetGenDataOf = (econ: Pick<EconSnapshot, "tables" | "planetTypes">, t: TickOutTables): PlanetGenData | null => {
+export const planetGenDataOf = (
+  econ: Pick<EconSnapshot, "tables" | "planetTypes">,
+  t: TickOutTables,
+): PlanetGenData | null => {
   const typeRec: Record<number, number[]> = { ...econ.planetTypes };
   // no poor planet (type 1) was ever captured to copy the type record from; types 0 and 2 carry identical records, so a poor planet uses them too (approximation)
   typeRec[1] ??= typeRec[2] ?? typeRec[0];
@@ -33,11 +37,11 @@ export const planetGenDataOf = (econ: Pick<EconSnapshot, "tables" | "planetTypes
   const f32 = (a: number) => dv.getFloat32(a - econ.tables.base, true);
   return {
     rows: ROWS,
-    template: Array.from({ length: 9 }, (_, k) => f32(0x50abac + 4 * k)), // DAT_0050abac: the starting stock
+    template: Array.from({ length: 9 }, (_, k) => f32(START_STOCK + 4 * k)), // the starting stock
     typeRec,
     loVal: t.loVal,
     loIdx: t.loIdx,
-    itemAmt: Float64Array.from({ length: 12 }, (_, i) => f32(0x50aa88 + 4 * i)),
+    itemAmt: Float64Array.from({ length: PER_EMPIRE }, (_, i) => f32(ITEM_AMT + 4 * i)),
   };
 };
 
