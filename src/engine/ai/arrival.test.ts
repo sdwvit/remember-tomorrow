@@ -223,4 +223,22 @@ describe("004aad70", () => {
     applyPartnerRange(g, s, f);
     expect(f.groups[0].range).toBe(9);
   });
+  it("level 3 toward a race at the star repairs the groups and their children; level 2 and the own race only refuel", () => {
+    const g = g0();
+    const s = g.stars[0];
+    const damaged = () => grp(1, 0, null, { range: 1, count: 3, children: [grp(1, 0, null, { count: 2 })] });
+    const f: Fleet = createFleet(g, [damaged()], s);
+    const owner = f.groups[0].owner!;
+    const other = owner === 2 ? 3 : 2;
+    g.races[owner].partners = Array(9).fill(0);
+    g.races[owner].partners[owner] = 3;
+    g.races[owner].partners[other] = 2;
+    s.presence = new Set([owner, other]);
+    applyPartnerRange(g, s, f);
+    expect(f.groups[0]).toMatchObject({ range: 9, count: 3 });
+    g.races[owner].partners[other] = 3;
+    applyPartnerRange(g, s, f);
+    expect(f.groups[0].count).toBe(10);
+    expect(f.groups[0].children[0].count).toBe(10);
+  });
 });

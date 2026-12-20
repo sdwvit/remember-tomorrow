@@ -25,8 +25,8 @@ import {
 import type { DiplomacyEntry } from "../../../engine/diplomacy";
 import { assetUrl } from "../../../lib/assetUrl";
 
-// What the partnership level gives: 0 nothing, 1 no fighting, 2 and up refuelling at their stars (004aadd0).
-const AGREEMENT_LABEL = ["None", "No fighting", "Refuels your ships"];
+// What the partnership level gives, in the words of the treaty dialog (rtq rule #104): 1 early-warning data, 2 refuelling (004aadd0), 3 and up repair as well.
+const AGREEMENT_LABEL = ["None", "Early-warning data", "Refuels your ships", "Repairs and refuels your ships"];
 
 // A list row: another empire, or our own (`own`: it has no relations with itself, so every relation field is empty and every action off).
 type Row = DiplomacyEntry & { own?: boolean };
@@ -222,10 +222,10 @@ const Audience = ({
               </span>
               <span
                 className="dip__tip"
-                title={t("Level 1: no fighting, shared stars. Level 2 and up: your fleets refuel at their stars.")}
+                title={t("Level 1: they share the stars they know. Level 2: your fleets refuel at their stars. Level 3: they are repaired there too.")}
               >
                 <Text className="dip__label">{t("Agreement level")}</Text>
-                <Text className="dip__value is-wide">{t(AGREEMENT_LABEL[Math.min(e.partnerLevel ?? 0, 2)])}</Text>
+                <Text className="dip__value is-wide">{t(AGREEMENT_LABEL[Math.min(e.partnerLevel ?? 0, 3)])}</Text>
               </span>
             </div>
           )}

@@ -213,23 +213,30 @@ export const loadDescentModules = (g: Galaxy, fleet: Fleet, race: Empire): boole
   return loaded;
 };
 
-/** 004aad70(star, fleet): every group whose race has a partner level above 1 towards an empire present at the star gets its jump range back from the design (+0x18 = design +0x2c). */
+/** 004aad70(star, fleet): every group whose race has a partner level above 1 towards an empire present at the star gets its jump range back from the design (+0x18 = design +0x2c).
+ *  Not native: at partner level 3 or more toward another empire present at the star the group (and its escort children) is also repaired to its design's health,
+ *  as the treaty dialog promises at that level ("to repair and refuel your ships"). The own race's level (3, from the own allies bit) does not count for repair. */
 export const applyPartnerRange = (g: Galaxy, star: Star, fleet: Fleet): void => {
   const presence = star.presence;
   // the answer depends only on the group's owner (a fleet's groups mostly share one): kept for the last owner asked within this call
   let lastOwner: Empire | undefined;
   let lastPartnered = false;
+  let lastRepairs = false;
   for (const grp of fleet.groups) {
     const owner = grp.owner!;
     if (owner !== lastOwner) {
       lastOwner = owner;
       lastPartnered = false;
+      lastRepairs = false;
       const levels = g.races[owner].partners;
       if (levels.length < 0x20) {
         for (let i = 0; i < levels.length; i++) {
           if (levels[i] > 1 && presence.has(i)) {
             lastPartnered = true;
-            break;
+            if (levels[i] >= 3 && i !== owner) {
+              lastRepairs = true;
+              break;
+            }
           }
         }
       }
@@ -237,6 +244,17 @@ export const applyPartnerRange = (g: Galaxy, star: Star, fleet: Fleet): void => 
     if (lastPartnered) {
       grp.range = grp.design.range!;
     }
+    if (lastRepairs) {
+      repairGroup(grp);
+    }
+  }
+};
+
+/** Not native: a group and its children back to their design's health (a group that holds more than one ship's health keeps it). */
+const repairGroup = (grp: Fleet["groups"][number]): void => {
+  grp.count = Math.max(grp.count, grp.design.health);
+  for (const child of grp.children) {
+    repairGroup(child);
   }
 };
 

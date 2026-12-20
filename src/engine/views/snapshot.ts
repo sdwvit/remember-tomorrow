@@ -85,6 +85,16 @@ const diplomacyView = (ctx: EngineCtx): DiplomacyView => {
   };
 };
 
+/**
+ * The stars the local empire knows. Not native: a race with a military agreement (partnership level 1 or more) shares its deep-space early-warning data, as the treaty
+ * dialog promises, so the stars it knows show as known too. Only the view: the galaxy's knownBy (scouting, routes, the AI) is the local empire's own knowledge.
+ */
+export const knownStarsOf = (g: EngineCtx["galaxy"]): number[] => {
+  const levels = g.races[g.player]?.partners ?? [];
+  const sharing = levels.flatMap((level, e) => (e !== g.player && level >= 1 ? [e] : []));
+  return g.stars.filter((s) => s.knownBy.has(g.player) || sharing.some((e) => s.knownBy.has(e))).map((s) => s.id);
+};
+
 /** The whole visible state (before it is frozen). */
 export function buildSnapshot(ctx: EngineCtx): Snapshot {
   ctx.refreshTotal();
@@ -103,7 +113,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
       technologyScale: ctx.header.technologyScale,
     },
     stars: ctx.stars,
-    knownStars: ctx.galaxy.stars.filter((s) => s.knownBy.has(ctx.galaxy.player)).map((s) => s.id),
+    knownStars: knownStarsOf(ctx.galaxy),
     diplomacy: diplomacyView(ctx),
     scientificExchange: !!ctx.galaxy.scientificExchange,
     separateColonyFleets: !!ctx.galaxy.separateColonyFleets,
