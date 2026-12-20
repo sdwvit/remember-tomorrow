@@ -35,10 +35,10 @@ it("constructor draws reproduce the multipliers and the int row of all 50 KING p
     const g = genRand(rng, p.type, rows);
     const b = Buffer.from(p.rawHex, "hex");
     expect(
-      diff([g.fac, g.fb0, g.fb4], [b.readFloatLE(0xac), b.readFloatLE(0xb0), b.readFloatLE(0xb4)]),
+      diff([g.prodMod, g.sciMod, g.popMod], [b.readFloatLE(0xac), b.readFloatLE(0xb0), b.readFloatLE(0xb4)]),
       `planet ${i} mult`,
     ).toBeNull();
-    expect(g.ints, `planet ${i} ints`).toEqual(Array.from({ length: 12 }, (_, k) => b.readInt32LE(0x7c + 4 * k)));
+    expect(g.kindCaps, `planet ${i} kind caps`).toEqual(Array.from({ length: 12 }, (_, k) => b.readInt32LE(0x7c + 4 * k)));
   });
 });
 

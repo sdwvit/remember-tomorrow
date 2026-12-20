@@ -1,37 +1,37 @@
-// Planet constructor, rand-driven part: port of g_00424250 (modules/c03_shipclass/fn_00424250.c) up to the three multipliers and the 12-int row.
-// Draw order per planet of type s_8 (planet type index: 0 rich, 1 poor, 2.. normal):
-//   s_8 >= 2: five draws for ints[0..4] (draw % 100 < 30 keeps the table value, else 0; slot 4 is only kept when slot 0 is 0)
-//   s_8 == 0: three draws, each % 100 < 50 sets multiplier i to 1.3 / 1.2 / 1.2 (poor: 0.7 / 0.8 / 0.8)
-//   s_8 >= 2: per multiplier: draw % 100 < 30 -> 1.05 else a second draw % 100 < 50 -> 0.95 else stays 1.0
+// Planet constructor, rand-driven part: port of g_00424250 (modules/c03_shipclass/fn_00424250.c) up to the three modifiers and the 12 kind caps.
+// Draw order per planet type (0 rich, 1 poor, 2.. normal):
+//   normal: five draws for kindCaps[0..4] (draw % 100 < 30 keeps the table value, else 0; cap 4 is only kept when cap 0 is 0)
+//   rich / poor: three draws, each % 100 < 50 sets its modifier to 1.3 / 1.2 / 1.2 (poor: 0.7 / 0.8 / 0.8)
+//   normal: per modifier: draw % 100 < 30 -> 1.05 else a second draw % 100 < 50 -> 0.95 else stays 1.0
 import type { MsvcRng } from "../rng";
 import { EconPlanet, PER_EMPIRE, PER_LI, type Item } from "./tickOutput";
 
 export type PlanetRand = {
-  ints: number[];
-  fac: number;
-  fb0: number;
-  fb4: number;
+  kindCaps: number[];
+  prodMod: number;
+  sciMod: number;
+  popMod: number;
 };
 
 // static rows from Remember.exe .data: DAT_004e1c80 (rows for planet types 0 and 1, 12 ints each) and DAT_004e1ce0 (the row normal planets draw from)
 export type PlanetGenRows = { fixed: number[][]; drawn: number[] };
 
 export function genRand(rng: MsvcRng, type: number, rows: PlanetGenRows): PlanetRand {
-  const roll = (pct: number) => rng.rand() % 100 < pct;
+  const chance = (percent: number) => rng.rand() % 100 < percent;
   if (type < 2) {
-    const m = type === 0 ? [1.3, 1.2, 1.2] : [0.7, 0.8, 0.8];
-    const [fac, fb0, fb4] = m.map((v) => (roll(50) ? v : 1));
-    return { ints: [...rows.fixed[type]], fac, fb0, fb4 };
+    const bonuses = type === 0 ? [1.3, 1.2, 1.2] : [0.7, 0.8, 0.8];
+    const [prodMod, sciMod, popMod] = bonuses.map((bonus) => (chance(50) ? bonus : 1));
+    return { kindCaps: [...rows.fixed[type]], prodMod, sciMod, popMod };
   }
-  const ints = [...rows.drawn];
-  for (let i = 0; i < 5; i++) {
-    // every slot draws; slot 4 is only kept when slot 0 is 0
-    if (!roll(30) || (i === 4 && ints[0] !== 0)) {
-      ints[i] = 0;
+  const kindCaps = [...rows.drawn];
+  for (let kind = 0; kind < 5; kind++) {
+    // every kind draws; cap 4 is only kept when cap 0 is 0
+    if (!chance(30) || (kind === 4 && kindCaps[0] !== 0)) {
+      kindCaps[kind] = 0;
     }
   }
-  const [fac, fb0, fb4] = [0, 1, 2].map(() => (roll(30) ? 1.05 : roll(50) ? 0.95 : 1));
-  return { ints, fac, fb0, fb4 };
+  const [prodMod, sciMod, popMod] = [0, 1, 2].map(() => (chance(30) ? 1.05 : chance(50) ? 0.95 : 1));
+  return { kindCaps, prodMod, sciMod, popMod };
 }
 
 // ---- the whole constructor (g_00424250 + the item queue of g_00424db0) --------------------------------------------------------------------------
@@ -68,10 +68,10 @@ export function genPlanet(rng: MsvcRng, type: number, empire: number, d: PlanetG
   d.typeRec[type].forEach((v, k) => e.setTypeStat(k, v));
   d.template.forEach((v, k) => e.setStock(k, v));
   e.automatonMode = 1;
-  r.ints.forEach((v, k) => e.setKindCap(k, v));
-  e.prodMod = r.fac;
-  e.sciMod = r.fb0;
-  e.popMod = r.fb4;
+  r.kindCaps.forEach((v, k) => e.setKindCap(k, v));
+  e.prodMod = r.prodMod;
+  e.sciMod = r.sciMod;
+  e.popMod = r.popMod;
   const queue: [number, number][] = []; // [item type, amount of its node]
   if (empire !== NEUTRAL) {
     e.freeStock = 4000; // 0x457a0000
