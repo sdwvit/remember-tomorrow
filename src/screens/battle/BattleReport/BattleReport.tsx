@@ -122,7 +122,8 @@ const ThumbCell = ({ data }: ICellRendererParams<Row>) =>
 // the economy tables' modules, plus tooltips (shield / hull split) and per-cell classes
 const REPORT_ROW_H = 48; // px: taller than the economy rows, for the hull picture
 // the economy theme with taller rows: the theme's rowHeight wins over the rowHeight grid option
-const REPORT_THEME = gridTheme.withParams({ rowHeight: REPORT_ROW_H });
+// grey rows (the other tables keep the dark blue), the header a shade darker
+const REPORT_THEME = gridTheme.withParams({ rowHeight: REPORT_ROW_H, backgroundColor: "#3a3a3e" });
 const MODULES = [...GRID_MODULES, CellStyleModule, TooltipModule];
 const OPTIONS: GridOptions<Row> = {
   ...tableOptions<Row>(),
