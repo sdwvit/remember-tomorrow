@@ -119,6 +119,16 @@ type Row = BattleShipStats & { ship?: BattleShip };
 
 const ThumbCell = ({ data }: ICellRendererParams<Row>) =>
   data?.ship ? <Thumb ship={data.ship} className="report__thumb" /> : null;
+// "Yours (Race)" / "Enemy (Race)", the race's name in its map colour
+const SideCell = ({ data }: ICellRendererParams<Row>) => {
+  const t = useT();
+  return data ? (
+    <span>
+      {t(data.side === "player" ? "Yours" : "Enemy")} (
+      <span style={{ color: RACES[data.race]?.color }}>{t(RACES[data.race]?.name ?? "")}</span>)
+    </span>
+  ) : null;
+};
 // the economy tables' modules, plus tooltips (shield / hull split) and per-cell classes
 const REPORT_ROW_H = 48; // px: taller than the economy rows, for the hull picture
 // the economy theme with taller rows: the theme's rowHeight wins over the rowHeight grid option
@@ -168,7 +178,7 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
         p.data ? `${t(p.data.side === "player" ? "Yours" : "Enemy")} (${t(RACES[p.data.race]?.name ?? "")})` : "",
       sort: "asc",
       sortIndex: 0,
-      cellStyle: (p) => (p.data ? { color: RACES[p.data.race]?.color } : null), // in the race's map colour
+      cellRenderer: SideCell,
     },
     {
       colId: "name",
