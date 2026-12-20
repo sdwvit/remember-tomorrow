@@ -123,8 +123,10 @@ type Row = BattleShipStats & { ship?: BattleShip; width?: number };
 // detail of zoom 2 at half its size (and whole device pixels on a high-density screen).
 const THUMB_W = 192,
   THUMB_H = 144;
-// small craft (body types 0..3) are drawn no smaller than this (canvas px; 24 px on screen): beside a big ship their field size is a few pixels
-const SMALL_MIN_W = 48;
+// small craft (body types 0..3) are drawn no smaller than at zoom 1 (2 x native width: fighter 64 canvas px, 32 on screen; interceptor 70,
+// heavy fighter 76, assault shuttle 100), from their finest sheet 1:1: beside a big ship their field size is a few pixels. One floor
+// for all of them drew the fighter bigger than the interceptor: their nearest sheets rounded to different sizes.
+const smallMinW = (typeNo: number): number => (typeNo < 4 ? 2 * widthOf(typeNo) : 0);
 const fieldScaleOf = (typeNos: number[]): number => {
   const widest = Math.max(1, ...typeNos.map((n) => 2 * widthOf(n))),
     fit = Math.min(THUMB_W / widest, THUMB_H / (widest * 0.75));
@@ -357,7 +359,7 @@ export const BattleReport = ({
       return rows.map((r) => ({
         ...r,
         ship: shipById.get(r.id),
-        width: Math.max(2 * widthOf(r.typeNo) * k, r.typeNo < 4 ? SMALL_MIN_W : 0),
+        width: Math.max(2 * widthOf(r.typeNo) * k, smallMinW(r.typeNo)),
       }));
     },
     [result], // eslint-disable-line react-hooks/exhaustive-deps
