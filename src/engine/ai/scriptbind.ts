@@ -103,6 +103,9 @@ export type ScriptStateEnv = {
   colonize: (g: Galaxy, slot: number, star: Star, owner: Empire, invaded: boolean) => void;
   /** Browser random source in [0, 1) for the auto-resolved test battle of id 65. */
   random: () => number;
+  /** The battle screen for the duel of id 65: `first` (20 ships of the strongest design) against `second` (20 ships of the race's design) of `race`. Returns false when the
+   *  screen cannot be used now (another fight waits); otherwise `done(result byte)` is called once the player has fought it. Absent: the duel is auto-resolved. */
+  duel?: (first: ShipDesign, second: ShipDesign, race: Empire, done: (result: number) => void) => boolean;
 };
 
 /** Opaque numbers the script world holds for stars, fleets, groups and designs; 0 is "none". Planets use their index in g.planets directly. */
@@ -365,9 +368,10 @@ const designBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
       return d ? designOwner(d) : NO_EMPIRE;
     },
     designOf: (race, bodyType, sub) => handles.of(designFor(g, race, sub, bodyType === OLD_COLONY_BODY ? 5 : bodyType)),
-    // id 65 (0044c640): the strongest small-hull design plays 20 ships against 20 ships of the race's own first design. Native opens the battle screen (StartE1XE) and returns its result byte;
-    // DEVIATION: there is no battle screen here, the fight is resolved by the strength formula of the brief battle (00499520). Answer 0 = the strongest design wins, 1 = it loses (or none exists).
-    startStrongestDesignBattle: (race) => {
+    // id 65 (0044c640): the strongest small-hull design plays 20 ships against 20 ships of the race's own first design in the battle screen (StartE1XE), whose result byte is
+    // the answer: 0 = the strongest design's side has ships left, 1 = it has none (or no such design exists). The engine shows the fight (env.duel, `resume` continues the script).
+    // DEVIATION: with no battle screen (tests, another fight waiting) the fight is resolved by the strength formula of the brief battle (00499520).
+    startStrongestDesignBattle: (race, resume) => {
       let strongest: ShipDesign | null = null;
       for (const d of g.designs) {
         if (d && d.sizeIndex < SMALL_HULL_LIMIT && (strongest === null || strongest.attack < d.attack)) {
@@ -381,6 +385,9 @@ const designBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
       if (own === null) {
         return 0;
       } // native: no test design could be made -> 0
+      if (resume && env?.duel?.(strongest, own, race, resume)) {
+        return null;
+      }
       const a = shipStrength(strongest),
         b = shipStrength(own);
       const win = winProbability(

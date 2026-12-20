@@ -140,8 +140,8 @@ export function talkTo(ctx: EngineCtx, cmd: Extract<Command, { type: "talkTo" }>
   if (!script?.talkTo) {
     return fail(ctx, "refused", "no script is running");
   }
-  if (script.pendingDialog?.()) {
-    return fail(ctx, "refused", "a conversation is already open");
+  if (script.pendingDialog?.() || ctx.battle.pending) {
+    return fail(ctx, "refused", "a conversation or a battle is already open");
   }
   if (!Number.isInteger(cmd.race) || cmd.race < 0 || cmd.race >= EMPIRE_COUNT || cmd.race === ctx.aiGalaxy?.player) {
     return fail(ctx, "invalid-command", "not a race to talk to");

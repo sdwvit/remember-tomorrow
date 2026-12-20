@@ -11,8 +11,8 @@
 // The host speaks booleans/null; the VM alone maps them to the script world's -11111 (true) / -11110 (false) cells.
 // STATUS (w1, 2026-12-13): the VM is bound. scriptbind.ts is the ScriptEngineState over the Galaxy (all ids 19-77 and 80), vmhost.ts creates the VM host
 // (new game startup statements), the script clock runs from step 0044bbc0 (ScriptHost.tick).
-//  - Ids 48/65/66/67/71/75 resolved from the native code (see their doc comments). Id 65 (g_0044c640, the test battle against the race's design) is
-//    auto-resolved from the ships' strengths (startStrongestDesignBattle), not a UI fight.
+//  - Ids 48/65/66/67/71/75 resolved from the native code (see their doc comments). Id 65 (g_0044c640, the duel against the race's design) opens the
+//    battle screen and the script run waits for its result (startStrongestDesignBattle with `resume`); without the screen it is resolved from the ships' strengths.
 //  - Conversations (SAY / SAYTO / menus) only open when the player is a party. The run parks on them (ScriptHost.pendingDialog / answerDialog) until the player answers, like native
 //    Execute blocking in 0044ef60; see vm/README.md for what the callers above the run (the AI turn) see meanwhile.
 //    The native pre / post show hooks (DAT_005b43f8 / 43f4) are taken to be the two empty top-level trees of rtq.gen (unverified).
@@ -138,12 +138,7 @@ export interface ScriptEngineState {
   /** 53: take `amount` of a resource from the race's planets pro rata; returns the part that could not be covered (g_004314f0). */
   withdrawResource(race: number, resource: number, amount: number): number;
   /** 54: set the owner of a planet slot, then run the ownership-change routine 0042f580 (rebuilds the build queue; `loseBuildings` rolls 50% per queued item). Returns that routine's result. */
-  setPlanetOwner(
-    planet: number,
-    owner: number,
-    amount: number,
-    loseBuildings: boolean,
-  ): number;
+  setPlanetOwner(planet: number, owner: number, amount: number, loseBuildings: boolean): number;
   /** 55: how many queue items of one type a planet has (g_00424d50). */
   queuedItemCount(planet: number, itemType: number): number;
   /** 56: does a star hold a fleet of an active race (null = any race)? (case 0x37) */
@@ -165,8 +160,11 @@ export interface ScriptEngineState {
   /** 64: unlink a ship group from its fleet and recompute the fleet's owner mask; with `release` also recycle the group (g_004aa840 / g_00422ae0). */
   removeShipGroup(fleet: number, group: number, release: boolean): void;
   /** 65: g_0044c640(race) (case 0x40): finds the kind-'o' design of a race below 4 with the largest double at +0xb0, then sets up two 20-ship fleets
-   *  (that design against race's fleet DAT_005e13a4) and runs the battle (StartE1XE, g_0045e1c0). Returns the battle result byte, 1 when no such design exists. */
-  startStrongestDesignBattle(arg: number): number;
+   *  (that design against race's fleet DAT_005e13a4) and runs the battle (StartE1XE, g_0045e1c0). Returns the battle result byte (0045e1c0: 1 = the first side,
+   *  the strongest design, has no ship left), 1 when no such design exists.
+   *  With `resume`, a host that can show the battle screen starts the fight there and returns null: the script run waits, and `resume(result byte)` continues it when the
+   *  player has fought it. Without it, or when the screen cannot be used, the answer comes at once. */
+  startStrongestDesignBattle(arg: number, resume?: (result: number) => void): number | null;
   /** 68: design of a race by body type and sub index, created lazily by 00494df0 (g_00494a20; type 8 is read as 5). */
   designOf(race: number, bodyType: number, sub: number): number;
   /** 69: design with this name, 0 when none (g_004222f0). */
@@ -196,11 +194,7 @@ export interface ScriptEngineState {
  * (native 0044ef60 draws the menu and waits for Enter). `waitForChoice` false = show only (value ignored).
  */
 export interface ScriptDialog {
-  show(
-    text: string,
-    options: { label: string; value: number }[],
-    waitForChoice: boolean,
-  ): number;
+  show(text: string, options: { label: string; value: number }[], waitForChoice: boolean): number;
 }
 /** A conversation the script run waits on (the engine shows it as a modal and answers with the picked option's value; show-only conversations ignore the value). */
 export interface DialogRequest {
@@ -215,11 +209,8 @@ export interface DialogRequest {
 }
 
 /** Default state: every call throws, so an unported id is loud (no invented values). */
-export const unportedEngineState: ScriptEngineState = new Proxy(
-  {} as ScriptEngineState,
-  {
-    get: (_target, name) => () => {
-      throw new Error(`ScriptEngineState.${String(name)} not bound`);
-    },
+export const unportedEngineState: ScriptEngineState = new Proxy({} as ScriptEngineState, {
+  get: (_target, name) => () => {
+    throw new Error(`ScriptEngineState.${String(name)} not bound`);
   },
-);
+});

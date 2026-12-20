@@ -6,8 +6,11 @@ import { Kind } from "./kinds";
 import type { DialogRequest, ScriptDialog, ScriptEngineState } from "../script";
 
 export type Value = number | string;
-/** A script run that can stop at a player conversation: it yields the dialog and continues with the player's choice (see `ask` / `answerDialog`). */
-type Run<T = void> = Generator<DialogRequest, T, number>;
+/** The duel (UserFunc 65) the player fights in the battle screen: the run waits for its result byte (see `duel`). */
+type DuelPause = { duel: number };
+/** A script run that can stop at a player conversation: it yields the dialog and continues with the player's choice (see `ask` / `answerDialog`); or at a duel. */
+type Run<T = void> = Generator<DialogRequest | DuelPause, T, number>;
+const isDuel = (p: DialogRequest | DuelPause): p is DuelPause => "duel" in p;
 export const SCRIPT_TRUE = -11111; // 0xffffd499, the value the script world uses for true
 export const SCRIPT_FALSE = -11110; // 0xffffd49a
 const ATTR_NOT_FOUND_VALUE = -20000; // 0xffffb1e0, native recovery value of a missing attribute read
@@ -455,6 +458,10 @@ export class Interpreter {
           list.push(n);
           return;
         } // kept only when its method can open a conversation (see menusIn)
+        if (n.type === Kind.userFunc && n.value === UserFunc.START_STRONGEST_DESIGN_BATTLE) {
+          list.push(n);
+          return;
+        } // the duel waits for the battle screen like a menu waits for the player
         if (
           n.type === Kind.block ||
           n.type === Kind.inlineCall ||
@@ -485,6 +492,8 @@ export class Interpreter {
         yield* this.execG(menu.children[0]);
         yield* this.runMethodG(menu.value);
         this.inlineResults.set(menu, this.ret);
+      } else if (menu.type === Kind.userFunc) {
+        this.menuAnswers.set(menu, yield* this.duel(menu));
       } else {
         this.menuAnswers.set(menu, yield* this.askMenu(true));
       }
@@ -536,8 +545,9 @@ export class Interpreter {
   private drive(run: Run, canPark: boolean, answer = 0): boolean {
     let r = run.next(answer);
     while (!r.done) {
-      if (this.dialog) {
-        r = run.next(this.dialog.show(r.value.text, r.value.options, r.value.waitForChoice));
+      const pause = r.value;
+      if (this.dialog && !isDuel(pause)) {
+        r = run.next(this.dialog.show(pause.text, pause.options, pause.waitForChoice));
       } else if (canPark) {
         this.parked = { run, request: r.value };
         return false;
@@ -549,13 +559,19 @@ export class Interpreter {
     }
     return true;
   }
-  private parked: { run: Run; request: DialogRequest } | null = null;
+  private parked: { run: Run; request: DialogRequest | DuelPause } | null = null;
   /** Runs that arrived while a conversation was open: statements (events) wait their turn, queries are answered at once. */
   private readonly waiting: (() => Run)[] = [];
 
   /** The conversation the script is waiting on, or null. */
   get pendingDialog(): DialogRequest | null {
-    return this.parked?.request ?? null;
+    const request = this.parked?.request;
+    return request && !isDuel(request) ? request : null;
+  }
+  /** The race of the duel the script waits on (the battle screen has it), or null. */
+  get pendingDuel(): number | null {
+    const request = this.parked?.request;
+    return request && isDuel(request) ? request.duel : null;
   }
 
   /** The player chose: the parked run continues (`choice` is the value of the picked option; ignored by a show-only conversation), then the waiting runs go one by one. */
@@ -1211,7 +1227,7 @@ export class Interpreter {
         this.ret = n(2);
         return true;
       case UserFunc.START_STRONGEST_DESIGN_BATTLE:
-        this.ret = h.startStrongestDesignBattle(n(0));
+        this.ret = h.startStrongestDesignBattle(n(0)) ?? 1; // without `resume` the answer comes at once
         return true;
       case UserFunc.FORBID_HEAVY_SHIPS:
         h.setNoHeavyShips(n(0), true);
@@ -1306,9 +1322,15 @@ export class Interpreter {
         }
         return this.askNow(this.askMenu(true));
       }
-      case Kind.userFunc:
+      case Kind.userFunc: {
+        const asked = this.menuAnswers.get(node); // the duel's result, fought before the evaluation started (menusIn)
+        if (asked !== undefined) {
+          this.menuAnswers.delete(node);
+          return asked;
+        }
         this.userFunc(node);
         return this.ret;
+      }
       case Kind.scope:
       case Kind.objectRef:
         return this.resolveObject(node);
@@ -1499,6 +1521,12 @@ export class Interpreter {
     const choice = yield request;
     return waitForChoice ? choice : 0;
   }
+  /** UserFunc 65 (0044c640) read in an expression: the host either answers at once or starts the battle screen and the run waits for the fight's result byte. */
+  private *duel(node: ScriptNode): Run<number> {
+    const race = toNumber(this.calc(node.children[0]?.children[0] as ScriptNode));
+    const answer = this.host.startStrongestDesignBattle(race, (result) => this.answerDialog(result));
+    return answer ?? (yield { duel: race });
+  }
   /** A conversation read where the run cannot be parked: only the sync `dialog` can answer it. */
   private askNow(run: Run<number>): number {
     const r = run.next(0);
@@ -1510,7 +1538,11 @@ export class Interpreter {
         "a player conversation was reached where the run cannot wait for the player (inside an expression or an enumeration)",
       );
     }
-    const out = run.next(this.dialog.show(r.value.text, r.value.options, r.value.waitForChoice));
+    const pause = r.value;
+    if (isDuel(pause)) {
+      throw new ScriptError("a duel was reached where the run cannot wait for the battle");
+    }
+    const out = run.next(this.dialog.show(pause.text, pause.options, pause.waitForChoice));
     return out.value as number;
   }
 

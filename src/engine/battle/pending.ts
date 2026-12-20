@@ -5,7 +5,16 @@
 // APPROXIMATION: the groups' order states are not reset (native 004ab510 clears them).
 import { killFleet } from "../ai/arrival";
 import type { BattleHost } from "../ai/battle";
-import { hangarDivisor, type Empire, type Galaxy, type Star, type StarLink } from "../ai/model";
+import {
+  hangarDivisor,
+  type Empire,
+  type Fleet,
+  type Galaxy,
+  type ShipDesign,
+  type ShipGroup,
+  type Star,
+  type StarLink,
+} from "../ai/model";
 import { planRoute } from "../ai/playerorders";
 import { setFleetRoute, unlinkKilledFleets } from "../ai/fleetops";
 import { logMessage, MESSAGE_KIND } from "../ai/messages";
@@ -28,8 +37,10 @@ export type BattleSetup = {
 };
 export type PendingBattle = {
   session: BattleSession;
-  star: Star;
-  setup: BattleSetup;
+  /** Where the fight is: a star's name, or the race of a duel. */
+  place: string;
+  /** What a save keeps to set the fight up again; null for a duel (the script run waits on it, so no save is made while it is fought). */
+  setup: BattleSetup | null;
   resolve(result: BattleResult): void;
 };
 /** One battle at a time: the player is in one fight, the turn does not go on while it waits. */
@@ -197,7 +208,7 @@ export const startInteractiveBattle = (
   }
   slot.pending = {
     session,
-    star: ctx.star,
+    place: ctx.star.name,
     setup: { ...ctx },
     resolve: (result) => {
       slot.pending = null;
@@ -210,6 +221,56 @@ export const startInteractiveBattle = (
       }
       announceBattle(g, host, ctx.star, ctx.opponent, result);
       unlinkKilledFleets(g); // the fight ran outside the fleet step, whose sweep would leave the dead fleets listed until the next step
+    },
+  };
+};
+
+/** Ships on each side of the duel (0044c640 links 20 records per side). */
+const DUEL_SHIPS = 20;
+
+/**
+ * The duel of script id 65 (0044c640): 20 ships of `first` (the player's side) against 20 of `second`, each ship with its design's health (design +0x48) as hit points,
+ * in the battle screen (StartE1XE with no retreat). The ships are not in any fleet and nothing is lost: `done` gets the result byte of 0045e1c0, 1 when the first
+ * side has no ship left, else 0. `seed` starts the fight's own random stream (see BattleSetup.seed).
+ */
+export const startDuelBattle = (
+  slot: BattleSlot,
+  duel: { first: ShipDesign; second: ShipDesign; firstOwner: Empire; secondOwner: Empire; place: string; seed: number },
+  done: (result: number) => void,
+): void => {
+  const entries = (design: ShipDesign, owner: Empire): SideEntry[] =>
+    Array.from({ length: DUEL_SHIPS }, () => ({
+      group: {
+        kind: 0,
+        state: 0,
+        target: null,
+        design,
+        count: design.health,
+        modules: 0,
+        loaded: 0,
+        children: [],
+        owner,
+      } satisfies ShipGroup,
+      fleet: { owner } as Fleet, // the session reads only the owner
+      design,
+      count: design.health,
+      carrier: null,
+      canRetreat: false,
+    }));
+  const stream = new MsvcRng(duel.seed);
+  const session = createBattleSession({
+    starName: duel.place,
+    sides: { player: entries(duel.first, duel.firstOwner), enemy: entries(duel.second, duel.secondOwner) },
+    rng: () => stream.rand(),
+    canRetreat: false,
+  });
+  slot.pending = {
+    session,
+    place: duel.place,
+    setup: null,
+    resolve: (result) => {
+      slot.pending = null;
+      done(result.playerSurvivors.some((s) => s.count > 0) ? 0 : 1);
     },
   };
 };

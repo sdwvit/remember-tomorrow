@@ -76,7 +76,7 @@ export function dumpState(ctx: EngineCtx): StateSnapshot {
       contactChecks: ctx.contactChecks,
     } satisfies Scalars,
   };
-  if (ctx.battle.pending) {
+  if (ctx.battle.pending?.setup) {
     roots.battle = ctx.battle.pending.setup;
   }
   if (world) {

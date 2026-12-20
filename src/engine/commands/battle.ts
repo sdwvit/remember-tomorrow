@@ -9,5 +9,5 @@ export function battleResult(ctx: EngineCtx, cmd: Extract<Command, { type: "batt
     return fail(ctx, "refused", "no battle is waiting");
   }
   pending.resolve(cmd.result);
-  return accepted(ctx, cmd, `battle at ${pending.star.name}: ${cmd.result.outcome}`);
+  return accepted(ctx, cmd, `battle at ${pending.place}: ${cmd.result.outcome}`);
 }

@@ -1,4 +1,4 @@
-import { startInteractiveBattle } from "./battle/pending";
+import { startDuelBattle, startInteractiveBattle } from "./battle/pending";
 import { retreatLinks } from "./ai/orbit";
 import type { EngineCtx } from "./context";
 import type { TickEconomyOpts } from "./economy/tick";
@@ -88,7 +88,21 @@ export function startAi(
   } // custom difficulty
   vmScript = makeVmScriptHost(
     g,
-    { colonize: aiTurnHost.colonize },
+    {
+      colonize: aiTurnHost.colonize,
+      // the duel of script id 65 opens the battle screen (a fight already waiting: the script resolves the duel itself)
+      duel: (first, second, race, done) => {
+        if (ctx.battle.pending) {
+          return false;
+        }
+        startDuelBattle(
+          ctx.battle,
+          { first, second, firstOwner: g.player, secondOwner: race, place: RACES[race].name, seed: rng.rand() },
+          done,
+        );
+        return true;
+      },
+    },
     () => rng.rand() / 32768,
     undefined,
     restored?.vm,
