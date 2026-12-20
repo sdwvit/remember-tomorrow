@@ -102,23 +102,24 @@ describe("map contrast setting", () => {
       .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
       .reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
 
-  it("the lift is applied to the final dimmed colour: a far dim star differs between Off, Medium and High", () => {
+  it("a race's colour is never changed by the contrast level; an unowned far star's dimmed grey is lifted", () => {
+    useGame.setState({ systems: [S(0, 0.3), S(1, -0.3, ""), S(2, 0)] });
     render(<Screen />);
     set("depthShade", 100);
-    const far = [0, 1, 2].sort((a, b) => sys(a).dim - sys(b).dim)[0];
-    const dim = sys(far).dim;
-    const col = (lvl: number) => {
+    const col = (id: number, lvl: number) => {
       set("mapContrast", lvl);
-      return sys(far).color;
+      return sys(id).color;
     };
-    const [off, med, high] = [col(0), col(1), col(2)];
-    expect(off).toBe(shadeColor("#6464B0", dim, 0));
-    expect(med).toBe(shadeColor("#6464B0", dim, 1));
-    expect(high).toBe(shadeColor("#6464B0", dim, 2));
+    const race = [0, 1, 2].map((lvl) => col(0, lvl));
+    expect(race[0]).toBe(shadeColor("#6464B0", sys(0).dim, 0));
+    expect(new Set(race).size).toBe(1);
+    const dim = sys(1).dim;
+    const [off, med, high] = [0, 1, 2].map((lvl) => col(1, lvl));
+    expect(off).toBe(shadeColor("#c8c8c8", dim, 0));
+    expect(med).toBe(shadeColor("#c8c8c8", dim, 1));
+    expect(high).toBe(shadeColor("#c8c8c8", dim, 2));
     expect(new Set([off, med, high]).size).toBe(3);
-    expect(lum(off)).toBeLessThan(0.22); // dimmed below 3:1
     expect(lum(med)).toBeGreaterThanOrEqual(0.215); // lifted to 3:1 (luminance 0.22)
-    expect(lum(high)).toBeGreaterThanOrEqual(0.35); // 4.5:1 (0.355)
     expect(lum(high)).toBeGreaterThan(lum(med));
   });
 

@@ -266,7 +266,7 @@ export const StarMap = ({
   const storeDate = useGame((g) => g.date);
   const date = dateProp ?? (storeDate || "2030-01-01"); // the game clock: the engine's date, updated after each tick
   const { depthShade, mapContrast, background } = useGame((g) => g.settings);
-  const color = (o: string, f = 1) => shadeColor(ownerColor(o), f, mapContrast); // the final drawn colour: dimmed by depth shade / unexplored (f), then lifted to the contrast level's ratio
+  const color = (o: string, f = 1) => shadeColor(ownerColor(o), f, OWNER[o] ? 0 : mapContrast); // the final drawn colour: dimmed by depth shade / unexplored (f); a race's own colour is never changed by the contrast lift, only the neutral grey is lifted to the level's ratio
   const dimAt = (near: number) => dimFactor(depthIndex(near), depthShade); // depth shade
   const [selFleets, setSelFleets] = useState<number[]>([]); // selected fleets (clicked or box-selected); never together with selected systems
   const selFleet = selFleets.length === 1 ? selFleets[0] : null; // the single selected fleet (panel)
