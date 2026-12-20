@@ -244,7 +244,7 @@ describe("battle sim", () => {
     expect(bare.kinds).toEqual([1, 4]); // small hull hit, explosion
     expect(watch(1, 3).kinds).toContain(2); // shield flash
   });
-  it("a ready laser shoots down a rocket aimed at its ship (native 00457d40), and every shot plays its weapon's sound", () => {
+  it("a ready laser whose turret faces it shoots down a rocket aimed at its ship (native 00457d40 / 00453b50); shots play their weapon's sound, a destroyed ship an explosion", () => {
     const run = (mounts: WeaponMount[]) => {
       const s = fight(
         [entry(6, "Defender", 1, mounts, 1000)],
@@ -260,9 +260,13 @@ describe("battle sim", () => {
       return { names, hp: s.view().ships.find((x) => x.name === "Defender")!.hp };
     };
     const bare = run([]);
-    const guarded = run([{ ...beam, damage: 0, reload: 1, sound: "laser" }]);
-    expect(bare.names).toEqual(new Set(["nuke"]));
+    const guarded = run([{ ...beam, damage: 0, reload: 1, arcB: 0x40, sound: "laser" }]); // all round
+    const blind = run([{ ...beam, damage: 0, reload: 1, arcA: 0x20, arcB: 0, sound: "laser" }]); // faces backwards only
+    expect([...bare.names].filter((n) => !n.startsWith("expl"))).toEqual(["nuke"]);
+    expect(bare.hp).toBe(0);
+    expect([...bare.names].some((n) => /^expl\d?$/.test(n))).toBe(true); // a small craft's death: expl3..expl9
     expect(guarded.names).toEqual(new Set(["nuke", "laser"]));
     expect(guarded.hp).toBeGreaterThan(bare.hp); // rockets were shot down before they hit
+    expect(blind.hp).toBeLessThan(guarded.hp); // the turret could not face them
   });
 });

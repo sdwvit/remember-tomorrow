@@ -9,7 +9,7 @@ import type { DesignCombat } from "./combat";
 import type { BattleDamage, BattleEffect, BattleOrderKind, BattleProjectile, BattleShip, BattleShotStats, BattleSound, ShipId, Vec2 } from "./types";
 import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../ai/equip";
 import type { WeaponMount } from "./combat";
-import { muzzleOffset } from "./muzzle";
+import { HEADINGS, headingIndex, muzzleOffset } from "./muzzle";
 
 /** One sim tick = this many native frames: one, so the screen (which steps the sim from requestAnimationFrame) moves ships every native frame. */
 export const NATIVE_FRAMES_PER_TICK = 1;
@@ -240,6 +240,8 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   let effects: BattleEffect[] = [];
   let nextEffect = 1;
   let sounds: BattleSound[] = [];
+  /** Laser impacts on rockets (004720f0 missile branch), made by 00471f50 with a 1-frame delay: applied at the start of the next tick, before anything moves. */
+  let rocketImpacts: { rocket: Flight; at: Vec2 }[] = [];
   const typeOf = (s: SimShip): number => s.typeNo ?? 0;
   const tally = new Map(ships.map((s) => [s.ship.id, newTally()]));
   const tallyOf = (s: SimShip): ShipTally => tally.get(s.ship.id)!;
@@ -282,6 +284,10 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         : { id: nextEffect++, kind: rocket ? 0 : 1, pos: { ...at }, age: 1, half: rocket ? 10 : 5 },
     );
     if (!alive(target)) {
+      // 0047a4e0 -> 0047a050: the ship's explosion plays sample rand % 7 + 7 (width under 201) or rand % 6 + 3, of the table 0045d6f0 fills
+      // (3 expl, 4..13 expl0..expl9); 0047a330 plays it at the explosion's place
+      const n = widthOf(t) < 201 ? (rng() % 7) + 7 : (rng() % 6) + 3;
+      sounds.push({ name: n === 3 ? "expl" : `expl${n - 4}`, pos: { ...target.ship.pos } });
       effects.push({
         id: nextEffect++,
         kind: 4,
@@ -569,9 +575,22 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   const missileAllowed = (s: SimShip): boolean => (s.ship.missiles ?? "allow") !== "forbid";
 
-  /** 00457d40 -> 00457170: the first rocket flying at `s` that no laser has taken yet and is within `reach` (from the hull's edge, as for ships; native: Manhattan from the muzzle). */
-  const incomingRocket = (s: SimShip, reach: number): Flight | undefined =>
-    flights.find((f) => f.kind === "rocket" && f.target === s && !f.claimed && dist(s.ship.pos, f.pos) - s.radius <= reach);
+  /** 00457170: the first rocket flying at `s` (its incoming list +0x128, in launch order) that no laser has claimed; only that one is tried, and only if
+   * the Manhattan distance from the mount's muzzle is under the range. */
+  const incomingRocket = (s: SimShip, muzzle: Vec2, reach: number): Flight | undefined => {
+    const f = flights.find((x) => x.kind === "rocket" && x.target === s && !x.claimed);
+    if (!f) {
+      return undefined;
+    }
+    const v = delta(muzzle, f.pos);
+    return Math.abs(v.x) + Math.abs(v.y) < reach ? f : undefined;
+  };
+  /** Where a homing rocket is next tick (its velocity added: missile +0xc / +0x10), as advanceFlights moves it. */
+  const nextPosOf = (f: Flight): Vec2 => {
+    const v = delta(f.pos, f.target.ship.pos),
+      d = Math.hypot(v.x, v.y);
+    return d > 1e-9 ? { x: f.pos.x + (v.x / d) * f.speed, y: f.pos.y + (v.y / d) * f.speed } : { ...f.pos };
+  };
 
   const beamOf = (s: SimShip, mount: WeaponMount, from: Vec2, to: Vec2, life: number): Beam => ({
     id: nextProjectile++,
@@ -596,29 +615,49 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     }
   };
 
-  /** Point defence (00457d40 first loop over the mounts before the rockets, 00420f80 / 00453b50): a ready laser fires at a rocket flying at its own ship
-   * instead of at a ship; the impact (004720f0, missile branch) destroys the rocket whatever the damage. Returns whether it fired.
-   * APPROXIMATION: the native impact lands a frame later and the turret must face the rocket (00453b50 arc check); ours lands at once, any facing. */
+  /** Point defence (00457d40 first loop, over the mounts before the rockets; 00420f80: a laser). A ready laser (reload under 2) with a rocket in range
+   * (incomingRocket) is busy with it this tick: if the turret faces the rocket's next position (00453b50: the heading from the muzzle, of 64, within arcB of
+   * the mount's arcA turned by the ship's heading) it fires (00471f50: the weapon's sound once, a beam to that point, one impact record a weapon that lands
+   * next tick) and the rocket is claimed; if not, it does nothing this tick. Returns whether the laser was busy. */
   const defend = (s: SimShip, mount: WeaponMount, i: number): boolean => {
     if (kindOf(mount) !== "beam") {
       return false;
     }
-    const rocket = incomingRocket(s, mount.range * scale);
+    const from = muzzleOf(s, mount),
+      rocket = incomingRocket(s, from, mount.range * scale);
     if (!rocket) {
       return false;
     }
+    const aim = nextPosOf(rocket),
+      v = delta(from, aim),
+      dir = headingIndex(Math.atan2(v.y, v.x)),
+      mountDir = (mount.arcA + headingIndex(s.ship.facing)) % HEADINGS,
+      off = Math.abs(dir - mountDir),
+      turn = Math.min(off, HEADINGS - off);
+    if (turn > mount.arcB) {
+      return true; // the turret cannot face it: busy, no shot
+    }
     rocket.claimed = true;
     s.reloads[i] = Math.max(1, Math.round(mount.reload / NATIVE_FRAMES_PER_TICK));
-    const from = muzzleOf(s, mount),
-      v = delta(from, rocket.pos);
-    beams.push(beamOf(s, mount, from, { x: from.x + v.x, y: from.y + v.y }, 5));
+    const to = { x: from.x + v.x, y: from.y + v.y };
+    beams.push(beamOf(s, mount, from, to, 5));
     sound(mount, from);
     const t = tallyOf(s);
     t.shots.beam.fired++;
     t.shots.beam.hit++;
-    flights = flights.filter((f) => f !== rocket);
-    effects.push({ id: nextEffect++, kind: 0, pos: { ...rocket.pos }, age: 1, half: 10 });
+    for (let k = 0; k < mount.count; k++) {
+      rocketImpacts.push({ rocket, at: to });
+    }
     return true;
+  };
+  /** 004720f0, missile branch: the rocket is destroyed whatever the damage (missile +0 = 1) and a shot-size explosion (kind 1) shows, silent (sample -1). */
+  const landRocketImpacts = (): void => {
+    const due = rocketImpacts;
+    rocketImpacts = [];
+    for (const { rocket, at } of due) {
+      flights = flights.filter((f) => f !== rocket);
+      effects.push({ id: nextEffect++, kind: 1, pos: { ...at }, age: 1, half: 5 });
+    }
   };
 
   const fire = (s: SimShip, target: SimShip | null): void => {
@@ -741,6 +780,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   const step = (): void => {
     tick++;
+    landRocketImpacts(); // 004720f0 runs before the ships (0045d230) in the native frame
     // a beam shows its life out (NATIVE_FRAMES_PER_TICK frames a tick), effects run their frames
     beams = beams.filter((b) => {
       b.left -= NATIVE_FRAMES_PER_TICK;

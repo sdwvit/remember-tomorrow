@@ -28,6 +28,15 @@ export type AudioCtxLike = {
   };
 };
 
+/** A sounding effect that can be moved and stopped (a native sample instance: al_set_sample_instance_gain / _pan, al_stop_sample_instance). */
+export type SfxVoice = {
+  setGain(gain: number): void;
+  setPan(pan: number): void;
+  stop(): void;
+  /** Loading or sounding: not yet ended or stopped. */
+  playing(): boolean;
+};
+
 /** Effects sounding at once at most (the native mixer's 30 voice slots, 0046a380); more are dropped. */
 export const SFX_VOICES = 30;
 
@@ -255,6 +264,69 @@ export const createPlayer = (deps: PlayerDeps) => {
       out.connect(sfxBus);
       s.onended = done;
       s.start();
+    },
+    /** The effects volume 0..1 (the native sound volume byte DAT_004dda87 over 255). */
+    soundVolume: () => soundVolume,
+    /** An effect whose gain (0..1) and pan (-1..1) can change while it sounds; starts once its sound is decoded. The caller keeps the count of voices. */
+    voice: (url: string, gain: number, pan: number): SfxVoice => {
+      let on = !!ctx && !!sfxBus && soundVolume > 0;
+      let src: ReturnType<AudioCtxLike["createBufferSource"]> | null = null;
+      let g: ReturnType<AudioCtxLike["createGain"]> | null = null;
+      let p: { pan: { value: number } } | null = null;
+      const clampG = (v: number) => Math.max(0, Math.min(1, v)),
+        clampP = (v: number) => Math.max(-1, Math.min(1, v));
+      const v: SfxVoice = {
+        setGain: (x) => {
+          gain = x;
+          if (g) g.gain.value = clampG(x);
+        },
+        setPan: (x) => {
+          pan = x;
+          if (p) p.pan.value = clampP(x);
+        },
+        stop: () => {
+          on = false;
+          src?.stop();
+        },
+        playing: () => on,
+      };
+      if (!on) {
+        return v;
+      }
+      const c = ctx!,
+        bus = sfxBus!;
+      decode(url).then(
+        (buffer) => {
+          if (!on) {
+            return;
+          }
+          const s = c.createBufferSource();
+          s.buffer = buffer;
+          s.loop = false;
+          g = c.createGain();
+          g.gain.value = clampG(gain);
+          s.connect(g);
+          let out: { connect(n: unknown): void } = g;
+          if (c.createStereoPanner) {
+            const sp = c.createStereoPanner();
+            sp.pan.value = clampP(pan);
+            out.connect(sp);
+            out = sp;
+            p = sp;
+          }
+          out.connect(bus);
+          s.onended = () => {
+            on = false;
+          };
+          src = s;
+          s.start();
+        },
+        (e) => {
+          console.warn("sfx: cannot load", url, e);
+          on = false;
+        },
+      );
+      return v;
     },
     pause: () => ctx?.suspend(),
     resume: () => ctx?.resume(),

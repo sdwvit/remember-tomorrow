@@ -32,7 +32,7 @@ import {
 } from "../battleField";
 import { spriteOf } from "../../../lib/hullSprites";
 import { player, useBattleMusic } from "../../../audio";
-import { shotVoices } from "../battleSounds";
+import { createBattleMixer } from "../battleSounds";
 import { BattlePanel } from "../BattlePanel/BattlePanel";
 import { BattleReport } from "../BattleReport/BattleReport";
 import { Starfield } from "../../../ui/Starfield";
@@ -72,6 +72,13 @@ export const BattleScreen = ({
 }) => {
   const t = useT();
   useBattleMusic(!preview); // the real battle plays the battle track; the Settings backdrop stays silent
+  // the native 30 voice slots of the battle's sounds (battleSounds.ts); `player` is read at each call (tests swap it)
+  const mixer = useRef<ReturnType<typeof createBattleMixer> | null>(null);
+  mixer.current ??= createBattleMixer({
+    soundVolume: () => player.soundVolume(),
+    voice: (url, gain, pan) => player.voice(url, gain, pan),
+  });
+  useEffect(() => () => mixer.current?.stop(), []);
   const [, setHud] = useState<BattleView>(() => session.view());
   const liveSpeed = useGame((g) => g.settings.battleSpeed);
   const [speed0, setSpeed] = useState<(typeof SPEEDS)[number]>(() => {
@@ -499,11 +506,13 @@ export const BattleScreen = ({
         }
         const shown = latest.current;
         const pr = projection(cam.current ?? home(), w, h, shown.arena);
-        if (shown.sounds && !preview) {
-          for (const v of shotVoices(pr, shown.fieldScale ?? 1 / 16, shown.sounds)) {
-            void player.sfx(v.url, { gain: v.gain, pan: v.pan });
+        if (!preview) {
+          const fs = shown.fieldScale ?? 1 / 16;
+          for (const s of shown.sounds ?? []) {
+            mixer.current!.start(pr, fs, s); // 0046a380
           }
           shown.sounds = undefined; // played once, also when the next frame steps no tick
+          mixer.current!.follow(pr, fs); // 0046a5f0, every frame
         }
         const mc = mini.current,
           mctx = mc?.getContext("2d");
