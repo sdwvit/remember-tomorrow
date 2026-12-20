@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import { convertNativeSave } from "../../tools/native-save/convert";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -20,7 +19,7 @@ vi.hoisted(() => {
     disconnect() {}
   } as never;
 });
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { IDBFactory } from "fake-indexeddb";
 import { createHost } from "./host";
@@ -63,10 +62,6 @@ describe("load a slot (real engine, TheKingOnAHill.SCN)", () => {
 });
 
 const sol = () => useGame.getState().systems.find((x) => ["Sun", "Солнце"].includes(x.name))!;
-const fx = (f: string) => {
-  const b = readFileSync(resolve(__dirname, "../../tools/native-save/fixtures/native_save1", f));
-  return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-};
 
 describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras keeps them", () => {
   it("a new game, an old web slot (no extraPlanets), a slot carrying 3 extras, and the autosave", async () => {
@@ -104,20 +99,7 @@ describe("Sol keeps its 3 planets in every kind of slot, and a slot with extras 
   });
 });
 
-describe("a slot converted from the original game", () => {
-  it("is read, has 3 Sol planets", async () => {
-    const native = Object.fromEntries(
-      readdirSync(resolve(__dirname, "../../tools/native-save/fixtures/native_save1")).map((f) => [f, fx(f)]),
-    );
-    await realPersist.saveSlot(4, convertNativeSave(native));
-    const h = createHost({ fetchScenario: async () => bytes });
-    expect(await h.loadFromSlot(4)).toBe(true);
-    const s = useGame.getState();
-    expect(s.engineError).toBeNull();
-    expect(s.systems.length).toBeGreaterThan(10);
-    expect(sol().planetList).toHaveLength(3);
-    await h.terminate();
-  });
+describe("a slot of the original game", () => {
   it("a slot that holds the original game's files is reported and the screen stays where it was", async () => {
     await realPersist.saveSlot(4, { native: { "A.DAT": new ArrayBuffer(4) } });
     useGame.setState({ screen: "menu", inGame: false, engineError: null });

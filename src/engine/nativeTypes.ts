@@ -1,5 +1,5 @@
 // The native-save state the engine carries (EngineInit.aiSave, the saved engine state): research of all races, the AI's queued work and the diplomacy
-// script world. They are filled by the converter of an original game's save (tools/native-save/) and only read here.
+// script world. They were filled by the converter of an original game's save, now removed, and are only read here.
 
 // ---- science.dat
 export type ScienceTech = {

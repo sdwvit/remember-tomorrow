@@ -1,23 +1,11 @@
 // Long end-to-end run of the AI on a new game: what the AI empires actually do over several simulated years (printed), plus sanity checks (no throw, no NaN).
 import { toMask } from "./empireSet";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createEngine } from "../index";
 import type { EngineInit } from "../types";
-import { loadNativeSave } from "../../../tools/native-save/nativeSave";
-import type { Equip } from "../../game/equip";
 
-const equip = JSON.parse(readFileSync(resolve(__dirname, "../../../public/json/design/equip.json"), "utf8")) as Equip[];
-const slot = (dir: string) => {
-  const base = resolve(__dirname, "../../../tools/native-save/fixtures", dir);
-  const files: Record<string, ArrayBuffer> = {};
-  for (const f of readdirSync(base)) {
-    const b = readFileSync(resolve(base, f));
-    files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-  }
-  return files;
-};
 
 const YEARS = 4;
 
@@ -27,13 +15,6 @@ const scenarios: [string, () => EngineInit][] = [
     () => ({
       scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"))),
       seed: 11,
-      ai: true,
-    }),
-  ],
-  [
-    "native save 8 (mid game)",
-    () => ({
-      ...loadNativeSave(slot("native_save8"), 7, equip).init,
       ai: true,
     }),
   ],

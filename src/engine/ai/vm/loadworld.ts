@@ -1,4 +1,4 @@
-// Puts the script world of a native save (dipsav.11, parsed by tools/native-save/native/dipsav.ts) into the interpreter, so a loaded game continues from its real script state.
+// Puts the script world of a native save (dipsav.11, EngineInit.aiSave.dipsav) into the interpreter, so a loaded game continues from its real script state.
 //
 // What the save holds and how it maps (checked against native_save8):
 //  - classes[i] is scope i: the attribute values (relations, counters, flags, ...). An attribute that is a list or object reference is saved as an index into `objects`.

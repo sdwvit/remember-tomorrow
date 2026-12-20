@@ -34,7 +34,7 @@ export const TEST_GROUPS: Record<string, readonly string[]> = {
   app: ["src/app"],
   components: ["src/components", "src/ui"], // shared UI pieces
   lib: ["src/lib", "src/resources", "src/audio", "src/test"], // small helpers, asset loaders, the test setup itself
-  tools: ["tools"], // native-save reader, scenario tooling
+  tools: ["tools"], // scenario tooling
 };
 
 /** Parses an RT_TESTS value into the selected group names. Throws on an unknown name so a typo does not silently run nothing. */

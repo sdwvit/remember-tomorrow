@@ -1,30 +1,19 @@
 // Victory and failure (native 0049ffa0 verdict, main loop 004bf510 states 4 / 5): the engine records the outcome and stops time.
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createEngine } from "./index";
-import { loadNativeSave } from "../../tools/native-save/nativeSave";
-import type { Equip } from "../game/equip";
 import { installScriptData } from "./ai/vmhost";
 import { type Galaxy } from "./ai/model";
 import { EMPIRE_COUNT } from "./races";
 import { validateWinConditions, type WinCondition } from "./winConditions";
 import { readScriptText } from "./ai/vm/scriptFile";
 
-const equip = JSON.parse(readFileSync(resolve(__dirname, "../../public/json/design/equip.json"), "utf8")) as Equip[];
-const slot = (dir: string) => {
-  const base = resolve(__dirname, "../../tools/native-save/fixtures", dir);
-  const files: Record<string, ArrayBuffer> = {};
-  for (const f of readdirSync(base)) {
-    const b = readFileSync(resolve(base, f));
-    files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-  }
-  return files;
-};
 const fresh = (winConditions?: WinCondition[]) => {
   installScriptData({ text: readScriptText() });
   const e = createEngine({
-    ...loadNativeSave(slot("native_save3a"), 5, equip).init,
+    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"))),
+    seed: 5,
     ai: true,
     ...(winConditions ? { winConditions } : {}),
   });

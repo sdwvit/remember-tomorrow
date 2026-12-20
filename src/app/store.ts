@@ -21,7 +21,6 @@ import type { AiTuning } from "../engine";
 import { FLEET_TABLE_COLUMNS } from "../engine/ai/fleettable";
 import { nextPlanetSort } from "../engine/economy/planetList";
 import { applyFullscreen, watchFullscreen } from "../lib/fullscreen";
-import { importSlotFile, pickSlotFile } from "../game/slotFile";
 import { routeFor, type ScreenName } from "./routes";
 import { listSlots, loadSettings, saveSettings } from "./persist";
 import { assetUrl } from "../lib/assetUrl";
@@ -540,20 +539,6 @@ export const game = {
       useGame.setState({ slotsMode: null });
       void host.saveToSlot(n).then(() => refreshSlots());
     }
-  },
-  // Shift+click on a slot: a file dialog; the picked slot file (JSON, see tools/native-save) replaces what the browser's slot holds
-  uploadSlot: (n: number) => {
-    void pickSlotFile()
-      .then(async (file) => {
-        if (!file) {
-          return;
-        }
-        if (!(await importSlotFile(n, file))) {
-          console.warn("not a slot file");
-        }
-        await refreshSlots();
-      })
-      .catch((e) => console.warn("upload slot", e));
   },
   options: () => useGame.setState({ settingsOpen: true }),
   closeOptions: () => useGame.setState({ settingsOpen: false }),

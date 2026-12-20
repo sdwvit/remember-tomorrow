@@ -98,7 +98,7 @@ export const SlotButton = ({ n, w, h }: { n: number; w: number; h: number }) => 
   const t = useT();
   const saving = useGame((g) => g.slotsMode === "save");
   return (
-    <Button disabled={!on} onPress={() => game.pressSlot(n)} onShiftPress={() => game.uploadSlot(n)} w={w} h={h}>
+    <Button disabled={!on} onPress={() => game.pressSlot(n)} w={w} h={h}>
       {(s) => (
         <div
           className={`slot${s.hover ? " is-hover" : ""}`}

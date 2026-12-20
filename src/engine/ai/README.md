@@ -1,8 +1,7 @@
 # AI ship design machinery (w1)
 
 Files: `createDesign.ts` (00406240), `designList.ts` (design list nodes, pickers, 00404a80/00404be0/004058c0 ...), `fitmap.ts` (fit value 004047d0),
-`bodies.ts` (body selectors 00404570/00494b00/..), `bodyTable.ts` (from `public/json/design/hulls.json` + `cellinfo/`, loaded by `engine/data.ts`), `designs.ts` (race design table + lazy filler 00494df0),
-`../../../tools/native-save/native/designs.ts` (designs.dat loader 004035b0 / writer 004094d0, cipher 00487910).
+`bodies.ts` (body selectors 00404570/00494b00/..), `bodyTable.ts` (from `public/json/design/hulls.json` + `cellinfo/`, loaded by `engine/data.ts`), `designs.ts` (race design table + lazy filler 00494df0).
 
 ## State
 
@@ -61,7 +60,7 @@ New or touched code follows: names say what they do (address in one comment line
 ## Design world and native save install
 
 - `designworld.ts`: `makeDesignContext(g, rng, hooks)` builds the body table, the tech flags (body type -> tech id, from 0048a930; item availability = the item's tech `open[race]` in `g.science`) and the CreateEnv of createDesign. `wiring.ts` installs it as `designContext` before every AI step; the engine passes `designHooks` (`buildTime` = 00431620 is still a throwing seam in `engine/index.ts`, rt-w3's economy; `raceName` = native race name, cosmetic).
-- `nativeDesigns.ts` / `nativeState.ts`: designs.dat + aistate.dat id table -> `g.designs`, science.dat -> `g.science`, `g.nextDesignId`. `loadNativeSave(files, seed, equip)` returns them in `init.aiSave` (needs the equipment catalogue for designs.dat). Capacity / speed / range of a stored design come from the stored fields (not oracle-checked yet).
+- `nativeDesigns.ts` / `nativeState.ts`: designs.dat + aistate.dat id table -> `g.designs`, science.dat -> `g.science`, `g.nextDesignId`. They install `init.aiSave`; the reader of the original game's save files that filled it is gone. Capacity / speed / range of a stored design come from the stored fields (not oracle-checked yet).
 - `renewDesigns` (`designrenewal.ts`, 004a0d20) increments `g.designGeneration` and clears the type's slots; with AISkill 2 it calls `switchFleetsToNewDesigns` (00496250). `scienceRace` (DAT_005b4517) is `g.science.designRace`.
 
 ## Engine wiring and the AI turn (w3)

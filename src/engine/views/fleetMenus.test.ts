@@ -1,27 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import type { EngineCtx } from "../context";
 import type { Fleet, Galaxy, ShipDesign, ShipGroup, Star } from "../ai/model";
 import { playerRoute, tripFuel } from "../ai/playerorders";
 import { toShipDesign } from "../ai/designs";
 import type { DesignRecord } from "../ai/createDesign";
 import { EQUIPMENT, EQUIP_SPECIAL, SPECIAL_FUEL } from "../ai/equip";
-import { createEngine } from "../index";
-import { loadNativeSave } from "../../../tools/native-save/nativeSave";
-import type { Equip } from "../../game/equip";
 import { fleetMenus } from "./fleetMenus";
-
-const equip = JSON.parse(readFileSync(resolve(__dirname, "../../../public/json/design/equip.json"), "utf8")) as Equip[];
-const nativeSave = (name: string) => {
-  const base = resolve(__dirname, "../../../tools/native-save/fixtures", name);
-  const files: Record<string, ArrayBuffer> = {};
-  for (const f of readdirSync(base)) {
-    const b = readFileSync(resolve(base, f));
-    files[f] = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-  }
-  return loadNativeSave(files, 7, equip).init;
-};
 
 // The range is the fuel the tanks hold, in map units: one unit of fuel flies one unit of map distance.
 const design = (tank = 5000): ShipDesign =>
@@ -211,15 +195,5 @@ describe("design range", () => {
   it("is 0 without tanks, and 0 where the record gives none (fighters, large hulls)", () => {
     expect(toShipDesign(record(20000, [])).range).toBe(0);
     expect(toShipDesign(record(0, [tank])).range).toBe(0);
-  });
-  it("of a save's designs is their tanks' volume, and no group holds more fuel than its tanks", () => {
-    const e = createEngine({ ...nativeSave("native_save8"), ai: true });
-    const groups = e.debugGalaxy!()!.fleets.flatMap((f) => f.groups);
-    expect(groups.length).toBeGreaterThan(0);
-    expect(groups.some((grp) => (grp.design.range ?? 0) > 0)).toBe(true);
-    for (const grp of groups) {
-      expect([0, grp.design.fuelTank]).toContain(grp.design.range);
-      expect(grp.range).toBeLessThanOrEqual(grp.design.range ?? 0);
-    }
   });
 });

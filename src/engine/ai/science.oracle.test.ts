@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import oracle from "../../../tools/native-save/fixtures/king/science_oracle_save8.json";
 import { TECH_TREE as techTree } from "../research";
 import { emptyScienceModel, buildScienceModel, effectiveScientists, stepScience } from "./science";
-import type { ScienceState } from "../../../tools/native-save/native/science";
+import type { ScienceState } from "../nativeTypes";
 import type { AiCtx } from "./aictx";
 import type { Galaxy } from "./model";
 
