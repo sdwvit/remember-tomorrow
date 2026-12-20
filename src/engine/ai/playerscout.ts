@@ -17,7 +17,7 @@ const fuelFull = (fleet: Fleet): number => Math.min(...fleet.groups.map((grp) =>
 const flyable = (g: Galaxy, a: Star, b: Star): boolean => a.knownBy.has(g.player) || b.knownBy.has(g.player);
 
 /** Dijkstra over the star graph with a binary heap (stale entries are skipped); `pass` says whether the search may go on through a star (it can always end there). */
-const shortest = (
+export const shortest = (
   g: Galaxy,
   sources: readonly Star[],
   pass: (s: Star) => boolean,
@@ -214,7 +214,13 @@ export function orderPlayerScoutFleets(ctx: AiCtx): void {
       continue;
     }
     const was = idle.get(fleet);
-    if (was && was.star === fleet.star && was.fuel === fuelNow(fleet) && was.known === knownNow() && ctx.tick < was.retry) {
+    if (
+      was &&
+      was.star === fleet.star &&
+      was.fuel === fuelNow(fleet) &&
+      was.known === knownNow() &&
+      ctx.tick < was.retry
+    ) {
       continue; // nothing changed since it last found nowhere to go
     }
     const route = scoutRoute(g, fleet, homeDist, hostile, atWar);
@@ -225,7 +231,12 @@ export function orderPlayerScoutFleets(ctx: AiCtx): void {
     } else {
       // at a star that refuels it: nothing unknown in reach; elsewhere it cannot get to a star that refuels it
       fleet.idle = { reason: refuelsAt(g, fleet.star, fleet) ? "noUnknownStar" : "noRefuelStar" };
-      idle.set(fleet, { star: fleet.star, fuel: fuelNow(fleet), known: knownNow(), retry: ctx.tick + IDLE_RETRY_STEPS });
+      idle.set(fleet, {
+        star: fleet.star,
+        fuel: fuelNow(fleet),
+        known: knownNow(),
+        retry: ctx.tick + IDLE_RETRY_STEPS,
+      });
     }
   }
 }

@@ -159,12 +159,19 @@ const IDLE_TEXT: Record<IdleReason, string> = {
   noBoardStar: "No star within range to take colonists aboard",
   noUnknownStar: "No unknown star within reach",
   noRefuelStar: "No refuelling star within reach",
+  noTroopTarget: "No enemy planet guarded by our fleet within reach",
+  waitTroops: "Waiting for troops at {star}",
+  noTroopStar: "No star within reach to take troops aboard",
+  enemyFleetAt: "Enemy fleet at {star}",
 };
 
 /** The auto mode of a fleet: auto-colonization as the fleet menu tells it (one group with colony module slots, not in the free state), or auto-scouting. */
-const autoOf = (f: Fleet): "colonize" | "scout" | undefined => {
+const autoOf = (f: Fleet): "colonize" | "scout" | "troops" | undefined => {
   if (f.autoScout) {
     return "scout";
+  }
+  if (f.autoTroops) {
+    return "troops";
   }
   const colonizes =
     f.groups.length === 1 && (f.groups[0].design.colonyModules ?? 0) > 0 && f.groups[0].state !== GroupState.Free;

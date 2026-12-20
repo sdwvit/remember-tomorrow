@@ -28,6 +28,8 @@ export type FleetMenuItem =
   | "colonize" // 004dda88
   | "autoColonize" // 004dda98
   | "autoScout" // not native: playerscout.ts
+  | "cancelAutoTroops" // not native
+  | "autoTroops" // not native: playertroops.ts
   | "boardColonists" // 004ddac8
   | "boardTroops"; // 004ddae4
 
@@ -58,6 +60,9 @@ export function fleetMenuItems(g: Galaxy, fleet: Fleet): FleetMenuItem[] {
     if (fleet.autoScout) {
       items.push("cancelAutoScout");
     }
+    if (fleet.autoTroops) {
+      items.push("cancelAutoTroops");
+    }
     return items;
   }
   items.push("route");
@@ -75,13 +80,18 @@ export function fleetMenuItems(g: Galaxy, fleet: Fleet): FleetMenuItem[] {
   }
   if (autoColonizing) {
     items.push("cancelAutoColonize");
-  } else if (fleet.groups.length === 1 && colonistCapacity(fleet) > 0 && !fleet.autoScout) {
+  } else if (fleet.groups.length === 1 && colonistCapacity(fleet) > 0 && !fleet.autoScout && !fleet.autoTroops) {
     items.push("autoColonize");
   }
   if (fleet.autoScout) {
     items.push("cancelAutoScout");
-  } else if (!autoColonizing && canScout(fleet)) {
+  } else if (!autoColonizing && !fleet.autoTroops && canScout(fleet)) {
     items.push("autoScout");
+  }
+  if (fleet.autoTroops) {
+    items.push("cancelAutoTroops");
+  } else if (!autoColonizing && !fleet.autoScout && troopCapacity(fleet) > 0 && canScout(fleet)) {
+    items.push("autoTroops");
   }
   if (colonistsAboard(fleet) < colonistCapacity(fleet) && hasSlotOf(star, fleet.owner)) {
     items.push("boardColonists");
@@ -320,6 +330,18 @@ export const startAutoScout = (fleet: Fleet): void => {
 };
 export const cancelAutoScout = (fleet: Fleet): void => {
   fleet.autoScout = false;
+  fleet.idle = undefined;
+  trimRoute(fleet);
+};
+
+/** Auto troops (not native, playertroops.ts): from the next step on the fleet boards troops and lands them where a race at war with the player has a planet and another
+ *  player fleet waits; cancelling keeps the hop in progress, like cancelRoute. */
+export const startAutoTroops = (fleet: Fleet): void => {
+  fleet.autoTroops = true;
+};
+export const cancelAutoTroops = (fleet: Fleet): void => {
+  fleet.autoTroops = false;
+  fleet.troopTarget = undefined;
   fleet.idle = undefined;
   trimRoute(fleet);
 };

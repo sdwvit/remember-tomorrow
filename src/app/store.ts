@@ -119,7 +119,7 @@ export type FleetMark = {
   troopShips?: number;
   troops?: { loaded: number; capacity: number };
   cards?: FleetCard[];
-  auto?: "colonize" | "scout";
+  auto?: "colonize" | "scout" | "troops";
   idleReason?: string;
   idleStar?: string;
 }; // flight data (engine FleetView)

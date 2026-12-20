@@ -79,6 +79,8 @@ export type Command =
         | "cancelAutoColonize"
         | "autoScout"
         | "cancelAutoScout"
+        | "autoTroops"
+        | "cancelAutoTroops"
         | "boardColonists"
         | "boardTroops"
         | "attack"
@@ -249,7 +251,7 @@ export type FleetView = {
   troopShips?: number; // ships fitted with descent (troop) modules
   troops?: { loaded: number; capacity: number }; // descent modules on board / the designs' slots
   cards?: FleetCard[]; // the panel shows one card per project name
-  auto?: "colonize" | "scout"; // the player's fleet is in auto-colonization / auto-scouting mode
+  auto?: "colonize" | "scout" | "troops"; // the player's fleet is in auto-colonization / auto-scouting / auto-troops mode
   idleReason?: string; // in an auto mode: why the fleet stands still, an English UI text with "{star}" for idleStar
   idleStar?: string; // the star the reason names
 };

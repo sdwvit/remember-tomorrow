@@ -1134,6 +1134,8 @@ export const StarMap = ({
     autoColonize: { label: "Auto colonization", order: "autoColonize" },
     autoScout: { label: "Auto scouting", order: "autoScout" },
     cancelAutoScout: { label: "Cancel auto scouting", order: "cancelAutoScout" },
+    autoTroops: { label: "Auto troops", order: "autoTroops" },
+    cancelAutoTroops: { label: "Cancel auto troops", order: "cancelAutoTroops" },
     boardColonists: { label: "Take colonists aboard", order: "boardColonists" },
     boardTroops: { label: "Take troops aboard", order: "boardTroops" },
   };

@@ -155,7 +155,7 @@ export function setFleetRoute(g: Galaxy, fleet: Fleet, route: readonly Star[]): 
 
 function arrived(g: Galaxy, fleet: Fleet): void {
   const head = fleet.groups[0];
-  if (fleet.owner === g.player && head && head.state === S.Free && !fleet.autoScout) {
+  if (fleet.owner === g.player && head && head.state === S.Free && !fleet.autoScout && !fleet.autoTroops) {
     logMessage(g, KIND_FLEET_ARRIVED, fleet, MSG_FLEET_ARRIVED + fleet.star!.name, [fleet.star!.name]);
   }
 }

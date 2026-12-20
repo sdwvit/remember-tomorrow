@@ -10,6 +10,8 @@ import {
   cancelAutoColonize,
   startAutoScout,
   cancelAutoScout,
+  startAutoTroops,
+  cancelAutoTroops,
   boardColonists,
   boardTroops,
   hostileStar,
@@ -64,6 +66,10 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
     startAutoScout(fleet);
   } else if (cmd.order === "cancelAutoScout") {
     cancelAutoScout(fleet);
+  } else if (cmd.order === "autoTroops") {
+    startAutoTroops(fleet);
+  } else if (cmd.order === "cancelAutoTroops") {
+    cancelAutoTroops(fleet);
   } else if (!(cmd.order === "boardColonists" ? boardColonists(g, fleet) : boardTroops(g, fleet))) {
     return fail(ctx, "refused", "nothing to load");
   }
