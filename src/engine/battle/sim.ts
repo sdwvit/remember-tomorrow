@@ -78,7 +78,8 @@ export type SimShip = {
 type Flight = {
   id: number;
   sim: SimShip;
-  target: SimShip;
+  /** null: a MIRV warhead that found no ship in reach; it flies on along `vel` until its range is spent. */
+  target: SimShip | null;
   kind: BattleProjectile["kind"];
   damage: number;
   pos: Vec2;
@@ -93,6 +94,21 @@ type Flight = {
   left?: number;
   /** A rocket a laser has fired at (native missile +1, 00457d40): no other laser takes it. */
   claimed?: boolean;
+  /** The weapon that fired it (sound1, warheads, damage2, half size). */
+  mount?: WeaponMount;
+  /** A rocket's flight left in world units (missile +0x14, spent by its speed each frame): at the end it plays Sound1 and a MIRV splits (00465450). */
+  rangeLeft?: number;
+  /** What a MIRV's warheads get as their own range (missile +0x18: Range2, plus what the first stage was cut short by). */
+  range2Left?: number;
+  /** A warhead (004647e0): it does not split again. */
+  warhead?: boolean;
+  /** A warhead's drift right after the split (missile +0xcc frames at +0xc / +0x10, 004647e0); the range is not spent meanwhile. */
+  coast?: number;
+  vel?: Vec2;
+  /** A bolt's first stage (bolt +0x1c): when it has flown this far it plays Sound1 and hits with Damage2 from then on (0047fb10 / 0047dc50). */
+  stage1?: number;
+  /** Destroyed this tick (missile +0 = 1). */
+  dead?: boolean;
 };
 type Beam = BattleProjectile & { life: number; left: number };
 
@@ -240,6 +256,8 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   let effects: BattleEffect[] = [];
   let nextEffect = 1;
   let sounds: BattleSound[] = [];
+  /** Explosion sounds made this tick: 0047a330 plays an explosion's sample on the frame after it is made. */
+  let nextSounds: BattleSound[] = [];
   /** Laser impacts on rockets (004720f0 missile branch), made by 00471f50 with a 1-frame delay: applied at the start of the next tick, before anything moves. */
   let rocketImpacts: { rocket: Flight; at: Vec2 }[] = [];
   const typeOf = (s: SimShip): number => s.typeNo ?? 0;
@@ -287,7 +305,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       // 0047a4e0 -> 0047a050: the ship's explosion plays sample rand % 7 + 7 (width under 201) or rand % 6 + 3, of the table 0045d6f0 fills
       // (3 expl, 4..13 expl0..expl9); 0047a330 plays it at the explosion's place
       const n = widthOf(t) < 201 ? (rng() % 7) + 7 : (rng() % 6) + 3;
-      sounds.push({ name: n === 3 ? "expl" : `expl${n - 4}`, pos: { ...target.ship.pos } });
+      nextSounds.push({ name: n === 3 ? "expl" : `expl${n - 4}`, pos: { ...target.ship.pos } });
       effects.push({
         id: nextEffect++,
         kind: 4,
@@ -587,6 +605,9 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   };
   /** Where a homing rocket is next tick (its velocity added: missile +0xc / +0x10), as advanceFlights moves it. */
   const nextPosOf = (f: Flight): Vec2 => {
+    if (f.coast || !f.target) {
+      return f.vel ? { x: f.pos.x + f.vel.x, y: f.pos.y + f.vel.y } : { ...f.pos };
+    }
     const v = delta(f.pos, f.target.ship.pos),
       d = Math.hypot(v.x, v.y);
     return d > 1e-9 ? { x: f.pos.x + (v.x / d) * f.speed, y: f.pos.y + (v.y / d) * f.speed } : { ...f.pos };
@@ -614,6 +635,37 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       sounds.push({ name: mount.sound, pos: { ...at } });
     }
   };
+  const sound1 = (mount: WeaponMount | undefined, at: Vec2): void => {
+    if (mount?.sound1) {
+      sounds.push({ name: mount.sound1, pos: { ...at } });
+    }
+  };
+  /** 00453b50 / 00453490: how many 64ths of a turn the turret (arcA turned by the ship's heading) is off the way `v`. */
+  const turnTo = (s: SimShip, mount: WeaponMount, v: Vec2): number => {
+    const dir = headingIndex(Math.atan2(v.y, v.x)),
+      mountDir = (mount.arcA + headingIndex(s.ship.facing)) % HEADINGS,
+      off = Math.abs(dir - mountDir);
+    return Math.min(off, HEADINGS - off);
+  };
+  /** 00453490, guns and beams: the turret must face where the target will be when the shot gets there (its position plus its velocity times the flight
+   * time); a fixed gun (arc under 1) at a big hull (body type >= 4) fires when its line of fire crosses the hull (00469ad0). Rockets are not checked. */
+  const canFace = (s: SimShip, mount: WeaponMount, from: Vec2, target: SimShip): boolean => {
+    const t = target.ship,
+      d = dist(from, t.pos),
+      flight = mount.speed > 0 ? d / (mount.speed * scale) : 0,
+      aim = { x: t.pos.x + Math.cos(t.facing) * t.speed * flight, y: t.pos.y + Math.sin(t.facing) * t.speed * flight },
+      v = delta(from, aim);
+    if (mount.arcB < 1 && typeOf(target) >= 4) {
+      // the turret's heading as an angle (headingIndex: 0 faces +y, a quarter turn = 16 through +x)
+      const h = (mount.arcA + headingIndex(s.ship.facing)) % HEADINGS,
+        a = Math.PI / 2 - ((h - 0.5) * 2 * Math.PI) / HEADINGS,
+        ux = Math.cos(a),
+        uy = Math.sin(a),
+        along = v.x * ux + v.y * uy;
+      return along > 0 && Math.abs(v.x * uy - v.y * ux) <= target.radius;
+    }
+    return turnTo(s, mount, v) <= mount.arcB;
+  };
 
   /** Point defence (00457d40 first loop, over the mounts before the rockets; 00420f80: a laser). A ready laser (reload under 2) with a rocket in range
    * (incomingRocket) is busy with it this tick: if the turret faces the rocket's next position (00453b50: the heading from the muzzle, of 64, within arcB of
@@ -629,12 +681,8 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       return false;
     }
     const aim = nextPosOf(rocket),
-      v = delta(from, aim),
-      dir = headingIndex(Math.atan2(v.y, v.x)),
-      mountDir = (mount.arcA + headingIndex(s.ship.facing)) % HEADINGS,
-      off = Math.abs(dir - mountDir),
-      turn = Math.min(off, HEADINGS - off);
-    if (turn > mount.arcB) {
+      v = delta(from, aim);
+    if (turnTo(s, mount, v) > mount.arcB) {
       return true; // the turret cannot face it: busy, no shot
     }
     rocket.claimed = true;
@@ -655,7 +703,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     const due = rocketImpacts;
     rocketImpacts = [];
     for (const { rocket, at } of due) {
-      flights = flights.filter((f) => f !== rocket);
+      flights = flights.filter((f) => f !== rocket); // a rocket a bolt has already destroyed is gone: the impact still shows
       effects.push({ id: nextEffect++, kind: 1, pos: { ...at }, age: 1, half: 5 });
     }
   };
@@ -675,6 +723,10 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       if (dist(s.ship.pos, now.ship.pos) - s.radius > mount.range * scale) {
         return;
       }
+      const from = muzzleOf(s, mount);
+      if (!isMissile(mount) && !canFace(s, mount, from, now)) {
+        return; // the turret cannot face it: it stays ready
+      }
       s.reloads[i] = Math.max(1, Math.round(mount.reload / NATIVE_FRAMES_PER_TICK));
       if (isMissile(mount) && s.ship.missiles === "allow-one") {
         s.ship.missiles = "forbid";
@@ -683,7 +735,6 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       const kind = kindOf(mount);
       tallyOf(s).shots[kind].fired++;
       // 00453490: the shot leaves the turret's place on the hull at the ship's heading (muzzle.ts), and is aimed at the target's centre
-      const from = muzzleOf(s, mount);
       const weapon = mount.weaponName ? { name: mount.weaponName, forClass: mount.weaponClass ?? 1 } : undefined;
       sound(mount, from); // 00471f50 / 00465090: the weapon's sound at each shot
       if (kind === "beam") {
@@ -705,6 +756,15 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         const v = delta(from, now.ship.pos),
           d = Math.hypot(v.x, v.y);
         const straight = kind === "bolt" && d > 1e-9 && !boltsHome;
+        const big = typeOf(now) >= 4,
+          range = mount.range * scale,
+          range2 = mount.range2 * scale;
+        // 00453490: a MIRV aimed at a ship closer than its range splits short of it, at half the way (3/4 at a big hull); the rest goes to the warheads
+        const split = kind === "rocket" && (mount.warheads ?? 1) > 1 && range2 > 0 && d < range ? d * (big ? 0.75 : 0.5) : range;
+        // 00453490 -> 0047dc50: a bolt with a second stage (Range2, not homing) ends its first one at the target's distance (a volley of several, /1.3;
+        // at a big hull 3/4 of that), then plays Sound1 and carries Damage2
+        const flight1 = d / ((mount.warheads ?? 1) > 1 ? 1.3 : 1);
+        const stage1 = kind === "bolt" && range2 > 0 && mount.damage2 > 0 && flight1 < range ? (big ? flight1 * 0.75 : flight1) : undefined;
         flights.push({
           id: nextProjectile++,
           sim: s,
@@ -716,6 +776,9 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
           weapon,
           born: tick,
           trail: [],
+          mount,
+          ...(kind === "rocket" && range > 0 ? { rangeLeft: split, range2Left: range2 + (range - split) } : {}),
+          ...(stage1 === undefined ? {} : { stage1 }),
           ...(straight
             ? {
                 dir: { x: v.x / d, y: v.y / d },
@@ -727,46 +790,189 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     });
   };
 
-  const advanceFlights = (): void => {
-    flights = flights.filter((f) => {
-      if (!present(f.target)) {
-        return false;
+  /** 0047f9f0: a bolt runs into the other side's rockets: every rocket whose 5-unit box meets the bolt's box (HalfX / HalfY) is destroyed (a silent
+   * shot-size explosion) and takes 1 off the bolt's damage; the bolt is spent below 1. Returns whether the bolt is spent.
+   * (0047fb10 also has a branch taking the bolt's damage off a rocket's hit points, but its finder 0047f800 never returns a rocket: dead code.) */
+  const boltMeetsRockets = (f: Flight): boolean => {
+    const hx = (5 + (f.mount?.halfX ?? 0)) * scale,
+      hy = (5 + (f.mount?.halfY ?? 0)) * scale;
+    for (const r of flights) {
+      if (r.kind !== "rocket" || r.dead || r.sim.ship.side === f.sim.ship.side) {
+        continue;
       }
-      if (f.dir) {
-        // a straight bolt: it hits if this tick's stretch of flight passes within the target's hull, else flies on until its distance is spent
-        const t = f.target.ship.pos,
-          v = delta(f.pos, t),
-          along = Math.max(0, Math.min(f.speed, v.x * f.dir.x + v.y * f.dir.y)),
-          at = { x: f.pos.x + f.dir.x * along, y: f.pos.y + f.dir.y * along };
-        if (dist(at, t) <= f.target.radius) {
-          hit(f.sim, f.kind, f.target, f.damage, { x: t.x - v.x + f.dir.x * along, y: t.y - v.y + f.dir.y * along }); // next to the target, as its shield flash is measured from its centre
-          return false;
+      const v = delta(f.pos, r.pos);
+      if (Math.abs(v.x) >= hx || Math.abs(v.y) >= hy) {
+        continue;
+      }
+      r.dead = true;
+      effects.push({ id: nextEffect++, kind: 1, pos: { ...r.pos }, age: 1, half: 5 });
+      f.damage -= 1;
+      if (f.damage < 1) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  /** A bolt's flight this tick; returns whether it flies on. */
+  const advanceBolt = (f: Flight): boolean => {
+    if (!f.target || !present(f.target) || boltMeetsRockets(f)) {
+      return false;
+    }
+    if (f.stage1 !== undefined) {
+      f.stage1 -= f.speed;
+      if (f.stage1 < 1 * scale) {
+        // 0047fb10: the first stage is over: the volley's Sound1, then the second stage's damage
+        f.stage1 = undefined;
+        sound1(f.mount, f.pos);
+        if (f.mount) {
+          f.damage = f.mount.damage2 * f.mount.count;
         }
-        f.pos = wrapPos({ x: f.pos.x + f.dir.x * f.speed, y: f.pos.y + f.dir.y * f.speed });
-        f.left = (f.left ?? 0) - f.speed;
-        return f.left > 0;
       }
-      const v = delta(f.pos, f.target.ship.pos),
-        d = Math.hypot(v.x, v.y);
-      if (d <= Math.max(f.speed, f.target.radius)) {
-        hit(f.sim, f.kind, f.target, f.damage, { x: f.target.ship.pos.x - v.x, y: f.target.ship.pos.y - v.y }); // f.pos, on the target's side of the edge
+    }
+    if (f.dir) {
+      // a straight bolt: it hits if this tick's stretch of flight passes within the target's hull, else flies on until its distance is spent
+      const t = f.target.ship.pos,
+        v = delta(f.pos, t),
+        along = Math.max(0, Math.min(f.speed, v.x * f.dir.x + v.y * f.dir.y)),
+        at = { x: f.pos.x + f.dir.x * along, y: f.pos.y + f.dir.y * along };
+      if (dist(at, t) <= f.target.radius) {
+        hit(f.sim, f.kind, f.target, f.damage, { x: t.x - v.x + f.dir.x * along, y: t.y - v.y + f.dir.y * along }); // next to the target, as its shield flash is measured from its centre
         return false;
       }
-      if (f.kind === "rocket") {
-        f.trail.unshift(f.pos);
-        f.trail.length = Math.min(f.trail.length, TRAIL_TICKS);
-      }
-      const next = { x: f.pos.x + (v.x / d) * f.speed, y: f.pos.y + (v.y / d) * f.speed },
-        wrapped = wrapPos(next),
-        sx = wrapped.x - next.x,
-        sy = wrapped.y - next.y;
-      f.pos = wrapped;
-      if (sx || sy) {
-        // the smoke moves across the edge with the rocket, so the trail stays one piece
-        f.trail = f.trail.map((p) => ({ x: p.x + sx, y: p.y + sy }));
-      }
+      f.pos = wrapPos({ x: f.pos.x + f.dir.x * f.speed, y: f.pos.y + f.dir.y * f.speed });
+      f.left = (f.left ?? 0) - f.speed;
+      return f.left > 0;
+    }
+    return homeIn(f, f.target);
+  };
+
+  /** A homing shot's step at its target; returns whether it flies on (false: it hit). */
+  const homeIn = (f: Flight, target: SimShip): boolean => {
+    const v = delta(f.pos, target.ship.pos),
+      d = Math.hypot(v.x, v.y);
+    if (d <= Math.max(f.speed, target.radius)) {
+      hit(f.sim, f.kind, target, f.damage, { x: target.ship.pos.x - v.x, y: target.ship.pos.y - v.y }); // f.pos, on the target's side of the edge
+      return false;
+    }
+    moveFlight(f, { x: (v.x / d) * f.speed, y: (v.y / d) * f.speed });
+    return true;
+  };
+  const moveFlight = (f: Flight, v: Vec2): void => {
+    if (f.kind === "rocket") {
+      f.trail.unshift(f.pos);
+      f.trail.length = Math.min(f.trail.length, TRAIL_TICKS);
+    }
+    const next = { x: f.pos.x + v.x, y: f.pos.y + v.y },
+      wrapped = wrapPos(next),
+      sx = wrapped.x - next.x,
+      sy = wrapped.y - next.y;
+    f.pos = wrapped;
+    if (sx || sy) {
+      // the smoke moves across the edge with the rocket, so the trail stays one piece
+      f.trail = f.trail.map((p) => ({ x: p.x + sx, y: p.y + sy }));
+    }
+  };
+
+  /** 00465450: a rocket's flight this tick; returns whether it flies on. A warhead first drifts its coast frames; then the rocket homes on its target
+   * (a warhead with none flies straight on), spending its speed off its range each tick; when the range is spent it plays Sound1 and a MIRV splits. */
+  const advanceRocket = (f: Flight, spawned: Flight[]): boolean => {
+    if (f.coast && f.vel) {
+      f.coast--;
+      moveFlight(f, f.vel);
       return true;
-    });
+    }
+    if (f.target) {
+      if (!present(f.target) || !homeIn(f, f.target)) {
+        return false;
+      }
+    } else if (f.vel) {
+      const l = Math.hypot(f.vel.x, f.vel.y) || 1;
+      moveFlight(f, { x: (f.vel.x / l) * f.speed, y: (f.vel.y / l) * f.speed });
+    }
+    if (f.rangeLeft === undefined) {
+      return true;
+    }
+    f.rangeLeft -= f.speed;
+    if (f.rangeLeft >= 1 * scale) {
+      return true;
+    }
+    sound1(f.mount, f.pos);
+    if (!f.warhead && f.mount && (f.mount.warheads ?? 1) > 1) {
+      split(f, f.mount, spawned);
+    }
+    return false;
+  };
+
+  /** 00465170 / 004647e0: a MIRV's warheads. Each gets Damage2, a third of the speed, the MIRV's Range2 (plus what its first stage was cut short by) as
+   * range, a random heading of 64 it drifts along at a quarter of its speed for rand % (100 / speed) + 2 frames, and as target the enemy ship within that
+   * range of the split nearest to where its drift ends, a different one for each warhead while there are any (00469be0), else one already taken. */
+  const split = (f: Flight, mount: WeaponMount, spawned: Flight[]): void => {
+    const reach = f.range2Left ?? mount.range2 * scale,
+      foes = ships.filter((t) => t.ship.side !== f.sim.ship.side && onField(t) && dist(t.ship.pos, f.pos) <= reach),
+      taken: SimShip[] = [],
+      speed = f.speed / 3,
+      nativeSpeed = mount.speed / 3;
+    const nearest = (list: SimShip[], p: Vec2): SimShip | null => {
+      let best: SimShip | null = null,
+        bd = Infinity;
+      for (const t of list) {
+        const d = dist(t.ship.pos, p);
+        if (d < bd) {
+          bd = d;
+          best = t;
+        }
+      }
+      return best;
+    };
+    for (let k = 0; k < (mount.warheads ?? 1); k++) {
+      const a = ((rng() % HEADINGS) * 2 * Math.PI) / HEADINGS,
+        vel = { x: Math.cos(a) * speed * 0.25, y: Math.sin(a) * speed * 0.25 },
+        coast = Math.ceil(((rng() % Math.max(1, Math.trunc(100 / nativeSpeed))) + 2) / NATIVE_FRAMES_PER_TICK),
+        end = { x: f.pos.x + vel.x * coast, y: f.pos.y + vel.y * coast };
+      let target = nearest(foes, end);
+      if (target) {
+        foes.splice(foes.indexOf(target), 1);
+        taken.push(target);
+      } else {
+        target = nearest(taken, end);
+      }
+      tallyOf(f.sim).shots.rocket.fired++;
+      spawned.push({
+        id: nextProjectile++,
+        sim: f.sim,
+        target,
+        kind: "rocket",
+        damage: mount.damage2 * mount.count,
+        pos: { ...f.pos },
+        speed,
+        weapon: f.weapon,
+        born: tick,
+        trail: [],
+        mount,
+        rangeLeft: reach,
+        warhead: true,
+        coast,
+        vel,
+      });
+    }
+  };
+
+  /** The native frame runs the bolts (0047fb10) before the rockets (00465cc0); the flights keep their launch order. */
+  const advanceFlights = (): void => {
+    const gone = new Set<Flight>(),
+      spawned: Flight[] = [];
+    for (const f of flights) {
+      if (f.kind !== "rocket" && !advanceBolt(f)) {
+        gone.add(f);
+      }
+    }
+    for (const f of flights) {
+      if (f.kind === "rocket" && (f.dead || !advanceRocket(f, spawned))) {
+        gone.add(f);
+      }
+    }
+    flights = [...flights.filter((f) => !gone.has(f)), ...spawned];
   };
 
   /** APPROXIMATION of the native recharge: a tenth of the shield returns each interval. */
@@ -780,6 +986,8 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   const step = (): void => {
     tick++;
+    sounds.push(...nextSounds);
+    nextSounds = [];
     landRocketImpacts(); // 004720f0 runs before the ships (0045d230) in the native frame
     // a beam shows its life out (NATIVE_FRAMES_PER_TICK frames a tick), effects run their frames
     beams = beams.filter((b) => {
@@ -815,7 +1023,11 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       side: f.sim.ship.side,
       kind: f.kind,
       pos: { ...f.pos },
-      facing: f.dir ? Math.atan2(f.dir.y, f.dir.x) : facingTo(f.pos, f.target.ship.pos),
+      facing: f.dir
+        ? Math.atan2(f.dir.y, f.dir.x)
+        : f.target && !f.coast
+          ? facingTo(f.pos, f.target.ship.pos)
+          : Math.atan2(f.vel?.y ?? 0, f.vel?.x ?? 1),
       to: null,
       weapon: f.weapon,
       age: (tick - f.born) * NATIVE_FRAMES_PER_TICK,

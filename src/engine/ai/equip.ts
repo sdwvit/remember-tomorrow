@@ -60,6 +60,11 @@ export interface EquipItem {
   speedEnhancement?: number | null;
   /** The shot sound's name (CWReg Sound; public/audio/sfx/weapons/<sound>.ogg); absent = silent. */
   sound?: string;
+  /** CWReg Sound1: played when a rocket's flight ends (a MIRV splits, 00465450) or a bolt's first stage ends (0047fb10); absent = silent. */
+  sound1?: string;
+  /** CWReg HalfX / HalfY: the projectile's half size in native units (a bolt's box, 0047f9f0). */
+  halfX?: number;
+  halfY?: number;
   weightCapacity?: number | null;
   behType?: number;
   components?: number;
@@ -98,6 +103,8 @@ export interface EquipJson {
   mountClass?: number;
   /** CWReg Sound: the weapon's shot sound (game/SOUND/<sound>.wav, played at each shot: weapon type +0x184, 00450710). */
   sound?: string;
+  /** CWReg Sound1: the second sound (weapon type +0x186: 00465450 rocket end / MIRV split, 0047fb10 bolt stage end). */
+  sound1?: string;
 }
 
 const CLASS_OF = { WEAPON: 1, ENGINE: 2, GENERATOR: 3, ARMOUR: 4, SHIELD: 5, SPECIAL: 6 } as const;
@@ -150,6 +157,9 @@ export const equipFromJson = (j: EquipJson): EquipItem => {
       acaf: j.acaf ?? null,
       ...(j.mountClass === undefined ? {} : { mountClass: j.mountClass }),
       ...(j.sound ? { sound: j.sound } : {}),
+      ...(j.sound1 ? { sound1: j.sound1 } : {}),
+      ...(stat("HalfX") === null ? {} : { halfX: stat("HalfX") as number }),
+      ...(stat("HalfY") === null ? {} : { halfY: stat("HalfY") as number }),
     });
   } else if (cls === EQUIP_ENGINE) {
     item.output = stat("Output") ?? undefined;

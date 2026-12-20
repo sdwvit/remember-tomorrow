@@ -2,7 +2,7 @@
 // It is filled from a freshly made DesignRecord (ai/createDesign, toShipDesign).
 import type { Design } from "../../game/designs";
 import type { DesignRecord } from "../ai/createDesign";
-import { EQUIP_WEAPON, EQUIPMENT } from "../ai/equip";
+import { EQUIP_WEAPON, EQUIPMENT, type EquipItem } from "../ai/equip";
 
 /** One turret of a design (the 0x18-byte slot record at design +0x80). */
 export type WeaponMount = {
@@ -28,6 +28,13 @@ export type WeaponMount = {
   weaponClass?: number;
   /** The weapon's shot sound (equip CWReg Sound, played at each shot: 00471f50 / 00465090); absent = silent. */
   sound?: string;
+  /** The weapon's second sound (CWReg Sound1: a rocket's flight end / MIRV split 00465450, a bolt's stage end 0047fb10); absent = silent. */
+  sound1?: string;
+  /** Warheads a rocket splits into at the end of its flight (weapon type +0xec, Components; 00465450 -> 00465170); absent = 1. */
+  warheads?: number;
+  /** The projectile's half size in native units (CWReg HalfX / HalfY, bolt +0x3c / +0x40); absent = 0. */
+  halfX?: number;
+  halfY?: number;
 };
 
 export type DesignCombat = {
@@ -43,6 +50,15 @@ export type DesignCombat = {
   speed: number;
   mounts: WeaponMount[];
 };
+
+/** The catalogue numbers a mount carries besides the slot record: sounds, warheads, projectile size. */
+const weaponExtras = (w: EquipItem): Partial<WeaponMount> => ({
+  ...(w.sound ? { sound: w.sound } : {}),
+  ...(w.sound1 ? { sound1: w.sound1 } : {}),
+  ...((w.components ?? 1) > 1 ? { warheads: w.components } : {}),
+  ...(w.halfX === undefined ? {} : { halfX: w.halfX }),
+  ...(w.halfY === undefined ? {} : { halfY: w.halfY }),
+});
 
 export const combatOfRecord = (r: DesignRecord): DesignCombat => ({
   hullPoints: r.f44,
@@ -65,7 +81,7 @@ export const combatOfRecord = (r: DesignRecord): DesignCombat => ({
     weaponKind: s.kindByte,
     weaponName: s.weapon.name,
     weaponClass: s.weapon.forClass,
-    ...(s.weapon.sound ? { sound: s.weapon.sound } : {}),
+    ...weaponExtras(s.weapon),
   })),
 });
 
@@ -96,7 +112,7 @@ export const combatOfNativeDesign = (d: Design): DesignCombat => ({
     weaponKind: s.h,
     weaponName: w?.name,
     weaponClass: s.ref?.forClass,
-    ...(w?.sound ? { sound: w.sound } : {}),
+    ...(w ? weaponExtras(w) : {}),
     };
   }),
 });

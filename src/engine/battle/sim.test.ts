@@ -14,7 +14,7 @@ const laser: WeaponMount = {
   reload: 40,
   count: 2,
   arcA: 0,
-  arcB: 0,
+  arcB: 0x40, // all round
   weaponKind: 1,
 };
 const rocket: WeaponMount = {
@@ -27,7 +27,7 @@ const rocket: WeaponMount = {
   reload: 250,
   count: 1,
   arcA: 0,
-  arcB: 0,
+  arcB: 0x40,
   weaponKind: 100,
 };
 const beam: WeaponMount = {
@@ -40,7 +40,7 @@ const beam: WeaponMount = {
   reload: 15,
   count: 1,
   arcA: 0,
-  arcB: 0,
+  arcB: 0x40,
   weaponKind: 0,
 };
 
@@ -268,5 +268,56 @@ describe("battle sim", () => {
     expect(guarded.names).toEqual(new Set(["nuke", "laser"]));
     expect(guarded.hp).toBeGreaterThan(bare.hp); // rockets were shot down before they hit
     expect(blind.hp).toBeLessThan(guarded.hp); // the turret could not face them
+  });
+  it("bolts flying through enemy rockets destroy them, 1 damage per rocket (native 0047f9f0)", () => {
+    const run = (mounts: WeaponMount[]) => {
+      const s = fight([entry(6, "Defender", 1, mounts, 1000)], [entry(2, "Launcher", 1, [{ ...rocket, damage: 1, reload: 20 }], 1e6)]);
+      s.step(3000);
+      return s.view().ships.find((x) => x.name === "Defender")!.hp;
+    };
+    expect(run([{ ...laser, damage: 0, count: 1, reload: 2, halfX: 20, halfY: 20 }])).toBeGreaterThan(run([]));
+  });
+  it("a MIRV splits into its warheads at the end of its range, playing Sound1 (native 00465450 / 00465170)", () => {
+    const mirv: WeaponMount = { ...rocket, damage: 1, damage2: 1, range: 400, range2: 600, reload: 1e6, warheads: 4, sound1: "amez1" };
+    const s = fight([entry(6, "Launcher", 1, [mirv], 1000)], [entry(2, "Target", 3, [], 1000)]);
+    let most = 0,
+      heard = false;
+    for (let i = 0; i < 400; i++) {
+      const v = s.step(1);
+      heard ||= (v.sounds ?? []).some((x) => x.name === "amez1");
+      most = Math.max(most, v.projectiles.filter((p) => p.kind === "rocket").length);
+    }
+    expect(heard).toBe(true);
+    expect(most).toBe(4);
+  });
+  it("a gun fires at a ship only while its turret can face it", () => {
+    const fired = (mount: WeaponMount) => {
+      const s = fight([entry(6, "Gunner", 1, [mount], 1000)], [entry(2, "Target", 1, [], 1000)]);
+      const ids = new Set<number>();
+      for (let i = 0; i < 2000; i++) {
+        s.step(1).projectiles.forEach((p) => p.kind === "beam" && ids.add(p.id));
+      }
+      return ids.size;
+    };
+    const all = fired({ ...beam, damage: 0 }),
+      rear = fired({ ...beam, damage: 0, arcA: 0x20, arcB: 2 }); // a narrow arc facing backwards
+    expect(all).toBeGreaterThan(0);
+    expect(rear).toBeLessThan(all);
+  });
+  it("a destroyed ship's explosion is heard the tick after it shows (native 0047a330)", () => {
+    const s = fight([entry(6, "Raider", 1, [beam], 10)], [entry(2, "Target", 1, [], 3)]);
+    let shown = -1,
+      heard = -1;
+    for (let i = 0; i < 2000 && heard < 0; i++) {
+      const v = s.step(1);
+      if (heard < 0 && (v.sounds ?? []).some((x) => /^expl/.test(x.name))) {
+        heard = i;
+      }
+      if (shown < 0 && (v.effects ?? []).some((e) => e.kind === 4)) {
+        shown = i;
+      }
+    }
+    expect(shown).toBeGreaterThanOrEqual(0);
+    expect(heard).toBe(shown + 1);
   });
 });

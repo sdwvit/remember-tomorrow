@@ -221,7 +221,7 @@ describe("battle setup (batch a)", () => {
       reload: 1000,
       count: 1,
       arcA: 0,
-      arcB: 0,
+      arcB: 0x40,
       weaponKind: 0,
     };
     const armed = (e: SideEntry, attack: number, pos: { x: number; y: number }): SideEntry => {
