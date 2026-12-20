@@ -1,7 +1,7 @@
 // Equipment catalogue read by the AI design generator (00406240 and helpers).
-// Data: src/engine/data/equip.json, generated from game/equip.all by src/engine/fixtures/gen_equip.py (a 1:1 reading of the native loader 0041b290
-// and the per-class parsers 0041bc90 / 0041f200 / 0041feb0 / 004200c0 / 00420420 / 00420af0; every field carries its native record offset there).
-import equipJson from "../data/equip.json";
+// Data: public/json/design/equip.json (game/equip.all), the file the Constructor shows, read the way the native loader 0041b290 and the per-class
+// parsers 0041bc90 / 0041f200 / 0041feb0 / 004200c0 / 00420420 / 00420af0 read it (equipFromJson). The file also carries what the text does not
+// say: the SHADOW picture size, the size in cells where it is not the picture's in tens, the native behType / acaf words and the mount class.
 
 /** Record class, +0x80 (factory 0041acd0). */
 export const EQUIP_WEAPON = 1;
@@ -41,6 +41,8 @@ export interface EquipItem {
   cellsType: number;
   /** +0x28..+0x50 */
   resReq: number[];
+  /** the SHADOW picture */
+  shadow: string;
   /** +0x58 / +0x5c: pixel size of the SHADOW picture */
   shadowPx: [number, number];
   /** +0x10 / +0x14: size in cells */
@@ -60,7 +62,7 @@ export interface EquipItem {
   behType?: number;
   components?: number;
   acaf?: number | null;
-  /** A loadout's mount class: the class of the smallest turret or pylon of its hull class that takes it (gen_equip.py add_mount_classes; not native) */
+  /** A loadout's mount class: the class of the smallest turret or pylon of its hull class that takes it (computed by the equip.json generator; not native) */
   mountClass?: number;
   // engine
   output?: number;
@@ -73,7 +75,98 @@ export interface EquipItem {
   value?: number | null;
 }
 
-export const EQUIPMENT = equipJson as unknown as EquipItem[];
+/** One record of public/json/design/equip.json (the fields the engine reads). */
+export interface EquipJson {
+  kind: "WEAPON" | "ENGINE" | "GENERATOR" | "ARMOUR" | "SHIELD" | "SPECIAL";
+  name: string;
+  power: number;
+  weight: number;
+  forClass: number;
+  tech: string;
+  cells: string;
+  resReq: number[];
+  shadow: string;
+  flags: string[];
+  stats?: Record<string, number | null>;
+  shadowPx: [number, number];
+  /** only where it is not the SHADOW size in tens, rounded up */
+  cellsWH?: [number, number];
+  behType?: number;
+  acaf?: number;
+  mountClass?: number;
+}
+
+const CLASS_OF = { WEAPON: 1, ENGINE: 2, GENERATOR: 3, ARMOUR: 4, SHIELD: 5, SPECIAL: 6 } as const;
+const CELLS_TYPES = ["None", "Standart", "Engine", "Weapons360", "WeaponsLug0", "WeaponsLeft90", "WeaponsRight90"];
+const WEAPON_KINDS: Record<string, number> = { LASER: WEAPON_LASER, IMPULSE: WEAPON_IMPULSE, ROCKET: WEAPON_ROCKET, TURRET: WEAPON_TURRET };
+const SPECIAL_KINDS: Record<string, number> = {
+  HANGAR: SPECIAL_HANGAR,
+  SCANNER: SPECIAL_SCANNER,
+  FUEL: SPECIAL_FUEL,
+  COLONY: SPECIAL_COLONY,
+  DESCENT: SPECIAL_DESCENT,
+};
+
+/** The native record of one equip.json item: floats as the loader stores them (float32), absent stats as its defaults. */
+export const equipFromJson = (j: EquipJson): EquipItem => {
+  const s = j.stats ?? {};
+  const stat = (k: string): number | null => s[k] ?? null;
+  const f32 = (v: number | null) => (v === null ? null : Math.fround(v));
+  const [w, h] = j.shadowPx;
+  const cls = CLASS_OF[j.kind];
+  const item: EquipItem = {
+    class: cls,
+    name: j.name,
+    powerCons: Math.fround(j.power),
+    weight: Math.fround(j.weight),
+    forClass: j.forClass,
+    tech: j.tech,
+    cellsType: CELLS_TYPES.indexOf(j.cells),
+    resReq: j.resReq.map(Math.fround),
+    shadow: j.shadow,
+    shadowPx: j.shadowPx,
+    cellsWH: j.cellsWH ?? [Math.ceil(w / 10), Math.ceil(h / 10)],
+  };
+  const kindOf = (kinds: Record<string, number>) => kinds[j.flags.find((f) => f in kinds) ?? ""];
+  if (cls === EQUIP_WEAPON) {
+    Object.assign(item, {
+      kind: kindOf(WEAPON_KINDS),
+      range: stat("Range") ?? 0,
+      damage: stat("Damage") ?? 0,
+      reload: stat("ReloadTime") ?? 0,
+      speed: stat("Speed") ?? 0,
+      range2: stat("Range2") ?? 0,
+      damage2: stat("Damage2") ?? 0,
+      angleRange: stat("AngleRange"),
+      rangeEnhancement: stat("RangeEnhancement"),
+      speedEnhancement: stat("SpeedEnhancement"),
+      weightCapacity: f32(stat("WeightCapacity")),
+      behType: j.behType ?? 0,
+      components: stat("Components") ?? 1,
+      acaf: j.acaf ?? null,
+      ...(j.mountClass === undefined ? {} : { mountClass: j.mountClass }),
+    });
+  } else if (cls === EQUIP_ENGINE) {
+    item.output = stat("Output") ?? undefined;
+  } else if (cls === EQUIP_ARMOUR || cls === EQUIP_SHIELD) {
+    // the loader reads RocketsPassOld where the file has it
+    const pass = stat("RocketsPassOld") ?? stat("RocketsPass");
+    Object.assign(item, {
+      damageCapacity: f32(stat("DamageCapacity")),
+      ...(cls === EQUIP_SHIELD ? { reloadInterval: stat("ReloadInterval"), reloadValue: stat("ReloadValue") } : {}),
+      ...("RocketsPass" in s || "RocketsPassOld" in s ? { rocketsPass: f32(pass) } : {}),
+    });
+  } else if (cls === EQUIP_SPECIAL) {
+    Object.assign(item, { kind: kindOf(SPECIAL_KINDS), value: stat("Capacity") ?? stat("Range") });
+  }
+  return item;
+};
+
+/** The equipment, filled from equip.json by setEngineData (engine/data.ts). */
+export const EQUIPMENT: EquipItem[] = [];
+export const setEquipment = (items: readonly EquipJson[]): void => {
+  EQUIPMENT.splice(0, EQUIPMENT.length, ...items.map(equipFromJson));
+};
 
 /** The fuel the fitted tanks hold (the Constructor's "Fuel tank volume"): the sum of the fuel specials' value. */
 export const fuelOf = (items: readonly { tech: string; forClass: number }[]): number => {

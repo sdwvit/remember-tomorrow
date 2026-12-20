@@ -1,11 +1,9 @@
 import type { Command, CommandResult, Effect } from "../types";
 import type { EngineCtx } from "../context";
 import type { StepCtx } from "../ai/step";
-import type { TechTree } from "../research";
-import { monthlyResearch, researchRunsAt, researchSpeed } from "../research";
+import { monthlyResearch, researchRunsAt, researchSpeed, TECH_TREE } from "../research";
 import { setScientists } from "../ai/science";
 import { SPEED_FRAMES } from "../types";
-import techTree from "../data/tech_tree.json";
 import { EMPIRE_COUNT } from "../races";
 import { accepted, fail } from "./result";
 import { announceResearch } from "../research";
@@ -24,7 +22,7 @@ const runResearch = (ctx: EngineCtx, speed: number): string[] => {
     return [];
   }
   ctx.refreshTotal();
-  const opened = monthlyResearch(research, techTree as TechTree);
+  const opened = monthlyResearch(research, TECH_TREE);
   for (const id of opened) {
     announceResearch(ctx.galaxy, id);
   }

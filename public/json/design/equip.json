@@ -15,7 +15,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 1, "ReloadTime": 15, "Range": 450, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 0]
+    "color": [252, 0, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -33,7 +36,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 1, "ReloadTime": 10, "Range": 450, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 0]
+    "color": [252, 0, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -51,7 +57,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 2, "ReloadTime": 24, "Range": 525, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 0]
+    "color": [252, 0, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -69,7 +78,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 1, "ReloadTime": 25, "Range": 1500, "Speed": 3000 },
     "sound": "laser",
-    "color": [80, 252, 244]
+    "color": [80, 252, 244],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -87,7 +99,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 2, "ReloadTime": 45, "Range": 1650, "Speed": 3000 },
     "sound": "laser",
-    "color": [80, 252, 244]
+    "color": [80, 252, 244],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -105,7 +120,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 2, "ReloadTime": 20, "Range": 675, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 252, 252]
+    "color": [252, 252, 252],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -123,7 +141,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 3, "ReloadTime": 28, "Range": 750, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 252, 252]
+    "color": [252, 252, 252],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -141,7 +162,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 3, "ReloadTime": 20, "Range": 900, "Speed": 3000 },
     "sound": "laser",
-    "color": [0, 252, 0]
+    "color": [0, 252, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -159,7 +183,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 2, "ReloadTime": 15, "Range": 600, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 0]
+    "color": [252, 0, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -177,7 +204,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 2, "ReloadTime": 10, "Range": 600, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 0]
+    "color": [252, 0, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -195,7 +225,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 3, "ReloadTime": 20, "Range": 750, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 0]
+    "color": [252, 0, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -213,7 +246,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 1, "ReloadTime": 8, "Range": 400, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 252]
+    "color": [252, 0, 252],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -231,7 +267,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 1, "ReloadTime": 6, "Range": 400, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 252]
+    "color": [252, 0, 252],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -249,7 +288,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 1, "ReloadTime": 14, "Range": 2100, "Speed": 3000 },
     "sound": "laser",
-    "color": [80, 252, 244]
+    "color": [80, 252, 244],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -267,7 +309,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 2, "ReloadTime": 25, "Range": 2175, "Speed": 3000 },
     "sound": "laser",
-    "color": [80, 252, 244]
+    "color": [80, 252, 244],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -285,7 +330,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 3, "ReloadTime": 20, "Range": 900, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 252, 252]
+    "color": [252, 252, 252],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -303,7 +351,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 4, "ReloadTime": 28, "Range": 975, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 252, 252]
+    "color": [252, 252, 252],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -321,7 +372,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 4, "ReloadTime": 25, "Range": 1050, "Speed": 3000 },
     "sound": "laser",
-    "color": [0, 252, 0]
+    "color": [0, 252, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -339,7 +393,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 5, "ReloadTime": 30, "Range": 1125, "Speed": 3000 },
     "sound": "laser",
-    "color": [0, 252, 0]
+    "color": [0, 252, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -357,7 +414,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 2, "ReloadTime": 15, "Range": 2250, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 196, 56]
+    "color": [252, 196, 56],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -375,7 +435,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 3, "ReloadTime": 12, "Range": 1275, "Speed": 3000 },
     "sound": "laser",
-    "color": [96, 120, 156]
+    "color": [96, 120, 156],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -393,7 +456,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 4, "ReloadTime": 15, "Range": 750, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 0]
+    "color": [252, 0, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -411,7 +477,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 4, "ReloadTime": 10, "Range": 750, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 0]
+    "color": [252, 0, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -429,7 +498,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 6, "ReloadTime": 20, "Range": 975, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 0]
+    "color": [252, 0, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -447,7 +519,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 1, "ReloadTime": 5, "Range": 600, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 252]
+    "color": [252, 0, 252],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -465,7 +540,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 1, "ReloadTime": 4, "Range": 600, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 0, 252]
+    "color": [252, 0, 252],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -483,7 +561,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 2, "ReloadTime": 14, "Range": 2700, "Speed": 3000 },
     "sound": "laser",
-    "color": [80, 252, 244]
+    "color": [80, 252, 244],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -501,7 +582,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 3, "ReloadTime": 20, "Range": 2850, "Speed": 3000 },
     "sound": "laser",
-    "color": [80, 252, 244]
+    "color": [80, 252, 244],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -519,7 +603,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 7, "ReloadTime": 20, "Range": 1125, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 252, 252]
+    "color": [252, 252, 252],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -537,7 +624,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 9, "ReloadTime": 25, "Range": 1200, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 252, 252]
+    "color": [252, 252, 252],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -555,7 +645,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 8, "ReloadTime": 20, "Range": 1200, "Speed": 3000 },
     "sound": "laser",
-    "color": [0, 252, 0]
+    "color": [0, 252, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -573,7 +666,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 10, "ReloadTime": 25, "Range": 1350, "Speed": 3000 },
     "sound": "laser",
-    "color": [0, 252, 0]
+    "color": [0, 252, 0],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -591,7 +687,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 4, "ReloadTime": 15, "Range": 3000, "Speed": 3000 },
     "sound": "laser",
-    "color": [252, 196, 56]
+    "color": [252, 196, 56],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -609,7 +708,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 6, "ReloadTime": 12, "Range": 1650, "Speed": 3000 },
     "sound": "laser",
-    "color": [96, 120, 156]
+    "color": [96, 120, 156],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -627,7 +729,10 @@
     "flags": ["LASER"],
     "stats": { "Damage": 18, "ReloadTime": 12, "Range": 1650, "Speed": 3000 },
     "sound": "laser",
-    "color": [96, 120, 156]
+    "color": [96, 120, 156],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -658,7 +763,10 @@
       "GlowSizeMult": 0.25
     },
     "sound": "blast",
-    "color": [0, 255, 0]
+    "color": [0, 255, 0],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -689,7 +797,10 @@
       "GlowSizeMult": 0.25
     },
     "sound": "hblast",
-    "color": [80, 255, 244]
+    "color": [80, 255, 244],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -721,7 +832,10 @@
       "GlowSizeMult": 0.25
     },
     "sound": "autob",
-    "color": [0, 255, 0]
+    "color": [0, 255, 0],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -754,7 +868,10 @@
       "GlowSizeMult": 0.3
     },
     "sound": "plasm",
-    "color": [255, 164, 24]
+    "color": [255, 164, 24],
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -789,7 +906,11 @@
       "GlowSizeMult": 0.5
     },
     "sound": "gravi",
-    "color": [255, 0, 0]
+    "color": [255, 0, 0],
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -828,7 +949,10 @@
       "GlowSizeMult": 0.5
     },
     "sound": "amez",
-    "color": [180, 172, 180]
+    "color": [180, 172, 180],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -867,7 +991,10 @@
       "GlowSizeMult": 0.5
     },
     "sound": "aamez",
-    "color": [188, 188, 180]
+    "color": [188, 188, 180],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -902,7 +1029,10 @@
       "NegativeYMult": -0.2
     },
     "sound": "aprot",
-    "color": [255, 255, 0]
+    "color": [255, 255, 0],
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -934,7 +1064,10 @@
       "GlowSizeMult": 0.2
     },
     "sound": "blast",
-    "color": [0, 255, 0]
+    "color": [0, 255, 0],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -966,7 +1099,10 @@
       "GlowSizeMult": 0.2
     },
     "sound": "hblast",
-    "color": [80, 255, 244]
+    "color": [80, 255, 244],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -999,7 +1135,10 @@
       "GlowSizeMult": 0.2
     },
     "sound": "autob",
-    "color": [0, 252, 0]
+    "color": [0, 252, 0],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -1032,7 +1171,10 @@
       "GlowSizeMult": 0.3
     },
     "sound": "plasm",
-    "color": [255, 164, 24]
+    "color": [255, 164, 24],
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -1067,7 +1209,11 @@
       "GlowSizeMult": 0.5
     },
     "sound": "gravi",
-    "color": [255, 0, 0]
+    "color": [255, 0, 0],
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -1106,7 +1252,10 @@
       "GlowSizeMult": 0.5
     },
     "sound": "amez",
-    "color": [180, 172, 180]
+    "color": [180, 172, 180],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -1145,7 +1294,10 @@
       "GlowSizeMult": 0.5
     },
     "sound": "aamez",
-    "color": [188, 188, 180]
+    "color": [188, 188, 180],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -1180,7 +1332,10 @@
       "NegativeYMult": -0.2
     },
     "sound": "aprot",
-    "color": [255, 255, 0]
+    "color": [255, 255, 0],
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -1213,7 +1368,10 @@
       "GlowSizeMult": 0.2
     },
     "sound": "bari",
-    "color": [127, 129, 255]
+    "color": [127, 129, 255],
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -1247,7 +1405,10 @@
       "NegativeYMult": 0.25
     },
     "sound": "aneit",
-    "color": [255, 0, 255]
+    "color": [255, 0, 255],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -1284,7 +1445,11 @@
       "GlowSizeMult": 0.8
     },
     "sound": "boz",
-    "color": [136, 244, 228]
+    "color": [136, 244, 228],
+    "shadowPx": [20, 36],
+    "behType": 5,
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -1316,7 +1481,10 @@
       "GlowSizeMult": 0.2
     },
     "sound": "blast",
-    "color": [0, 255, 0]
+    "color": [0, 255, 0],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -1348,7 +1516,10 @@
       "GlowSizeMult": 0.2
     },
     "sound": "hblast",
-    "color": [80, 255, 244]
+    "color": [80, 255, 244],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -1381,7 +1552,10 @@
       "GlowSizeMult": 0.2
     },
     "sound": "autob",
-    "color": [0, 255, 0]
+    "color": [0, 255, 0],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -1414,7 +1588,10 @@
       "GlowSizeMult": 0.3
     },
     "sound": "plasm",
-    "color": [255, 164, 24]
+    "color": [255, 164, 24],
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -1449,7 +1626,11 @@
       "GlowSizeMult": 0.5
     },
     "sound": "gravi",
-    "color": [255, 0, 0]
+    "color": [255, 0, 0],
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -1488,7 +1669,10 @@
       "GlowSizeMult": 0.5
     },
     "sound": "amez",
-    "color": [180, 172, 180]
+    "color": [180, 172, 180],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -1527,7 +1711,10 @@
       "GlowSizeMult": 0.5
     },
     "sound": "aamez",
-    "color": [188, 188, 180]
+    "color": [188, 188, 180],
+    "shadowPx": [20, 36],
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -1562,7 +1749,10 @@
       "NegativeYMult": -0.2
     },
     "sound": "aprot",
-    "color": [255, 255, 0]
+    "color": [255, 255, 0],
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -1596,7 +1786,10 @@
       "GlowSizeMult": 0.2
     },
     "sound": "bari",
-    "color": [127, 129, 255]
+    "color": [127, 129, 255],
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -1630,7 +1823,10 @@
       "NegativeYMult": 0.25
     },
     "sound": "aneit",
-    "color": [255, 0, 255]
+    "color": [255, 0, 255],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -1664,7 +1860,10 @@
       "NegativeYMult": 0.25
     },
     "sound": "aneit",
-    "color": [255, 0, 255]
+    "color": [255, 0, 255],
+    "shadowPx": [20, 36],
+    "acaf": 50,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -1701,7 +1900,11 @@
       "GlowSizeMult": 0.8
     },
     "sound": "boz",
-    "color": [136, 244, 228]
+    "color": [136, 244, 228],
+    "shadowPx": [20, 36],
+    "behType": 5,
+    "acaf": 0,
+    "mountClass": 4
   },
   {
     "kind": "WEAPON",
@@ -1729,7 +1932,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -1757,7 +1964,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -1784,7 +1995,10 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -1811,7 +2025,10 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -1844,7 +2061,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -1877,7 +2098,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -1905,7 +2130,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -1933,7 +2162,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -1960,7 +2193,10 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -1993,7 +2229,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 3
   },
   {
     "kind": "WEAPON",
@@ -2021,7 +2261,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2049,7 +2293,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2076,7 +2324,10 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2103,7 +2354,10 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2136,7 +2390,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2169,7 +2427,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -2197,7 +2459,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -2225,7 +2491,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -2252,7 +2522,10 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -2285,7 +2558,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "WEAPON",
@@ -2313,7 +2590,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2341,7 +2622,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2368,7 +2653,10 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2395,7 +2683,10 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2428,7 +2719,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2461,7 +2756,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2489,7 +2788,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2517,7 +2820,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2544,7 +2851,10 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "acaf": 100,
+    "mountClass": 1
   },
   {
     "kind": "WEAPON",
@@ -2577,7 +2887,11 @@
       "ImageInfo": null,
       "Sound1": null
     },
-    "sound": "nuke"
+    "sound": "nuke",
+    "shadowPx": [20, 36],
+    "behType": 1,
+    "acaf": 0,
+    "mountClass": 2
   },
   {
     "kind": "ENGINE",
@@ -2593,7 +2907,8 @@
     "cells": "Engine",
     "resReq": [0, 1.2, 4, 7.5, 1, 10],
     "flags": [],
-    "stats": { "Output": 50 }
+    "stats": { "Output": 50 },
+    "shadowPx": [40, 60]
   },
   {
     "kind": "ENGINE",
@@ -2609,7 +2924,8 @@
     "cells": "Engine",
     "resReq": [0, 2, 7, 12.5, 2, 14],
     "flags": [],
-    "stats": { "Output": 80 }
+    "stats": { "Output": 80 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "ENGINE",
@@ -2625,7 +2941,9 @@
     "cells": "Engine",
     "resReq": [0.01, 1.2, 5, 10, 15, 14],
     "flags": [],
-    "stats": { "Output": 75 }
+    "stats": { "Output": 75 },
+    "shadowPx": [40, 72],
+    "cellsWH": [4, 7]
   },
   {
     "kind": "ENGINE",
@@ -2641,7 +2959,8 @@
     "cells": "Engine",
     "resReq": [0.02, 1.6, 6, 12.5, 0, 18],
     "flags": [],
-    "stats": { "Output": 100 }
+    "stats": { "Output": 100 },
+    "shadowPx": [60, 40]
   },
   {
     "kind": "ENGINE",
@@ -2657,7 +2976,8 @@
     "cells": "Engine",
     "resReq": [0.03, 1.6, 5, 12.5, 0, 20],
     "flags": [],
-    "stats": { "Output": 100 }
+    "stats": { "Output": 100 },
+    "shadowPx": [40, 60]
   },
   {
     "kind": "ENGINE",
@@ -2673,7 +2993,8 @@
     "cells": "Engine",
     "resReq": [0.05, 2, 7, 12.5, 0, 25],
     "flags": [],
-    "stats": { "Output": 170 }
+    "stats": { "Output": 170 },
+    "shadowPx": [50, 60]
   },
   {
     "kind": "ENGINE",
@@ -2689,7 +3010,8 @@
     "cells": "Standart",
     "resReq": [0.06, 3.2, 10, 25, 0, 32],
     "flags": [],
-    "stats": { "Output": 170 }
+    "stats": { "Output": 170 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "ENGINE",
@@ -2705,7 +3027,9 @@
     "cells": "Engine",
     "resReq": [0, 6, 40, 30, 60, 30],
     "flags": [],
-    "stats": { "Output": 2600 }
+    "stats": { "Output": 2600 },
+    "shadowPx": [44, 66],
+    "cellsWH": [4, 7]
   },
   {
     "kind": "ENGINE",
@@ -2721,7 +3045,8 @@
     "cells": "Engine",
     "resReq": [0, 10, 70, 50, 100, 42],
     "flags": [],
-    "stats": { "Output": 5000 }
+    "stats": { "Output": 5000 },
+    "shadowPx": [70, 70]
   },
   {
     "kind": "ENGINE",
@@ -2737,7 +3062,9 @@
     "cells": "Engine",
     "resReq": [0.08, 6, 50, 40, 60, 42],
     "flags": [],
-    "stats": { "Output": 2800 }
+    "stats": { "Output": 2800 },
+    "shadowPx": [44, 80],
+    "cellsWH": [4, 8]
   },
   {
     "kind": "ENGINE",
@@ -2753,7 +3080,8 @@
     "cells": "Engine",
     "resReq": [0.16, 8, 60, 50, 0, 54],
     "flags": [],
-    "stats": { "Output": 4200 }
+    "stats": { "Output": 4200 },
+    "shadowPx": [80, 50]
   },
   {
     "kind": "ENGINE",
@@ -2769,7 +3097,9 @@
     "cells": "Engine",
     "resReq": [0.24, 8, 50, 50, 0, 60],
     "flags": [],
-    "stats": { "Output": 3000 }
+    "stats": { "Output": 3000 },
+    "shadowPx": [44, 66],
+    "cellsWH": [4, 7]
   },
   {
     "kind": "ENGINE",
@@ -2785,7 +3115,9 @@
     "cells": "Engine",
     "resReq": [0.32, 10, 50, 50, 0, 75],
     "flags": [],
-    "stats": { "Output": 8000 }
+    "stats": { "Output": 8000 },
+    "shadowPx": [66, 42],
+    "cellsWH": [7, 4]
   },
   {
     "kind": "ENGINE",
@@ -2801,7 +3133,8 @@
     "cells": "Standart",
     "resReq": [0.48, 16, 100, 100, 0, 96],
     "flags": [],
-    "stats": { "Output": 9000 }
+    "stats": { "Output": 9000 },
+    "shadowPx": [66, 66]
   },
   {
     "kind": "ENGINE",
@@ -2817,7 +3150,8 @@
     "cells": "Standart",
     "resReq": [0.56, 10, 80, 60, 0, 126],
     "flags": [],
-    "stats": { "Output": 11000 }
+    "stats": { "Output": 11000 },
+    "shadowPx": [66, 66]
   },
   {
     "kind": "ENGINE",
@@ -2833,7 +3167,8 @@
     "cells": "Engine",
     "resReq": [0, 30, 400, 150, 300, 100],
     "flags": [],
-    "stats": { "Output": 26000 }
+    "stats": { "Output": 26000 },
+    "shadowPx": [40, 60]
   },
   {
     "kind": "ENGINE",
@@ -2849,7 +3184,8 @@
     "cells": "Engine",
     "resReq": [0, 50, 700, 250, 500, 140],
     "flags": [],
-    "stats": { "Output": 50000 }
+    "stats": { "Output": 50000 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "ENGINE",
@@ -2865,7 +3201,8 @@
     "cells": "Engine",
     "resReq": [1, 30, 500, 200, 300, 140],
     "flags": [],
-    "stats": { "Output": 28000 }
+    "stats": { "Output": 28000 },
+    "shadowPx": [40, 70]
   },
   {
     "kind": "ENGINE",
@@ -2881,7 +3218,8 @@
     "cells": "Engine",
     "resReq": [2, 40, 600, 250, 0, 180],
     "flags": [],
-    "stats": { "Output": 40000 }
+    "stats": { "Output": 40000 },
+    "shadowPx": [60, 40]
   },
   {
     "kind": "ENGINE",
@@ -2897,7 +3235,8 @@
     "cells": "Engine",
     "resReq": [3, 40, 500, 250, 0, 200],
     "flags": [],
-    "stats": { "Output": 35000 }
+    "stats": { "Output": 35000 },
+    "shadowPx": [40, 60]
   },
   {
     "kind": "ENGINE",
@@ -2913,7 +3252,8 @@
     "cells": "Engine",
     "resReq": [4, 50, 500, 250, 0, 250],
     "flags": [],
-    "stats": { "Output": 55000 }
+    "stats": { "Output": 55000 },
+    "shadowPx": [60, 40]
   },
   {
     "kind": "ENGINE",
@@ -2929,7 +3269,8 @@
     "cells": "Engine",
     "resReq": [5, 60, 600, 300, 0, 280],
     "flags": [],
-    "stats": { "Output": 65000 }
+    "stats": { "Output": 65000 },
+    "shadowPx": [50, 60]
   },
   {
     "kind": "ENGINE",
@@ -2945,7 +3286,8 @@
     "cells": "Standart",
     "resReq": [6, 80, 1000, 500, 0, 320],
     "flags": [],
-    "stats": { "Output": 100000 }
+    "stats": { "Output": 100000 },
+    "shadowPx": [90, 90]
   },
   {
     "kind": "ENGINE",
@@ -2961,7 +3303,8 @@
     "cells": "Standart",
     "resReq": [7, 50, 800, 300, 0, 420],
     "flags": [],
-    "stats": { "Output": 120000 }
+    "stats": { "Output": 120000 },
+    "shadowPx": [90, 90]
   },
   {
     "kind": "ENGINE",
@@ -2977,7 +3320,8 @@
     "cells": "Standart",
     "resReq": [8, 50, 500, 200, 0, 500],
     "flags": [],
-    "stats": { "Output": 140000 }
+    "stats": { "Output": 140000 },
+    "shadowPx": [90, 90]
   },
   {
     "kind": "GENERATOR",
@@ -2993,7 +3337,8 @@
     "cells": "Standart",
     "resReq": [0, 0.4, 3, 5, 10, 10],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [50, 50]
   },
   {
     "kind": "GENERATOR",
@@ -3009,7 +3354,8 @@
     "cells": "Standart",
     "resReq": [0, 0.8, 5, 15, 12.5, 10],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 40]
   },
   {
     "kind": "GENERATOR",
@@ -3025,7 +3371,8 @@
     "cells": "Standart",
     "resReq": [0, 0.8, 4, 15, 10, 10],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [90, 90]
   },
   {
     "kind": "GENERATOR",
@@ -3041,7 +3388,8 @@
     "cells": "Standart",
     "resReq": [0.03, 0.6, 3, 7.5, 0, 10],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3057,7 +3405,8 @@
     "cells": "Standart",
     "resReq": [0.05, 0.8, 3, 10, 0, 14],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3073,7 +3422,9 @@
     "cells": "Standart",
     "resReq": [0.08, 0.8, 3, 5, 0, 27],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [62, 72],
+    "cellsWH": [6, 7]
   },
   {
     "kind": "GENERATOR",
@@ -3089,7 +3440,8 @@
     "cells": "Standart",
     "resReq": [0, 2, 30, 20, 40, 30],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3105,7 +3457,8 @@
     "cells": "Standart",
     "resReq": [0, 4, 50, 60, 50, 30],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 40]
   },
   {
     "kind": "GENERATOR",
@@ -3121,7 +3474,8 @@
     "cells": "Standart",
     "resReq": [0, 4, 40, 60, 40, 30],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [90, 90]
   },
   {
     "kind": "GENERATOR",
@@ -3137,7 +3491,8 @@
     "cells": "Standart",
     "resReq": [0.24, 3, 30, 30, 0, 30],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3153,7 +3508,8 @@
     "cells": "Standart",
     "resReq": [0.4, 4, 30, 40, 0, 42],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3169,7 +3525,8 @@
     "cells": "Standart",
     "resReq": [0.48, 5, 40, 50, 0, 57],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3185,7 +3542,9 @@
     "cells": "Standart",
     "resReq": [0.64, 4, 30, 20, 0, 81],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [90, 103],
+    "cellsWH": [9, 10]
   },
   {
     "kind": "GENERATOR",
@@ -3201,7 +3560,8 @@
     "cells": "Standart",
     "resReq": [0.72, 5, 30, 30, 0, 96],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [90, 96]
   },
   {
     "kind": "GENERATOR",
@@ -3217,7 +3577,8 @@
     "cells": "Standart",
     "resReq": [0, 10, 300, 100, 200, 100],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3233,7 +3594,8 @@
     "cells": "Standart",
     "resReq": [0, 20, 500, 300, 250, 100],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [70, 50]
   },
   {
     "kind": "GENERATOR",
@@ -3249,7 +3611,8 @@
     "cells": "Standart",
     "resReq": [0, 20, 400, 300, 200, 100],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [120, 120]
   },
   {
     "kind": "GENERATOR",
@@ -3265,7 +3628,8 @@
     "cells": "Standart",
     "resReq": [3, 15, 300, 150, 0, 100],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3281,7 +3645,8 @@
     "cells": "Standart",
     "resReq": [5, 20, 300, 200, 0, 140],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3297,7 +3662,8 @@
     "cells": "Standart",
     "resReq": [6, 25, 400, 250, 0, 190],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3313,7 +3679,8 @@
     "cells": "Standart",
     "resReq": [7, 30, 500, 300, 0, 230],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [60, 60]
   },
   {
     "kind": "GENERATOR",
@@ -3329,7 +3696,8 @@
     "cells": "Standart",
     "resReq": [8, 20, 300, 100, 0, 270],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [130, 150]
   },
   {
     "kind": "GENERATOR",
@@ -3345,7 +3713,8 @@
     "cells": "Standart",
     "resReq": [9, 25, 300, 150, 0, 320],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [140, 150]
   },
   {
     "kind": "GENERATOR",
@@ -3361,7 +3730,8 @@
     "cells": "Standart",
     "resReq": [10, 20, 200, 100, 0, 380],
     "flags": [],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [150, 130]
   },
   {
     "kind": "SHIELD",
@@ -3383,7 +3753,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.4,
       "RocketsPassOld": 0.8
-    }
+    },
+    "shadowPx": [68, 80]
   },
   {
     "kind": "SHIELD",
@@ -3405,7 +3776,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.4,
       "RocketsPassOld": 0.8
-    }
+    },
+    "shadowPx": [80, 80]
   },
   {
     "kind": "SHIELD",
@@ -3427,7 +3799,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.8,
       "RocketsPassOld": 0.8
-    }
+    },
+    "shadowPx": [80, 68]
   },
   {
     "kind": "SHIELD",
@@ -3449,7 +3822,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.15,
       "RocketsPassOld": 0.7
-    }
+    },
+    "shadowPx": [90, 87]
   },
   {
     "kind": "SHIELD",
@@ -3471,7 +3845,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.05,
       "RocketsPassOld": 0.5
-    }
+    },
+    "shadowPx": [68, 80]
   },
   {
     "kind": "SHIELD",
@@ -3493,7 +3868,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.4,
       "RocketsPassOld": 0.8
-    }
+    },
+    "shadowPx": [78, 90]
   },
   {
     "kind": "SHIELD",
@@ -3515,7 +3891,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.4,
       "RocketsPassOld": 0.8
-    }
+    },
+    "shadowPx": [90, 90]
   },
   {
     "kind": "SHIELD",
@@ -3537,7 +3914,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.8,
       "RocketsPassOld": 0.8
-    }
+    },
+    "shadowPx": [90, 78]
   },
   {
     "kind": "SHIELD",
@@ -3559,7 +3937,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.15,
       "RocketsPassOld": 0.7
-    }
+    },
+    "shadowPx": [90, 87]
   },
   {
     "kind": "SHIELD",
@@ -3581,7 +3960,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.1,
       "RocketsPassOld": 0.5
-    }
+    },
+    "shadowPx": [78, 90]
   },
   {
     "kind": "SHIELD",
@@ -3603,7 +3983,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.15,
       "RocketsPassOld": 0.5
-    }
+    },
+    "shadowPx": [90, 90]
   },
   {
     "kind": "SHIELD",
@@ -3625,7 +4006,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.05,
       "RocketsPassOld": 0.5
-    }
+    },
+    "shadowPx": [90, 60]
   },
   {
     "kind": "SHIELD",
@@ -3647,7 +4029,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.4,
       "RocketsPassOld": 0.8
-    }
+    },
+    "shadowPx": [120, 140]
   },
   {
     "kind": "SHIELD",
@@ -3669,7 +4052,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.4,
       "RocketsPassOld": 0.8
-    }
+    },
+    "shadowPx": [140, 140]
   },
   {
     "kind": "SHIELD",
@@ -3691,7 +4075,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.8,
       "RocketsPassOld": 0.8
-    }
+    },
+    "shadowPx": [140, 120]
   },
   {
     "kind": "SHIELD",
@@ -3713,7 +4098,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.15,
       "RocketsPassOld": 0.7
-    }
+    },
+    "shadowPx": [140, 140]
   },
   {
     "kind": "SHIELD",
@@ -3735,7 +4121,8 @@
       "ReloadValue": 20,
       "RocketsPass": 0.4,
       "RocketsPassOld": 0.7
-    }
+    },
+    "shadowPx": [140, 140]
   },
   {
     "kind": "SHIELD",
@@ -3757,7 +4144,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.1,
       "RocketsPassOld": 0.5
-    }
+    },
+    "shadowPx": [120, 140]
   },
   {
     "kind": "SHIELD",
@@ -3779,7 +4167,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.15,
       "RocketsPassOld": 0.5
-    }
+    },
+    "shadowPx": [140, 140]
   },
   {
     "kind": "SHIELD",
@@ -3801,7 +4190,8 @@
       "ReloadValue": 1,
       "RocketsPass": 0.05,
       "RocketsPassOld": 0.5
-    }
+    },
+    "shadowPx": [140, 90]
   },
   {
     "kind": "ARMOUR",
@@ -3817,7 +4207,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 0.05, 0, 0, 0.1],
     "flags": [],
-    "stats": { "DamageCapacity": 0 }
+    "stats": { "DamageCapacity": 0 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3833,7 +4224,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 0.1, 0, 0, 0.12],
     "flags": [],
-    "stats": { "DamageCapacity": 0.02 }
+    "stats": { "DamageCapacity": 0.02 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3849,7 +4241,8 @@
     "cells": "Standart",
     "resReq": [0, 0.0004, 0.08, 0, 0, 0.15],
     "flags": [],
-    "stats": { "DamageCapacity": 0.04 }
+    "stats": { "DamageCapacity": 0.04 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3865,7 +4258,8 @@
     "cells": "Standart",
     "resReq": [0, 0.008, 0.07, 0, 0, 0.2],
     "flags": [],
-    "stats": { "DamageCapacity": 0.035 }
+    "stats": { "DamageCapacity": 0.035 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3881,7 +4275,8 @@
     "cells": "Standart",
     "resReq": [0, 0.012, 0.08, 0, 0, 0.25],
     "flags": [],
-    "stats": { "DamageCapacity": 0.055 }
+    "stats": { "DamageCapacity": 0.055 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3897,7 +4292,8 @@
     "cells": "Standart",
     "resReq": [0, 0.012, 0.06, 0.2, 0.2, 0.4],
     "flags": [],
-    "stats": { "DamageCapacity": 0.08 }
+    "stats": { "DamageCapacity": 0.08 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3913,7 +4309,8 @@
     "cells": "Standart",
     "resReq": [0, 0.012, 0.05, 0, 0, 0.17],
     "flags": [],
-    "stats": { "DamageCapacity": 0.045 }
+    "stats": { "DamageCapacity": 0.045 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3929,7 +4326,8 @@
     "cells": "Standart",
     "resReq": [0, 0.02, 0.08, 0.1, 0, 0.19],
     "flags": [],
-    "stats": { "DamageCapacity": 0.065 }
+    "stats": { "DamageCapacity": 0.065 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3945,7 +4343,8 @@
     "cells": "Standart",
     "resReq": [0.0001, 0.02, 0.05, 0.1, 0, 0.27],
     "flags": [],
-    "stats": { "DamageCapacity": 0.09 }
+    "stats": { "DamageCapacity": 0.09 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3961,7 +4360,8 @@
     "cells": "Standart",
     "resReq": [0.0002, 0.028, 0.02, 0.05, 0, 0.25],
     "flags": [],
-    "stats": { "DamageCapacity": 0.075 }
+    "stats": { "DamageCapacity": 0.075 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3977,7 +4377,8 @@
     "cells": "Standart",
     "resReq": [0.0003, 0.028, 0.02, 0.05, 0, 0.44],
     "flags": [],
-    "stats": { "DamageCapacity": 0.1 }
+    "stats": { "DamageCapacity": 0.1 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -3993,7 +4394,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 0.5, 0, 0, 0.3],
     "flags": [],
-    "stats": { "DamageCapacity": 0 }
+    "stats": { "DamageCapacity": 0 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4009,7 +4411,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 1, 0, 0, 0.36],
     "flags": [],
-    "stats": { "DamageCapacity": 0.08 }
+    "stats": { "DamageCapacity": 0.08 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4025,7 +4428,8 @@
     "cells": "Standart",
     "resReq": [0, 0.002, 0.8, 0, 0, 0.45],
     "flags": [],
-    "stats": { "DamageCapacity": 0.16 }
+    "stats": { "DamageCapacity": 0.16 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4041,7 +4445,8 @@
     "cells": "Standart",
     "resReq": [0, 0.04, 0.7, 0, 0, 0.6],
     "flags": [],
-    "stats": { "DamageCapacity": 0.14 }
+    "stats": { "DamageCapacity": 0.14 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4057,7 +4462,8 @@
     "cells": "Standart",
     "resReq": [0, 0.06, 0.8, 0, 0, 0.75],
     "flags": [],
-    "stats": { "DamageCapacity": 0.22 }
+    "stats": { "DamageCapacity": 0.22 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4073,7 +4479,8 @@
     "cells": "Standart",
     "resReq": [0, 0.06, 0.6, 0.8, 0.8, 1.2],
     "flags": [],
-    "stats": { "DamageCapacity": 0.32 }
+    "stats": { "DamageCapacity": 0.32 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4089,7 +4496,8 @@
     "cells": "Standart",
     "resReq": [0, 0.06, 0.5, 0, 0, 0.51],
     "flags": [],
-    "stats": { "DamageCapacity": 0.18 }
+    "stats": { "DamageCapacity": 0.18 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4105,7 +4513,8 @@
     "cells": "Standart",
     "resReq": [0, 0.1, 0.8, 0.4, 0, 0.57],
     "flags": [],
-    "stats": { "DamageCapacity": 0.26 }
+    "stats": { "DamageCapacity": 0.26 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4121,7 +4530,8 @@
     "cells": "Standart",
     "resReq": [0.0008, 0.1, 0.5, 0.4, 0, 0.81],
     "flags": [],
-    "stats": { "DamageCapacity": 0.36 }
+    "stats": { "DamageCapacity": 0.36 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4137,7 +4547,8 @@
     "cells": "Standart",
     "resReq": [0.0016, 0.14, 0.2, 0.2, 0, 0.75],
     "flags": [],
-    "stats": { "DamageCapacity": 0.3 }
+    "stats": { "DamageCapacity": 0.3 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4153,7 +4564,8 @@
     "cells": "Standart",
     "resReq": [0.0024, 0.14, 0.2, 0.2, 0, 1.32],
     "flags": [],
-    "stats": { "DamageCapacity": 0.4 }
+    "stats": { "DamageCapacity": 0.4 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4169,7 +4581,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 5, 0, 0, 1],
     "flags": [],
-    "stats": { "DamageCapacity": 0 }
+    "stats": { "DamageCapacity": 0 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4185,7 +4598,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 10, 0, 0, 1.2],
     "flags": [],
-    "stats": { "DamageCapacity": 0.04 }
+    "stats": { "DamageCapacity": 0.04 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4201,7 +4615,8 @@
     "cells": "Standart",
     "resReq": [0, 0.01, 8, 0, 0, 1.5],
     "flags": [],
-    "stats": { "DamageCapacity": 0.08 }
+    "stats": { "DamageCapacity": 0.08 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4217,7 +4632,8 @@
     "cells": "Standart",
     "resReq": [0, 0.2, 7, 0, 0, 2],
     "flags": [],
-    "stats": { "DamageCapacity": 0.07 }
+    "stats": { "DamageCapacity": 0.07 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4233,7 +4649,8 @@
     "cells": "Standart",
     "resReq": [0, 0.3, 8, 0, 0, 2.5],
     "flags": [],
-    "stats": { "DamageCapacity": 0.11 }
+    "stats": { "DamageCapacity": 0.11 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4249,7 +4666,8 @@
     "cells": "Standart",
     "resReq": [0, 0.3, 6, 4, 4, 4],
     "flags": [],
-    "stats": { "DamageCapacity": 0.16 }
+    "stats": { "DamageCapacity": 0.16 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4265,7 +4683,8 @@
     "cells": "Standart",
     "resReq": [0, 0.3, 5, 0, 0, 1.7],
     "flags": [],
-    "stats": { "DamageCapacity": 0.09 }
+    "stats": { "DamageCapacity": 0.09 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4281,7 +4700,8 @@
     "cells": "Standart",
     "resReq": [0, 0.5, 8, 2, 0, 1.9],
     "flags": [],
-    "stats": { "DamageCapacity": 0.13 }
+    "stats": { "DamageCapacity": 0.13 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4297,7 +4717,8 @@
     "cells": "Standart",
     "resReq": [0.01, 0.5, 5, 2, 0, 2.7],
     "flags": [],
-    "stats": { "DamageCapacity": 0.18 }
+    "stats": { "DamageCapacity": 0.18 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4313,7 +4734,8 @@
     "cells": "Standart",
     "resReq": [0.02, 0.7, 2, 1, 0, 2.5],
     "flags": [],
-    "stats": { "DamageCapacity": 0.15 }
+    "stats": { "DamageCapacity": 0.15 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "ARMOUR",
@@ -4329,7 +4751,8 @@
     "cells": "Standart",
     "resReq": [0.03, 0.7, 2, 1, 0, 4.4],
     "flags": [],
-    "stats": { "DamageCapacity": 0.2 }
+    "stats": { "DamageCapacity": 0.2 },
+    "shadowPx": [20, 36]
   },
   {
     "kind": "SPECIAL",
@@ -4345,7 +4768,9 @@
     "cells": "Standart",
     "resReq": [0, 0, 10, 12, 40, 9],
     "flags": ["FUEL"],
-    "stats": { "Capacity": 1000 }
+    "stats": { "Capacity": 1000 },
+    "shadowPx": [48, 52],
+    "cellsWH": [5, 5]
   },
   {
     "kind": "SPECIAL",
@@ -4361,7 +4786,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 15, 16, 50, 12],
     "flags": ["FUEL"],
-    "stats": { "Capacity": 1000 }
+    "stats": { "Capacity": 1000 },
+    "shadowPx": [40, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4377,7 +4803,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 20, 20, 40, 15],
     "flags": ["FUEL"],
-    "stats": { "Capacity": 1500 }
+    "stats": { "Capacity": 1500 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4393,7 +4820,8 @@
     "cells": "Standart",
     "resReq": [0, 2, 20, 36, 60, 18],
     "flags": ["FUEL"],
-    "stats": { "Capacity": 1500 }
+    "stats": { "Capacity": 1500 },
+    "shadowPx": [50, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4409,7 +4837,8 @@
     "cells": "Standart",
     "resReq": [0, 4, 25, 36, 10, 21],
     "flags": ["FUEL"],
-    "stats": { "Capacity": 2200 }
+    "stats": { "Capacity": 2200 },
+    "shadowPx": [40, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4425,7 +4854,9 @@
     "cells": "Standart",
     "resReq": [0, 0, 100, 60, 200, 30],
     "flags": ["FUEL"],
-    "stats": { "Capacity": 1000 }
+    "stats": { "Capacity": 1000 },
+    "shadowPx": [48, 52],
+    "cellsWH": [5, 5]
   },
   {
     "kind": "SPECIAL",
@@ -4441,7 +4872,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 150, 80, 250, 40],
     "flags": ["FUEL"],
-    "stats": { "Capacity": 1000 }
+    "stats": { "Capacity": 1000 },
+    "shadowPx": [40, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4457,7 +4889,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 200, 100, 200, 50],
     "flags": ["FUEL"],
-    "stats": { "Capacity": 1500 }
+    "stats": { "Capacity": 1500 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4473,7 +4906,8 @@
     "cells": "Standart",
     "resReq": [0, 10, 200, 180, 300, 60],
     "flags": ["FUEL"],
-    "stats": { "Capacity": 1500 }
+    "stats": { "Capacity": 1500 },
+    "shadowPx": [50, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4489,7 +4923,8 @@
     "cells": "Standart",
     "resReq": [0, 20, 250, 180, 50, 70],
     "flags": ["FUEL"],
-    "stats": { "Capacity": 1500 }
+    "stats": { "Capacity": 1500 },
+    "shadowPx": [40, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4505,7 +4940,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 150, 16, 2, 24],
     "flags": ["HANGAR"],
-    "stats": { "Capacity": 100 }
+    "stats": { "Capacity": 100 },
+    "shadowPx": [60, 80]
   },
   {
     "kind": "SPECIAL",
@@ -4521,7 +4957,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 300, 30, 10, 39],
     "flags": ["HANGAR"],
-    "stats": { "Capacity": 160 }
+    "stats": { "Capacity": 160 },
+    "shadowPx": [80, 80]
   },
   {
     "kind": "SPECIAL",
@@ -4537,7 +4974,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 200, 40, 20, 60],
     "flags": ["HANGAR"],
-    "stats": { "Capacity": 240 }
+    "stats": { "Capacity": 240 },
+    "shadowPx": [80, 80]
   },
   {
     "kind": "SPECIAL",
@@ -4553,7 +4991,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 1500, 80, 10, 80],
     "flags": ["HANGAR"],
-    "stats": { "Capacity": 200 }
+    "stats": { "Capacity": 200 },
+    "shadowPx": [120, 120]
   },
   {
     "kind": "SPECIAL",
@@ -4569,7 +5008,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 3000, 150, 50, 130],
     "flags": ["HANGAR"],
-    "stats": { "Capacity": 320 }
+    "stats": { "Capacity": 320 },
+    "shadowPx": [100, 140]
   },
   {
     "kind": "SPECIAL",
@@ -4585,7 +5025,8 @@
     "cells": "Standart",
     "resReq": [0, 0, 2000, 200, 100, 200],
     "flags": ["HANGAR"],
-    "stats": { "Capacity": 480 }
+    "stats": { "Capacity": 480 },
+    "shadowPx": [120, 120]
   },
   {
     "kind": "SPECIAL",
@@ -4601,7 +5042,9 @@
     "cells": "Standart",
     "resReq": [0, 0.2, 0.8, 4, 0, 30],
     "flags": ["SCANNER"],
-    "stats": { "Range": 1000 }
+    "stats": { "Range": 1000 },
+    "shadowPx": [64, 48],
+    "cellsWH": [6, 5]
   },
   {
     "kind": "SPECIAL",
@@ -4617,7 +5060,8 @@
     "cells": "Standart",
     "resReq": [0, 1, 8, 16, 0, 90],
     "flags": ["SCANNER"],
-    "stats": { "Range": 2000 }
+    "stats": { "Range": 2000 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4633,7 +5077,8 @@
     "cells": "Standart",
     "resReq": [0, 6, 10, 16, 0, 120],
     "flags": ["SCANNER"],
-    "stats": { "Range": 15000 }
+    "stats": { "Range": 15000 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4649,7 +5094,8 @@
     "cells": "Standart",
     "resReq": [0, 5, 80, 80, 0, 300],
     "flags": ["SCANNER"],
-    "stats": { "Range": 4000 }
+    "stats": { "Range": 4000 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "SPECIAL",
@@ -4665,7 +5111,8 @@
     "cells": "Standart",
     "resReq": [0, 30, 100, 80, 0, 400],
     "flags": ["SCANNER"],
-    "stats": { "Range": 30000 }
+    "stats": { "Range": 30000 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "WEAPON",
@@ -4681,12 +5128,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 0.4, 0.4, 0, 14],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 15,
-      "AngleRange": 120,
-      "RangeEnhancement": 0,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 15, "AngleRange": 120, "RangeEnhancement": 0, "SpeedEnhancement": 0 },
+    "shadowPx": [30, 30]
   },
   {
     "kind": "WEAPON",
@@ -4702,12 +5145,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 4, 1.6, 0, 42],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 10,
-      "AngleRange": 120,
-      "RangeEnhancement": 0,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 10, "AngleRange": 120, "RangeEnhancement": 0, "SpeedEnhancement": 0 },
+    "shadowPx": [30, 30]
   },
   {
     "kind": "WEAPON",
@@ -4723,12 +5162,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 5, 2, 0, 90],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 18,
-      "AngleRange": 120,
-      "RangeEnhancement": 0,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 18, "AngleRange": 120, "RangeEnhancement": 0, "SpeedEnhancement": 0 },
+    "shadowPx": [40, 40]
   },
   {
     "kind": "WEAPON",
@@ -4744,12 +5179,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 8, 4, 0, 180],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 25,
-      "AngleRange": 120,
-      "RangeEnhancement": 0,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 25, "AngleRange": 120, "RangeEnhancement": 0, "SpeedEnhancement": 0 },
+    "shadowPx": [50, 50]
   },
   {
     "kind": "WEAPON",
@@ -4765,12 +5196,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 10, 4, 0, 300],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 36,
-      "AngleRange": 120,
-      "RangeEnhancement": 0,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 36, "AngleRange": 120, "RangeEnhancement": 0, "SpeedEnhancement": 0 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "WEAPON",
@@ -4786,12 +5213,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 40, 8, 0, 140],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 10,
-      "AngleRange": 140,
-      "RangeEnhancement": 0,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 10, "AngleRange": 140, "RangeEnhancement": 0, "SpeedEnhancement": 0 },
+    "shadowPx": [30, 30]
   },
   {
     "kind": "WEAPON",
@@ -4807,12 +5230,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 50, 10, 0, 300],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 18,
-      "AngleRange": 140,
-      "RangeEnhancement": 5,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 18, "AngleRange": 140, "RangeEnhancement": 5, "SpeedEnhancement": 0 },
+    "shadowPx": [40, 40]
   },
   {
     "kind": "WEAPON",
@@ -4828,12 +5247,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 80, 20, 0, 600],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 25,
-      "AngleRange": 140,
-      "RangeEnhancement": 5,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 25, "AngleRange": 140, "RangeEnhancement": 5, "SpeedEnhancement": 0 },
+    "shadowPx": [50, 50]
   },
   {
     "kind": "WEAPON",
@@ -4849,12 +5264,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 100, 20, 0, 1000],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 36,
-      "AngleRange": 120,
-      "RangeEnhancement": 5,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 36, "AngleRange": 120, "RangeEnhancement": 5, "SpeedEnhancement": 0 },
+    "shadowPx": [60, 60]
   },
   {
     "kind": "WEAPON",
@@ -4870,12 +5281,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 5, 0, 0, 0],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 10,
-      "AngleRange": 10,
-      "RangeEnhancement": 0,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 10, "AngleRange": 10, "RangeEnhancement": 0, "SpeedEnhancement": 0 },
+    "shadowPx": [10, 100]
   },
   {
     "kind": "WEAPON",
@@ -4891,12 +5298,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 10, 0, 0, 0],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 18,
-      "AngleRange": 10,
-      "RangeEnhancement": 0,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 18, "AngleRange": 10, "RangeEnhancement": 0, "SpeedEnhancement": 0 },
+    "shadowPx": [20, 90]
   },
   {
     "kind": "WEAPON",
@@ -4912,12 +5315,8 @@
     "cells": "Weapons360",
     "resReq": [0, 0, 10, 5, 0, 0],
     "flags": ["TURRET"],
-    "stats": {
-      "WeightCapacity": 25,
-      "AngleRange": 15,
-      "RangeEnhancement": 5,
-      "SpeedEnhancement": 0
-    }
+    "stats": { "WeightCapacity": 25, "AngleRange": 15, "RangeEnhancement": 5, "SpeedEnhancement": 0 },
+    "shadowPx": [30, 80]
   },
   {
     "kind": "SPECIAL",
@@ -4933,7 +5332,8 @@
     "cells": "Standart",
     "resReq": [10, 100, 1000, 100, 100, 1000],
     "flags": ["COLONY"],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [90, 90]
   },
   {
     "kind": "SPECIAL",
@@ -4949,7 +5349,8 @@
     "cells": "Standart",
     "resReq": [10, 100, 1000, 100, 100, 1000],
     "flags": ["DESCENT"],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [90, 90]
   },
   {
     "kind": "SPECIAL",
@@ -4965,7 +5366,8 @@
     "cells": "Standart",
     "resReq": [10, 100, 1000, 100, 100, 1000],
     "flags": ["COLONY"],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [90, 90]
   },
   {
     "kind": "SPECIAL",
@@ -4981,6 +5383,7 @@
     "cells": "Standart",
     "resReq": [10, 100, 1000, 100, 100, 1000],
     "flags": ["DESCENT"],
-    "stats": {}
+    "stats": {},
+    "shadowPx": [90, 90]
   }
 ]

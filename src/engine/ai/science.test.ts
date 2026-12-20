@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import techTree from "../data/tech_tree.json";
+import { TECH_TREE as techTree } from "../research";
 import type { ScienceState } from "../../../tools/native-save/native/science";
 import { buildGalaxy } from "./galaxy";
 import { readFileSync } from "node:fs";

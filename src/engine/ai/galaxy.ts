@@ -1,5 +1,5 @@
 // Builds the AI's galaxy (model.ts) from a parsed scenario: the star list and the tunnel links.
-// Native sources: the star list DAT_005b456c (next +0x78) is in FILE order (VERIFIED against the native dump fixtures/king_galaxy.json, tick 0).
+// Native sources: the star list DAT_005b456c (next +0x78) is in FILE order (VERIFIED against the native dump native-save/fixtures/king/king_galaxy.json, tick 0).
 // [Tonnels] lines `connect "A", "B", cost` are read by g_004b1600 -> g_004b1480, which calls g_00492910 (insert_galaxy_object) twice, A->B then B->A.
 // g_00492910(star, other, cost): skip when `star` already links to `other`; otherwise a 12-byte node {next, star, dist} is pushed at the HEAD of star+0x80.
 // The raw link cost is stored first and Star::Normalize (g_004941c0 = g_00493d40 + g_00494130, run by start_new_game after Technology::resetAll) rescales it:

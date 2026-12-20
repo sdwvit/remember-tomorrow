@@ -3,14 +3,14 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { createEngine, restoreEngine } from "./index";
 import type { EconSnapshot } from "./economy/state";
-import { kingEconomy } from "./fixtures/kingEconomy";
+import { kingEconomy } from "../../tools/native-save/fixtures/king/kingEconomy";
 
-// TheKingOnAHill.SCN end to end: createEngine with the economy snapshot (fixtures/kingEconomy.ts), tickOutput for each planet in native index
-// order, compared with the native C pass (fixtures/king_tick_output.json from gen_king_tick_output.sh).
+// TheKingOnAHill.SCN end to end: createEngine with the economy snapshot (native-save/fixtures/king/kingEconomy.ts), tickOutput for each planet in native index
+// order, compared with the native C pass (native-save/fixtures/king/king_tick_output.json).
 const rd = (p: string) => readFileSync(new URL(p, import.meta.url));
 const scn = new Uint8Array(rd("../../public/json/scenarios/TheKingOnAHill.scn.json"));
 const econ = kingEconomy as EconSnapshot & { planets: { index: number }[] };
-const oracle = JSON.parse(rd("./fixtures/king_tick_output.json").toString()) as { steps: { rec: string }[] };
+const oracle = JSON.parse(rd("../../tools/native-save/fixtures/king/king_tick_output.json").toString()) as { steps: { rec: string }[] };
 const f32 = (hex: string, off: number) => Buffer.from(hex, "hex").readFloatLE(off);
 const i32 = (hex: string, off: number) => Buffer.from(hex, "hex").readInt32LE(off);
 

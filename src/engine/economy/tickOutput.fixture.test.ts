@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { EconPlanet, type TickOutTables, tickPlanetOutput } from "./tickOutput";
 
-// rt-w2's native capture (fixtures/tick_output.json, planetOutput case A), stepped planet by planet.
+// rt-w2's native capture (native-save/fixtures/king/tick_output.json, planetOutput case A), stepped planet by planet.
 type Dump = {
   empire: number;
   food: number;
@@ -21,7 +21,7 @@ type Dump = {
   stock: number[];
   items: { type: number; cost: [number, number][] }[];
 };
-const fx = JSON.parse(readFileSync(new URL("../fixtures/tick_output.json", import.meta.url), "utf8")).planetOutput;
+const fx = JSON.parse(readFileSync(new URL("../../../tools/native-save/fixtures/king/tick_output.json", import.meta.url), "utf8")).planetOutput;
 
 const mkPlanet = (d: Dump) => {
   return new EconPlanet({

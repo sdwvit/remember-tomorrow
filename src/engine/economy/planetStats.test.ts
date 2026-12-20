@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kingEconomy } from "../fixtures/kingEconomy";
+import { kingEconomy } from "../../../tools/native-save/fixtures/king/kingEconomy";
 import { loadPlanet, loadTables, type EconSnapshot } from "./state";
 import { tickPlanetOutput } from "./tickOutput";
 import { monthlyGrowth, MONTHS_PER_YEAR, planetStats } from "./planetStats";

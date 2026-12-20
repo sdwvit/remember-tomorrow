@@ -60,7 +60,7 @@ describe("Tech screen", () => {
     expect(document.querySelectorAll(".tech__lamp.is-unknown").length).toBe(16);
   });
   it("shows the native KING state: two funded rows, 10 core scientists, statuses from the fixture", async () => {
-    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../../tools/native-save/fixtures/king/king_tech.json"), "utf8"));
     useGame.setState({
       research: {
         disciplines: k.disciplines,
@@ -500,7 +500,7 @@ describe("Tech lock checkboxes", () => {
   });
 
   it("the right list shows every applied tech; the unopened ones are greyed and come last", async () => {
-    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../../tools/native-save/fixtures/king/king_tech.json"), "utf8"));
     const techs: Record<string, any> = Object.fromEntries(
       Object.entries(k.techs).map(([id, v]: [string, any]) => [id, { ...v, open: false }]),
     );
@@ -527,7 +527,7 @@ describe("Tech lock checkboxes", () => {
     expect(css).not.toMatch(/\.tech\s*{[^}]*(?:zoom|max-width:\s*\d)/);
   });
   it("the lamp is a switch: on sets the quota share to 0, off restores the last non-zero share (an equal one if there was none)", async () => {
-    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../../tools/native-save/fixtures/king/king_tech.json"), "utf8"));
     const techs: Record<string, any> = Object.fromEntries(
       Object.entries(k.techs).map(([id, v]: [string, any]) => [id, { ...v, open: v.open === 1 }]),
     );
@@ -584,7 +584,7 @@ describe("Tech lock checkboxes", () => {
     useGame.setState({ research: undefined });
   });
   it("each applied row has a quota slider (its share of the open applied weights, bars sum to 100%): it sends setTechShare live and stays in sync with the lamp", async () => {
-    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../../tools/native-save/fixtures/king/king_tech.json"), "utf8"));
     const mk = (w: number) =>
       ({
         disciplines: k.disciplines,
@@ -635,7 +635,7 @@ describe("Tech lock checkboxes", () => {
     useGame.setState({ research: undefined });
   });
   it("with no scientists at all the right list shows every applied tech and nothing breaks; with scientists it still lists them all", async () => {
-    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../../tools/native-save/fixtures/king/king_tech.json"), "utf8"));
     const mk = (total: number) =>
       ({
         disciplines: Object.fromEntries(
@@ -668,7 +668,7 @@ describe("Tech lock checkboxes", () => {
     useGame.setState({ research: undefined });
   });
   it("the slot is empty at first; an available field shows its spinning model, a greyed one the needs panel, nothing hover-opens", async () => {
-    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../../tools/native-save/fixtures/king/king_tech.json"), "utf8"));
     useGame.setState({
       research: {
         disciplines: k.disciplines,
@@ -708,7 +708,7 @@ describe("Tech lock checkboxes", () => {
     useGame.setState({ research: undefined });
   });
   it("the totals row and the applied window's Total row (scientists from research.totals, knowledge summed over the applied techs) come from the research view", async () => {
-    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../engine/fixtures/king_tech.json"), "utf8"));
+    const k = JSON.parse(readFileSync(resolve(__dirname, "../../../../tools/native-save/fixtures/king/king_tech.json"), "utf8"));
     useGame.setState({
       research: {
         disciplines: k.disciplines,

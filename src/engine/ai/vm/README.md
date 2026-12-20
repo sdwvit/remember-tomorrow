@@ -45,7 +45,7 @@ Node kinds the script uses (counts of distinct kinds): done 41 / 45 (adds the co
 
 ## Oracle
 
-`oracle.test.ts` replays the first tick of `fixtures/king_galaxy.json` scriptLog. The log holds the answer cells BEFORE each call, so the answer of entry i is in entry i+1 (u32 flag 0 = answered, i64 value at +8). Races 5, 7 matched before the Galaxy binding; the binding exists now (scriptbind.ts), so the second describe of `oracle.test.ts` runs the bound VM through `createEngine` (KING, `ai: true`, seeds 1..12) and compares the first `GET MAY ATTACK n` answer per race with the native row `0 1 1 0 0 0 - 0 1`: the deterministic races 0, 3, 4, 5, 7, 8 match on every seed; races 1 and 2 roll a weighted choice and match the native row for seeds 5, 8, 12. No host bug was found. The status list is at the top of `ai/script.ts`.
+`oracle.test.ts` replays the first tick of `native-save/fixtures/king/king_galaxy.json` scriptLog. The log holds the answer cells BEFORE each call, so the answer of entry i is in entry i+1 (u32 flag 0 = answered, i64 value at +8). Races 5, 7 matched before the Galaxy binding; the binding exists now (scriptbind.ts), so the second describe of `oracle.test.ts` runs the bound VM through `createEngine` (KING, `ai: true`, seeds 1..12) and compares the first `GET MAY ATTACK n` answer per race with the native row `0 1 1 0 0 0 - 0 1`: the deterministic races 0, 3, 4, 5, 7, 8 match on every seed; races 1 and 2 roll a weighted choice and match the native row for seeds 5, 8, 12. No host bug was found. The status list is at the top of `ai/script.ts`.
 
 ## Tests
 

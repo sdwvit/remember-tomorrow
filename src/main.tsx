@@ -6,8 +6,11 @@ import { initRouter } from "./app/router";
 import "./app/app.css";
 
 import { loadLang } from "./lib/i18n";
+import { loadEngineData } from "./engine/data";
+import { assetUrl } from "./lib/assetUrl";
 
-await loadLang(); // every t() reads json/lang/{en,uk}.json
+// every t() reads json/lang/{en,uk}.json; the engine reads its tables from json/ (engine/data.ts)
+await Promise.all([loadLang(), loadEngineData(async (path) => (await fetch(assetUrl(path))).json())]);
 createRoot(document.getElementById("root")!).render(
   <ResourceGate>
     <Screen />

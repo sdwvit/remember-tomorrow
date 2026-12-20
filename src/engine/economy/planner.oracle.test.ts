@@ -2,12 +2,12 @@ import { diff } from "./approx";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { loadPlanet, loadPlannerData, type EconSnapshot } from "./state";
-import { kingEconomy } from "../fixtures/kingEconomy";
+import { kingEconomy } from "../../../tools/native-save/fixtures/king/kingEconomy";
 import { NeedTables, planetIdle } from "./planner";
 import { EconPlanet, type Item } from "./tickOutput";
 
 // (the native return value is stale eax in the oracle, 256 or a pointer, so only the planet record, items and flags are compared.)
-// The real native g_00423800 on 792 prepared states (fixtures/planner_oracle.json, gen_planner_oracle.sh), g_004230e0 stubbed to 0.
+// The real native g_00423800 on 792 prepared states (native-save/fixtures/king/planner_oracle.json), g_004230e0 stubbed to 0.
 const rd = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const econ = kingEconomy as EconSnapshot & {
   planets: { index: number }[];
@@ -32,7 +32,7 @@ type Case = {
   retSigned: number;
   stub4230e0Calls: number;
 };
-const cases = (rd("../fixtures/planner_oracle.json") as { cases: Case[] }).cases;
+const cases = (rd("../../../tools/native-save/fixtures/king/planner_oracle.json") as { cases: Case[] }).cases;
 const unhex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
 
 const toPlanet = (o: OPlanet): EconPlanet => {

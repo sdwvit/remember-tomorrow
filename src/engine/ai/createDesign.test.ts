@@ -1,7 +1,7 @@
 import { designTraitsOfCode } from "./designFlags";
 import { describe, expect, it } from "vitest";
-import trace from "../fixtures/king_design_trace.json";
-import tech from "../fixtures/king_techflags.json";
+import trace from "../../../tools/native-save/fixtures/king/king_design_trace.json";
+import tech from "../../../tools/native-save/fixtures/king/king_techflags.json";
 import { createDesign, type CreateEnv } from "./createDesign";
 import { EQUIPMENT } from "./equip";
 import { BODY_TABLE } from "./bodyTable";
@@ -59,7 +59,7 @@ const KNOWN_DIFF = new Set([23]);
 describe("createDesign vs native trace", () => {
   it("has bodies and trace", () => expect(BODY_TABLE.length).toBeGreaterThan(0));
   /**
-   * One test per recorded native `createDesign` call (`fixtures/king_design_trace.json`, 54 calls): replays the call with the
+   * One test per recorded native `createDesign` call (`native-save/fixtures/king/king_design_trace.json`, 54 calls): replays the call with the
    * recorded random draws and compares every field of the resulting design record with what the native exe produced.
    *
    * Checks per call:

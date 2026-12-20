@@ -14,14 +14,14 @@ const rows: PlanetGenRows = {
 const rd = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 
 it("MSVC rand reproduces the native rand log (RT_SEED=1)", () => {
-  const log = rd("../fixtures/king_queues.json").randLog as { value: number }[];
+  const log = rd("../../../tools/native-save/fixtures/king/king_queues.json").randLog as { value: number }[];
   const r = new MsvcRng(1);
   expect(log.map(() => r.rand())).toEqual(log.map((l) => l.value));
 });
 
 it("constructor draws reproduce the multipliers and the int row of all 50 KING planets", () => {
   // king_pretick.json "pre": the planet records straight out of the constructor (before the first economy tick), RT_SEED=1
-  const planets = rd("../fixtures/king_pretick.json").pre.planets as {
+  const planets = rd("../../../tools/native-save/fixtures/king/king_pretick.json").pre.planets as {
     type: number;
     fac: number;
     fb0: number;
@@ -47,7 +47,7 @@ import { genPlanet, type PlanetGenData } from "./planetGen";
 import { loadTables, type EconSnapshot } from "./state";
 
 it("genPlanet rebuilds all 50 constructor records and queues (before the first tick)", () => {
-  const pre = rd("../fixtures/king_pretick.json").pre as {
+  const pre = rd("../../../tools/native-save/fixtures/king/king_pretick.json").pre as {
     tableBase: number;
     tableHex: string;
     ctorConsts: { DAT_0050abac_9w: string };

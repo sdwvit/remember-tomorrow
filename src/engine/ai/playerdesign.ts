@@ -8,7 +8,6 @@ import { EQUIPMENT, type EquipItem } from "./equip";
 import { toShipDesign } from "./designs";
 import type { Galaxy, ShipDesign } from "./model";
 import { autoLayout, availabilityOf, recordOfDecks, validateDecks, withArmour, type PlacedItem } from "./designeditor";
-import stockJson from "../data/stock_designs.json";
 import { isShipOrderType } from "../economy/itemTypes";
 
 /** What the Constructor stores (game/designData.ts Draft): the hull body id and, per deck, the fitted items by tech id + hull class. */
@@ -180,8 +179,34 @@ export const addPlayerDesign = (g: Galaxy, draft: DesignDraft): DraftResult => {
   return made;
 };
 
-/** The stock designs (game/DEFAULT.DS, public/json/design/default.json: four per race) as Constructor drafts, armour added as the Constructor shows them. */
-export const STOCK_DRAFTS: readonly DesignDraft[] = (stockJson as DesignDraft[]).map(withArmour);
+/** An item of a design file record (public/json/design/default.json, game/designs.ts DesignItem): what the engine reads. */
+type ItemRefJson = { tech: string; forClass: number };
+export type NativeDesignItemJson = { x: number; y: number; ref: ItemRefJson; turret?: { ref: ItemRefJson; flag: number } | null };
+/** A design file record as a Constructor draft: a turret mount keeps the weapon it carries, the native flag is how many of it. */
+export const draftOfNative = (name: string, bodyId: number, layers: readonly (readonly NativeDesignItemJson[])[]): DesignDraft => ({
+  name,
+  bodyId,
+  layers: layers.map((l) =>
+    l.map((i) => ({
+      x: i.x,
+      y: i.y,
+      tech: i.ref.tech,
+      forClass: i.ref.forClass,
+      ...(i.turret
+        ? { turret: { weapon: { tech: i.turret.ref.tech, forClass: i.turret.ref.forClass }, count: i.turret.flag } }
+        : {}),
+    })),
+  ),
+});
+
+/** The stock designs (game/DEFAULT.DS, public/json/design/default.json: four per race) as Constructor drafts, armour added as the Constructor shows them.
+ * Filled by setEngineData (engine/data.ts). */
+export const STOCK_DRAFTS: DesignDraft[] = [];
+export const setStockDesigns = (
+  designs: readonly { name: string; bodyId: number; layers: NativeDesignItemJson[][] }[],
+): void => {
+  STOCK_DRAFTS.splice(0, STOCK_DRAFTS.length, ...designs.map((d) => withArmour(draftOfNative(d.name, d.bodyId, d.layers))));
+};
 
 /** A new game: the player's race's stock designs become player designs, so the project window's ship picker lists them as the Constructor does.
  * A stock design the player cannot build yet (an item not researched) is left out; the Constructor still shows it and saving it there adds it. */

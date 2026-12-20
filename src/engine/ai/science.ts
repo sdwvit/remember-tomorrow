@@ -11,7 +11,7 @@ import { agreementsOf, exchangeGain } from "../scientificExchange";
 import type { AiCtx } from "./aictx";
 import type { Galaxy } from "./model";
 import type { ScienceState } from "../nativeTypes";
-import techTree from "../data/tech_tree.json";
+import { TECH_TREE } from "../research";
 import { EMPIRE_COUNT } from "../races";
 import { EQUIPMENT } from "./equip";
 import { sciencePauseOf } from "./tuning";
@@ -76,9 +76,9 @@ const CORE_TECHS = ["MATHEMATICS", "PHYSICS", "BIOLOGY", "CHEMISTRY"];
 
 /**
  * The science state of a new game: every tech of the tree closed, no points, no scientists, except the four core sciences that are open for all empires
- * (checked against the native tick 0 dump, fixtures/king_techflags.json). The scientists come with the first economy tick (`setScientists`).
+ * (checked against the native tick 0 dump, native-save/fixtures/king/king_techflags.json). The scientists come with the first economy tick (`setScientists`).
  */
-export function newGameScienceModel(tree: TreeJson = techTree as TreeJson): ScienceModel {
+export function newGameScienceModel(tree: TreeJson = TECH_TREE): ScienceModel {
   const blank: ScienceState = {
     scientists: Array.from({ length: EMPIRE_COUNT }, () => ({
       count: 0,
@@ -107,10 +107,10 @@ export function setScientists(m: ScienceModel, counts: readonly number[]): void 
 }
 
 /**
- * Builds the model from a loaded science.dat. The tech blocks of the file match the tech tree (engine/data/tech_tree.json, TECH.ALL order)
+ * Builds the model from a loaded science.dat. The tech blocks of the file match the tech tree (TECH_TREE, TECH.ALL order)
  * by position, as the native loader matches them.
  */
-export function buildScienceModel(state: ScienceState, tree: TreeJson = techTree as TreeJson): ScienceModel {
+export function buildScienceModel(state: ScienceState, tree: TreeJson = TECH_TREE): ScienceModel {
   const byId = new Map<string, ScienceNode>();
   const techs: ScienceNode[] = tree.techs.map(([id], i) => {
     const s = state.techs[i];
@@ -171,8 +171,9 @@ const BODY_TECH_IDS = new Set([
   "DREDNOUGHT",
   "BATTLEPLATFORM",
 ]);
-const ITEM_TECH_IDS = new Set(EQUIPMENT.map((i) => i.tech));
-const hasItem = (t: ScienceNode): boolean => BODY_TECH_IDS.has(t.id) || ITEM_TECH_IDS.has(t.id);
+let itemTechIds: Set<string> | undefined; // built on first use: EQUIPMENT is filled after the modules load
+const hasItem = (t: ScienceNode): boolean =>
+  BODY_TECH_IDS.has(t.id) || (itemTechIds ??= new Set(EQUIPMENT.map((i) => i.tech))).has(t.id);
 
 /** 0048a0f0: the research value of a tech grows by its scientists while the tech is open for the race and the race is not paused. */
 const growPoints = (m: ScienceModel, t: ScienceNode, race: number): void => {

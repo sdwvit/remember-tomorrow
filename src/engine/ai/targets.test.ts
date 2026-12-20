@@ -10,7 +10,7 @@ import { evaluateStar, pickTargetStar } from "./targets";
 const scn = parseScenarioFull(
   readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
 );
-const fx = JSON.parse(readFileSync(resolve(__dirname, "../fixtures/king_planets.json"), "utf8"));
+const fx = JSON.parse(readFileSync(resolve(__dirname, "../../../tools/native-save/fixtures/king/king_planets.json"), "utf8"));
 const galaxy = (known = false) => {
   const g = buildGalaxy(scn);
   if (known) {

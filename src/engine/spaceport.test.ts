@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createEngine } from "./index";
-import { kingEconomy } from "./fixtures/kingEconomy";
+import { kingEconomy } from "../../tools/native-save/fixtures/king/kingEconomy";
 
 const king = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 type Item = { type: number; costs: null };

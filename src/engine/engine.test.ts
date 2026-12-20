@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createEngine, restoreEngine } from "./index";
 import type { Command } from "./types";
-import { kingEconomy } from "./fixtures/kingEconomy";
+import { kingEconomy } from "../../tools/native-save/fixtures/king/kingEconomy";
 
 const king = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 
@@ -718,7 +718,7 @@ describe("monthly research", () => {
     expect(restoreEngine(JSON.parse(JSON.stringify(e.save()))).snapshot()).toEqual(e.snapshot());
   });
   it("a tech opens when every parent has its points, and the step reports it", async () => {
-    const tree = (await import("./data/tech_tree.json")).default.techs as [string, [string, number][]][];
+    const tree = (await import("./research")).TECH_TREE.techs;
     const e = mk();
     const need = (
       r: NonNullable<ReturnType<typeof mk>["snapshot"] extends () => infer S ? S : never>["research"],
@@ -768,9 +768,7 @@ describe("monthly research", () => {
   });
   it("missingNeeds lists unmet parents with the remaining points", async () => {
     const { missingNeeds } = await import("./research");
-    const tree = (await import("./data/tech_tree.json")).default as {
-      techs: [string, [string, number][]][];
-    };
+    const tree = (await import("./research")).TECH_TREE;
     const e = mk();
     e.dispatch({ type: "advanceTick" });
     const r = e.snapshot().research!;

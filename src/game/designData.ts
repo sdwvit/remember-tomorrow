@@ -1,11 +1,12 @@
 // What the Constructor works on: the item table, the hull table and the stock designs, loaded from public/design (tools/assets/design_data.py),
 // and the editable draft of one design. Pure helpers, no React.
 import { type Equip, EQUIP_KINDS, type EquipKind } from "./equip";
-import { findEquip, type Design, type DesignItem } from "./designs";
+import { findEquip, type Design } from "./designs";
 import { parseHulls, type Hull } from "./hulls";
 import { cellInfoFromJson, type CellInfo, type CellInfoJson } from "./cellinfo";
 import { assetUrl } from "../lib/assetUrl";
 import { withArmour } from "../engine/ai/designeditor";
+import { draftOfNative } from "../engine/ai/playerdesign";
 
 export { withArmour };
 
@@ -41,26 +42,9 @@ export const loadDesignData = (): Promise<DesignData> =>
       fetch(assetUrl("/json/design/hulls.json")).then((r) => r.text()),
       fetch(assetUrl("/json/design/default.json")).then(async (r) => JSON.parse(await r.text()) as Design[]),
     ]);
-    const stock = ds.map((d) => withArmour(fromNative(d.name, d.bodyId, d.layers)));
+    const stock = ds.map((d) => withArmour(draftOfNative(d.name, d.bodyId, d.layers)));
     return { equip, hulls: parseHulls(hl), stock };
   })().catch((e) => ((cache = null), Promise.reject(e))));
-
-const fromNative = (name: string, bodyId: number, layers: DesignItem[][]): Draft => ({
-  name,
-  bodyId,
-  layers: layers.map((l) =>
-    l.map((i) => ({
-      x: i.x,
-      y: i.y,
-      tech: i.ref.tech,
-      forClass: i.ref.forClass,
-      // a turret mount keeps the weapon it carries; the native flag is how many of it
-      ...(i.turret
-        ? { turret: { weapon: { tech: i.turret.ref.tech, forClass: i.turret.ref.forClass }, count: i.turret.flag } }
-        : {}),
-    })),
-  ),
-});
 
 export const cellCache = new Map<string, Promise<CellInfo>>();
 export const loadCells = (file: string) => {

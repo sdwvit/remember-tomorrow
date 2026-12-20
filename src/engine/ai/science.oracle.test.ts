@@ -1,8 +1,8 @@
 // Science model against the native Linux build (build/oracle/science_dump.py: native_save8, RT_SEED=1, state dumps 0..200 ticks after load).
 // No draw-for-draw parity (the browser has its own rng): the checks are the invariants the native code keeps, and that a re-spread ends in the native totals.
 import { describe, expect, it } from "vitest";
-import oracle from "../fixtures/science_oracle_save8.json";
-import techTree from "../data/tech_tree.json";
+import oracle from "../../../tools/native-save/fixtures/king/science_oracle_save8.json";
+import { TECH_TREE as techTree } from "../research";
 import { emptyScienceModel, buildScienceModel, effectiveScientists, stepScience } from "./science";
 import type { ScienceState } from "../../../tools/native-save/native/science";
 import type { AiCtx } from "./aictx";

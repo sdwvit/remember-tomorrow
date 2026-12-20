@@ -4,14 +4,14 @@ import { createMemoryState } from "./memoryState";
 import { Interpreter } from "./interp";
 import { parseRtqText } from "./rtqtext";
 import { createEngine } from "../../index";
-import { kingEconomy } from "../../fixtures/kingEconomy";
+import { kingEconomy } from "../../../../tools/native-save/fixtures/king/kingEconomy";
 import { installScriptData, makeVmScriptHost } from "../vmhost";
 import { readScriptText } from "./scriptFile";
 
 const gen = parseRtqText(readScriptText());
 
 type LogEntry = [tick: number, statement: string, cellBeforeCall: string];
-const log: LogEntry[] = JSON.parse(readFileSync("src/engine/fixtures/king_galaxy.json", "utf8")).snapshots.scriptLog;
+const log: LogEntry[] = JSON.parse(readFileSync("tools/native-save/fixtures/king/king_galaxy.json", "utf8")).snapshots.scriptLog;
 
 /** The native log holds the answer cells BEFORE each call, so the answer of entry i sits in entry i + 1: u32 flag (0 = answered), u64 value at +8. */
 const answerOf = (i: number): number | undefined => {

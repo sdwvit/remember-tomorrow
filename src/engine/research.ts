@@ -176,8 +176,15 @@ export const researchTotals = (r: ResearchView): { scientists: number; points: n
 /** Cap of a research value (native RESEARCH_MAX in 0048a0f0 research_grow). */
 export const RESEARCH_MAX = 0x10ffffff;
 
-/** The tech tree of TECH.ALL (fixtures/gen_tech_tree.py): [id, [[parent, requiredPoints], ...]] in file order. */
+/** The tech tree of TECH.ALL: [id, [[parent, requiredPoints], ...]] in file order. */
 export type TechTree = { techs: [string, [string, number][]][] };
+/** A tech of public/json/TECH.json (the fields the engine reads). */
+export type TechJson = { id: string; parents: { id: string; points: number }[] };
+/** The tech tree, filled from TECH.json by setEngineData (engine/data.ts). */
+export const TECH_TREE: TechTree = { techs: [] };
+export const setTechTree = (techs: readonly TechJson[]): void => {
+  TECH_TREE.techs = techs.map((t) => [t.id, t.parents.map((p) => [p.id, p.points])]);
+};
 
 /**
  * What a tech still needs (the hover popup of the native Tech screen: "progress is needed in these areas"): the parents whose

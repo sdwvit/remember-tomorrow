@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import dump from "../fixtures/king_bodies.json";
+import dump from "../../../tools/native-save/fixtures/king/king_bodies.json";
 import { BODY_TABLE } from "./bodyTable";
 
 const hex = (s: string) => new DataView(Uint8Array.from(s.match(/../g)!.map((h) => parseInt(h, 16))).buffer);

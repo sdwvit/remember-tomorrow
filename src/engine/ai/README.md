@@ -1,12 +1,12 @@
 # AI ship design machinery (w1)
 
 Files: `createDesign.ts` (00406240), `designList.ts` (design list nodes, pickers, 00404a80/00404be0/004058c0 ...), `fitmap.ts` (fit value 004047d0),
-`bodies.ts` (body selectors 00404570/00494b00/..), `bodyTable.ts` (+ `data/bodies.json`), `designs.ts` (race design table + lazy filler 00494df0),
+`bodies.ts` (body selectors 00404570/00494b00/..), `bodyTable.ts` (from `public/json/design/hulls.json` + `cellinfo/`, loaded by `engine/data.ts`), `designs.ts` (race design table + lazy filler 00494df0),
 `../../../tools/native-save/native/designs.ts` (designs.dat loader 004035b0 / writer 004094d0, cipher 00487910).
 
 ## State
 
-- `createDesign` replays 54 native trace calls (`fixtures/king_design_trace.json`); call 23 is a known difference (`it.fails`, see below).
+- `createDesign` replays 54 native trace calls (`native-save/fixtures/king/king_design_trace.json`); call 23 is a known difference (`it.fails`, see below).
 - `designs.ts`: `designFor` / `createDesignDirect` call `createDesign` through `designContext` (rng, body world, CreateEnv hooks, `scienceRace` = DAT_005b4517).
   The host must set `designContext.current` before the AI step; without it a missing design throws. `toShipDesign` maps the record (speed = +0x30 = `f30`).
 - `lazyDesignArgs` is the (type, sub) table of 00494df0. Type 0 sub >= 6 and type 5 sub >= 6 store past the 6 slots of the type (native layout, kept: sub comes from plan nodes / loops over 0..5 in all callers I checked, none can be shown to pass >= 6; revisit when plans.ts bounds `sub`).
@@ -35,7 +35,7 @@ Files: `createDesign.ts` (00406240), `designList.ts` (design list nodes, pickers
 
 - `stepScience(ctx)` = 0048bb80 (per step, non-player races); `spreadScientists` = 0048b310; `effectiveScientists` = 0048dcf0 (own count + quarter of the biggest count among present empires sharing research, `RaceRow.scientific`); `techStillNeeded` = 0048a610 (+0048a560); weights = 0048a850 / 0048a7f0.
 - Core techs: DAT_005868d4 MATHEMATICS (gets leftovers), 005868c0 PHYSICS, 005868cc BIOLOGY, 005868bc CHEMISTRY (0048a930).
-- Data: `buildScienceModel(ScienceState)` pairs science.dat blocks with `data/tech_tree.json` by position; `g.science` (empty until the engine fills it; `stepScience` is a no-op then). The economy writes `g.science.scientists[race]`.
+- Data: `buildScienceModel(ScienceState)` pairs science.dat blocks with the tech tree (`TECH_TREE`, from `public/json/TECH.json`) by position; `g.science` (empty until the engine fills it; `stepScience` is a no-op then). The economy writes `g.science.scientists[race]`.
 - Rolls come from `ctx.rng` (no draw parity). Not ported: the debug log line "Test science model ...". Tech `kind` (+0x10) is 0 for all tree techs (assumption: other kinds are not in TECH.ALL).
 - Plain JS numbers everywhere (user decision 2026-12-13: no float32 emulation).
 - Tests: `science.test.ts` (hand-built; no native oracle yet, waiting for the Linux-build dump).
@@ -74,7 +74,7 @@ New or touched code follows: names say what they do (address in one comment line
 - Seams: done = colonize 0042f850 (`economy/colonize.ts`), economy-built AI ships (`economy/shiporders.ts`: 004230e0 / 004234c0 / 004ae5b0), `killRace` 00434930 (`killrace.ts`; the diplomacy-screen re-seat is `seatedRace` in Diplomacy.tsx). `interactiveBattle` parks the player's fight in a slot (`../battle/pending.ts`): `engine.pendingBattle()` gives the session, the `battleResult` command applies the losses; AI-vs-AI fights stay the brief battle. Still open: script VM answers (rt-w1 binds them), `g.science.scientists` is not written by the economy, a new game fills no `g.designs` / `g.science`.
 - Oracle harness: `build/oracle/science_dump.py` runs the native Linux build, loads a save and dumps the science state at chosen steps (`science_save8.json`, `science_save8_runs.json`).
 - New game science: `newGameScienceModel()` (core sciences open for all empires, rest closed, no scientists) is installed by `engine/index.ts` when there is no `aiSave`; every economy month `setScientists` feeds `tables.prov[e].total` into `g.science.scientists`. The research queue `researchQueue` (0048bf50, every 0x30 ticks via wiring) grows points by the scientists, opens techs (0048a150, 7-run pause only for the player / AISkill 0), counts new techs for design renewal and respreads scientists (0048bea0). Oracle: points grow by the scientist count at each run; scientist counts change when the economy rewrites them (checked on save8 dumps).
-- Science oracle: `science.oracle.test.ts` checks the model against build/oracle/science_save8.json (native Linux build, 6 dumps over 200 ticks; compact copy in engine/fixtures/science_oracle_save8.json): spread sums = effective counts, a consistent state stays unchanged, a rescale ends in the native totals, no unlock/pause in the window. Points (+0xb4) are not compared (element type undecoded).
+- Science oracle: `science.oracle.test.ts` checks the model against build/oracle/science_save8.json (native Linux build, 6 dumps over 200 ticks; compact copy in tools/native-save/fixtures/king/science_oracle_save8.json): spread sums = effective counts, a consistent state stays unchanged, a rescale ends in the native totals, no unlock/pause in the window. Points (+0xb4) are not compared (element type undecoded).
 
 ## Fleet movement and the script world
 

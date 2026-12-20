@@ -14,7 +14,7 @@ import { economyBase } from "../../src/engine/economy/economyBase";
 import type { EconItemJson, EconPlanetJson, EconSnapshot } from "../../src/engine/economy/state";
 import type { EngineInit, FleetInit, GroupInit, ResearchView } from "../../src/engine";
 import { buildGalaxy } from "../../src/engine/ai/galaxy";
-import techTree from "../../src/engine/data/tech_tree.json";
+import { TECH_TREE } from "../../src/engine/research";
 import { decryptNative } from "../../src/game/designs";
 import { parseAiState, type NativeAiState } from "./native/aistate";
 import { parseFleets, type NativeFleet, type NativeShip } from "./native/fleets";
@@ -146,10 +146,11 @@ export type NativeLoad = {
 };
 
 const DISCIPLINE_IDS = ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const;
-const TECH_IDS = (techTree as { techs: [string, unknown][] }).techs.map((t) => t[0]); // TECH.ALL order = the order of the blocks in science.dat
+const techIds = () => TECH_TREE.techs.map((t) => t[0]); // TECH.ALL order = the order of the blocks in science.dat
 
 /** The research view of one race from science.dat. Weights follow the native AppTechWindow rule (0 off, 1 reads as 10, 2..20, above 20 clamps to 20; parse_app_tech_window_state 0048f070). */
 export function researchOf(sci: ScienceState, slot: number): ResearchView {
+  const TECH_IDS = techIds();
   if (sci.techs.length !== TECH_IDS.length) {
     throw new Error(`native save: science.dat has ${sci.techs.length} techs, TECH.ALL has ${TECH_IDS.length}`);
   }

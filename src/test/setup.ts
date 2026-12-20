@@ -32,6 +32,10 @@ const { readFileSync } = await import("node:fs");
 const { resolve } = await import("node:path");
 const lang = (l: string) => JSON.parse(readFileSync(resolve(__dirname, `../../public/json/lang/${l}.json`), "utf8"));
 (await import("../lib/i18n")).setLang(lang("en"), lang("uk"));
+// The engine's tables (main.tsx fetches them in the app).
+await (await import("../engine/data")).loadEngineData(async (path) =>
+  JSON.parse(readFileSync(resolve(__dirname, `../../public${path}`), "utf8")),
+);
 
 // Fresh zustand state for every test (store.ts is imported lazily so pure tests that don't need it stay light).
 const { useGame } = await import("../app/store");

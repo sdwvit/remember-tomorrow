@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseScenarioFull } from "../../game/scenarioFull";
 import { buildGalaxy, raceRows, roundEven } from "./galaxy";
-import native from "../fixtures/king_galaxy.json";
+import native from "../../../tools/native-save/fixtures/king/king_galaxy.json";
 
 const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
 

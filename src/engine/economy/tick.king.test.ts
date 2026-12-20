@@ -7,17 +7,17 @@ import {
   loadTables,
   type EconSnapshot,
 } from "./state";
-import { kingEconomy } from "../fixtures/kingEconomy";
+import { kingEconomy } from "../../../tools/native-save/fixtures/king/kingEconomy";
 import { tickEconomy } from "./tick";
 
-// First economy tick on TheKingOnAHill.SCN: pre-tick records (fixtures/king_start.json) -> post-tick dump (fixtures/king_pretick.json "post").
+// First economy tick on TheKingOnAHill.SCN: pre-tick records (native-save/fixtures/king/king_start.json) -> post-tick dump (native-save/fixtures/king/king_pretick.json "post").
 // Everything the tick changes; the idle planner is planner.ts.
 const rd = (p: string) =>
   JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const econ = kingEconomy as EconSnapshot & {
   planets: { index: number }[];
 };
-const dump = rd("../fixtures/king_pretick.json") as {
+const dump = rd("../../../tools/native-save/fixtures/king/king_pretick.json") as {
   post: {
     planets: {
       index: number;

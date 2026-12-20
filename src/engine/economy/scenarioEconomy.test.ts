@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { parseScenarioFull } from "../../game/scenarioFull";
-import { kingEconomy } from "../fixtures/kingEconomy";
+import { kingEconomy } from "../../../tools/native-save/fixtures/king/kingEconomy";
 import { near } from "./approx";
 import { economyBase } from "./economyBase";
 import { buildScenarioEconomy } from "./scenarioEconomy";

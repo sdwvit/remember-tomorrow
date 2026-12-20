@@ -1,5 +1,5 @@
 // MSVCR100 rand()/srand(): the exe links the Microsoft CRT, so the stream is the 32-bit LCG state = state * 214013 + 2531011,
-// result = (state >> 16) & 0x7fff. Verified against rt-w2's gdb rand log (fixtures/king_queues.json, RT_SEED=1).
+// result = (state >> 16) & 0x7fff. Verified against rt-w2's gdb rand log (native-save/fixtures/king/king_queues.json, RT_SEED=1).
 export class MsvcRng {
   private state: number;
   draws = 0; // number of rand() calls made (including skip)

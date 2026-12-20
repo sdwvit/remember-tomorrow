@@ -7,7 +7,7 @@ import {
   tickStockPay,
 } from "./tickBalance";
 
-// rt-w2's native captures (fixtures/tick_output.json: foodBalance, countPositive, stockPay)
+// rt-w2's native captures (native-save/fixtures/king/tick_output.json: foodBalance, countPositive, stockPay)
 type Dump = {
   empire: number;
   food: number;
@@ -27,7 +27,7 @@ type Dump = {
 };
 const fx = JSON.parse(
   readFileSync(
-    new URL("../fixtures/tick_output.json", import.meta.url),
+    new URL("../../../tools/native-save/fixtures/king/tick_output.json", import.meta.url),
     "utf8",
   ),
 );

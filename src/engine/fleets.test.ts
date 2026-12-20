@@ -6,7 +6,7 @@ import { fleetsFromDump, type FleetsDump } from "./fleets";
 
 describe("king_fleets.json", () => {
   const dump = JSON.parse(
-    readFileSync(resolve(__dirname, "fixtures/king_fleets.json"), "utf8"),
+    readFileSync(resolve(__dirname, "../../tools/native-save/fixtures/king/king_fleets.json"), "utf8"),
   ) as FleetsDump;
   const king = readFileSync(
     resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"),
