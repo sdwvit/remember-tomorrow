@@ -95,4 +95,21 @@ describe("auto scouting", () => {
     const route = scoutRoute(g, away)!;
     expect(refuelsAt(g, route[route.length - 1], away)).toBe(true);
   });
+  it("does not head for an unknown star where a hostile race has a colony or a fleet", () => {
+    const g = galaxy();
+    const { s } = frontier(g, (st) => scout(g, st, 1));
+    const f = scout(g, s, 10000);
+    const first = scoutRoute(g, f)!;
+    const t = first[first.length - 1];
+    const enemy = 99;
+    const hostile = (o: number): boolean => o === enemy;
+    const slot = t.slots[0];
+    const was = slot.owner;
+    slot.owner = enemy;
+    expect(scoutRoute(g, f, undefined, hostile)?.at(-1)).not.toBe(t);
+    expect(scoutRoute(g, f)?.at(-1)).toBe(t); // without the rule it still goes there
+    slot.owner = was;
+    t.fleetOwners.add(enemy);
+    expect(scoutRoute(g, f, undefined, hostile)?.at(-1)).not.toBe(t);
+  });
 });

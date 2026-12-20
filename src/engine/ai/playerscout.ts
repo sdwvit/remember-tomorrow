@@ -1,9 +1,11 @@
 // Auto scouting of the player's fleets (not native): a fleet in this mode travels on its own to stars the player does not know yet, and only to one from which it can
 // still get back to a star that refuels it (an own or partner star, refuelsAt). When no unknown star is in reach it goes to refuel and then goes on.
+// Like the auto colonization's target pick it never heads for a star where a race at war with the player or hostile to it (hostileTo) has a colony or a fleet.
 import type { AiCtx } from "./aictx";
-import type { Fleet, Galaxy, Star } from "./model";
+import type { Empire, Fleet, Galaxy, Star } from "./model";
 import { setFleetRoute } from "./fleetops";
 import { canScout, refuelsAt } from "./playerorders";
+import { hostileTo } from "./playercolony";
 import { partnersCover } from "./starlists";
 
 /** The fuel the fleet has now and what a full tank holds (the smallest over its groups). */
@@ -111,8 +113,14 @@ const refuelDistances = (g: Galaxy, fleet: Fleet): Map<Star, number> =>
     () => true,
   ).dist;
 
-/** The route of a scouting fleet from where it stands, or null when there is nowhere to go: the nearest unknown star it can reach and come back from, else the nearest star that refuels it. */
-export function scoutRoute(g: Galaxy, fleet: Fleet, homeDist?: (fleet: Fleet) => Map<Star, number>): Star[] | null {
+/** The route of a scouting fleet from where it stands, or null when there is nowhere to go: the nearest unknown star it can reach and come back from, else the nearest star that refuels it.
+ *  With `hostile`, an unknown star where one of the races it names has a colony or a fleet is not a destination (the rule of the auto colonization's target pick). */
+export function scoutRoute(
+  g: Galaxy,
+  fleet: Fleet,
+  homeDist?: (fleet: Fleet) => Map<Star, number>,
+  hostile?: (owner: Empire) => boolean,
+): Star[] | null {
   const from = fleet.star!;
   const row = g.races[g.player];
   // the stars the fleet may fly through: no fleets or only partner fleets there (relaxRoutes)
@@ -129,8 +137,10 @@ export function scoutRoute(g: Galaxy, fleet: Fleet, homeDist?: (fleet: Fleet) =>
       .map((f) => f.route[f.route.length - 1]),
   );
   const byDistance = [...out.dist].filter(([s]) => s !== from).sort((a, b) => a[1] - b[1]);
+  const shunned = (t: Star): boolean =>
+    hostile !== undefined && (t.slots.some((sl) => hostile(sl.owner)) || [...t.fleetOwners].some(hostile));
   for (const [t] of byDistance) {
-    if (t.knownBy.has(g.player) || taken.has(t)) {
+    if (t.knownBy.has(g.player) || taken.has(t) || shunned(t)) {
       continue;
     }
     const route = pathTo(out.prev, from, t);
@@ -177,6 +187,7 @@ export function orderPlayerScoutFleets(ctx: AiCtx): void {
     }
     return d;
   };
+  const hostile = hostileTo(ctx, g.player);
   let known = -1;
   const knownNow = (): number => (known >= 0 ? known : (known = g.stars.filter((s) => s.knownBy.has(g.player)).length));
   for (const fleet of g.fleets) {
@@ -197,7 +208,7 @@ export function orderPlayerScoutFleets(ctx: AiCtx): void {
     if (was && was.star === fleet.star && was.fuel === fuelNow(fleet) && was.known === knownNow() && ctx.tick < was.retry) {
       continue; // nothing changed since it last found nowhere to go
     }
-    const route = scoutRoute(g, fleet, homeDist);
+    const route = scoutRoute(g, fleet, homeDist, hostile);
     if (route) {
       idle.delete(fleet);
       setFleetRoute(g, fleet, route);
