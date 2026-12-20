@@ -15,7 +15,6 @@
   flex-direction: column;
   gap: 10px;
   width: min(980px, 94vw);
-  max-height: 90vh;
   box-sizing: border-box;
   padding: 8px 10px;
   border: 24px solid transparent;
