@@ -144,6 +144,8 @@ const OPTIONS: GridOptions<Row> = {
     "is-destroyed": (p) => p.data?.fate === "destroyed",
   },
 };
+// numbers sit in the middle of their cells, under a centred header
+const NUM = { headerClass: "report__num", cellClass: "report__num" };
 // the table's columns: sortable by a header click (side, then damage dealt, at first); a weapon column only when some ship fired it
 const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Row>[] => {
   // the ship's class (Corvette, Dreadnought, ...): the tooltip of its picture, name and hull
@@ -185,19 +187,20 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
           : undefined,
       valueGetter: (p) => p.data?.hull.left ?? 0,
       valueFormatter: (p) => `${num(p.data?.hull.left ?? 0)} / ${num(p.data?.hull.start ?? 0)}`,
-      cellClass: (p) => (p.data ? `report__fate--${p.data.fate}` : undefined),
+      headerClass: "report__right", // the "left / start" pairs line up on the right
+      cellClass: (p) => ["report__right", ...(p.data ? [`report__fate--${p.data.fate}`] : [])],
     },
     ...kinds.map(([k, label]): ColDef<Row> => ({
       colId: k,
       headerName: t(label),
-      headerClass: `report__head--${k}`,
+      headerClass: ["report__num", `report__head--${k}`],
       headerTooltip: t(KIND_HINTS[k]),
       valueGetter: (p) => p.data?.shots[k].hit ?? 0,
       valueFormatter: (p) => {
         const w = p.data?.shots[k];
         return w?.fired ? `${w.hit} / ${w.fired} (${pct(w.hit, w.fired)})` : "–";
       },
-      cellClass: (p) => (p.data?.shots[k].fired ? "" : "is-idle"),
+      cellClass: (p) => ["report__num", ...(p.data?.shots[k].fired ? [] : ["is-idle"])],
     })),
     {
       colId: "dealt",
@@ -205,6 +208,7 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       valueGetter: (p) => (p.data ? dealtOf(p.data) : 0),
       valueFormatter: (p) => num(p.value ?? 0),
       tooltipValueGetter: (p) => (p.data ? shield(p.data.dealt) : undefined),
+      ...NUM,
       sort: "desc",
       sortIndex: 1,
     },
@@ -214,12 +218,14 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
       valueGetter: (p) => (p.data ? takenOf(p.data) : 0),
       valueFormatter: (p) => num(p.value ?? 0),
       tooltipValueGetter: (p) => (p.data ? shield(p.data.taken) : undefined),
+      ...NUM,
     },
     {
       colId: "kills",
       headerName: t("Kills"),
       field: "kills",
       valueFormatter: (p) => (p.value ? String(p.value) : "–"),
+      ...NUM,
     },
   ];
 };
