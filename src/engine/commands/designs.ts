@@ -7,6 +7,9 @@ export function saveDesign(ctx: EngineCtx, cmd: Extract<Command, { type: "saveDe
   if (!ctx.aiGalaxy) {
     return fail(ctx, "no-economy", "no AI galaxy for this scenario");
   }
+  if (cmd.ifMissing && ctx.aiGalaxy.playerDesigns?.some((d) => d.name === cmd.draft.name.trim())) {
+    return accepted(ctx, cmd, "design"); // the game's own design of that name stays as it is
+  }
   const done = addPlayerDesign(ctx.aiGalaxy, cmd.draft);
   if (!done.ok) {
     return fail(ctx, "refused", done.message);

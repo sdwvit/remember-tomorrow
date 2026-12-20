@@ -110,6 +110,18 @@ describe("the player's Constructor designs in the engine", () => {
     expect(e.snapshot().playerDesigns).toHaveLength(STOCK.length + 1);
   });
 
+  it("ifMissing adds a design the game lacks and leaves the game's own design of that name as it is", () => {
+    const { e, g } = start();
+    const { hull, decks } = smallDesign(g);
+    const corvette = () => e.snapshot().playerDesigns.find((d) => d.name === "Battle corvette")!;
+    const before = corvette();
+    // an outside-the-game Constructor copy of the stock name does not overwrite the game's design (each Economy open sends them all again)
+    expect(e.dispatch({ type: "saveDesign", draft: { name: "Battle corvette", bodyId: hull.id, layers: decks }, ifMissing: true }).ok).toBe(true);
+    expect(corvette()).toEqual(before);
+    expect(e.dispatch({ type: "saveDesign", draft: { name: "Mk1", bodyId: hull.id, layers: decks }, ifMissing: true }).ok).toBe(true);
+    expect(e.snapshot().playerDesigns.map((d) => d.name)).toEqual([...STOCK, "Mk1"]);
+  });
+
   it("a turret weapon the player researched is accepted: the player's research is the one record the save checks", () => {
     const { e, g } = start();
     const stock = STOCK_DRAFTS.find((d) => hullById(d.bodyId)?.race === g.player && d.layers.flat().some((p) => p.turret))!;

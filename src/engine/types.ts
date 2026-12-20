@@ -64,7 +64,7 @@ export type Command =
       count?: number;
     } // a row of "Project choice" (native 00429fa0) + the id picked in its second window; count = ships of the ship picker
   | { type: "cancelProject"; planetId: number; index: number } // the second click on a selected row of the planet's queue (native 00428bd0): index = QueueRow.index
-  | { type: "saveDesign"; draft: DesignDraft } // a Constructor design becomes (or replaces by name) a player design the ship picker lists
+  | { type: "saveDesign"; draft: DesignDraft; ifMissing?: boolean } // a Constructor design becomes (or replaces by name) a player design the ship picker lists; ifMissing: only when no player design has that name
   | { type: "deleteDesign"; name: string }
   // A player order from the fleet context menu (ai/playerorders.ts, native 004a7580 / 004a79f0). Needs the AI galaxy (createEngine ai: true), else "no-economy".
   // "route" = shortest route (any star on the way), needs `starId`; with `safe` the safe route (no star where a race at war with the player or hostile to it has a colony or

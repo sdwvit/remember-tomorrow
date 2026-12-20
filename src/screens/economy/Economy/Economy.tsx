@@ -260,8 +260,9 @@ export const Economy = () => {
   const top = useRef({ sub: false, bld: false, info: false });
   top.current = { sub: sub !== null, bld: bld !== null, info: info !== null }; // the key handler is set up once, so it reads the open windows from here
   useEffect(() => {
-    // the Constructor's saved designs become the player's ship designs of the engine (the ship picker lists them); saving replaces by name
-    void listDesigns().then((ds) => ds.forEach((d) => game.saveDesign(d)));
+    // the Constructor's saved designs (outside a game) join the player's ship designs of the engine (the ship picker lists them);
+    // a name the game already holds is left alone: the game's own design (edited in game, kept in the save) is not overwritten each time this screen opens
+    void listDesigns().then((ds) => ds.forEach((d) => game.saveDesign(d, true)));
   }, []);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {

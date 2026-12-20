@@ -297,8 +297,8 @@ const shipBuilt = (env: ShipOrderEnv, serial: number, ship: ShipGroup, star: Sta
 
 /** A ship order loaded from a save carries only its design name (ecosav.11 does not write the ship group): find the design again. */
 const designNamed = (g: Galaxy, owner: number, name: string): ShipDesign | null =>
-  g.designs.find((d) => d?.name === name) ??
   (owner === g.player ? g.playerDesigns?.find((d) => d.name === name) : undefined) ??
+  g.designs.find((d) => d?.name === name) ??
   null;
 
 /** The tick.c step for a ship order whose payment list is used up: deliver it, clear the planet's order flag. True = remove the item. */
