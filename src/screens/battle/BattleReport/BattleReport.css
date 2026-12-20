@@ -196,10 +196,6 @@
   position: absolute;
   right: 0;
 }
-.report__grid .ag-cell.report__right {
-  justify-content: flex-end;
-  text-align: right;
-}
 .report__grid .ag-cell.is-idle {
   color: #55555e;
 }
