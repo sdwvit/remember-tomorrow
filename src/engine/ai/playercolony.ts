@@ -1,7 +1,10 @@
 // Automatic orders for the PLAYER's idle colony ships: every step the AI driver gives them a colony target, the way it does for the AI races (native 0049ba50 -> 0049b850).
 // Debug logs are dropped.
 import type { AiCtx } from "./aictx";
-import type { Fleet } from "./model";
+import type { Empire, Fleet } from "./model";
+import { NO_EMPIRE } from "./model";
+import { relationValue } from "./relations";
+import { attitudeBand } from "../diplomacy";
 import { arriveHere, findPayingStar, resetOrders, routeTo, setOrders } from "./orderhandlers";
 import { setFleetRoute } from "./fleetops";
 import { pickTargetStar } from "./targets";
@@ -20,6 +23,21 @@ const sum8 = (values: Iterable<number>): number => {
   return total;
 };
 
+/** Not native: the races whose colonies or fleets keep the player's auto-colonization off a star: those at war with `e` or whose attitude is hostile (1..4).
+ *  Every other race's colonies and fleets are fine; the native pick shuns any foreign colony and any fleet that is not e's own or an ally's. */
+export const hostileTo =
+  (ctx: AiCtx, e: Empire) =>
+  (owner: Empire): boolean => {
+    if (owner === e || owner === NO_EMPIRE) {
+      return false;
+    }
+    if (ctx.g.races[e].enemies.has(owner)) {
+      return true;
+    }
+    const band = attitudeBand(relationValue(ctx.g, ctx.script, ctx.tick, e, owner));
+    return band === "war" || band === "hostile";
+  };
+
 /** Fleet order state of the colony ship automation. */
 const WANTS_TARGET = 5,
   GOING_TO_COLONY_TARGET = 2,
@@ -37,7 +55,7 @@ export function orderColonyFleet(ctx: AiCtx, fleet: Fleet): void {
       return;
     }
     if (sum8(fleet.groups.map((group) => group.modules)) !== 0) {
-      const pick = pickTargetStar(g, ctx.rng, ctx.tick, owner, star, shortestRange(fleet));
+      const pick = pickTargetStar(g, ctx.rng, ctx.tick, owner, star, shortestRange(fleet), hostileTo(ctx, owner));
       if (pick.star === null) {
         return;
       }

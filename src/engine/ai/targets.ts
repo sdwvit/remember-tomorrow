@@ -13,7 +13,12 @@ const f32 = Math.fround;
  *  (float32 modifiers of the slot's planet record, C truncation), +20 for a VeryGood slot (class 0), +10 for any class but VeryBad (4); the best slot (first on a tie) wins.
  *  A slot owned by someone else than e (and not neutral) or no neutral slot at all gives index -1 and value 0. The planets of a star are contiguous in g.planets from the first
  *  record pointing at it, in slot order. Native log "Final Value for %s(%d) :%d" dropped. */
-export const evaluateStar = (g: Galaxy, star: Star, e: Empire): { index: number; value: number } => {
+export const evaluateStar = (
+  g: Galaxy,
+  star: Star,
+  e: Empire,
+  blocks?: (owner: Empire) => boolean,
+): { index: number; value: number } => {
   const n = star.slots.length;
   if (n === 0 || !star.slots.some((s) => s.owner === NO_EMPIRE)) {
     return { index: -1, value: 0 };
@@ -45,7 +50,7 @@ export const evaluateStar = (g: Galaxy, star: Star, e: Empire): { index: number;
         bestIdx = k;
         best = v;
       }
-    } else if (slot.owner !== e) {
+    } else if (slot.owner !== e && (blocks === undefined || blocks(slot.owner))) {
       foreign = true;
     }
   }
@@ -58,7 +63,8 @@ export const evaluateStar = (g: Galaxy, star: Star, e: Empire): { index: number;
 /** 004972f0 (e, from, maxDist): pick the best target star for empire e from the sorted-star list (open nodes within maxDist), scoring evaluateStar + a nearness bonus
  *  5 + (maxOpenDist - dist) * 35 / maxOpenDist + 30 per link beyond two. Stars already targeted by e's own invasion fleets (head group state 2 carrying modules) are skipped, and a
  *  candidate that StarIsReachable from `from` rejects is excluded and the scan restarts. Returns the star (null = none) with its value and the slot class (0x6f = none). When no
- *  candidate exists the `from` star itself is evaluated. */
+ *  candidate exists the `from` star itself is evaluated.
+ *  Not native: with `blocks` (the player's auto-colonization) only the races it names shut a star: their colonies rule it out and their fleets close it; other races' colonies and fleets are fine. */
 export const pickTargetStar = (
   g: Galaxy,
   rng: MsvcRng,
@@ -66,10 +72,11 @@ export const pickTargetStar = (
   e: Empire,
   from: Star | null,
   maxDist: number,
+  blocks?: (owner: Empire) => boolean,
 ): { star: Star | null; value: number; cls: number } => {
   let outVal = -0x80000000;
   let outCls = 0x6f;
-  buildSortedStarList(g, e);
+  buildSortedStarList(g, e, blocks);
   let maxOpen = 0;
   for (let n: StarNode | null = g.starList; n !== null; n = n.next) {
     if (n.flags > 0 && n.dist > maxOpen) {
@@ -98,7 +105,7 @@ export const pickTargetStar = (
     let cand: Star | null = null; // local_c
     for (let r: StarNode | null = g.starList; r !== null; r = r.next) {
       if (r.flags > 0 && !excluded.has(r.star) && r.dist <= maxDist) {
-        const ev = evaluateStar(g, r.star, e);
+        const ev = evaluateStar(g, r.star, e, blocks);
         let v = ev.value;
         if (ev.index > 0) {
           if (r.dist > 0 && maxOpen > 0) {

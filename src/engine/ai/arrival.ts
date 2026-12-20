@@ -413,7 +413,11 @@ export const arrivedColonizer = (g: Galaxy, host: OrderHost, fleet: Fleet): bool
     mods = byte(mods + grp.modules);
   }
   const dpn = head.dpn ?? 0;
-  if (mods !== 0 && slotsFreeOrOwn(star, owner)) {
+  // Not native: the player's auto-colonization may settle beside other races' colonies, just not beside a race at war with it (the target pick also kept away from hostile ones).
+  const mayFound = isPlayer
+    ? !star.slots.some((s) => s.owner !== NO_EMPIRE && g.races[owner].enemies.has(s.owner))
+    : slotsFreeOrOwn(star, owner);
+  if (mods !== 0 && mayFound) {
     const slot = star.slots[dpn];
     if (slot === undefined) {
       throw new Error("0049c790: slot index out of range; the native code reads past the star record");

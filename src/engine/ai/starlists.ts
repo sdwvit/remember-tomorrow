@@ -30,6 +30,12 @@ export const starOpenTo = (g: Galaxy, star: Star, e: Empire): boolean => {
   return true;
 };
 
+/** A fleet at the star shuts it to `e`: one of e's enemies (native), or with `blocks` (not native, the player's auto-colonization) one of the races it names; other races' fleets then leave the star open. */
+const hostileFleetAt = (g: Galaxy, star: Star, e: Empire, blocks?: (owner: Empire) => boolean): boolean =>
+  blocks === undefined
+    ? intersects(star.fleetOwners, g.races[e].enemies)
+    : [...star.fleetOwners].some((o) => o !== e && blocks(o));
+
 /** 004942b0: connect the node to the nodes of its star's neighbours (both directions), edges pushed at the head, skipping pairs already linked. */
 export const linkAdjacency = (n: StarNode): void => {
   for (const l of n.star.links) {
@@ -57,8 +63,7 @@ const newNode = (g: Galaxy, head: StarNode | null, star: Star, dist: number, fla
 /** 00497a10 (e): the sorted-star list DAT_005b4578 of empire e: relaxation over the neighbour graph from the stars where e is present; flags encode
  *  1 = seed/enemy-owned (negative: enemy owned), the pass number while open (> 0), -2 closed to e, -4 not yet known to e. Runs only when the list is empty. */
 /** The first nodes of the sorted list: every star where `e` has a presence, flagged 1 (open) or negative when an enemy holds it. */
-const seedStarList = (g: Galaxy, e: Empire): void => {
-  const enemies = g.races[e].enemies;
+const seedStarList = (g: Galaxy, e: Empire, blocks?: (owner: Empire) => boolean): void => {
   for (const s of g.stars) {
     s.sortNode = null;
   }
@@ -68,18 +73,25 @@ const seedStarList = (g: Galaxy, e: Empire): void => {
     }
     const n = newNode(g, g.starList, s, 0, 0);
     g.starList = n;
-    n.flags = !intersects(s.fleetOwners, enemies) ? 1 : -(n.flags | 1);
+    n.flags = !hostileFleetAt(g, s, e, blocks) ? 1 : -(n.flags | 1);
     s.sortNode = n;
   }
 };
 
 /** A star the list has not met yet, reached from `from` over a link: added with the distance so far; flagged to be expanded next pass when `e` may go there, else by why it may not (4 unknown, 2 closed, 1 enemy). Returns whether it opens a further pass. */
-const addReachedStar = (g: Galaxy, e: Empire, from: StarNode, link: StarLink, pass: number): boolean => {
+const addReachedStar = (
+  g: Galaxy,
+  e: Empire,
+  from: StarNode,
+  link: StarLink,
+  pass: number,
+  blocks?: (owner: Empire) => boolean,
+): boolean => {
   const st = link.star;
   const x = newNode(g, g.starList, st, (link.dist + from.dist) >>> 0, 0);
   g.starList = x;
   st.sortNode = x;
-  if (intersects(st.fleetOwners, g.races[e].enemies)) {
+  if (hostileFleetAt(g, st, e, blocks)) {
     x.flags = -(x.flags | 1);
     return false;
   }
@@ -87,7 +99,7 @@ const addReachedStar = (g: Galaxy, e: Empire, from: StarNode, link: StarLink, pa
     x.flags = -(x.flags | 4);
     return false;
   }
-  if (!starOpenTo(g, st, e)) {
+  if (blocks === undefined && !starOpenTo(g, st, e)) {
     x.flags = -(x.flags | 2);
     return false;
   }
@@ -125,11 +137,11 @@ const relaxLink = (
   return { changed, widen };
 };
 
-export const buildSortedStarList = (g: Galaxy, e: Empire): void => {
+export const buildSortedStarList = (g: Galaxy, e: Empire, blocks?: (owner: Empire) => boolean): void => {
   if (g.starList !== null) {
     return;
   }
-  seedStarList(g, e);
+  seedStarList(g, e, blocks);
   let pass = 1;
   let stop: StarNode | null = null;
   let changed: boolean;
@@ -144,7 +156,7 @@ export const buildSortedStarList = (g: Galaxy, e: Empire): void => {
       for (const l of n!.star.links) {
         const neighbour = l.star.sortNode;
         if (neighbour === null) {
-          changed = addReachedStar(g, e, n!, l, pass) || changed;
+          changed = addReachedStar(g, e, n!, l, pass, blocks) || changed;
         } else {
           const r = relaxLink(n!, l, neighbour, pass);
           changed = r.changed || changed;
@@ -299,7 +311,7 @@ class NearestHeap {
   push(dist: number, pos: number): void {
     this.dist.push(dist);
     this.pos.push(pos);
-    for (let i = this.pos.length - 1; i > 0; ) {
+    for (let i = this.pos.length - 1; i > 0;) {
       const up = (i - 1) >> 1;
       if (!this.less(i, up)) {
         break;
@@ -315,7 +327,7 @@ class NearestHeap {
     if (this.pos.length > 0) {
       this.dist[0] = lastDist;
       this.pos[0] = lastPos;
-      for (let i = 0; ; ) {
+      for (let i = 0; ;) {
         const l = 2 * i + 1;
         const r = l + 1;
         let m = i;

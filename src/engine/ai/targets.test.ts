@@ -7,7 +7,9 @@ import { buildGalaxy } from "./galaxy";
 import { NO_EMPIRE } from "./model";
 import { evaluateStar, pickTargetStar } from "./targets";
 
-const scn = parseScenarioFull(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
+const scn = parseScenarioFull(
+  readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
+);
 const fx = JSON.parse(readFileSync(resolve(__dirname, "../fixtures/king_planets.json"), "utf8"));
 const galaxy = (known = false) => {
   const g = buildGalaxy(scn);
@@ -49,6 +51,16 @@ describe("00497150 evaluateStar", () => {
     expect(evaluateStar(g, mixed, other === 0 ? 1 : 0).index).toBe(-1);
     expect(evaluateStar(g, mixed, other).index).toBeGreaterThanOrEqual(0);
   });
+  it("with a hostility test only a hostile race's colony rules the star out", () => {
+    const g = galaxy();
+    const mixed = g.stars.find(
+      (x) => x.slots.some((q) => q.owner === NO_EMPIRE) && x.slots.some((q) => q.owner !== NO_EMPIRE),
+    )!;
+    const other = mixed.slots.find((q) => q.owner !== NO_EMPIRE)!.owner;
+    const me = other === 0 ? 1 : 0;
+    expect(evaluateStar(g, mixed, me, () => false).index).toBeGreaterThanOrEqual(0);
+    expect(evaluateStar(g, mixed, me, (o) => o === other).index).toBe(-1);
+  });
 });
 
 describe("004972f0 pickTargetStar", () => {
@@ -71,6 +83,19 @@ describe("004972f0 pickTargetStar", () => {
     const b = pickTargetStar(g2, new MsvcRng(1), 1, 0, g2.stars[home.id], 0x7fffffff);
     expect(b.star?.id).toBe(a.star!.id);
     expect(b.value).toBe(a.value);
+  });
+  it("with a hostility test a peaceful race's fleet leaves a star open, a hostile one closes it", () => {
+    const g = galaxy(true);
+    const home = g.stars.find((s) => s.presence.has(0))!;
+    const first = pickTargetStar(g, new MsvcRng(1), 1, 0, home, 0x7fffffff, () => false).star!;
+    const visitor = g.races.findIndex((_, i) => i !== 0 && !g.races[0].allies.has(i) && !g.races[0].enemies.has(i));
+    first.fleetOwners.add(visitor);
+    g.starList = null;
+    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, 0x7fffffff, () => false).star).toBe(first);
+    g.starList = null;
+    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, 0x7fffffff, (o) => o === visitor).star).not.toBe(first);
+    g.starList = null;
+    expect(pickTargetStar(g, new MsvcRng(1), 1, 0, home, 0x7fffffff).star).not.toBe(first);
   });
   it("maxDist 0 leaves only the start star: nothing to pick, falls back to the from star evaluation", () => {
     const g = galaxy(true);
