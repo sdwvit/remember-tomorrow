@@ -249,9 +249,14 @@ export class EconPlanet {
   }
 }
 
+/** Item types per empire row of loIdx / hiIdx (and per li row of itemAmt). */
+export const PER_EMPIRE = 12;
+/** Values per li row of loVal / hiVal / work / subAmt. */
+export const PER_LI = 0x6c;
+
 export type TickOutTables = {
-  loIdx: Int32Array; // DAT_00509b90: index type + empire * 12, for item types below 0x6f
-  loVal: Float64Array; // DAT_00509fa0: index loIdx[..] * 0x6c + type
+  loIdx: Int32Array; // DAT_00509b90: index type + empire * PER_EMPIRE, for item types below 0x6f
+  loVal: Float64Array; // DAT_00509fa0: index loIdx[..] * PER_LI + type
   hiIdx: Int32Array; // DAT_005099d4: types 0x6f and up
   hiVal: Float64Array; // DAT_00509de4
   prodB: Float64Array; // DAT_0050abd0: index empire * 9 + kind
@@ -275,8 +280,8 @@ const collectItemOutput = (t: TickOutTables, p: EconPlanet): number => {
       const type = item.type;
       const f =
         type < 0x6f
-          ? t.loVal[t.loIdx[type + emp0 * 12] * 0x6c + type]
-          : t.hiVal[t.hiIdx[type + emp0 * 12] * 0x6c + type];
+          ? t.loVal[t.loIdx[type + emp0 * PER_EMPIRE] * PER_LI + type]
+          : t.hiVal[t.hiIdx[type + emp0 * PER_EMPIRE] * PER_LI + type];
       q = ftol(q - f);
     }
     if (q < 0 || !has) {
@@ -326,8 +331,8 @@ export const itemIncome = (t: TickOutTables, p: EconPlanet): number[] => {
     const type = item.type;
     const f =
       type < 0x6f
-        ? t.loVal[t.loIdx[type + p.empire * 12] * 0x6c + type]
-        : t.hiVal[t.hiIdx[type + p.empire * 12] * 0x6c + type];
+        ? t.loVal[t.loIdx[type + p.empire * PER_EMPIRE] * PER_LI + type]
+        : t.hiVal[t.hiIdx[type + p.empire * PER_EMPIRE] * PER_LI + type];
     q = ftol(q - f);
     if (q < 0) {
       continue;

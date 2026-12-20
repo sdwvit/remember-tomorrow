@@ -6,18 +6,17 @@ import {
   isBodyAvailable,
   randomBodyOf3,
   selectLargeBody,
-  TECH_GLOBAL,
   type DesignWorld,
 } from "./bodies";
 
-const world = (typeNos: (number | null)[], open: number[] = []): DesignWorld => ({
+const world = (typeNos: (number | null)[], open: string[] = []): DesignWorld => ({
   bodies: typeNos.map((t) => (t === null ? null : { typeNo: t })),
   techFlag: (g) => open.includes(g),
 });
 
 describe("body availability and selectors", () => {
   it("00404570 per type number", () => {
-    const w = world([], [TECH_GLOBAL.INTERCEPTOR]);
+    const w = world([], ["INTERCEPTOR"]);
     expect(isBodyAvailable(w, 0, { typeNo: 1 })).toBe(true);
     expect(isBodyAvailable(w, 0, { typeNo: 2 })).toBe(false);
     expect(isBodyAvailable(w, 0, { typeNo: 4 })).toBe(true);
@@ -25,10 +24,7 @@ describe("body availability and selectors", () => {
   });
   it("random selectors consume rand() in native order", () => {
     const seq = (...v: number[]) => ({ rand: () => v.shift() as number }) as unknown as MsvcRng;
-    const w = world(
-      [null, 1, 2, 4, null, 6, 7, 8, null, null, null],
-      [TECH_GLOBAL.INTERCEPTOR, TECH_GLOBAL.LINEARCRUISER, TECH_GLOBAL.DREDNOUGHT],
-    );
+    const w = world([null, 1, 2, 4, null, 6, 7, 8, null, null, null], ["INTERCEPTOR", "LINEARCRUISER", "DREDNOUGHT"]);
     // 00494b00: rand 0 -> slot 0 (no body), rand 32767 -> slot 2 (type 2 closed), rand 16384 -> slot 1 (type 1 open)
     expect(randomBodyOf3(w, seq(0, 32767, 16384), 0)).toBe(1);
     // 00494d40: best large slot 7; draw 5..9 keeps it
@@ -39,10 +35,7 @@ describe("body availability and selectors", () => {
     expect(selectLargeBody(world([null, null, null, null, null], []), seq(), 0)).toBe(4);
   });
   it("00494b90 / 00494c60 scan from the top", () => {
-    const w = world(
-      [1, 2, 4, null, null, 6, 7, 8, null, null, null],
-      [TECH_GLOBAL.INTERCEPTOR, TECH_GLOBAL.LINEARCRUISER],
-    );
+    const w = world([1, 2, 4, null, null, 6, 7, 8, null, null, null], ["INTERCEPTOR", "LINEARCRUISER"]);
     expect(highestSmallBody(w, 0)).toBe(2); // slot 3 empty, slot 2 type 4 has no tech
     expect(highestLargeBody(w, 0)).toBe(6); // slot 7 (type 8) is closed, slot 6 (type 7) is open
   });

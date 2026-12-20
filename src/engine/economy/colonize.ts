@@ -5,7 +5,7 @@ import { logMessage, MESSAGE_KIND } from "../ai/messages";
 import { takePlanBySerial } from "../ai/plans";
 import type { Empire, Galaxy, Star } from "../ai/model";
 import { NO_EMPIRE } from "../ai/model";
-import { ftol, type EconPlanet, type Item, type TickOutTables } from "./tickOutput";
+import { ftol, PER_LI, type EconPlanet, type Item, type TickOutTables } from "./tickOutput";
 import { computeNeed, NeedTables, planetIdle, type PlannerData } from "./planner";
 import { isShipOrderType } from "./itemTypes";
 
@@ -49,7 +49,7 @@ const clearForeignQueue = (env: ColonizeEnv, planet: EconPlanet, previous: Empir
     if (!keep) {
       return;
     }
-    kept = ftol(kept + tables.loVal[(item.w8 ?? 0) * 0x6c + item.type]);
+    kept = ftol(kept + tables.loVal[(item.w8 ?? 0) * PER_LI + item.type]);
     survivors.push(item);
   });
   planet.items = survivors;

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { MsvcRng } from "../rng";
 import { genRand, type PlanetGenRows } from "./planetGen";
-import { ITEM_AMT } from "./nativeTables";
+import { economyBase } from "./economyBase";
 
 // Rows from Remember.exe .data (DAT_004e1c80 rows 0 and 1, DAT_004e1ce0).
 const rows: PlanetGenRows = {
@@ -45,12 +45,10 @@ it("constructor draws reproduce the multipliers and the int row of all 50 KING p
 import { near, diff } from "./approx";
 import { isIntSlot } from "./tickOutput";
 import { genPlanet, type PlanetGenData } from "./planetGen";
-import { loadTables, type EconSnapshot } from "./state";
+import { loadTables } from "./state";
 
 it("genPlanet rebuilds all 50 constructor records and queues (before the first tick)", () => {
   const pre = rd("../../../tools/native-save/fixtures/king/king_pretick.json").pre as {
-    tableBase: number;
-    tableHex: string;
     ctorConsts: { DAT_0050abac_9w: string };
     planets: {
       type: number;
@@ -59,17 +57,7 @@ it("genPlanet rebuilds all 50 constructor records and queues (before the first t
       queue: { type: number; costs: { kind: number; fHex: string }[] }[];
     }[];
   };
-  const t = loadTables({
-    version: 1,
-    localEmpire: 0,
-    tables: { base: pre.tableBase, hex: pre.tableHex },
-    planets: [],
-  } as EconSnapshot);
-  const tableBuf = Buffer.from(pre.tableHex, "hex");
-  const itemAmt = new Float64Array(12);
-  for (let i = 0; i < 12; i++) {
-    itemAmt[i] = tableBuf.readFloatLE(ITEM_AMT - pre.tableBase + 4 * i);
-  }
+  const t = loadTables({ ...economyBase, localEmpire: 0, planets: [] }); // the fixture's table dump equals economy/base.json
   const typeRec: Record<number, number[]> = {};
   for (const p of pre.planets) {
     const b = Buffer.from(p.rawHex, "hex");
@@ -82,7 +70,7 @@ it("genPlanet rebuilds all 50 constructor records and queues (before the first t
     typeRec,
     loVal: t.loVal,
     loIdx: t.loIdx,
-    itemAmt,
+    itemAmt: Float64Array.from(economyBase.tables.itemAmt),
   };
   const rng = new MsvcRng(1);
   rng.skip(9 + 48);

@@ -2,8 +2,7 @@
 // web game's extra planets, and the inputs scenarioEconomy.ts constructs every start planet from.
 import type { MsvcRng } from "../rng";
 import { genPlanet, type PlanetGenData, type PlanetGenRows } from "./planetGen";
-import { ITEM_AMT, PER_EMPIRE, START_STOCK } from "./nativeTables";
-import { unhex, type EconSnapshot } from "./state";
+import type { EconSnapshot } from "./state";
 import type { EconPlanet, TickOutTables } from "./tickOutput";
 import { PLANET_TYPE } from "../nativeWords";
 
@@ -32,16 +31,13 @@ export const planetGenDataOf = (
   if (!typeRec[2]) {
     return null;
   }
-  const buf = unhex(econ.tables.hex);
-  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-  const f32 = (a: number) => dv.getFloat32(a - econ.tables.base, true);
   return {
     rows: ROWS,
-    template: Array.from({ length: 9 }, (_, k) => f32(START_STOCK + 4 * k)), // the starting stock
+    template: econ.tables.startStock,
     typeRec,
     loVal: t.loVal,
     loIdx: t.loIdx,
-    itemAmt: Float64Array.from({ length: PER_EMPIRE }, (_, i) => f32(ITEM_AMT + 4 * i)),
+    itemAmt: Float64Array.from(econ.tables.itemAmt),
   };
 };
 

@@ -6,34 +6,23 @@ import type { Empire } from "./model";
 /** Body record as the selectors read it (body +0xe0 -> hull record, +0x24 type number 0..10). */
 export type BodyRecord = { typeNo: number };
 
-/** The native globals DAT_005868xx holding the body technology objects, by tech name (set by name in 0048a930). */
-export const TECH_GLOBAL = {
-  LIGHTCRUISER: 0x5868c4,
-  DREDNOUGHT: 0x5868c8,
-  INTERCEPTOR: 0x5868d0,
-  HEAVYCRUISER: 0x5868d8,
-  BATTLEPLATFORM: 0x5868dc,
-  SHUTTLE: 0x5868e0,
-  HEAVYFIGHTER: 0x5868e4,
-  LINEARCRUISER: 0x5868e8,
-} as const;
-
-/** Addresses of the technology objects whose per-race flag (byte at +0xd8 + race) says a body type is researched, by body type number (switch of 00404570 / 00494b90 / 00494c60). */
-export const BODY_TECH_GLOBAL: Readonly<Record<number, number>> = {
-  1: TECH_GLOBAL.INTERCEPTOR,
-  2: TECH_GLOBAL.HEAVYFIGHTER,
-  3: TECH_GLOBAL.SHUTTLE,
-  5: TECH_GLOBAL.LIGHTCRUISER,
-  6: TECH_GLOBAL.HEAVYCRUISER,
-  7: TECH_GLOBAL.LINEARCRUISER,
-  8: TECH_GLOBAL.DREDNOUGHT,
-  10: TECH_GLOBAL.BATTLEPLATFORM,
+/** The tech whose per-race researched flag unlocks each body type, by body type number (switch of 00404570 / 00494b90 / 00494c60; natively the
+ *  tech objects in the globals DAT_005868c4..DAT_005868e8, set by name in 0048a930). Types without one (0, 4 and 9) are always available. */
+export const BODY_TYPE_TECH: Readonly<Record<number, string>> = {
+  1: "INTERCEPTOR",
+  2: "HEAVYFIGHTER",
+  3: "SHUTTLE",
+  5: "LIGHTCRUISER",
+  6: "HEAVYCRUISER",
+  7: "LINEARCRUISER",
+  8: "DREDNOUGHT",
+  10: "BATTLEPLATFORM",
 };
 
 /** What the selectors need of the world: the body table and the per-race tech flags. */
 export type DesignWorld = {
   bodies: (BodyRecord | null)[]; // DAT_005094c8 + (race*11 + k) * 4
-  techFlag: (global: number, race: Empire) => boolean; // *(byte*)(race + 0xd8 + *global) != 0 for the tech object at DAT_005868xx
+  techFlag: (tech: string, race: Empire) => boolean; // *(byte*)(race + 0xd8 + *global) != 0 for the tech object of that name
 };
 
 export const BODIES_PER_RACE = 11;
@@ -47,8 +36,8 @@ export const isBodyAvailable = (w: DesignWorld, race: Empire, body: BodyRecord):
   if (body.typeNo > 10 || body.typeNo < 0) {
     throw new Error(WRONG_TYPE);
   }
-  const global = BODY_TECH_GLOBAL[body.typeNo];
-  return global === undefined ? true : w.techFlag(global, race);
+  const tech = BODY_TYPE_TECH[body.typeNo];
+  return tech === undefined ? true : w.techFlag(tech, race);
 };
 
 /** Shared scan of 00494b90 / 00494c60: from slot `from` down to `stop` (inclusive), the first slot whose body exists and is available (types without a tech stop the scan too). Returns the slot or stop - 1. */
@@ -62,8 +51,8 @@ const scanDown = (w: DesignWorld, race: Empire, from: number, stop: number): num
     if (body.typeNo > 10 || body.typeNo < 0) {
       throw new Error(WRONG_TYPE);
     }
-    const global = BODY_TECH_GLOBAL[body.typeNo];
-    if (global === undefined || w.techFlag(global, race)) {
+    const tech = BODY_TYPE_TECH[body.typeNo];
+    if (tech === undefined || w.techFlag(tech, race)) {
       return k;
     }
   }

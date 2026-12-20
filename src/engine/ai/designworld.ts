@@ -2,23 +2,13 @@
 // createDesign (00406240). The engine (wiring.ts) installs the result as `designContext` before every AI step.
 import { designModeOf } from "./tuning";
 import type { MsvcRng } from "../rng";
-import { BODY_TECH_GLOBAL, TECH_GLOBAL, type DesignWorld } from "./bodies";
+import type { DesignWorld } from "./bodies";
 import { BODY_TABLE } from "./bodyTable";
 import type { CreateEnv } from "./createDesign";
 import { EQUIPMENT } from "./equip";
 import { fitValue } from "./fitmap";
 import type { DesignContext } from "./designs";
 import type { Empire, Galaxy } from "./model";
-
-/** The tech name of each native tech global (TECH_GLOBAL reversed). */
-const BODY_TECH_NAME: Readonly<Record<number, string>> = Object.fromEntries(
-  Object.entries(TECH_GLOBAL).map(([name, global]) => [global, name]),
-);
-
-/** The tech that unlocks each body type number (types without one, 0, 4 and 9, are always available). */
-export const BODY_TYPE_TECH: Readonly<Record<number, string>> = Object.fromEntries(
-  Object.entries(BODY_TECH_GLOBAL).map(([type, global]) => [type, BODY_TECH_NAME[global]]),
-);
 
 /** What the engine's economy provides to the design creator. */
 export type DesignHooks = {
@@ -37,14 +27,9 @@ export const isTechResearched = (g: Galaxy, techId: string, race: Empire): boole
 
 /** Body table (DAT_005094c8) and tech flags of the galaxy's science model. */
 export const makeDesignWorld = (g: Galaxy): DesignWorld => {
-  for (const type of Object.keys(BODY_TECH_GLOBAL)) {
-    if (BODY_TECH_NAME[BODY_TECH_GLOBAL[Number(type)]] === undefined) {
-      throw new Error(`no tech name for body type ${type}`);
-    }
-  }
   return {
     bodies: BODY_TABLE.map((b) => (b === null ? null : { typeNo: b.typeNo })),
-    techFlag: (global, race) => isTechResearched(g, BODY_TECH_NAME[global], race),
+    techFlag: (tech, race) => isTechResearched(g, tech, race),
   };
 };
 

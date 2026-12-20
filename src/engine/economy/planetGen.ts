@@ -4,7 +4,7 @@
 //   s_8 == 0: three draws, each % 100 < 50 sets multiplier i to 1.3 / 1.2 / 1.2 (poor: 0.7 / 0.8 / 0.8)
 //   s_8 >= 2: per multiplier: draw % 100 < 30 -> 1.05 else a second draw % 100 < 50 -> 0.95 else stays 1.0
 import type { MsvcRng } from "../rng";
-import { EconPlanet, type Item } from "./tickOutput";
+import { EconPlanet, PER_EMPIRE, PER_LI, type Item } from "./tickOutput";
 
 export type PlanetRand = {
   ints: number[];
@@ -119,9 +119,9 @@ export function genPlanet(rng: MsvcRng, type: number, empire: number, d: PlanetG
     }
   } else {
     e.population = e.freeStock;
-    const k = d.loIdx[11 + empire * 12]; // *(DAT_00509bbc + empire * 0x30)
-    queue.push([11, d.itemAmt[11 + k * 12]]);
-    e.freeStock = e.freeStock - d.loVal[11 + k * 0x6c];
+    const k = d.loIdx[11 + empire * PER_EMPIRE]; // *(DAT_00509bbc + empire * 0x30)
+    queue.push([11, d.itemAmt[11 + k * PER_EMPIRE]]);
+    e.freeStock = e.freeStock - d.loVal[11 + k * PER_LI];
   }
   e.items = queue.map(([t, amt]): Item => ({
     type: t,

@@ -3,24 +3,21 @@
 // Decides what the planet builds next, pays for it out of f50 and appends a ship item (type 0x6f + kind) with its sub-list.
 // Numeric note: the exe keeps intermediate results on the x87; here intermediates are doubles, stores to the planet record are float32.
 // Hooks the engine fills in (PlannerData): `aiShipToBuild` = g_004230e0 + 004234c0 (the AI takes a planned ship for a non-local empire, shiporders.ts), `selectedPlanet` = the UI selection global of g_00422ef0.
-import { ITEM_AMT, LO_IDX, LO_VAL, PER_EMPIRE, PER_LI, SUB_AMT, WORK } from "./nativeTables";
 import type { EconPlanet, Item, SubNode } from "./tickOutput";
+import type { EconTablesJson } from "./state";
+import { PER_EMPIRE, PER_LI } from "./tickOutput";
 import { PROJECT_ORDER_TYPE } from "./itemTypes";
 
 const unhex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
 
-// the native tables as a memory image addressed by virtual address (state.ts tables: base 0x5099d4 ..)
-export class Img {
-  private dv: DataView;
-  constructor(
-    public base: number,
-    bytes: Uint8Array,
-  ) {
-    this.dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  }
-  f = (a: number) => this.dv.getFloat32(a - this.base, true);
-  i = (a: number) => this.dv.getInt32(a - this.base, true);
-}
+/** The native item tables the planner and the project window read. li = loIdx[type + empire * PER_EMPIRE]. */
+export type ItemTables = {
+  loIdx: Int32Array; // DAT_00509b90
+  subAmt: Float64Array; // DAT_00509e50: a ship's sub-list amounts, index kind * PER_EMPIRE + li * PER_LI + type
+  loVal: Float64Array; // DAT_00509fa0: the price of an item type, index li * PER_LI + type
+  work: Float64Array; // DAT_00509fd0: the work (production units) an item type needs, index li * PER_LI + type
+  itemAmt: Float64Array; // DAT_0050aa88: what a building yields (its single cost node), index type + li * PER_EMPIRE
+};
 
 export type PlannerJson = {
   types: string[];
@@ -28,7 +25,7 @@ export type PlannerJson = {
   difficulty: number;
 };
 export type PlannerData = {
-  img: Img;
+  tables: ItemTables;
   types: DataView[]; // planet-type records, 0x70 bytes
   consts: number[]; // _DAT_004e1bd4.. (5 floats): deducted per ship of an empire by the need table
   difficulty: number; // DAT_004dd17f
@@ -42,10 +39,16 @@ export type PlannerData = {
   aiShipToBuild?: (p: EconPlanet) => boolean; // g_004230e0 + the order item (004234c0) for non-local empires: true when the planet took a planned ship
 };
 
-export function loadPlanner(tablesBase: number, tablesHex: string, j: PlannerJson, localEmpire: number): PlannerData {
+export function loadPlanner(t: EconTablesJson, j: PlannerJson, localEmpire: number): PlannerData {
   const consts = new Float32Array(unhex(j.consts).buffer); // decoded from the native image; held as plain numbers below
   return {
-    img: new Img(tablesBase, unhex(tablesHex)),
+    tables: {
+      loIdx: Int32Array.from(t.loIdx),
+      subAmt: Float64Array.from(t.subAmt),
+      loVal: Float64Array.from(t.loVal),
+      work: Float64Array.from(t.work),
+      itemAmt: Float64Array.from(t.itemAmt),
+    },
     types: j.types.map((h) => new DataView(unhex(h).buffer)),
     consts: Array.from(consts),
     difficulty: j.difficulty,
@@ -132,21 +135,20 @@ export function needKind(n: NeedTables, planets: EconPlanet[], d: PlannerData, e
 const trunc = Math.trunc;
 
 export function newShipItem(p: EconPlanet, k: number, d: PlannerData): Item {
-  const m = d.img,
+  const m = d.tables,
     e = p.empire;
-  const li = m.i(LO_IDX + 4 * (k + e * PER_EMPIRE));
-  const sub: SubNode[] = [{ kind: 0, amt: m.f(SUB_AMT + 4 * (li * PER_LI + k)) }];
+  const li = m.loIdx[k + e * PER_EMPIRE];
+  const sub: SubNode[] = [{ kind: 0, amt: m.subAmt[li * PER_LI + k] }];
   for (let kind = 1; kind < 7; kind++) {
     sub.unshift({
       kind,
-      amt: m.f(SUB_AMT + 4 * (kind * PER_EMPIRE + li * PER_LI + k)),
+      amt: m.subAmt[kind * PER_EMPIRE + li * PER_LI + k],
     });
   }
-  sub.unshift({ kind: 8, amt: m.f(WORK + 4 * (li * PER_LI + k)) });
+  sub.unshift({ kind: 8, amt: m.work[li * PER_LI + k] });
   return { type: k + 0x6f, costs: null, w8: li, sub, mark: 0 };
 }
-export const loVal = (m: Img, k: number, e: number) =>
-  m.f(LO_VAL + 4 * (m.i(LO_IDX + 4 * (k + e * PER_EMPIRE)) * PER_LI + k));
+export const loVal = (m: ItemTables, k: number, e: number) => m.loVal[m.loIdx[k + e * PER_EMPIRE] * PER_LI + k];
 
 const itemsOfKind = (p: EconPlanet, kind: number): number =>
   p.items.filter((it) => it.type === kind || it.type === kind + PROJECT_ORDER_TYPE).length;
@@ -164,7 +166,7 @@ const payAndQueue = (p: EconPlanet, d: PlannerData, kind: number, cost: number):
 /** The planner's last pick, when it could not pay (state 2, ints[0x74] = the kind it waits for): pays it as soon as the stock allows (keeping 10). */
 const retryWaitingKind = (p: EconPlanet, d: PlannerData): number => {
   const kind = p.plannerKind;
-  const cost = trunc(loVal(d.img, kind, p.empire));
+  const cost = trunc(loVal(d.tables, kind, p.empire));
   if (p.freeStock - 10 < cost) {
     return 0;
   }
@@ -181,7 +183,7 @@ const startKind = (p: EconPlanet, d: PlannerData, kind: number): number => {
     p.plannerState = "idle";
     return 0;
   }
-  const cost = trunc(loVal(d.img, kind, p.empire));
+  const cost = trunc(loVal(d.tables, kind, p.empire));
   if (p.freeStock - 10 < cost) {
     p.plannerState = "waiting";
     p.plannerKind = kind;
@@ -233,29 +235,29 @@ const automatonLimit = (p: EconPlanet, count: Int32Array): number => {
 
 /** LAB_00423f3b: the factory (kind 8) is picked instead of `kind` when its payback beats waiting. */
 const factoryPaysBack = (p: EconPlanet, all: EconPlanet[], d: PlannerData, kind: number, q64: number): boolean => {
-  const m = d.img,
+  const m = d.tables,
     e = p.empire;
-  const factoryIndex = m.i(LO_IDX + 4 * (8 + e * PER_EMPIRE));
-  const work = m.f(WORK + 4 * (m.i(LO_IDX + 4 * (kind + e * PER_EMPIRE)) * PER_LI + kind));
+  const factoryIndex = m.loIdx[8 + e * PER_EMPIRE];
+  const work = m.work[m.loIdx[kind + e * PER_EMPIRE] * PER_LI + kind];
   const rate = p.production;
   const selected = d.selectedPlanet?.() ?? all[0];
   let wait = 0;
   if (selected) {
-    const cost = trunc(m.f(LO_VAL + 4 * (m.i(LO_IDX + 4 * (8 + selected.empire * PER_EMPIRE)) * PER_LI + 8)));
+    const cost = trunc(m.loVal[m.loIdx[8 + selected.empire * PER_EMPIRE] * PER_LI + 8]);
     const stock = selected.freeStock - 10;
     if (!(cost <= stock)) {
       wait = (cost - stock) / (selected.population / 600);
     }
   }
-  const a = m.f(LO_VAL + 4 * (factoryIndex * PER_LI + 20)) / rate;
-  const b = (work * q64) / (trunc(m.f(ITEM_AMT + 4 * (8 + factoryIndex * PER_EMPIRE))) + rate);
+  const a = m.loVal[factoryIndex * PER_LI + 20] / rate;
+  const b = (work * q64) / (trunc(m.itemAmt[8 + factoryIndex * PER_EMPIRE]) + rate);
   return a + b + wait < (work * q64) / rate;
 };
 
 /** The resource kind (0..4, then 9) the planet builds next when nothing is needed, or null: kinds with the fewest items first, then the cheapest; the kind's type table gates it by what the planet already yields. */
 const pickResourceKind = (p: EconPlanet, d: PlannerData, { yields, count }: Holdings, labs: number): number | null => {
   const I = p.getI;
-  const m = d.img,
+  const m = d.tables,
     e = p.empire;
   const T = d.types[I(8)];
   const tf = (off: number) => T.getFloat32(off, true);
@@ -320,7 +322,7 @@ const pickResourceKind = (p: EconPlanet, d: PlannerData, { yields, count }: Hold
 
 /** The automaton's per-tick decision for a planet (g_00423800): returns 1 when something was started (or an AI ship was taken), else 0. */
 export function planetIdle(p: EconPlanet, n: NeedTables, all: EconPlanet[], d: PlannerData): number {
-  const m = d.img,
+  const m = d.tables,
     e = p.empire;
   const I = p.getI,
     F = p.getF;
@@ -361,13 +363,13 @@ export function planetIdle(p: EconPlanet, n: NeedTables, all: EconPlanet[], d: P
         kind = picked ?? 6;
       } else {
         if (
-          trunc(m.f(ITEM_AMT + 4 * (7 + m.i(LO_IDX + 4 * (7 + e * PER_EMPIRE)) * PER_EMPIRE))) + yields[5] <=
+          trunc(m.itemAmt[7 + m.loIdx[7 + e * PER_EMPIRE] * PER_EMPIRE]) + yields[5] <=
           d.types[I(8)].getFloat32(0x3c, true)
         ) {
           kind = 7;
         }
-        const li = m.i(LO_IDX + 4 * (kind + e * PER_EMPIRE));
-        q64 = Math.max(2, trunc((limit - yields[5]) / trunc(m.f(ITEM_AMT + 4 * (kind + li * PER_EMPIRE)))));
+        const li = m.loIdx[kind + e * PER_EMPIRE];
+        q64 = Math.max(2, trunc((limit - yields[5]) / trunc(m.itemAmt[kind + li * PER_EMPIRE])));
       }
     } else {
       n.flags[needed + e * 9] = 0;

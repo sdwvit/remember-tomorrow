@@ -5,7 +5,7 @@ import { fuelOf } from "../ai/equip";
 import { DESIGNS_PER_RACE } from "../ai/designs";
 import type { Galaxy, ShipDesign } from "../ai/model";
 import { loVal, newShipItem, type PlannerData } from "./planner";
-import { HI_VAL, ITEM_AMT, LO_IDX, LO_VAL, PER_EMPIRE, PER_LI, SUB_AMT, WORK } from "./nativeTables";
+import { PER_EMPIRE, PER_LI } from "./tickOutput";
 import { unpaidProduction } from "./buildtime";
 import { factoryCount, queueShipOrder } from "./shiporders";
 import type { EconPlanet } from "./tickOutput";
@@ -56,7 +56,7 @@ export const hasAutomaton = (p: EconPlanet): boolean => p.automatonMode !== 0 ||
 const kindCount = (p: EconPlanet, kind: number): number =>
   p.items.filter((it) => it.type === kind || it.type === kind + PROJECT_ORDER_TYPE).length;
 /** The native price test: stock f50 against the kind's cost (loVal, truncated like the (int) cast of the original). */
-const kindCost = (p: EconPlanet, kind: number, d: PlannerData): number => Math.trunc(loVal(d.img, kind, p.empire));
+const kindCost = (p: EconPlanet, kind: number, d: PlannerData): number => Math.trunc(loVal(d.tables, kind, p.empire));
 /** Whether the project row of this kind is offered (0042ab90): room under the planet's cap +0x7c + 4k and enough stock. */
 const kindOffered = (p: EconPlanet, kind: number, d: PlannerData): boolean =>
   kindCount(p, kind) < p.kindCap(kind) && kindCost(p, kind, d) <= p.freeStock;
@@ -200,7 +200,7 @@ export const BUILDING_NAMES = [...PROJECT_KINDS, COLONY_COMPLEX] as const;
 const LABORATORY = 6;
 /** DAT_00509fd0 value of the kind: the work (production units) its construction needs. */
 const workOf = (p: EconPlanet, kind: number, d: PlannerData): number =>
-  d.img.f(WORK + 4 * (d.img.i(LO_IDX + 4 * (kind + p.empire * PER_EMPIRE)) * PER_LI + kind));
+  d.tables.work[d.tables.loIdx[kind + p.empire * PER_EMPIRE] * PER_LI + kind];
 
 export type ProjectInfo = {
   name: string;
@@ -219,19 +219,19 @@ export const projectInfo = (p: EconPlanet, d: PlannerData, item: string): Projec
     return null;
   }
   const k = Number(kind),
-    m = d.img,
-    li = m.i(LO_IDX + 4 * (k + p.empire * PER_EMPIRE));
+    m = d.tables,
+    li = m.loIdx[k + p.empire * PER_EMPIRE];
   let production: string;
   if (k === LABORATORY) {
-    const v = m.f(ITEM_AMT + 4 * (LABORATORY + m.i(LO_IDX + 4 * (LABORATORY + p.empire * PER_EMPIRE)) * PER_EMPIRE));
+    const v = m.itemAmt[LABORATORY + m.loIdx[LABORATORY + p.empire * PER_EMPIRE] * PER_EMPIRE];
     production = `${Math.trunc(v)}.${Math.trunc((v - Math.trunc(v)) * 10)}`;
   } else {
-    production = String(Math.trunc(m.f(ITEM_AMT + 4 * (k + li * PER_EMPIRE))));
+    production = String(Math.trunc(m.itemAmt[k + li * PER_EMPIRE]));
   }
   const f54 = p.production;
   const costs: ProjectInfo["costs"] = [];
   for (let r = 0; r < 8; r++) {
-    const amount = Math.trunc(m.f(SUB_AMT + 4 * (r * PER_EMPIRE + li * PER_LI + k)));
+    const amount = Math.trunc(m.subAmt[r * PER_EMPIRE + li * PER_LI + k]);
     if (amount > 0) {
       costs.push({ label: COST_LABELS[r], amount });
     }
@@ -319,14 +319,14 @@ export const planetQueue = (p: EconPlanet): QueueRow[] => {
   return rows;
 };
 
-/** 00428bd0, second click on a selected row: the order leaves the list. A project order gives its price back (hiVal DAT_00509de4[item +8 * 0x6c + type] added to the stock f50); a ship order gives nothing back, its group is dropped (004aff60: the design loses one user). */
+/** 00428bd0, second click on a selected row: the order leaves the list. A project order gives its price back to the stock f50 (natively DAT_00509de4[item +8 * 0x6c + type], which for an order type 0x6f + kind runs past that table into the next one, DAT_00509fa0 = loVal[item +8 * 0x6c + kind]); a ship order gives nothing back, its group is dropped (004aff60: the design loses one user). */
 export const cancelProject = (p: EconPlanet, d: PlannerData, index: number): ProjectResult => {
   const item = p.items[index];
   if (!item || item.type < PROJECT_ORDER_TYPE) {
     return refuse(`no queued order at ${index}`);
   }
   if (!isShipOrderType(item.type)) {
-    p.freeStock = p.freeStock + d.img.f(HI_VAL + 4 * ((item.w8 ?? 0) * PER_LI + item.type));
+    p.freeStock = p.freeStock + d.tables.loVal[(item.w8 ?? 0) * PER_LI + item.type - PROJECT_ORDER_TYPE];
   } else if (item.ship) {
     item.ship.design.refs = (item.ship.design.refs ?? 1) - 1;
   }
@@ -403,7 +403,7 @@ export const buildingInfo = (kind: number): BuildingInfo => {
 
 /** The cost the planet gets back when a building goes: DAT_00509fa0[item +8 * 0x6c + type] (0042c2a0), added to the stock f50. */
 const refundOf = (p: EconPlanet, item: EconPlanet["items"][number], d: PlannerData): number =>
-  d.img.f(LO_VAL + 4 * ((item.w8 ?? 0) * PER_LI + item.type));
+  d.tables.loVal[(item.w8 ?? 0) * PER_LI + item.type];
 
 const demolish = (p: EconPlanet, item: EconPlanet["items"][number], d: PlannerData): void => {
   p.freeStock = p.freeStock + refundOf(p, item, d);

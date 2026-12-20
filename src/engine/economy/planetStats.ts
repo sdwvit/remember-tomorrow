@@ -1,6 +1,6 @@
 // The four numbers of the economy screen (Workers, Population, Production, Research) and their growth per year, from the monthly colony tick
 // (tickOutput.ts, native 00425730). All numbers are the planet's state right after the last tick.
-import { ftol, type EconPlanet, type TickOutTables } from "./tickOutput";
+import { ftol, PER_EMPIRE, PER_LI, type EconPlanet, type TickOutTables } from "./tickOutput";
 
 /** The economy tick runs once a month (game ticks that are multiples of 10, 12 months a year). */
 export const MONTHS_PER_YEAR = 12;
@@ -45,8 +45,8 @@ export function monthlyGrowth(t: TickOutTables, p: EconPlanet, localEmpire: numb
     }
     const price =
       item.type < 0x6f
-        ? t.loVal[t.loIdx[item.type + empire * 12] * 0x6c + item.type]
-        : t.hiVal[t.hiIdx[item.type + empire * 12] * 0x6c + item.type];
+        ? t.loVal[t.loIdx[item.type + empire * PER_EMPIRE] * PER_LI + item.type]
+        : t.hiVal[t.hiIdx[item.type + empire * PER_EMPIRE] * PER_LI + item.type];
     left = ftol(left - price);
     if (left < 0) {
       continue;

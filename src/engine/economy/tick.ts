@@ -7,7 +7,7 @@
 //   5c-3b tail: planet_idle (g_00423800, the planner that appends the type-119 item) is a hook; message/ship parts need fleets
 // Planets must be passed in native order (reverse star order, see king_planets.json rule) because the balance phase scans
 // "the other planets of the empire" in array order.
-import { ITEM_AMT, PER_EMPIRE } from "./nativeTables";
+import { PER_EMPIRE } from "./tickOutput";
 import { tickCountPositive, tickFoodBalance, tickStockPay } from "./tickBalance";
 import { computeNeed, NeedTables, planetIdle, type PlannerData } from "./planner";
 import { payItemSublist, shareStock } from "./tickQueue";
@@ -72,7 +72,7 @@ export function tickEconomy(
         // phase 3/4 (asm 0042587a..): a finished order item (its sub-list is used up) is replaced by the real building item
         // of type - 0x6f, appended to the queue, and the planet's +0x70 is cleared. Ship orders (type >= 1000) go to `finishShip`, the fleet side (g_004ae5b0).
         p.items.splice(i, 1);
-        const building = finishedItem(it, o.planner.img);
+        const building = finishedItem(it, o.planner.tables);
         p.items.push(building);
         p.plannerState = "idle";
         o.onBuildingBuilt?.(p, building);
@@ -138,9 +138,9 @@ export function growTowardTypeCaps(planet: EconPlanet, typeRecord: DataView | un
 
 /** The building item a finished order item (type 0x6f + k, w8 = DAT_00509b90 index li) turns into: type k, one cost node by
  *  init_item_cost_node (FUN_00424db0), amount DAT_0050aa88[k + li * 12]; k >= 12 gets none. */
-function finishedItem(order: Item, img: PlannerData["img"]): Item {
+function finishedItem(order: Item, tables: PlannerData["tables"]): Item {
   const k = order.type - PROJECT_ORDER_TYPE;
   const li = order.w8 ?? 0;
-  const costs = k < 12 && k in KIND ? [{ kind: KIND[k], amt: img.f(ITEM_AMT + 4 * (k + li * PER_EMPIRE)) }] : null;
+  const costs = k < 12 && k in KIND ? [{ kind: KIND[k], amt: tables.itemAmt[k + li * PER_EMPIRE] }] : null;
   return { type: k, costs, ...(order.w8 ? { w8: order.w8 } : {}) };
 }
