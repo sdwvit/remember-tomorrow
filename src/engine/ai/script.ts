@@ -173,7 +173,7 @@ export interface ScriptEngineState {
   designByName(name: string): number;
   /** 70: name of a design (case 0x45: +4). */
   designName(design: number): string;
-  /** 71: Russian hull-class name for a hull-size index, 0..10, larger clamped to 10 (g_004222d0: table 004e1d98, e.g. 0 Истребитель .. 10 Орбитальная платформа). */
+  /** 71: hull-class name for a hull-size index, 0..10, larger clamped to 10 (g_004222d0: table 004e1d98, e.g. 0 Fighter .. 10 Orbital platform). */
   hullClassName(typeIndex: number): string;
   /** 72: entry of the native text table PTR_DAT_004e20f0 (case 0x47). */
   stringTableEntry(index: number): string;

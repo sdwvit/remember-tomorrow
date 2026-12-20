@@ -43,7 +43,7 @@ const saveState = (id: string, state: GridState, userSized: ReadonlySet<string>)
   }
 };
 
-// A floating window widget: a title bar with a close box and a scrollable list of choices (native "Выбор Проекта" window of the economy screen).
+// A floating window widget: a title bar with a close box and a scrollable list of choices (native "Project choice" window of the economy screen).
 // The parent centres it (grid/flex); dragging the title bar moves it from there (relative offset, kept inside the parent). The list scrolls when it has more rows than `rows`.
 const KEY = "rt.listwin.";
 let topZ = 0; // the highest stacking order handed out: a window opened or pressed takes the next one

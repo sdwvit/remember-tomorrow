@@ -29,7 +29,7 @@ export type StarLink = { star: Star; dist: number };
 /** One of the slots of a star (+0xa4 count byte; slot k at +0xad + 8*k is the owner byte): the planets / bases, owner = empire or 9. */
 export type StarSlot = {
   owner: Empire; // +0xad + 8k
-  quality: number; // +0xac + 8k planet quality class from game/PLANTYPE.INI: 0 VeryGood (Богатая), 2 Normal (Нормальная*), 4 VeryBad (Бедная)
+  quality: number; // +0xac + 8k planet quality class from game/PLANTYPE.INI: 0 VeryGood (Rich), 2 Normal (Normal*), 4 VeryBad (Poor)
   value: number; // +0xa8 + 8k int slot value written by 004965f0 (sum of the scores of the planet's queued items)
 };
 /** Modifiers of a planet record of the native array DAT_0050aba8 (0xb8 bytes: +0x78 star, +0xac prod, +0xb0 sci, +0xb4 pop), float32 values. */
@@ -45,7 +45,7 @@ export type PlanetMods = {
   stock5c?: number; // +0x5c float32 total that mirrors every +0x50 deduction (a planet takes part only above 2000)
 };
 
-/** Identity of one planet of a star: `id` is the planet id the UI and the commands use (scenario file order, extra planets after it), `type` the planet type name from the scenario (Богатая / Нормальная / Бедная ...). */
+/** Identity of one planet of a star: `id` is the planet id the UI and the commands use (scenario file order, extra planets after it), `type` the planet type name from the scenario (Rich / Normal / Poor ...). */
 export type StarPlanet = { id: number; type: string };
 
 /** Galaxy star, element of the list DAT_005b456c (next at +0x78). */

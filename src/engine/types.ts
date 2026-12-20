@@ -62,7 +62,7 @@ export type Command =
       item: string;
       choice?: string;
       count?: number;
-    } // a row of "Выбор Проекта" (native 00429fa0) + the id picked in its second window; count = ships of the ship picker
+    } // a row of "Project choice" (native 00429fa0) + the id picked in its second window; count = ships of the ship picker
   | { type: "cancelProject"; planetId: number; index: number } // the second click on a selected row of the planet's queue (native 00428bd0): index = QueueRow.index
   | { type: "saveDesign"; draft: DesignDraft } // a Constructor design becomes (or replaces by name) a player design the ship picker lists
   | { type: "deleteDesign"; name: string }
@@ -98,7 +98,7 @@ export type Command =
       designs: string[];
       counts?: Record<string, number>;
     }
-  // КОСМОПОРТ (native 0042b740): send `amount` of a resource kind (0..5) from one owned planet to another owned planet that has a spaceport; the destination gets amount / 1.2.
+  // SPACEPORT (native 0042b740): send `amount` of a resource kind (0..5) from one owned planet to another owned planet that has a spaceport; the destination gets amount / 1.2.
   | {
       type: "spaceportTransfer";
       fromPlanetId: PlanetId;
@@ -236,7 +236,7 @@ export type FleetView = {
   speed?: number; // distance per step: 3 x the speed of the slowest group
   range?: number; // jump range left (smallest over the groups)
   // Details of the star map's own-fleet panel (native: Model, Speed, Fuel tank volume, Fuel reserve, Colony modules):
-  hullClass?: string; // the native hull class name of the largest ship (Корвет, Дредноут, ...)
+  hullClass?: string; // the native hull class name of the largest ship (Corvette, Dreadnought, ...)
   model?: string; // the design name (several designs: "Name x3, Other x1")
   designSpeed?: number; // the slowest group's design speed (at least 3)
   fuelReserve?: number; // the fuel left: the tank scaled by the share of the design range the fleet has left (smallest over the groups)
@@ -425,16 +425,16 @@ export interface Engine {
   fleetMenu?(fleetId: number): FleetMenuItem[];
   /** The star ids of the route the "Shortest route" order would give the player fleet to the star (ai/playerorders.ts planRoute, range included); null when there is no path, noFuel set when the range falls short. */
   routePreview?(fleetId: number, starId: number): RoutePreview | null;
-  /** СПИСОК ПЛАНЕТ (native 0042b370): the local empire's planets as table rows in the order the sort asks for; the pick opens that planet's economy screen. Empty without an economy. */
+  /** PLANET LIST (native 0042b370): the local empire's planets as table rows in the order the sort asks for; the pick opens that planet's economy screen. Empty without an economy. */
   /** The four numbers of the economy screen with their growth per year (economy/planetStats.ts); undefined for an unknown planet or without an economy. */
   planetStats?(planetId: PlanetId): PlanetStats | undefined;
-  /** КОСМОПОРТ window: all the player's fleets, docked or flying (ai/fleettable.ts); empty without the AI galaxy. Columns: FLEET_TABLE_COLUMNS. */
+  /** SPACEPORT window: all the player's fleets, docked or flying (ai/fleettable.ts); empty without the AI galaxy. Columns: FLEET_TABLE_COLUMNS. */
   spaceportFleets?(planetId: PlanetId): FleetTableRow[];
   planetList?(sort: PlanetListSort): PlanetListRow[];
-  /** КОСМОПОРТ (native 0042bf00 / 0042ba20): without `resource` the resources of the planet with stock > 0 (empty when the empire owns no other planet); with it the other owned planets that have a spaceport. */
+  /** SPACEPORT (native 0042bf00 / 0042ba20): without `resource` the resources of the planet with stock > 0 (empty when the empire owns no other planet); with it the other owned planets that have a spaceport. */
   spaceportMenu?(planetId: PlanetId, resource?: number): SpaceportRow[];
   /** The slot indices of the fleet's star the slot dialog offers for a colonize / landColonists / landTroops order (native 004a4cd0). */
-  /** "Выбор Проекта" (native 0042ab90): the rows of the planet's project window in native order (ids "kind:<k>", "ship", "automate", "changeAutomaton", "cancelAutomaton"); empty for a planet that is not the local empire's or without an economy. */
+  /** "Project choice" (native 0042ab90): the rows of the planet's project window in native order (ids "kind:<k>", "ship", "automate", "changeAutomaton", "cancelAutomaton"); empty for a planet that is not the local empire's or without an economy. */
   projectMenu?(planetId: PlanetId): ProjectItem[];
   /** The second window of a row: "automate" / "changeAutomaton" -> automaton types ("automaton:<1..4>"), "ship" -> "newPrototype" (the UI opens the design screen) and the pickable designs ("design:<n>"). Other rows: empty. */
   projectChoices?(planetId: PlanetId, item: string): ProjectItem[];
@@ -446,7 +446,7 @@ export interface Engine {
   planetQueue?(planetId: PlanetId): QueueRow[] | null;
   /** The floating window of a building kind on the local empire's planet (native 0042c760): "info", then "destroy" or "destroyOne" / "destroyAll" (several built); a row is disabled where the native game does nothing (the last factory). Empty when none of the kind is built. */
   buildingMenu?(planetId: PlanetId, kind: number): BuildingMenuRow[];
-  /** The "Информация" text of a building kind (native EINFOW2 window of 0042c2a0). */
+  /** The "Information" text of a building kind (native EINFOW2 window of 0042c2a0). */
   buildingInfo?(kind: number): BuildingInfo;
   fleetSlots?(fleetId: number, order: "colonize" | "landColonists" | "landTroops"): number[];
   save(): SavedState;

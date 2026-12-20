@@ -646,14 +646,14 @@ export function createHost(over: Partial<HostDeps> = {}) {
     planetList(sort: PlanetListSort): PlanetListRow[] {
       return engine?.planetList?.(sort) ?? [];
     },
-    /** "Выбор Проекта" rows of a planet, and the second window of a row (engine.projectMenu / projectChoices). */
+    /** "Project choice" rows of a planet, and the second window of a row (engine.projectMenu / projectChoices). */
     projectMenu(planetId: number): ProjectItem[] {
       return engine?.projectMenu?.(planetId) ?? [];
     },
     projectInfo(planetId: number, item: string): ProjectInfo | null {
       return engine?.projectInfo?.(planetId, item) ?? null;
     },
-    /** The floating window of a building kind (native 0042c760) and the text of its "Информация" row. */
+    /** The floating window of a building kind (native 0042c760) and the text of its "Information" row. */
     buildingMenu(planetId: number, kind: number): BuildingMenuRow[] {
       return engine?.buildingMenu?.(planetId, kind) ?? [];
     },

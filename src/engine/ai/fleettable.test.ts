@@ -8,7 +8,7 @@ const group = (name: string, count: number, speed: number | undefined, range: nu
 const fleet = (id: number, owner: number, at: Star | null, groups: ShipGroup[], route: Star[] = []) =>
   ({ id, name: `N${id}`, owner, star: at, route, groups }) as unknown as Fleet;
 
-describe("fleetTable (КОСМОПОРТ window)", () => {
+describe("fleetTable (SPACEPORT window)", () => {
   it("lists all the owner's fleets, docked or flying, with ship count (one per group, not its hit points), models, slowest speed and smallest range", () => {
     const rows = fleetTable(
       [

@@ -107,7 +107,7 @@ export const normalizeStars = (stars: Star[], fixMin: number): { mean: number; m
   return { mean: mean * f, min: Math.trunc(min * f), max: Math.trunc(max * f) };
 };
 
-/** +0xac of a slot: the quality class of the planet type (game/PLANTYPE.INI: VeryGood Богатая, VeryBad Бедная, Normal Нормальная / Нормальная1..3). */
+/** +0xac of a slot: the quality class of the planet type (game/PLANTYPE.INI: VeryGood Rich, VeryBad Poor, Normal Normal / Normal1..3). */
 const planetQuality = (type: string): number => {
   if (type === PLANET_TYPE.rich) {
     return 0;

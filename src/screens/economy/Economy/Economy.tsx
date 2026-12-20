@@ -132,7 +132,7 @@ const BuildingSpin = ({ slug }: { slug: string }) => {
     />
   );
 };
-// what the "Произв:" number of a building kind is: a resource name (RES), or a word for the other kinds
+// what the "Output:" number of a building kind is: a resource name (RES), or a word for the other kinds
 const PRODUCES: Record<number, string> = {
   0: "Riidium",
   1: "Plutonium",
@@ -386,7 +386,7 @@ export const Economy = () => {
   const buildings = useMemo(() => (pid === null ? null : game.planetBuildings(pid)), [pid, rev, systems]);
   const built = (kind: number) => buildings?.buildings.find((b) => b.kind === kind);
   const hasBuilt = (kind: number) => (built(kind)?.built ?? 0) > 0; // a sprite is drawn only for a finished building (native 00428290); a queued order has none
-  // window of one building (native 0042c760): the rows the game offers, "Информация" first; a disabled row is left out (the native game does nothing on it)
+  // window of one building (native 0042c760): the rows the game offers, "Information" first; a disabled row is left out (the native game does nothing on it)
   const buildingItems = (kind: number) =>
     pid === null
       ? []

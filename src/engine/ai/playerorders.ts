@@ -274,16 +274,16 @@ export function orderRoute(g: Galaxy, fleet: Fleet, target: Star): boolean {
   return true;
 }
 
-/** "Прервать маршрут" (004ddbac): 004ada60; the hop in progress is finished. */
+/** "Abort route" (004ddbac): 004ada60; the hop in progress is finished. */
 export const cancelRoute = (fleet: Fleet): void => trimRoute(fleet);
 
-/** "Авто-колонизация" (004dda98): every group goes to state 5, the colonize order the AI uses as well. */
+/** "Auto-colonization" (004dda98): every group goes to state 5, the colonize order the AI uses as well. */
 export const startAutoColonize = (fleet: Fleet): void => {
   for (const grp of fleet.groups) {
     grp.state = S.GoToStar;
   }
 };
-/** "Прервать авто-колонизацию" (004ddaac): 004aab20 + 004ada60. */
+/** "Abort auto-colonization" (004ddaac): 004aab20 + 004ada60. */
 export const cancelAutoColonize = (fleet: Fleet): void => {
   clearFleetOrders(fleet);
   trimRoute(fleet);
@@ -298,7 +298,7 @@ export const cancelAutoScout = (fleet: Fleet): void => {
   trimRoute(fleet);
 };
 
-/** "Взять колонистов на борт" (004ddac8, 004aa520) and "Взять десант на борт" (004ddae4, 004aa380) at the fleet's star; true when a module was loaded. */
+/** "Take colonists aboard" (004ddac8, 004aa520) and "Take troops aboard" (004ddae4, 004aa380) at the fleet's star; true when a module was loaded. */
 export const boardColonists = (g: Galaxy, fleet: Fleet): boolean => loadColonyModules(g, fleet, g.player);
 export const boardTroops = (g: Galaxy, fleet: Fleet): boolean => loadDescentModules(g, fleet, g.player);
 
@@ -317,7 +317,7 @@ const slotMatches = (g: Galaxy, order: SlotOrder, owner: number): boolean => {
 export const slotChoices = (g: Galaxy, fleet: Fleet, order: SlotOrder): number[] =>
   fleet.star!.slots.flatMap((s, i) => (slotMatches(g, order, s.owner) ? [i] : []));
 
-/** "Напасть" (004dda58, the click handler 004a79f0): the enemy fleet must wait at the same star without a route and belong to another empire. */
+/** "Attack" (004dda58, the click handler 004a79f0): the enemy fleet must wait at the same star without a route and belong to another empire. */
 export const canAttack = (g: Galaxy, fleet: Fleet, enemy: Fleet): boolean =>
   enemy.star === fleet.star && enemy.route.length === 0 && enemy.owner !== g.player && enemy.owner !== NO_EMPIRE;
 

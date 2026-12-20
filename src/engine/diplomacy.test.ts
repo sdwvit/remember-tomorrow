@@ -105,7 +105,7 @@ describe("diplomacy", () => {
         .snapshot()
         .diplomacy!.entries.every((x) => !x.met),
     ).toBe(true);
-    // a fleet of Вагалары (empire 7) parked at the human home star meets at start
+    // a fleet of Vagalars (empire 7) parked at the human home star meets at start
     const home = mk()
       .snapshot()
       .planets.find((p) => p.econ?.empire === 6)!.starId;

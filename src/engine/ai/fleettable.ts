@@ -1,4 +1,4 @@
-// The fleet table of the economy screen's КОСМОПОРТ window: every fleet of the player, wherever it is.
+// The fleet table of the economy screen's SPACEPORT window: every fleet of the player, wherever it is.
 // (No native fleet-table window is known; the columns are what the native fleet panel and fleet menu already show: name, ship count, model, speed, fuel range.)
 import type { Fleet, ShipDesign } from "./model";
 

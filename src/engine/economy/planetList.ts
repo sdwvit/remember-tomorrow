@@ -1,4 +1,4 @@
-// The economy screen's СПИСОК ПЛАНЕТ and КОСМОПОРТ buttons (native click handlers 0042b370 and 0042bf00), without the drawing.
+// The economy screen's PLANET LIST and SPACEPORT buttons (native click handlers 0042b370 and 0042bf00), without the drawing.
 import { PROJECT_KINDS } from "../nativeWords";
 import { isShipOrderType, PROJECT_ORDER_TYPE } from "./itemTypes";
 import type { EconPlanet } from "./tickOutput";

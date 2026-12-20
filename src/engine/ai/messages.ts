@@ -5,17 +5,17 @@ export const MESSAGE_RING = 1024;
 /** The message kinds. 0..10 are the native kinds (first argument of 00491900; 1 and 2 are never posted); native kind 10 (diplomacy) is split into war (10) and alliance (11),
  *  12 is web-only (a battle of the player starts). */
 export const MESSAGE_KIND = {
-  research: 0, // "Открыта новая область исследований: %s" / "Внедрена новая технология производства (%s)"
-  fleetUpkeepShort: 3, // "Не хватает ресурсов для содержания флота."
-  fleetLost: 4, // "Флот уничтожен из-за недостачи ресурсов." (ref: star)
-  buildingBuilt: 5, // "Здание построено: %s" (ref: star)
-  fleetBuilt: 6, // "Флот построен: %s" (ref: star)
-  fleetArrived: 7, // "Флот достиг звезды назначения: %s" (ref: fleet)
-  raceDestroyed: 8, // "Раса полностью уничтожена: %s"
-  planetCaptured: 9, // "Планета захвачена: %s" (ref: star)
-  war: 10, // "%s объявили нам войну!" / "%s и %s вступили в войну!" (between any two races the player knows)
-  alliance: 11, // "%s и %s вступили в альянс"
-  battle: 12, // web-only: "Бой у звезды: %s" (ref: star), a battle of the player is about to be played
+  research: 0, // "New research area opened: %s" / "New production technology introduced (%s)"
+  fleetUpkeepShort: 3, // "Not enough resources to keep the fleet."
+  fleetLost: 4, // "Fleet destroyed for lack of resources." (ref: star)
+  buildingBuilt: 5, // "Building built: %s" (ref: star)
+  fleetBuilt: 6, // "Fleet built: %s" (ref: star)
+  fleetArrived: 7, // "Fleet reached its destination: %s" (ref: fleet)
+  raceDestroyed: 8, // "Race destroyed: %s"
+  planetCaptured: 9, // "Planet captured: %s" (ref: star)
+  war: 10, // "%s declared war on us!" / "%s and %s went to war!" (between any two races the player knows)
+  alliance: 11, // "%s and %s formed an alliance"
+  battle: 12, // web-only: "Battle at %s" (ref: star), a battle of the player is about to be played
 } as const;
 export type MessageKind = (typeof MESSAGE_KIND)[keyof typeof MESSAGE_KIND];
 

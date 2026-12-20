@@ -44,7 +44,7 @@ export function buildingActionCommand(
   return done.ok ? accepted(ctx, cmd, "building") : fail(ctx, "refused", done.message);
 }
 
-/** КОСМОПОРТ (native 0042b740): both planets must be the local empire's and the destination must have a spaceport. */
+/** SPACEPORT (native 0042b740): both planets must be the local empire's and the destination must have a spaceport. */
 export function spaceportTransfer(ctx: EngineCtx, cmd: Extract<Command, { type: "spaceportTransfer" }>): CommandResult {
   if (!ctx.econ) {
     return fail(ctx, "no-economy", NO_ECONOMY);

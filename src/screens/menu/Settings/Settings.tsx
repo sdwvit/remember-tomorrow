@@ -149,7 +149,7 @@ const CATS: { name: string; rows: Row[] }[] = [
   },
 ];
 
-// Native Установки of the star map: per message kind, pause the game when one is posted (default on). Every message is logged in the journal anyway. Only while a game runs.
+// Native Settings of the star map: per message kind, pause the game when one is posted (default on). Every message is logged in the journal anyway. Only while a game runs.
 const NOTIFICATION_LABELS: Record<string, string> = {
   research: "New research",
   fleetUpkeepShort: "Not enough resources to keep the fleet",

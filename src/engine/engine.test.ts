@@ -130,7 +130,7 @@ describe("start economy of a scenario without a native dump (PEPTIDE)", () => {
     const s = e.snapshot();
     expect(s.planets.length).toBeGreaterThan(600);
     expect(s.planets.every((p) => p.econ !== undefined)).toBe(true);
-    const own = s.planets.filter((p) => p.econ?.empire === 0); // Шаратары
+    const own = s.planets.filter((p) => p.econ?.empire === 0); // Sharatars
     expect(own).toHaveLength(1);
     expect(own[0].econ?.queue.length).toBeGreaterThan(0);
     expect(s.planets.filter((p) => p.econ?.empire === 9).length).toBe(s.planets.length - 9); // one planet per empire
