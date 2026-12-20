@@ -168,7 +168,7 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
         p.data ? `${t(p.data.side === "player" ? "Yours" : "Enemy")} (${t(RACES[p.data.race]?.name ?? "")})` : "",
       sort: "asc",
       sortIndex: 0,
-      cellClass: (p) => (p.data ? `report__side--${p.data.side}` : undefined),
+      cellStyle: (p) => (p.data ? { color: RACES[p.data.race]?.color } : null), // in the race's map colour
     },
     {
       colId: "name",

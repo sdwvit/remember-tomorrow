@@ -177,13 +177,6 @@
   flex: none;
   max-height: 50vh;
 }
-/* the Side column in its side's colour */
-.report__grid .ag-cell.report__side--player {
-  color: #6ad06a;
-}
-.report__grid .ag-cell.report__side--enemy {
-  color: #e06060;
-}
 .report__grid .ag-row.is-destroyed {
   color: #8a8a94;
 }
