@@ -84,9 +84,11 @@ export const createShip = (
   rng: BattleRng,
 ): BattleShip => {
   const combat = entry.design.combat ?? EMPTY_COMBAT;
-  // 004720f0: impacts take down the group's health (+0x24, our count); maxHp is that health at the start.
+  // 004720f0: impacts take down the group's health (+0x24, our count). maxHp is the full health of the group's ships (design +0x48 each),
+  // so a group that comes in damaged starts below it.
   const hp = entry.count;
-  const maxHp = hp;
+  const per = entry.design.health;
+  const maxHp = per > 0 ? Math.max(hp, Math.ceil(hp / per) * per) : hp;
   const shieldTotal = combat.shield;
   return {
     id,

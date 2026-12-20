@@ -82,7 +82,7 @@ describe("battle setup (batch a)", () => {
       side: "player",
       race: 6,
       hp: 2,
-      maxHp: 2,
+      maxHp: 50, // health 2 of a 50-health design: one damaged ship
       shield: 20,
       canRetreat: true,
       action: "idle",

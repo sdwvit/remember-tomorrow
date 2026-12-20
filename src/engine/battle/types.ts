@@ -36,7 +36,7 @@ export type BattleShip = {
   /** Heading in radians, 0 = +x, counter-clockwise. */
   facing: number;
   speed: number; // world units per tick, current
-  /** Hit points: the group's health (native group +0x24, ship record +0x44, 004720f0), 0 when destroyed. maxHp is the health at the start. */
+  /** Hit points: the group's health (native group +0x24, ship record +0x44, 004720f0), 0 when destroyed. maxHp is the full health of its ships (ships x design health), above hp when it came in damaged. */
   hp: number;
   maxHp: number;
   shield: number;
@@ -143,7 +143,7 @@ export type BattleShipStats = {
   /** Ships in the group at the start and at the end: its health over the design's health, rounded up. */
   start: number;
   left: number;
-  /** The group's health (hit points) at the start and at the end. */
+  /** The group's hit points: the full health of its ships (maxHp) and its health at the end. */
   hull: { start: number; left: number };
   /** destroyed; retreated (left by the retreat link, with what was left of it); damaged (lost some of its health); intact. */
   fate: "destroyed" | "retreated" | "damaged" | "intact";

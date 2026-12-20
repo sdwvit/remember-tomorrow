@@ -120,7 +120,7 @@ describe("battle sim", () => {
       scout = stats.find((x) => x.name === "Scout")!;
     expect(scout).toMatchObject({ side: "enemy", start: 1, left: 0, fate: "destroyed", killedBy: cruiser.id });
     expect(scout.taken.hull).toBe(1); // the group's whole health
-    expect(cruiser).toMatchObject({ side: "player", start: 1, hull: { start: 3 }, kills: 1 }); // health 3 of a 60-health design: one ship
+    expect(cruiser).toMatchObject({ side: "player", start: 1, hull: { start: 60 }, kills: 1 }); // health 3 of a 60-health design: one damaged ship, hull out of 60
     expect(["intact", "damaged"]).toContain(cruiser.fate);
     for (const k of ["beam", "bolt", "rocket"] as const) {
       expect(cruiser.shots[k].hit).toBeLessThanOrEqual(cruiser.shots[k].fired);
