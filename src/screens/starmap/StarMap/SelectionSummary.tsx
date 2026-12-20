@@ -184,7 +184,7 @@ export const FleetSummary = ({
   const sum = summarizeFleets(fleets, playerRace);
   // the reason column shows only when an idle fleet is in an auto mode
   const reasons = sum.idle.some((f) => f.auto);
-  const rowClass = `starmap__sum-fleet${reasons ? " has-reason" : ""}`;
+  const rowClass = "starmap__sum-fleet";
   const line = (label: string, value: string | number, warn = false) => (
     <Text key={label} size={16} className={warn ? "starmap__sum-row is-warn" : "starmap__sum-row"}>
       {t(label)}: {value}
@@ -204,7 +204,7 @@ export const FleetSummary = ({
       {line("Fleets moving", sum.moving)}
       {line("Fleets idle", sum.idle.length, sum.idle.length > 0)}
       {sum.idle.length > 0 && (
-        <div className="starmap__sum-list starmap__sum-fleets">
+        <div className={`starmap__sum-list starmap__sum-fleets${reasons ? " has-reason" : ""}`}>
           <div className={`${rowClass} starmap__sum-head`}>
             <span>{t("Fleet")}</span>
             {reasons && <span className="starmap__sum-reason">{t("Reason")}</span>}

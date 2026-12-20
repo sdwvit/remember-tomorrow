@@ -481,21 +481,32 @@
   cursor: pointer;
   text-align: left;
 }
+/* one grid for the whole idle list: the rows are subgrids, so every column lines up across rows */
+.starmap .starmap__sum .starmap__sum-fleets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 0.8em;
+}
+.starmap .starmap__sum .starmap__sum-fleets.has-reason {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto auto;
+}
 .starmap .starmap__sum .starmap__sum-fleet {
   display: grid;
-  grid-template-columns: 1fr auto auto;
-  column-gap: 0.8em;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
 }
 .starmap .starmap__sum-fleet > span:not(:first-child) {
   min-width: 3.5em;
   text-align: right;
 }
-.starmap .starmap__sum .starmap__sum-fleet.has-reason {
-  grid-template-columns: auto 1fr auto auto;
-}
 .starmap .starmap__sum-fleet > span.starmap__sum-reason {
   min-width: 0;
   text-align: left;
+  overflow-wrap: anywhere;
+}
+.starmap .starmap__sum-fleet:not(.starmap__sum-head) > span.starmap__sum-reason {
+  font-size: 0.75em; /* the header keeps the other headers' size */
 }
 .starmap .starmap__sum-head {
   padding: 2px 0;
