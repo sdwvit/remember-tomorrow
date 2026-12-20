@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   CellStyleModule,
   TooltipModule,
@@ -20,7 +20,6 @@ import type {
   BattleResult,
   BattleShip,
   BattleShipStats,
-  BattleSide,
   BattleView,
 } from "../../../engine/battle/types";
 import { Thumb } from "../BattlePanel/BattlePanel";
@@ -244,16 +243,29 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
   ];
 };
 
-const SideSummary = ({ title, races, rows }: { title: string; races: ReactNode; rows: BattleShipStats[] }) => {
+// a side's head: its races' leader portraits (the star panel's look) left of the title, the race names in their map colours on the right
+const SideSummary = ({ title, races, rows }: { title: string; races: number[]; rows: BattleShipStats[] }) => {
   const t = useT();
   const s = totalsOf(rows);
   return (
     <section className="report__side">
       <header className="report__sidehead">
-        <Text size={18} bold>
-          {title}
-        </Text>
-        <span className="report__races">{races}</span>
+        <span className="report__sidetitle">
+          {races.map((r) => (
+            <img key={r} className="starpanel__leader report__raceicon" src={leaderSrc(r)} alt="" />
+          ))}
+          <Text size={18} bold>
+            {title}
+          </Text>
+        </span>
+        <span className="report__races">
+          {races.map((r, i) => (
+            <span key={r} style={{ color: RACES[r]?.color }}>
+              {i > 0 && <span className="report__racesep">, </span>}
+              {t(RACES[r]?.name ?? String(r))}
+            </span>
+          ))}
+        </span>
       </header>
       <dl className="report__totals">
         <div>
@@ -320,15 +332,6 @@ export const BattleReport = ({
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const win = useRef<HTMLDivElement>(null);
   const shipById = new Map<number, BattleShip>(view.ships.map((s) => [s.id, s]));
-  // the side's races, each its name in its map colour, then its leader's portrait (the star panel's look)
-  const racesOf = (side: BattleSide): ReactNode =>
-    view.sides[side].map((r, i) => (
-      <span key={r} className="report__race" style={{ color: RACES[r]?.color }}>
-        {i > 0 && <span className="report__racesep">,</span>}
-        {t(RACES[r]?.name ?? String(r))}
-        <img className="starpanel__leader report__raceicon" src={leaderSrc(r)} alt="" />
-      </span>
-    ));
   const usedKinds = KINDS.filter(([k]) => rows.some((r) => r.shots[k].fired > 0));
   const lang = useGame((g) => g.settings.language);
   const columns = useMemo(() => columnsOf(t, usedKinds), [lang, usedKinds.map(([k]) => k).join()]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -374,10 +377,10 @@ export const BattleReport = ({
         <div className="report__sides">
           <SideSummary
             title={t("Your fleet")}
-            races={racesOf("player")}
+            races={view.sides.player}
             rows={rows.filter((r) => r.side === "player")}
           />
-          <SideSummary title={t("Enemy")} races={racesOf("enemy")} rows={rows.filter((r) => r.side === "enemy")} />
+          <SideSummary title={t("Enemy")} races={view.sides.enemy} rows={rows.filter((r) => r.side === "enemy")} />
         </div>
         <div className="report__grid" style={{ height: gridH }}>
           <AgGridReact<Row>
