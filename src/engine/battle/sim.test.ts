@@ -277,6 +277,29 @@ describe("battle sim", () => {
     };
     expect(run([{ ...laser, damage: 0, count: 1, reload: 2, halfX: 20, halfY: 20 }])).toBeGreaterThan(run([]));
   });
+  it("a laser shoots down enemy rockets aimed at another ship of its side (not native)", () => {
+    const run = (mounts: WeaponMount[]) => {
+      const s = fight(
+        [entry(6, "Escort", 1, mounts, 1000), entry(6, "Ward", 3, [], 1000)],
+        [entry(2, "Launcher", 1, [{ ...rocket, damage: 5, reload: 20 }], 1e6)],
+      );
+      s.step(3000);
+      return s.view().ships.filter((x) => x.side === "player").reduce((a, x) => a + x.hp, 0);
+    };
+    expect(run([{ ...beam, damage: 0, reload: 1, range: 1500 }])).toBeGreaterThan(run([]));
+  });
+  it("an impulse gun with no ship to shoot fires at enemy rockets in range (not native)", () => {
+    const run = (mounts: WeaponMount[]) => {
+      const s = fight([entry(6, "Defender", 1, mounts, 1000)], [entry(2, "Launcher", 1, [{ ...rocket, damage: 1, reload: 20, range: 3000 }], 1e6)]);
+      const v = s.step(20000),
+        me = v.result!.stats!.find((x) => x.name === "Defender")!;
+      return { fired: me.shots.bolt.fired };
+    };
+    const guarded = run([{ ...laser, damage: 1, count: 1, reload: 2, range: 300, arcB: 0x40 }]), // the launcher holds beyond its range
+      bare = run([]);
+    expect(guarded.fired).toBeGreaterThan(0); // every bolt went at a rocket: the launcher was never in reach
+    expect(bare.fired).toBe(0);
+  });
   it("a MIRV splits into its warheads at the end of its range, playing Sound1 (native 00465450 / 00465170)", () => {
     const mirv: WeaponMount = { ...rocket, damage: 1, damage2: 1, range: 400, range2: 600, reload: 1e6, warheads: 4, sound1: "amez1" };
     const s = fight([entry(6, "Launcher", 1, [mirv], 1000)], [entry(2, "Target", 3, [], 1000)]);

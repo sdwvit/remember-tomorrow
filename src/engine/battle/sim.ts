@@ -92,8 +92,10 @@ type Flight = {
   dir?: Vec2;
   /** The distance a straight bolt still flies before it is a miss. */
   left?: number;
-  /** A rocket a laser has fired at (native missile +1, 00457d40): no other laser takes it. */
+  /** A rocket a gun has fired at (native missile +1, 00457d40): no other gun takes it. */
   claimed?: boolean;
+  /** A point-defence bolt: the rocket it was fired at (target is null); it flies straight and destroys the rockets it meets. */
+  rocket?: Flight;
   /** The weapon that fired it (sound1, warheads, damage2, half size). */
   mount?: WeaponMount;
   /** A rocket's flight left in world units (missile +0x14, spent by its speed each frame): at the end it plays Sound1 and a MIRV splits (00465450). */
@@ -593,15 +595,24 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   const missileAllowed = (s: SimShip): boolean => (s.ship.missiles ?? "allow") !== "forbid";
 
-  /** 00457170: the first rocket flying at `s` (its incoming list +0x128, in launch order) that no laser has claimed; only that one is tried, and only if
-   * the Manhattan distance from the mount's muzzle is under the range. */
-  const incomingRocket = (s: SimShip, muzzle: Vec2, reach: number): Flight | undefined => {
-    const f = flights.find((x) => x.kind === "rocket" && x.target === s && !x.claimed);
-    if (!f) {
-      return undefined;
+  /** Point defence (NOT NATIVE: the native laser takes only the first rocket aimed at its own ship): the nearest enemy rocket no gun has claimed whose
+   * distance from the ship's hull edge is within the mount's range (measured as a gun measures a ship) and that the turret can face, as at a fighter. */
+  const nearRocket = (s: SimShip, mount: WeaponMount, muzzle: Vec2): Flight | undefined => {
+    const reach = mount.range * scale;
+    let best: Flight | undefined,
+      bd = Infinity;
+    for (const f of flights) {
+      if (f.kind !== "rocket" || f.dead || f.claimed || f.sim.ship.side === s.ship.side) {
+        continue;
+      }
+      const d = dist(s.ship.pos, f.pos) - s.radius;
+      if (d > reach || d >= bd || turnTo(s, mount, delta(muzzle, nextPosOf(f))) > mount.arcB) {
+        continue;
+      }
+      best = f;
+      bd = d;
     }
-    const v = delta(muzzle, f.pos);
-    return Math.abs(v.x) + Math.abs(v.y) < reach ? f : undefined;
+    return best;
   };
   /** Where a homing rocket is next tick (its velocity added: missile +0xc / +0x10), as advanceFlights moves it. */
   const nextPosOf = (f: Flight): Vec2 => {
@@ -667,35 +678,62 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     return turnTo(s, mount, v) <= mount.arcB;
   };
 
-  /** Point defence (00457d40 first loop, over the mounts before the rockets; 00420f80: a laser). A ready laser (reload under 2) with a rocket in range
-   * (incomingRocket) is busy with it this tick: if the turret faces the rocket's next position (00453b50: the heading from the muzzle, of 64, within arcB of
-   * the mount's arcA turned by the ship's heading) it fires (00471f50: the weapon's sound once, a beam to that point, one impact record a weapon that lands
-   * next tick) and the rocket is claimed; if not, it does nothing this tick. Returns whether the laser was busy. */
+  /** Point defence (NOT NATIVE, see nearRocket): a ready laser fires at the nearest enemy rocket it can face before it fires at ships, a ready gun
+   * (impulse: blasters, plasma) only when it has no ship to shoot (out of range or the turret cannot face it). A laser hits
+   * it (00471f50: the weapon's sound, a beam to the rocket's next position, the impact lands next tick); a gun fires a straight bolt led onto the rocket's
+   * path, which destroys the rockets it flies through (boltMeetsRockets). The rocket is claimed so no other gun takes it; a missed bolt frees it.
+   * Returns whether the mount fired. */
   const defend = (s: SimShip, mount: WeaponMount, i: number): boolean => {
-    if (kindOf(mount) !== "beam") {
+    const kind = kindOf(mount);
+    if (kind === "rocket") {
       return false;
     }
     const from = muzzleOf(s, mount),
-      rocket = incomingRocket(s, from, mount.range * scale);
+      rocket = nearRocket(s, mount, from);
     if (!rocket) {
       return false;
     }
-    const aim = nextPosOf(rocket),
-      v = delta(from, aim);
-    if (turnTo(s, mount, v) > mount.arcB) {
-      return true; // the turret cannot face it: busy, no shot
-    }
     rocket.claimed = true;
     s.reloads[i] = Math.max(1, Math.round(mount.reload / NATIVE_FRAMES_PER_TICK));
-    const to = { x: from.x + v.x, y: from.y + v.y };
-    beams.push(beamOf(s, mount, from, to, 5));
     sound(mount, from);
     const t = tallyOf(s);
-    t.shots.beam.fired++;
-    t.shots.beam.hit++;
-    for (let k = 0; k < mount.count; k++) {
+    if (kind === "beam") {
+      const v = delta(from, nextPosOf(rocket)),
+        to = { x: from.x + v.x, y: from.y + v.y };
+      beams.push(beamOf(s, mount, from, to, 5));
+      t.shots.beam.fired++;
+      t.shots.beam.hit++;
       rocketImpacts.push({ rocket, at: to });
+      return true;
     }
+    // lead the rocket: where it will be when the bolt gets there (its velocity this tick held)
+    const speed = mount.speed * scale * NATIVE_FRAMES_PER_TICK,
+      next = nextPosOf(rocket),
+      rv = delta(rocket.pos, next);
+    let aim = rocket.pos;
+    for (let k = 0; k < 3; k++) {
+      const ticks = speed > 0 ? Math.hypot(delta(from, aim).x, delta(from, aim).y) / speed : 0;
+      aim = { x: rocket.pos.x + rv.x * ticks, y: rocket.pos.y + rv.y * ticks };
+    }
+    const v = delta(from, aim),
+      d = Math.hypot(v.x, v.y) || 1;
+    t.shots.bolt.fired++;
+    flights.push({
+      id: nextProjectile++,
+      sim: s,
+      target: null,
+      rocket,
+      kind: "bolt",
+      damage: mount.damage * mount.count,
+      pos: from,
+      speed,
+      weapon: mount.weaponName ? { name: mount.weaponName, forClass: mount.weaponClass ?? 1 } : undefined,
+      born: tick,
+      trail: [],
+      mount,
+      dir: { x: v.x / d, y: v.y / d },
+      left: d * (1 + BOLT_OVERSHOOT) + 10 * scale,
+    });
     return true;
   };
   /** 004720f0, missile branch: the rocket is destroyed whatever the damage (missile +0 = 1) and a shot-size explosion (kind 1) shows, silent (sample -1). */
@@ -713,19 +751,20 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     const fleeing = s.order?.kind === "retreat"; // 00457d40 states 8 / 9 return before the weapons
     s.combat.mounts.forEach((mount, i) => {
       s.reloads[i] -= 1;
-      if (s.reloads[i] > 0 || fleeing || defend(s, mount, i) || !now) {
+      // lasers take rockets before ships; guns only when they have no ship to shoot
+      if (s.reloads[i] > 0 || fleeing || (kindOf(mount) === "beam" && defend(s, mount, i))) {
         return;
       }
       if (isMissile(mount) && !missileAllowed(s)) {
         return;
       }
-      // The native measures from the muzzle (00457170); we measure from the hull's edge, the shooter's radius out from its centre.
-      if (dist(s.ship.pos, now.ship.pos) - s.radius > mount.range * scale) {
-        return;
-      }
       const from = muzzleOf(s, mount);
-      if (!isMissile(mount) && !canFace(s, mount, from, now)) {
-        return; // the turret cannot face it: it stays ready
+      // The native measures from the muzzle (00457170); we measure from the hull's edge, the shooter's radius out from its centre.
+      if (!now || dist(s.ship.pos, now.ship.pos) - s.radius > mount.range * scale || (!isMissile(mount) && !canFace(s, mount, from, now))) {
+        if (kindOf(mount) === "bolt") {
+          defend(s, mount, i);
+        }
+        return; // no shot at a ship: it stays ready
       }
       s.reloads[i] = Math.max(1, Math.round(mount.reload / NATIVE_FRAMES_PER_TICK));
       if (isMissile(mount) && s.ship.missiles === "allow-one") {
@@ -816,6 +855,20 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   /** A bolt's flight this tick; returns whether it flies on. */
   const advanceBolt = (f: Flight): boolean => {
+    if (f.rocket && f.dir) {
+      if (boltMeetsRockets(f)) {
+        return false;
+      }
+      f.pos = wrapPos({ x: f.pos.x + f.dir.x * f.speed, y: f.pos.y + f.dir.y * f.speed });
+      f.left = (f.left ?? 0) - f.speed;
+      if (f.left > 0 && !boltMeetsRockets(f)) {
+        return true;
+      }
+      if (!f.rocket.dead) {
+        f.rocket.claimed = false; // missed: another gun may take it
+      }
+      return false;
+    }
     if (!f.target || !present(f.target) || boltMeetsRockets(f)) {
       return false;
     }
