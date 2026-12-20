@@ -742,7 +742,7 @@ export const Economy = () => {
                 initial={WIN_START[w]}
                 onFocus={() => raise(w)}
                 onPick={(k) => pick(w, k)}
-                selected={w === "projects" ? projSel : undefined}
+                selected={w === "projects" ? projSel : w === "planets" && pid !== null ? String(pid) : undefined} // the planet list opens with the current planet selected
                 onSelect={w === "projects" ? (k) => (k.startsWith("kind:") ? setProjSel(k) : pick(w, k)) : undefined}
                 onClose={() => close(w)}
               />

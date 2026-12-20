@@ -326,6 +326,12 @@ export const ListWindow = ({
             rowData={items.map((it) => ({ key: it.key, cells: it.cells ?? [it.label] }))}
             rowClassRules={{ "is-selected": (p) => p.data?.key === lit }}
             initialState={gridState}
+            onFirstDataRendered={(e) => {
+              const row = e.api.getRowNode(lit); // the selected row is scrolled to the middle of the list when the window opens
+              if (row) {
+                e.api.ensureNodeVisible(row, "middle"); // centred, so the rows around it show too
+              }
+            }}
             onStateUpdated={(e) => id && saveState(id, e.state, userSized.current)}
             onColumnResized={(e) => {
               if (!e.finished || e.source !== "uiColumnResized" || !id) {
