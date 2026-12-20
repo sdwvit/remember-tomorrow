@@ -139,8 +139,6 @@ const OPTIONS: GridOptions<Row> = {
   tooltipShowDelay: 300,
   getRowId: (p) => String(p.data.id),
   rowClassRules: {
-    "report__row--player": (p) => p.data?.side === "player",
-    "report__row--enemy": (p) => p.data?.side === "enemy",
     "is-destroyed": (p) => p.data?.fate === "destroyed",
   },
 };
@@ -170,6 +168,7 @@ const columnsOf = (t: (s: string) => string, kinds: [Kind, string][]): ColDef<Ro
         p.data ? `${t(p.data.side === "player" ? "Yours" : "Enemy")} (${t(RACES[p.data.race]?.name ?? "")})` : "",
       sort: "asc",
       sortIndex: 0,
+      cellClass: (p) => (p.data ? `report__side--${p.data.side}` : undefined),
     },
     {
       colId: "name",

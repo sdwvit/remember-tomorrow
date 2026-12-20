@@ -177,11 +177,12 @@
   flex: none;
   max-height: 50vh;
 }
-.report__grid .ag-row.report__row--player {
-  box-shadow: inset 3px 0 #6ad06a;
+/* the Side column in its side's colour */
+.report__grid .ag-cell.report__side--player {
+  color: #6ad06a;
 }
-.report__grid .ag-row.report__row--enemy {
-  box-shadow: inset 3px 0 #e06060;
+.report__grid .ag-cell.report__side--enemy {
+  color: #e06060;
 }
 .report__grid .ag-row.is-destroyed {
   color: #8a8a94;
