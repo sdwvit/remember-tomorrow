@@ -193,6 +193,12 @@
 }
 .report__grid .report__num .ag-header-cell-label {
   justify-content: center;
+  position: relative;
+}
+/* the sort arrow (and order number) sits at the header's right edge, so the name itself is centred, as its numbers */
+.report__grid .report__num .ag-sort-indicator-container {
+  position: absolute;
+  right: 0;
 }
 .report__grid .ag-cell.report__right {
   justify-content: flex-end;
