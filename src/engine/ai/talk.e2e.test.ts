@@ -130,17 +130,17 @@ describe("player audience", () => {
         costs: [1, 2, 3, 4, 5, 0, 0, 0, 0],
         refs: 1,
       }) as unknown as ShipDesign;
-    g.designs[designIndex(g.player, 0, 1)] = model("Ястреб", 5);
-    g.designs[designIndex(g.player, 0, 2)] = model("Шмель", 5);
+    g.designs[designIndex(g.player, 0, 1)] = model("Hawk", 5);
+    g.designs[designIndex(g.player, 0, 2)] = model("Bumblebee", 5);
     host.talkTo!(partner);
     choose(host, "economy");
     choose(host, "due_to_a");
     choose(host, "place_an_order");
-    expect(labelsOf(host)).toEqual(["class Легкий крейсер (2)", "end_conversation"]);
+    expect(labelsOf(host)).toEqual(["class Light cruiser (2)", "end_conversation"]);
     host.answerDialog!(open(host).options[0].value);
-    expect(open(host).text).toBe("choose_a_design Легкий крейсер");
-    expect(labelsOf(host)).toEqual(["model Ястреб", "model Шмель", "end_conversation"]);
-    choose(host, "model Ястреб");
+    expect(open(host).text).toBe("choose_a_design Light cruiser");
+    expect(labelsOf(host)).toEqual(["model Hawk", "model Bumblebee", "end_conversation"]);
+    choose(host, "model Hawk");
     expect(labelsOf(host)).toEqual(["place_an_order", "end_conversation"]);
     const before = [stock(g, partner), stock(g, g.player)];
     choose(host, "place_an_order");
@@ -152,7 +152,7 @@ describe("player audience", () => {
     const q = g.ai[partner].plans; // the script queues the order on the race that builds it (raceID of ref 0)
     const queued = [q.q0, q.q1, q.q2, q.q3].flatMap((b) => b.flatMap((x) => x.nodes)).filter((n) => n.kind === 0x6f);
     expect(queued).toHaveLength(1);
-    expect(queued[0].build?.name).toBe("Ястреб");
+    expect(queued[0].build?.name).toBe("Hawk");
   });
 
   it("declaring war through the attache: the enumerations of GetOccupiedColoniesCount fill only their own list (the collectors end at finalize enumerate)", () => {

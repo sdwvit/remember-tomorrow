@@ -1,5 +1,4 @@
 import { useGame } from "../app/store";
-import { NATIVE_TEXT } from "./nativeText";
 import { customNameUk } from "../game/scenarioNames";
 import { assetUrl } from "./assetUrl";
 
@@ -25,13 +24,9 @@ export const keyText = (key: string, lang: "en" | "uk") => get(lang === "en" ? e
 /** A text of the AI script by its key, undefined when the key is unknown. */
 export const dialogText = (key: string, lang: "en" | "uk") => keyText(`say.${key}`, lang);
 
-// A text the engine took from the native game (Russian) is translated from nativeText.ts, in both languages; a key of the AI script uses the say.* entries; the others the ui.* ones (English keys).
+// A key of the AI script uses the say.* entries; the others the ui.* ones (English keys).
 export const tr = (lang: "en" | "uk", s: string) => {
-  const key = s.trim(),
-    native = Object.hasOwn(NATIVE_TEXT, key) ? NATIVE_TEXT[key] : undefined;
-  if (native) {
-    return native[lang];
-  }
+  const key = s.trim();
   const said = dialogText(key, lang);
   if (said !== undefined) {
     return s.slice(0, s.length - s.trimStart().length) + said + s.slice(s.trimEnd().length);

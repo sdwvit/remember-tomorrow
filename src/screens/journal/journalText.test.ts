@@ -49,7 +49,7 @@ describe("journal rows in the UI language", () => {
     expect(journalText("uk", tt("uk"), row(8, ["Urgans"]))).toBe("Расу повністю знищено: Урґани");
   });
   it("a building name is translated; an unknown kind keeps the engine line", () => {
-    expect(journalText("en", tt("en"), row(5, ["Железная Шахта"]))).toBe("Building built: Iron Mine");
+    expect(journalText("en", tt("en"), row(5, ["Iron Mine"]))).toBe("Building built: Iron Mine");
     expect(journalText("en", tt("en"), row(99, []))).toBe("РУССКИЙ ТЕКСТ");
   });
 });

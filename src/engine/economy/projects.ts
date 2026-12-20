@@ -1,5 +1,5 @@
-// The planet's "Выбор Проекта" window (native 0042ab90) and what its rows do (click handler 00429fa0, automaton type handler 00429db0,
-// ship picker "Выбор Корабля" 00429fa0 + 00429df0). The planet record keeps the automaton (planet +0x68 / +0x6c = chosen type + 1, a
+// The planet's project window ("Project choice") (native 0042ab90) and what its rows do (click handler 00429fa0, automaton type handler 00429db0,
+// ship picker ("Ship choice") 00429fa0 + 00429df0). The planet record keeps the automaton (planet +0x68 / +0x6c = chosen type + 1, a
 // 64-bit pair in the original) and the idle planner (planner.ts planetIdle, run by the economy tick) is what the automaton does each tick.
 import { fuelOf } from "../ai/equip";
 import { DESIGNS_PER_RACE } from "../ai/designs";
@@ -19,15 +19,12 @@ import {
   COLONY_COMPLEX,
   COLONY_COMPLEX_TEXT,
   COST_LABELS,
-  LACKING,
-  MONTHS_SUFFIX,
   NEW_PROTOTYPE,
   PROJECT_KINDS,
   SHIP,
 } from "../nativeWords";
 import { isShipOrderType, PROJECT_ORDER_TYPE } from "./itemTypes";
 
-export { AUTOMATON_TYPES, PROJECT_KINDS };
 export type ProjectItem = {
   id: string;
   label: string;
@@ -46,7 +43,7 @@ export type ProjectItem = {
   };
 };
 
-/** PTR_DAT_004e1b68[0..10]: the project kinds the window lists (index = item kind; the 12th table entry, Колониальный Комплекс, is never offered). */
+/** PTR_DAT_004e1b68[0..10]: the project kinds the window lists (index = item kind; the 12th table entry, Colony Complex, is never offered). */
 /** 004cb964..: the automaton types in menu order; the stored value is the index + 1 (00429db0). */
 /** Hull size indices that a planet without an orbital factory may still build (00429fa0: size <= 3 or 9). */
 const smallHull = (size: number): boolean => size <= 3 || size === 9;
@@ -204,11 +201,11 @@ const workOf = (p: EconPlanet, kind: number, d: PlannerData): number =>
 
 export type ProjectInfo = {
   name: string;
-  /** "Произв:": what the finished building yields (the laboratory shows a decimal number, 004291a0). */
+  /** "Output:": what the finished building yields (the laboratory shows a decimal number, 004291a0). */
   production: string;
-  /** "Время:": months the planet needs for it (00427c10); null while the planet produces nothing. */
+  /** "Time:": months the planet needs for it (00427c10); null while the planet produces nothing. */
   months: number | null;
-  /** "Затраты на строительство:": the non-zero resource lines in table order. */
+  /** "Construction cost:": the non-zero resource lines in table order. */
   costs: { label: string; amount: number }[];
 };
 
@@ -284,10 +281,10 @@ const monthsLeftOf = (p: EconPlanet, item: EconPlanet["items"][number]): number 
 export type QueueRow = {
   /** Position in the planet's item list: what `cancelProject` takes. */
   index: number;
-  /** The native row text (draw 004a54a0 list at x=545, y=200): "<name> <N>мес.", "Корабль <design> <N>мес." or "<name> (не хватает ресурсов)". */
-  label: string;
+  /** The project kind (PROJECT_KINDS) or, for a ship order, the design name. The native row text (draw 004a54a0 list at x=545, y=200) is "<name> <N>mo.", "Ship <design> <N>mo." or "<name> (not enough resources)": lib/queueText.ts builds it. */
+  name: string;
   monthsLeft: number | null;
-  /** True while the order waits for resources (item mark, native "(не хватает ресурсов)"). */
+  /** True while the order waits for resources (item mark, native "(not enough resources)"). */
   lacking: boolean;
   /** The resource lines the native list adds under a lacking row ("  <name>: <amount>", kinds 0..5). */
   missing: { label: string; amount: number }[];
@@ -302,10 +299,9 @@ export const planetQueue = (p: EconPlanet): QueueRow[] => {
       return;
     }
     const ship = isShipOrderType(it.type);
-    const name = ship ? `${SHIP} ${it.shipName ?? ""}` : (PROJECT_KINDS[it.type - PROJECT_ORDER_TYPE] ?? "");
+    const name = ship ? (it.shipName ?? "") : (PROJECT_KINDS[it.type - PROJECT_ORDER_TYPE] ?? "");
     const lacking = (it.mark ?? 0) !== 0;
     const monthsLeft = monthsLeftOf(p, it);
-    const label = lacking ? name + LACKING : `${name} ${monthsLeft ?? 0}${MONTHS_SUFFIX}`;
     const missing = lacking
       ? (it.sub ?? [])
           .filter((n) => n.kind < 6)
@@ -314,7 +310,7 @@ export const planetQueue = (p: EconPlanet): QueueRow[] => {
             amount: Math.trunc(n.amt),
           }))
       : [];
-    rows.push({ index, label, monthsLeft, lacking, missing, ship });
+    rows.push({ index, name, monthsLeft, lacking, missing, ship });
   });
   return rows;
 };
@@ -358,7 +354,7 @@ export const planetBuildings = (p: EconPlanet): PlanetBuildings => {
 // ---- the floating window of a building on the economy hub (native 0042c760, callback 0042c2a0, click test 00428bd0) -----------------------------
 /** Kinds of which a planet must keep at least one among them: the planetary factory, the orbital factory and the colony complex (checked in 0042c2a0). */
 const YARD_KINDS = new Set([8, 9, 11]);
-/** 0042c2a0: the description shown by "Информация" (EINFOW2): title line, then text. Kinds 10 and 11 show the colony complex text in the native game (its switch has no case for them). */
+/** 0042c2a0: the description shown by "Information" (EINFOW2): title line, then text. Kinds 10 and 11 show the colony complex text in the native game (its switch has no case for them). */
 const textOfBuilding = (kind: number): string =>
   BUILDING_TEXT[kind === 2 || kind === 3 ? 1 : kind] ?? COLONY_COMPLEX_TEXT;
 
@@ -373,7 +369,7 @@ export type BuildingInfo = { title: string; text: string };
 const builtItems = (p: EconPlanet, kind: number) => p.items.filter((it) => it.type === kind);
 const yardItems = (p: EconPlanet) => p.items.filter((it) => YARD_KINDS.has(it.type));
 
-/** 0042c760: "Информация", then "Уничтожить" (one building) or "Уничтожить Один" / "Уничтожить Все" (several). A destroy row is disabled where 0042c2a0 does nothing:
+/** 0042c760: "Information", then "Destroy" (one building) or "Destroy one" / "Destroy all" (several). A destroy row is disabled where 0042c2a0 does nothing:
  *  the last factory / colony complex of the planet cannot go (destroy one: it is the only yard item; destroy all: no yard item of another kind is left). */
 export const buildingMenu = (p: EconPlanet, kind: number): BuildingMenuRow[] => {
   const count = builtItems(p, kind).length;
@@ -395,7 +391,7 @@ export const buildingMenu = (p: EconPlanet, kind: number): BuildingMenuRow[] => 
   return rows;
 };
 
-/** The EINFOW2 text of "Информация" (0042c2a0), title line split off. */
+/** The EINFOW2 text of "Information" (0042c2a0), title line split off. */
 export const buildingInfo = (kind: number): BuildingInfo => {
   const [title, ...rest] = textOfBuilding(kind).split("\n");
   return { title, text: rest.join("\n") };

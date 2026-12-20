@@ -241,7 +241,7 @@ describe("the player's Constructor designs in the engine", () => {
         choice: pick.id,
       }).ok,
     ).toBe(true);
-    expect(e.planetQueue!(id)!.some((r) => r.ship && r.label.startsWith("Корабль Mk1"))).toBe(true);
+    expect(e.planetQueue!(id)!.some((r) => r.ship && r.name.startsWith("Mk1"))).toBe(true);
     const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));
     expect(back.snapshot().playerDesigns).toEqual(e.snapshot().playerDesigns);
     expect(back.projectChoices!(id, "ship").some((r) => r.label === "Mk1")).toBe(true);

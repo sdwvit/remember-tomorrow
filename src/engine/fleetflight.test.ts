@@ -50,7 +50,7 @@ it("new game: a built player ship appears as a fleet, can be routed, flies and a
   console.log("BUILT", {
     steps,
     fleets: mine().length,
-    queue: e.planetQueue!(id)!.map((r) => r.label),
+    queue: e.planetQueue!(id)!.map((r) => r.name),
   });
   expect(mine().length, "the queued ship was built").toBeGreaterThan(0);
   const fleet = mine()[0];

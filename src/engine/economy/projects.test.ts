@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { createEngine } from "../index";
 
 const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
-/** A new game starts every planet with automaton type 1 (the native dump); \`manual\` cancels it like the player's "Отменить Автомат." click. */
+/** A new game starts every planet with automaton type 1 (the native dump); \`manual\` cancels it like the player's "Cancel automaton" click. */
 const start = (manual = false) => {
   const e = createEngine({
     scenario: scenario(),
@@ -32,19 +32,19 @@ const start = (manual = false) => {
 describe("project window rows (native 0042ab90 / 00429fa0)", () => {
   it("a new game's planet is automated: the rows are those of the screenshot", () => {
     const { e, id } = start();
-    expect(e.projectMenu!(id).map((r) => r.label)).toEqual(["Корабль", "Сменить Тип Автомат.", "Отменить Автомат."]);
+    expect(e.projectMenu!(id).map((r) => r.label)).toEqual(["Ship", "Change automaton type", "Cancel automaton"]);
   });
-  it("a manual planet lists the project kinds it can afford, then Корабль and Автоматизировать", () => {
+  it("a manual planet lists the project kinds it can afford, then Ship and Automate", () => {
     const { e, id, planet } = start(true);
     const rows = e.projectMenu!(id);
     expect(rows.at(-2)).toEqual({
       id: "ship",
-      label: "Корабль",
+      label: "Ship",
       enabled: true,
     });
     expect(rows.at(-1)).toEqual({
       id: "automate",
-      label: "Автоматизировать",
+      label: "Automate",
       enabled: true,
     });
     expect(rows.slice(0, -2).every((r) => /^kind:\d+$/.test(r.id))).toBe(true);
@@ -89,10 +89,10 @@ describe("project window rows (native 0042ab90 / 00429fa0)", () => {
   it("automaton: pick a type, the menu changes, change it, cancel it", () => {
     const { e, id, planet } = start(true);
     expect(e.projectChoices!(id, "automate").map((r) => r.label)).toEqual([
-      "Сбалансированная",
-      "Научная",
-      "Аграрная",
-      "Промышленная",
+      "Balanced",
+      "Scientific",
+      "Agrarian",
+      "Industrial",
     ]);
     expect(e.dispatch({ type: "projectChoose", planetId: id, item: "automate" }).ok).toBe(false); // no type picked
     expect(
@@ -104,7 +104,7 @@ describe("project window rows (native 0042ab90 / 00429fa0)", () => {
       }).ok,
     ).toBe(true);
     expect([planet.getI(0x68), planet.getI(0x6c)]).toEqual([3, 0]);
-    expect(e.projectMenu!(id).map((r) => r.label)).toEqual(["Корабль", "Сменить Тип Автомат.", "Отменить Автомат."]); // the screenshot's rows
+    expect(e.projectMenu!(id).map((r) => r.label)).toEqual(["Ship", "Change automaton type", "Cancel automaton"]); // the screenshot's rows
     expect(
       e.dispatch({
         type: "projectChoose",
@@ -201,7 +201,7 @@ describe("building floating window (native 0042c760 / 0042c2a0)", () => {
   const builtKinds = (planet: ReturnType<typeof start>["planet"]) => [
     ...new Set(planet.items.filter((i) => i.type < 0x6f).map((i) => i.type)),
   ];
-  it("lists Информация plus one destroy row for a single building, and Один / Все for several", () => {
+  it("lists Information plus one destroy row for a single building, and Destroy one / Destroy all for several", () => {
     const { e, id, planet } = start();
     const kind = builtKinds(planet)[0];
     const count = planet.items.filter((i) => i.type === kind).length;
@@ -216,7 +216,7 @@ describe("building floating window (native 0042c760 / 0042c2a0)", () => {
     expect(e.dispatch({ type: "buildingAction", planetId: id, kind, action: "info" }).ok).toBe(true);
     expect(planet.items.length).toBe(n);
     expect(e.buildingInfo!(10)).toEqual(e.buildingInfo!(11));
-    expect(e.buildingInfo!(0).title).toContain("РИИДИУМНЫЙ");
+    expect(e.buildingInfo!(0).title).toContain("RIIDIUM");
   });
   it("destroying refunds the cost and removes the item; the last yard cannot go", () => {
     const { e, id, planet } = start();
@@ -271,7 +271,8 @@ describe("planet queue (native list 004a54a0 / click 00428bd0 / months 00427c70)
     }
     const q = x.e.planetQueue!(x.id)!;
     expect(q.length).toBeGreaterThan(0);
-    expect(q[0].label).toMatch(/мес\.$|не хватает ресурсов\)$/);
+    expect(q[0].name).not.toBe("");
+    expect(q[0].lacking || q[0].monthsLeft !== null).toBe(true);
     expect(
       q.every(
         (r, i) => r.index === x.planet.items.indexOf(x.planet.items[r.index]) && (i === 0 || q[i - 1].index < r.index),
@@ -318,7 +319,7 @@ describe("Constructor designs as player designs", () => {
         choice: pick.id,
       }).ok,
     ).toBe(true);
-    expect(e.planetQueue!(id)!.some((r) => r.ship && r.label.startsWith("Корабль Test-1"))).toBe(true);
+    expect(e.planetQueue!(id)!.some((r) => r.ship && r.name === "Test-1")).toBe(true);
     expect(e.dispatch({ type: "deleteDesign", name: "Test-1" }).ok).toBe(true);
     expect(e.dispatch({ type: "deleteDesign", name: "Test-1" }).ok).toBe(false);
   });

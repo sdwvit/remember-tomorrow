@@ -121,7 +121,7 @@ export const SelectionSummary = ({
                 <span>{t("Danger")}</span>
               ) : r.status === "builds" ? (
                 // the item being built (the top row of the planet's queue), as the star panel names it
-                <span className="starmap__sum-build">{queueText(game.planetQueue(r.id)[0]?.label ?? "", t)}</span>
+                <span className="starmap__sum-build">{queueText(game.planetQueue(r.id)[0], t)}</span>
               ) : (
                 <span>{r.status === "idle" ? t("Idle") : ""}</span>
               )}

@@ -121,7 +121,7 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
                   {e && mod(e.prodMod) !== 0 && <Text>{row("prod", mod(e.prodMod))}</Text>}
                   {e && mod(e.sciMod) !== 0 && <Text>{row("science", mod(e.sciMod))}</Text>}
                   {e && mod(e.popMod) !== 0 && <Text>{row("growth", mod(e.popMod))}</Text>}
-                  {current && <Text className="starpanel__current">{queueText(current.label, t)}</Text>}
+                  {current && <Text className="starpanel__current">{queueText(current, t)}</Text>}
                 </div>
               </div>
             </div>

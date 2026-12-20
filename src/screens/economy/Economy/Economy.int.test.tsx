@@ -160,7 +160,7 @@ describe("Economy screen", () => {
     vi.spyOn(game, "planetQueue").mockReturnValue([
       {
         index: 0,
-        label: "Планетарный Завод 23мес.",
+        name: "Planetary Factory",
         monthsLeft: 23,
         lacking: false,
         missing: [],
@@ -168,7 +168,7 @@ describe("Economy screen", () => {
       },
       {
         index: 2,
-        label: "Лаборатория 30мес.",
+        name: "Laboratory",
         monthsLeft: 30,
         lacking: false,
         missing: [],
@@ -190,17 +190,17 @@ describe("Economy screen", () => {
   });
   it("a building sprite opens its window with the engine's rows; Information shows the text, Destroy runs the action", async () => {
     vi.spyOn(game, "planetBuildings").mockReturnValue({
-      buildings: [{ kind: 8, label: "Планетарный Завод", built: 2, queued: [] }],
+      buildings: [{ kind: 8, label: "Planetary Factory", built: 2, queued: [] }],
       shipOrders: [],
     } as never);
     const menu = vi.spyOn(game, "buildingMenu").mockReturnValue([
-      { id: "info", label: "Информация", enabled: true },
-      { id: "destroyOne", label: "Уничтожить Один", enabled: true },
-      { id: "destroyAll", label: "Уничтожить Все", enabled: false },
+      { id: "info", label: "Information", enabled: true },
+      { id: "destroyOne", label: "Destroy one", enabled: true },
+      { id: "destroyAll", label: "Destroy all", enabled: false },
     ]);
     vi.spyOn(game, "buildingInfo").mockReturnValue({
-      title: "ПЛАНЕТАРНЫЕ ЗАВОДЫ",
-      text: "Заводы для сборки",
+      title: "PLANETARY FACTORIES",
+      text: "Factories for building",
     });
     const act2 = vi.spyOn(game, "buildingAction").mockReturnValue(undefined as never);
     render(<Economy />);
@@ -218,7 +218,7 @@ describe("Economy screen", () => {
       buildings: [
         {
           kind: 6,
-          label: "Лаборатория",
+          label: "Laboratory",
           built: 0,
           queued: [{ monthsLeft: 3 }],
         },

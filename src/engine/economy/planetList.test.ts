@@ -23,7 +23,7 @@ describe("planet list (native 0042b370, planet_table.c)", () => {
   it("truncates the numbers and names the first order in progress, '-' when none", () => {
     expect(row(0, "a", 12)).toMatchObject({ workers: 24, population: 12, task: "-" });
     expect(taskName(planet({}, [9, 6, 5]))).toBe("-"); // built buildings only: nothing in progress
-    expect(taskName(planet({}, [9, 6, 0x6f + 6, 0x6f + 5]))).toBe("Лаборатория");
+    expect(taskName(planet({}, [9, 6, 0x6f + 6, 0x6f + 5]))).toBe("Laboratory");
   });
   it("a header click sorts ascending, again descending; ties keep array order (stable)", () => {
     const rows = [row(0, "b", 5), row(1, "a", 5), row(2, "c", 1)];

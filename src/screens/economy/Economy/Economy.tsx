@@ -13,7 +13,7 @@ import { queueText } from "../../../lib/queueText";
 import { mapState } from "../../starmap/mapState";
 import { BUILDING_SPRITES, HUB_VIEW, HUB_VIEW_TOP } from "../../starmap/buildingSprites";
 import type { PlanetListColumn, PlanetListSort, ProjectItem } from "../../../engine";
-import { COST_LABELS, PLANET_TYPE } from "../../../engine/nativeWords";
+import { PLANET_TYPE } from "../../../engine/nativeWords";
 
 // Economy screen of one planet. Responsive CSS grid (no absolute positioning, no transform), frames drawn in CSS and inline SVG (no bitmap frame
 // art): left panel (planet name, date, resource table with gem icons), right column (four stats, three section buttons), the planet-type
@@ -142,14 +142,12 @@ const PRODUCES: Record<number, string> = {
   7: "Provisions",
   8: "Production",
 };
-const COST_NAMES = [...RES.map((r) => r.name), "Special equipment", "Workers"];
 const BuildingStats = ({ kind, info }: { kind: number; info: NonNullable<ReturnType<typeof game.projectInfo>> }) => {
   const t = useT();
   const stats: Row[] = [{ label: t("Time"), value: info.months ?? "–" }];
   const yields: Row[] = [{ label: t(PRODUCES[kind] ?? "Output"), value: `+${info.production} ${t("/ month")}` }];
-  // full names, never the native short ones (COST_LABELS order)
   const costs: Row[] = info.costs.map((c) => ({
-    label: t(COST_NAMES[COST_LABELS.indexOf(c.label as (typeof COST_LABELS)[number])] ?? c.label),
+    label: t(c.label),
     value: c.amount,
   }));
   return (
@@ -413,7 +411,6 @@ export const Economy = () => {
       setBld(null);
     } // the last one is gone
   };
-  const queueLabel = (label: string) => queueText(label, t);
   const pick = (w: Win, key: string) => {
     if (pid === null) {
       return close(w);
@@ -720,7 +717,7 @@ export const Economy = () => {
                   setChosen(null); // right click undoes the selection
                 }}
               >
-                {queueLabel(q.label)}
+                {queueText(q, t)}
               </button>
               {q.lacking &&
                 q.missing.map((m) => (
