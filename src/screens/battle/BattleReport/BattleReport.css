@@ -96,7 +96,7 @@
 }
 /* the star panel's leader portrait (.starpanel__leader), small */
 .report__raceicon.starpanel__leader {
-  height: 26px;
+  height: 40px;
 }
 .report__totals {
   display: grid;
