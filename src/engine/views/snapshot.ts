@@ -10,6 +10,8 @@ import { stepsPerSecond } from "../types";
 import { localFleetUpkeep } from "../economy/fleetUpkeep";
 import { fleetViews } from "../fleetViews";
 import { researchTotals, spreadTechScientists } from "../research";
+import { techStanding, type DiplomacyView } from "../diplomacy";
+import { EMPIRE_RACES } from "../races";
 
 /** Native g_0042fb50: resource kinds 0..5 (icons MAINMIN0..5) show on the planet when the kind caps (+0x7c + 4 * kind) are > 0; they tell which of the six building-kind buttons the planet offers, in button order. */
 const RESOURCE_KINDS = [4, 0, 2, 3, 1, 7];
@@ -69,6 +71,20 @@ const fleetUpkeepView = (ctx: EngineCtx): Pick<Snapshot, "fleetUpkeep" | "fleetU
   };
 };
 
+/** The diplomacy view with each met empire's technology standing (its own scientists against the player's). */
+const diplomacyView = (ctx: EngineCtx): DiplomacyView => {
+  const v = ctx.diplomacy.view();
+  const prov = ctx.tables?.prov;
+  if (!prov) {
+    return v;
+  }
+  const mine = prov[ctx.diplomacy.local]?.total ?? 0;
+  return {
+    ...v,
+    entries: v.entries.map((e) => (e.met ? { ...e, tech: techStanding(prov[EMPIRE_RACES.indexOf(e.race)]?.total ?? 0, mine) } : e)),
+  };
+};
+
 /** The whole visible state (before it is frozen). */
 export function buildSnapshot(ctx: EngineCtx): Snapshot {
   ctx.refreshTotal();
@@ -88,7 +104,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
     },
     stars: ctx.stars,
     knownStars: ctx.galaxy.stars.filter((s) => s.knownBy.has(ctx.galaxy.player)).map((s) => s.id),
-    diplomacy: ctx.diplomacy.view(),
+    diplomacy: diplomacyView(ctx),
     scientificExchange: !!ctx.galaxy.scientificExchange,
     separateColonyFleets: !!ctx.galaxy.separateColonyFleets,
     ...(research

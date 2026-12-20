@@ -263,6 +263,13 @@
 .dip .dip__value.is-wide {
   grid-column: 2 / 4;
 }
+.dip .dip__value.is-par {
+  color: #c8c8c8;
+}
+.dip .dip__value.is-ahead,
+.dip .dip__value.is-farAhead {
+  color: #ff7a6a;
+} /* technology: a race ahead of us is the threat */
 .dip__reply {
   --size: 24px;
   grid-column: 1 / -1;

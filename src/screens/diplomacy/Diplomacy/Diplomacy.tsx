@@ -15,6 +15,7 @@ import type { DialogView } from "../../../engine";
 import {
   BAND_LABEL,
   STATUS_LABEL,
+  TECH_LABEL,
   empireOf,
   loadRaceTexts,
   raceDescription,
@@ -216,6 +217,24 @@ const Audience = ({
                 <Text className="dip__label">{t("Military agreement")}</Text>
                 <Text className="dip__value is-wide">{t(e.partner ? "Yes" : "No")}</Text>
               </span>
+            </div>
+          )}
+          {(e.own || e.met) && (
+            <div className="dip__col">
+              <Text className="dip__label">{t("Colonies")}</Text>
+              <Text className="dip__value is-wide">{colonies}</Text>
+              <Text className="dip__label">{t("Fleets")}</Text>
+              <Text className="dip__value is-wide">{fleets}</Text>
+            </div>
+          )}
+          {!e.own && (
+            <div className="dip__col">
+              {e.tech && (
+                <span className="dip__tip" title={t("Their scientists compared with yours.")}>
+                  <Text className="dip__label">{t("Technology")}</Text>
+                  <Text className={`dip__value is-wide is-${e.tech}`}>{t(TECH_LABEL[e.tech])}</Text>
+                </span>
+              )}
               <span
                 className="dip__tip"
                 title={t(
@@ -227,14 +246,6 @@ const Audience = ({
                 <Text className="dip__label">{t("Joint research")}</Text>
                 <Text className="dip__value is-wide">{t(e.sharedScience ? "Yes" : "No")}</Text>
               </span>
-            </div>
-          )}
-          {(e.own || e.met) && (
-            <div className="dip__col">
-              <Text className="dip__label">{t("Colonies")}</Text>
-              <Text className="dip__value is-wide">{colonies}</Text>
-              <Text className="dip__label">{t("Fleets")}</Text>
-              <Text className="dip__value is-wide">{fleets}</Text>
             </div>
           )}
         </div>

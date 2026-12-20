@@ -1,7 +1,7 @@
 // The diplomacy screen's adapter over the engine's view (engine/diplomacy.ts, snapshot.diplomacy): per-empire display data and the words the screen shows.
 import { parseLang } from "./tech";
 import { withParagraphs } from "./raceBreaks";
-import type { RelationBand, RelationStatus } from "../engine/diplomacy";
+import type { RelationBand, RelationStatus, TechStanding } from "../engine/diplomacy";
 
 import { assetUrl } from "../lib/assetUrl";
 import { raceByName, type RaceCode } from "../engine/races";
@@ -14,6 +14,13 @@ export const BAND_LABEL: Record<RelationBand, string> = {
   neutral: "Neutral",
   friendly: "Friendly",
   allied: "Allied",
+};
+export const TECH_LABEL: Record<TechStanding, string> = {
+  farBehind: "Far behind",
+  behind: "Behind",
+  par: "On par",
+  ahead: "Ahead",
+  farAhead: "Far ahead",
 };
 export const STATUS_LABEL: Record<RelationStatus, string> = {
   war: "War",

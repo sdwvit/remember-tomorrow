@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createEngine, restoreEngine } from "./index";
-import { attitudeBand, ATTITUDE_RECOVERY_MONTHS } from "./diplomacy";
+import { attitudeBand, ATTITUDE_RECOVERY_MONTHS, techStanding } from "./diplomacy";
 
 const king = new Uint8Array(readFileSync(new URL("../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url)));
 const mk = () => createEngine({ scenario: king, seed: 1 });
@@ -157,5 +157,18 @@ describe("diplomacy", () => {
     const r = restoreEngine(JSON.parse(JSON.stringify(e.save())));
     expect(r.snapshot()).toEqual(e.snapshot());
     expect(r.snapshot().diplomacy!.entries.find((x) => x.race === "Urgans")!.status).toBe("allied");
+  });
+});
+
+describe("techStanding", () => {
+  it("words the ratio of their scientists to ours", () => {
+    expect(techStanding(4, 10)).toBe("farBehind");
+    expect(techStanding(5, 10)).toBe("behind");
+    expect(techStanding(8, 10)).toBe("par");
+    expect(techStanding(12.5, 10)).toBe("par");
+    expect(techStanding(20, 10)).toBe("ahead");
+    expect(techStanding(21, 10)).toBe("farAhead");
+    expect(techStanding(3, 0)).toBe("farAhead");
+    expect(techStanding(0, 0)).toBe("par");
   });
 });

@@ -23,6 +23,25 @@ export type DiplomacyEntry = {
   status: RelationStatus; // from the race's enemies / allies masks toward the local empire
   partner: boolean; // partnership level toward the local empire > 0 (military agreement)
   sharedScience: boolean; // scientific mask bit (joint research)
+  tech?: TechStanding; // their own scientists (provision total, no partner bonus) against the player's; set by the snapshot
+};
+export type TechStanding = "farBehind" | "behind" | "par" | "ahead" | "farAhead";
+/** Words for the ratio of a race's scientists to the player's: <0.5, <0.8, <=1.25, <=2, more. None of ours and some of theirs is far ahead; both none is on par. */
+export const techStanding = (theirs: number, mine: number): TechStanding => {
+  if (mine <= 0) {
+    return theirs > 0 ? "farAhead" : "par";
+  }
+  const r = theirs / mine;
+  if (r < 0.5) {
+    return "farBehind";
+  }
+  if (r < 0.8) {
+    return "behind";
+  }
+  if (r <= 1.25) {
+    return "par";
+  }
+  return r <= 2 ? "ahead" : "farAhead";
 };
 export type DiplomacyView = { me: string; entries: DiplomacyEntry[] };
 
