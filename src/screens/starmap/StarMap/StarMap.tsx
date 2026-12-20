@@ -468,7 +468,8 @@ export const StarMap = ({
   const [landOpen, setLandOpen] = useState(false); // the "Land colonists" submenu of the fleet menu: the planets of the star
   const [formationRows, setFormationRows] = useState<Map<number, number>>(new Map()); // its selected ships per design row (index into the fleet's cards -> how many; absent = none)
   const [formationTouched, setFormationTouched] = useState<Set<number>>(new Set()); // the rows clicked since the submenu opened (an untouched full row goes to 1 on its first click)
-  const [routeArmed, setRouteArmed] = useState(false); // "Shortest route" / "Safe route" picked: the next star click gives the selected fleets their route (native DAT_005b451a)
+  // "Shortest route" / "Safe route" picked: the next star click gives the selected fleets their route (native DAT_005b451a; the safe route avoids hostile stars, not native)
+  const [routeArmed, setRouteArmed] = useState<false | "shortest" | "safe">(false);
   const [transfer, setTransfer] = useState<{
     fleetId: number;
     designs: string[];
@@ -1053,16 +1054,17 @@ export const StarMap = ({
     }
     let short: RoutePreview | null = null;
     for (const id of ownSelected) {
-      const r = game.routePreview(id, hover);
-      if (r && !r.noFuel) {
+      const r = game.routePreview(id, hover, routeArmed === "safe");
+      if (r && !r.noFuel && !r.blocked) {
         return r;
       }
       short ??= r;
     }
     return short;
   })();
-  const routeHover = routeInfo && !routeInfo.noFuel ? routeInfo.stars : null;
+  const routeHover = routeInfo && routeInfo.stars.length > 0 ? routeInfo.stars : null;
   const orderRoutes = (starId: number) => {
+    const safe = routeArmed === "safe";
     setRouteArmed(false);
     for (const id of ownSelected) {
       game.runCommand({
@@ -1070,6 +1072,7 @@ export const StarMap = ({
         fleetId: id,
         order: "route",
         starId,
+        safe,
       });
     }
   };
@@ -1156,10 +1159,10 @@ export const StarMap = ({
     }
     setSlotPick(null);
   };
-  const pickFleetItem = (item: FleetMenuItem) => {
+  const pickFleetItem = (item: FleetMenuItem, safe = false) => {
     setMenu(null);
     if (item === "route") {
-      setRouteArmed(true);
+      setRouteArmed(safe ? "safe" : "shortest");
       return;
     }
     if (item === "attack") {
@@ -1202,15 +1205,17 @@ export const StarMap = ({
       ? null
       : hover === null
         ? t("Select destination star")
-        : routeInfo?.noFuel
-          ? t("Not enough fuel. Need {need}, have {have}.")
-              .replace("{need}", String(routeInfo.noFuel.need))
-              .replace("{have}", String(routeInfo.noFuel.have))
-          : routeInfo
-            ? t("Need {days} days and {fuel} fuel")
-                .replace("{days}", String(routeInfo.days))
-                .replace("{fuel}", String(routeInfo.fuel))
-            : t("Route is unknown");
+        : routeInfo?.blocked
+          ? t("No route possible due to hostilities")
+          : routeInfo?.noFuel
+            ? t("Not enough fuel. Need {need}, have {have}.")
+                .replace("{need}", String(routeInfo.noFuel.need))
+                .replace("{have}", String(routeInfo.noFuel.have))
+            : routeInfo
+              ? t("Need {days} days and {fuel} fuel")
+                  .replace("{days}", String(routeInfo.days))
+                  .replace("{fuel}", String(routeInfo.fuel))
+              : t("Route is unknown");
   const selFleetShown = selFleet != null ? fleets.find((f) => f.id === selFleet && fleetSeen(f)) : undefined;
   let sideContent: ReactNode;
   if (selFleet != null && selFleetShown) {
@@ -1288,6 +1293,8 @@ export const StarMap = ({
         pb = toScreen(b);
       const known = !!a.explored && !!b.explored;
       const ia = routeHover?.indexOf(l.a) ?? -1;
+      // the index of the route's leg along this lane (-1: not on the route)
+      const leg = ia < 0 ? -1 : routeHover?.[ia + 1] === l.b ? ia : routeHover?.[ia - 1] === l.b ? ia - 1 : -1;
       const dim = dimAt(Math.max(0, Math.min(1, 0.5 + (pa.depth + pb.depth) / 2 / (scale * 1.5))));
       // the stretch of the lane within OWNED_REACH scenario units of each end takes that star's owner colours, never past the middle
       // (no scenario scale, e.g. the settings preview: a third of the lane)
@@ -1302,7 +1309,8 @@ export const StarMap = ({
           x2: pb.px,
           y2: pb.py,
           known,
-          route: ia >= 0 && (routeHover?.[ia + 1] === l.b || routeHover?.[ia - 1] === l.b),
+          route: leg >= 0,
+          risky: leg >= 0 && !!routeInfo?.risky?.includes(leg),
           color: shadeColor(known ? "#b060ff" : "#6a3a9a", dim, mapContrast),
           width: laneWidth(mapContrast),
           reach,
@@ -1549,7 +1557,7 @@ export const StarMap = ({
                                   key="safe"
                                   role="menuitem"
                                   className="starmap__menu-item"
-                                  onClick={() => pickFleetItem("route")}
+                                  onClick={() => pickFleetItem("route", true)}
                                 >
                                   {t("Safe route")}
                                 </button>,

@@ -13,7 +13,7 @@ import {
 import { enterOrbit } from "./orbit";
 import type { AiCtx } from "./aictx";
 import { clearFleetOrders, trimRoute } from "./ordercancel";
-import { NO_EMPIRE, type Fleet, type Galaxy, type Star } from "./model";
+import { NO_EMPIRE, type Empire, type Fleet, type Galaxy, type Star } from "./model";
 import { GroupState as S } from "./model";
 
 /** The entries of the fleet menu, in the order the native builder lists them (004a51e0). "Fleet formation" (004ddafc) is not an order and is left to the UI. */
@@ -188,9 +188,16 @@ const fuelFull = (fleet: Fleet): number => Math.min(...fleet.groups.map((grp) =>
 
 /**
  * Not native: the shortest route to `target` that the fleet's range covers, refuelling on the way (a stretch between refuelling stars is at most the design range, the first one
- * at most the fuel left), with `extra` fuel added to both; the links are walked as 004aed80 walks them. Null when there is none.
+ * at most the fuel left), with `extra` fuel added to both; the links are walked as 004aed80 walks them. Null when there is none. With `pass` (the player's route orders)
+ * the route goes through the stars `pass` allows in place of 004aed80's rule (no fleets or only partner fleets); the target is always allowed.
  */
-export function fuelRoute(g: Galaxy, fleet: Fleet, target: Star, extra = 0): Star[] | null {
+export function fuelRoute(
+  g: Galaxy,
+  fleet: Fleet,
+  target: Star,
+  extra = 0,
+  pass?: (star: Star) => boolean,
+): Star[] | null {
   type Label = { star: Star; dist: number; leg: number; refuelled: boolean; prev: Label | null };
   const e = fleet.owner,
     now = fuelNow(fleet) + extra,
@@ -228,7 +235,7 @@ export function fuelRoute(g: Galaxy, fleet: Fleet, target: Star, extra = 0): Sta
       if (!cur.star.knownBy.has(e) && !to.knownBy.has(e)) {
         continue;
       }
-      if (to !== target && to.fleetOwners.size > 0 && !partnersCover(g.races[e], to.fleetOwners)) {
+      if (to !== target && (pass ? !pass(to) : to.fleetOwners.size > 0 && !partnersCover(g.races[e], to.fleetOwners))) {
         continue;
       }
       const next: Label = {
@@ -253,20 +260,37 @@ export function fuelRoute(g: Galaxy, fleet: Fleet, target: Star, extra = 0): Sta
   return null;
 }
 
-/** The route a player's route order gives the fleet: planRoute (native), else, when the range does not cover that shortest route, a longer one that refuels on the way. */
-export function playerRoute(g: Galaxy, fleet: Fleet, target: Star): Star[] | null {
-  return planRoute(g, fleet, target) ?? fuelRoute(g, fleet, target);
+/** Not native: a star where a race `hostile` names (hostileTo: at war with the player or hostile to it) has a colony or a fleet. */
+export const hostileStar =
+  (hostile: (owner: Empire) => boolean) =>
+  (star: Star): boolean =>
+    star.slots.some((sl) => hostile(sl.owner)) || [...star.fleetOwners].some(hostile);
+
+/**
+ * Not native: the route a player's route order gives the fleet, the shortest one its range covers, refuelling on the way. Natively (004aed80) the search never walks
+ * through a star with a fleet of a race that is not a partner, the rule of the AI's moves; the player picks the route, so "Shortest route" goes through any star and
+ * "Safe route" (`avoid` given) through any star `avoid` does not name (hostileStar). The target is always allowed.
+ */
+export function playerRoute(g: Galaxy, fleet: Fleet, target: Star, avoid?: (star: Star) => boolean): Star[] | null {
+  return fuelRoute(g, fleet, target, 0, playerPass(avoid));
 }
+
+/** The stars a player's route may go through: all of them, or those `avoid` does not name. */
+export const playerPass =
+  (avoid?: (star: Star) => boolean) =>
+  (star: Star): boolean =>
+    !avoid?.(star);
 
 /**
  * The route items (shortest 004dda60 / safe 004dda74): the next star click gives the fleet its route. Natively both items arm the same mode (004a7580 sets DAT_005b451a = 1
- * for both) and the pathfinder only ever walks through free or partner stars, so there is one command. True when the fleet got a route.
+ * for both) and the pathfinder only ever walks through free or partner stars; here "Safe route" passes `avoid` (hostileStar) and "Shortest route" goes anywhere
+ * (playerRoute). True when the fleet got a route.
  */
-export function orderRoute(g: Galaxy, fleet: Fleet, target: Star): boolean {
+export function orderRoute(g: Galaxy, fleet: Fleet, target: Star, avoid?: (star: Star) => boolean): boolean {
   if (target === fleet.star || fleet.route.length > 0) {
     return false;
   }
-  const route = playerRoute(g, fleet, target);
+  const route = playerRoute(g, fleet, target, avoid);
   if (!route) {
     return false;
   }

@@ -344,7 +344,7 @@ export const game = {
   talkTo: (race: number) => host.dispatch({ type: "talkTo", race })?.ok ?? false, // the race script opens its talk menu as a conversation
   answerDialog: (choice: number) => host.dispatch({ type: "answerDialog", choice }),
   fleetMenu: (fleetId: number) => host.fleetMenu(fleetId),
-  routePreview: (fleetId: number, starId: number) => host.routePreview(fleetId, starId),
+  routePreview: (fleetId: number, starId: number, safe?: boolean) => host.routePreview(fleetId, starId, safe),
   spaceportFleets: (planetId: number) => host.spaceportFleets(planetId),
   planetStats: (planetId: number) => host.planetStats(planetId),
   planetList: (sort: PlanetListSort) => host.planetList(sort),
@@ -571,8 +571,7 @@ export const game = {
 // Which buttons are on or off is decided here from raw facts the game pushes (slots, inGame, the picked scenario); the game no longer decides.
 export const canContinue = (g: { slots: Slot[] }) => g.slots.some((s) => s.date !== null); // a save exists
 export const canPickSlot = (g: { slotsMode: "save" | "load" | "new" | null; slots: Slot[] }, n: number) =>
-  g.slotsMode === "save" ||
-  g.slotsMode === "new" || (g.slotsMode === "load" && g.slots[n - 1].date !== null); // save / new game: every slot; load: only filled ones
+  g.slotsMode === "save" || g.slotsMode === "new" || (g.slotsMode === "load" && g.slots[n - 1].date !== null); // save / new game: every slot; load: only filled ones
 export const canSave = (g: { inGame: boolean }) => g.inGame; // nothing to save at the title menu
 export const canStart = (scenario: number | null) => scenario !== null; // New game needs a scenario
 

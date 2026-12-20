@@ -642,8 +642,8 @@ export function createHost(over: Partial<HostDeps> = {}) {
       return engine?.fleetMenu?.(fleetId) ?? [];
     },
     /** The route a route order to the star would give the fleet (engine.routePreview); null when unreachable. */
-    routePreview(fleetId: number, starId: number): RoutePreview | null {
-      return engine?.routePreview?.(fleetId, starId) ?? null;
+    routePreview(fleetId: number, starId: number, safe?: boolean): RoutePreview | null {
+      return engine?.routePreview?.(fleetId, starId, safe) ?? null;
     },
     /** All the player's fleets, docked or flying (engine.spaceportFleets). */
     spaceportFleets(planetId: number): FleetTableRow[] {

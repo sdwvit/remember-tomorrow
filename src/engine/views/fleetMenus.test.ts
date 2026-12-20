@@ -35,6 +35,7 @@ const map = (n: number, links: [number, number, number][], refuel: number[] = []
         fleetOwners: new Set(),
         presence: new Set(),
         fleets: [],
+        slots: [],
       }) as unknown as Star,
   );
   for (const [a, b, dist] of links) {
@@ -195,5 +196,38 @@ describe("design range", () => {
   it("is 0 without tanks, and 0 where the record gives none (fighters, large hulls)", () => {
     expect(toShipDesign(record(20000, [])).range).toBe(0);
     expect(toShipDesign(record(0, [tank])).range).toBe(0);
+  });
+});
+
+describe("player route through foreign stars", () => {
+  /** 0 -> 1 -> 3 is short, 0 -> 2 -> 3 is long; race 1 (at war with the player) has a fleet at star 1. */
+  const warMap = (detour = true) => {
+    const { g, stars } = map(4, [
+      [0, 1, 1000],
+      [1, 3, 1000],
+      ...(detour
+        ? ([
+            [0, 2, 1500],
+            [2, 3, 1500],
+          ] as [number, number, number][])
+        : []),
+    ]);
+    (g.races[0] as { enemies?: Set<number> }).enemies = new Set([1]);
+    stars[1].fleetOwners.add(1);
+    fleetAt(g, stars[0], [group(5000)]);
+    const ctx = { aiGalaxy: g, tick: 0, aiContext: () => ({ g }) } as unknown as EngineCtx;
+    const at = (safe: boolean) => fleetMenus(ctx).routePreview!(1, 3, safe);
+    return { at };
+  };
+  it("the shortest route goes through a star with a fleet at war with the player, its leg into that star marked risky", () => {
+    expect(warMap().at(false)).toMatchObject({ stars: [0, 1, 3], risky: [0] });
+  });
+  it("the safe route goes round the hostile star", () => {
+    expect(warMap().at(true)).toMatchObject({ stars: [0, 2, 3], risky: [] });
+  });
+  it("the safe route says it is blocked when only the hostile star leads there", () => {
+    const { at } = warMap(false);
+    expect(at(true)).toMatchObject({ stars: [], blocked: true });
+    expect(at(false)).toMatchObject({ stars: [0, 1, 3] });
   });
 });

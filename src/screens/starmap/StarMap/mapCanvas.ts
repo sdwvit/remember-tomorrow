@@ -29,6 +29,7 @@ export type SceneLane = {
   y2: number;
   known: boolean;
   route: boolean;
+  risky?: boolean; // a leg of the previewed route that ends at a hostile star: dashed red
   color: string;
   width: number;
   reach: number; // fraction of the lane (0..0.5) drawn in each end star's owner colours
@@ -269,7 +270,7 @@ export const drawScene = (canvas: HTMLCanvasElement, s: Scene) => {
     g.drawImage(sky, Math.round(-SKY_OVER * s.w + s.sky.sx), Math.round(-SKY_OVER * s.h + s.sky.sy));
     g.globalAlpha = 1;
   }
-  // tunnels: dashed while one end is unexplored, solid when both are known; the previewed route on top
+  // tunnels: dashed while one end is unexplored, solid when both are known; the previewed route on top, its legs into hostile stars dashed red
   for (const pass of [false, true]) {
     for (const l of s.lanes) {
       if (l.route !== pass) {
@@ -278,9 +279,9 @@ export const drawScene = (canvas: HTMLCanvasElement, s: Scene) => {
       g.beginPath();
       g.moveTo(l.x1, l.y1);
       g.lineTo(l.x2, l.y2);
-      g.strokeStyle = l.route ? "#80c8a0" : l.color;
+      g.strokeStyle = l.risky ? "#ff4040" : l.route ? "#80c8a0" : l.color;
       g.lineWidth = l.route ? 2 : l.width;
-      g.setLineDash(l.known || l.route ? [] : [3, 3]);
+      g.setLineDash(l.risky ? [6, 4] : l.known || l.route ? [] : [3, 3]);
       g.stroke();
       if (!l.route) {
         ownedEnd(g, l, l.x1, l.y1, l.x2, l.y2, l.ownersA);

@@ -12,7 +12,9 @@ import {
   cancelAutoScout,
   boardColonists,
   boardTroops,
+  hostileStar,
 } from "../ai/playerorders";
+import { hostileTo } from "../ai/playercolony";
 import { createFleet, removeFleet } from "../ai/fleetops";
 import type { ShipGroup } from "../ai/model";
 import { accepted, fail } from "./result";
@@ -39,7 +41,8 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
     if (!target) {
       return fail(ctx, "unknown-entity", `star ${String(cmd.starId)}`);
     }
-    if (!orderRoute(g, fleet, target)) {
+    const avoid = cmd.safe ? hostileStar(hostileTo(orderCtx(), g.player)) : undefined;
+    if (!orderRoute(g, fleet, target, avoid)) {
       return fail(ctx, "refused", "no route within the fleet's range");
     }
   } else if (cmd.order === "cancelRoute") {

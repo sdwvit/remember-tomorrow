@@ -67,7 +67,8 @@ export type Command =
   | { type: "saveDesign"; draft: DesignDraft } // a Constructor design becomes (or replaces by name) a player design the ship picker lists
   | { type: "deleteDesign"; name: string }
   // A player order from the fleet context menu (ai/playerorders.ts, native 004a7580 / 004a79f0). Needs the AI galaxy (createEngine ai: true), else "no-economy".
-  // "route" = shortest and safe route (one native behaviour), needs `starId`; the others act on the fleet alone.
+  // "route" = shortest route (any star on the way), needs `starId`; with `safe` the safe route (no star where a race at war with the player or hostile to it has a colony or
+  // a fleet, the target aside). The others act on the fleet alone.
   | {
       type: "fleetOrder";
       fleetId: number;
@@ -87,6 +88,7 @@ export type Command =
       starId?: StarId;
       targetFleetId?: number;
       slot?: number;
+      safe?: boolean;
     }
   // "Fleet formation" > "Split fleet" (native 004a6b30): the ships of the named designs leave the player's fleet for a new fleet at the same star; the rest stays. Both parts must be non-empty.
   | { type: "splitFleet"; fleetId: number; designs: string[]; counts?: Record<string, number> }
@@ -408,7 +410,16 @@ export type SpaceportRow = { id: number; label: string; stock?: number };
 // ---- the engine ---------------------------------------------------------------------------------------------------
 /** The route a route order would give a fleet: the star ids, the days it takes and the fuel (jump range) it needs between two refuelling stars. */
 /** noFuel: a path exists but the fleet's range does not cover it (the first stretch it cannot fly: the fuel it needs and has); stars is empty then and the order would be refused. */
-export type RoutePreview = { stars: number[]; days: number; fuel: number; noFuel?: { need: number; have: number } };
+/** stars: the route (empty when there is none); risky: the indices i of the legs stars[i] -> stars[i+1] that end at a hostile star (hostileStar); blocked: a safe route
+ *  found no way past the hostile stars though a shortest route would have one. */
+export type RoutePreview = {
+  stars: number[];
+  days: number;
+  fuel: number;
+  noFuel?: { need: number; have: number };
+  risky?: number[];
+  blocked?: boolean;
+};
 
 export interface Engine {
   dispatch(cmd: Command): CommandResult;
@@ -424,8 +435,8 @@ export interface Engine {
   /** The end of the game (victory / failure), null while it goes on. */
   gameOver?(): GameOutcome | null;
   fleetMenu?(fleetId: number): FleetMenuItem[];
-  /** The star ids of the route the "Shortest route" order would give the player fleet to the star (ai/playerorders.ts planRoute, range included); null when there is no path, noFuel set when the range falls short. */
-  routePreview?(fleetId: number, starId: number): RoutePreview | null;
+  /** The star ids of the route the "Shortest route" (or with `safe` the "Safe route") order would give the player fleet to the star (ai/playerorders.ts playerRoute, range included); null when there is no path, noFuel set when the range falls short. */
+  routePreview?(fleetId: number, starId: number, safe?: boolean): RoutePreview | null;
   /** PLANET LIST (native 0042b370): the local empire's planets as table rows in the order the sort asks for; the pick opens that planet's economy screen. Empty without an economy. */
   /** The four numbers of the economy screen with their growth per year (economy/planetStats.ts); undefined for an unknown planet or without an economy. */
   planetStats?(planetId: PlanetId): PlanetStats | undefined;

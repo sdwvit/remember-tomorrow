@@ -2098,6 +2098,7 @@
  "ui.Select destination star": "Виберіть зорю призначення",
  "ui.Select the fleet to transfer to": "Виберіть флот, у який перенести",
  "ui.Route is unknown": "Маршрут невідомий",
+ "ui.No route possible due to hostilities": "Маршрут неможливий через ворожнечу",
  "ui.Not enough fuel. Need {need}, have {have}.": "Не вистачає пального. Потрібно {need}, є {have}.",
  "ui.Need {days} days and {fuel} fuel": "Потрібно {days} днів і {fuel} пального",
  "ui.Unknown system": "Невідома система",
