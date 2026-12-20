@@ -17,58 +17,21 @@ export type PlanetRand = {
 export type PlanetGenRows = { fixed: number[][]; drawn: number[] };
 
 export function genRand(rng: MsvcRng, type: number, rows: PlanetGenRows): PlanetRand {
-  const ints = new Array<number>(12).fill(0);
+  const roll = (pct: number) => rng.rand() % 100 < pct;
   if (type < 2) {
-    for (let i = 0; i < 12; i++) {
-      ints[i] = rows.fixed[type][i];
-    }
-  } else {
-    for (let i = 0; i < 12; i++) {
-      if (i < 5) {
-        if (rng.rand() % 100 < 30) {
-          if (i !== 4 || ints[0] === 0) {
-            ints[i] = rows.drawn[i];
-          } else {
-            ints[4] = 0;
-          } // r_ESI[0x23] = 0
-        } else {
-          ints[i] = 0;
-        }
-      } else {
-        ints[i] = rows.drawn[i];
-      }
+    const m = type === 0 ? [1.3, 1.2, 1.2] : [0.7, 0.8, 0.8];
+    const [fac, fb0, fb4] = m.map((v) => (roll(50) ? v : 1));
+    return { ints: [...rows.fixed[type]], fac, fb0, fb4 };
+  }
+  const ints = [...rows.drawn];
+  for (let i = 0; i < 5; i++) {
+    // every slot draws; slot 4 is only kept when slot 0 is 0
+    if (!roll(30) || (i === 4 && ints[0] !== 0)) {
+      ints[i] = 0;
     }
   }
-  const m = [1, 1, 1];
-  const hi = (a: number, b: number, c: number): void => {
-    // rich: 50% each; poor: 50% each; values as float32 bit patterns of the exe
-    const set = (k: number, v: number) => {
-      m[k] = v;
-    };
-    for (const [k, v] of [
-      [0, a],
-      [1, b],
-      [2, c],
-    ] as const) {
-      if (rng.rand() % 100 < 50) {
-        set(k, v);
-      }
-    }
-  };
-  if (type === 0) {
-    hi(1.3, 1.2, 1.2);
-  } else if (type === 1) {
-    hi(0.7, 0.8, 0.8);
-  } else {
-    for (let k = 0; k < 3; k++) {
-      if (rng.rand() % 100 < 30) {
-        m[k] = 1.05;
-      } else if (rng.rand() % 100 < 50) {
-        m[k] = 0.95;
-      }
-    }
-  }
-  return { ints, fac: m[0], fb0: m[1], fb4: m[2] };
+  const [fac, fb0, fb4] = [0, 1, 2].map(() => (roll(30) ? 1.05 : roll(50) ? 0.95 : 1));
+  return { ints, fac, fb0, fb4 };
 }
 
 // ---- the whole constructor (g_00424250 + the item queue of g_00424db0) --------------------------------------------------------------------------
