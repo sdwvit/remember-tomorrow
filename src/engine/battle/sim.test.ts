@@ -244,4 +244,25 @@ describe("battle sim", () => {
     expect(bare.kinds).toEqual([1, 4]); // small hull hit, explosion
     expect(watch(1, 3).kinds).toContain(2); // shield flash
   });
+  it("a ready laser shoots down a rocket aimed at its ship (native 00457d40), and every shot plays its weapon's sound", () => {
+    const run = (mounts: WeaponMount[]) => {
+      const s = fight(
+        [entry(6, "Defender", 1, mounts, 1000)],
+        [entry(2, "Launcher", 1, [{ ...rocket, damage: 1, sound: "nuke" }], 1000)],
+      );
+      const names = new Set<string>();
+      for (let i = 0; i < 100; i++) {
+        for (const x of s.step(100).sounds ?? []) {
+          names.add(x.name);
+          expect(Number.isFinite(x.pos.x)).toBe(true);
+        }
+      }
+      return { names, hp: s.view().ships.find((x) => x.name === "Defender")!.hp };
+    };
+    const bare = run([]);
+    const guarded = run([{ ...beam, damage: 0, reload: 1, sound: "laser" }]);
+    expect(bare.names).toEqual(new Set(["nuke"]));
+    expect(guarded.names).toEqual(new Set(["nuke", "laser"]));
+    expect(guarded.hp).toBeGreaterThan(bare.hp); // rockets were shot down before they hit
+  });
 });

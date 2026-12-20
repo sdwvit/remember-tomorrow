@@ -26,6 +26,8 @@ export type WeaponMount = {
   weaponName?: string;
   /** The hull class the weapon is made for (its catalogue forClass: its look differs by class); absent when unknown. */
   weaponClass?: number;
+  /** The weapon's shot sound (equip CWReg Sound, played at each shot: 00471f50 / 00465090); absent = silent. */
+  sound?: string;
 };
 
 export type DesignCombat = {
@@ -63,14 +65,12 @@ export const combatOfRecord = (r: DesignRecord): DesignCombat => ({
     weaponKind: s.kindByte,
     weaponName: s.weapon.name,
     weaponClass: s.weapon.forClass,
+    ...(s.weapon.sound ? { sound: s.weapon.sound } : {}),
   })),
 });
 
-const weaponNameOf = (tech: string, forClass: number): string | undefined =>
-  EQUIPMENT.find(
-    (e) =>
-      e.class === EQUIP_WEAPON && e.tech === tech && e.forClass === forClass,
-  )?.name;
+const weaponOf = (tech: string, forClass: number) =>
+  EQUIPMENT.find((e) => e.class === EQUIP_WEAPON && e.tech === tech && e.forClass === forClass);
 
 /** The slot letters of game/designs.ts follow the read order of the record: a closest, b damage, c damage2, d range, e range2, f speed, g arcA, h kind byte, i reload, j count, k arcB. */
 export const combatOfNativeDesign = (d: Design): DesignCombat => ({
@@ -80,7 +80,9 @@ export const combatOfNativeDesign = (d: Design): DesignCombat => ({
   shieldInterval: d.s50,
   shieldPass: d.s58,
   speed: d.tail.w30,
-  mounts: d.slots.map((s) => ({
+  mounts: d.slots.map((s) => {
+    const w = s.ref ? weaponOf(s.ref.tech, s.ref.forClass) : undefined;
+    return {
     hullSlot: s.a,
     damage: s.b,
     damage2: s.c,
@@ -92,7 +94,9 @@ export const combatOfNativeDesign = (d: Design): DesignCombat => ({
     arcA: s.g,
     arcB: s.k,
     weaponKind: s.h,
-    weaponName: s.ref ? weaponNameOf(s.ref.tech, s.ref.forClass) : undefined,
+    weaponName: w?.name,
     weaponClass: s.ref?.forClass,
-  })),
+    ...(w?.sound ? { sound: w.sound } : {}),
+    };
+  }),
 });

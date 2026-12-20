@@ -31,7 +31,8 @@ import {
   type SelBox,
 } from "../battleField";
 import { spriteOf } from "../../../lib/hullSprites";
-import { useBattleMusic } from "../../../audio";
+import { player, useBattleMusic } from "../../../audio";
+import { shotVoices } from "../battleSounds";
 import { BattlePanel } from "../BattlePanel/BattlePanel";
 import { BattleReport } from "../BattleReport/BattleReport";
 import { Starfield } from "../../../ui/Starfield";
@@ -498,6 +499,12 @@ export const BattleScreen = ({
         }
         const shown = latest.current;
         const pr = projection(cam.current ?? home(), w, h, shown.arena);
+        if (shown.sounds && !preview) {
+          for (const v of shotVoices(pr, shown.fieldScale ?? 1 / 16, shown.sounds)) {
+            void player.sfx(v.url, { gain: v.gain, pan: v.pan });
+          }
+          shown.sounds = undefined; // played once, also when the next frame steps no tick
+        }
         const mc = mini.current,
           mctx = mc?.getContext("2d");
         if (mc && mctx) {

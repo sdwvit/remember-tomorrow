@@ -6,7 +6,7 @@ import type { BattleRng } from "./ship";
 import { ARENA, delta, topSpeedOf, wrapDist, wrapPos } from "./ship";
 import { createFieldGrid } from "./field";
 import type { DesignCombat } from "./combat";
-import type { BattleDamage, BattleEffect, BattleOrderKind, BattleProjectile, BattleShip, BattleShotStats, ShipId, Vec2 } from "./types";
+import type { BattleDamage, BattleEffect, BattleOrderKind, BattleProjectile, BattleShip, BattleShotStats, BattleSound, ShipId, Vec2 } from "./types";
 import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../ai/equip";
 import type { WeaponMount } from "./combat";
 import { muzzleOffset } from "./muzzle";
@@ -91,6 +91,8 @@ type Flight = {
   dir?: Vec2;
   /** The distance a straight bolt still flies before it is a miss. */
   left?: number;
+  /** A rocket a laser has fired at (native missile +1, 00457d40): no other laser takes it. */
+  claimed?: boolean;
 };
 type Beam = BattleProjectile & { life: number; left: number };
 
@@ -218,6 +220,8 @@ export type Sim = {
   retreat(s: SimShip): void;
   /** What each ship has done so far, by id (copies). */
   tallies(): Map<ShipId, ShipTally>;
+  /** The shots' sounds since the last call (and empties the list). */
+  takeSounds(): BattleSound[];
 };
 
 /** `scale`: arena units per native unit (fieldScaleOf); weapon ranges and projectile speeds are native numbers. */
@@ -235,6 +239,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   let beams: Beam[] = [];
   let effects: BattleEffect[] = [];
   let nextEffect = 1;
+  let sounds: BattleSound[] = [];
   const typeOf = (s: SimShip): number => s.typeNo ?? 0;
   const tally = new Map(ships.map((s) => [s.ship.id, newTally()]));
   const tallyOf = (s: SimShip): ShipTally => tally.get(s.ship.id)!;
@@ -564,11 +569,64 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
 
   const missileAllowed = (s: SimShip): boolean => (s.ship.missiles ?? "allow") !== "forbid";
 
+  /** 00457d40 -> 00457170: the first rocket flying at `s` that no laser has taken yet and is within `reach` (from the hull's edge, as for ships; native: Manhattan from the muzzle). */
+  const incomingRocket = (s: SimShip, reach: number): Flight | undefined =>
+    flights.find((f) => f.kind === "rocket" && f.target === s && !f.claimed && dist(s.ship.pos, f.pos) - s.radius <= reach);
+
+  const beamOf = (s: SimShip, mount: WeaponMount, from: Vec2, to: Vec2, life: number): Beam => ({
+    id: nextProjectile++,
+    side: s.ship.side,
+    kind: "beam",
+    pos: from,
+    facing: s.ship.facing,
+    to,
+    weapon: mount.weaponName ? { name: mount.weaponName, forClass: mount.weaponClass ?? 1 } : undefined,
+    age: 0,
+    life,
+    left: life,
+    count: mount.count,
+  });
+  const muzzleOf = (s: SimShip, mount: WeaponMount): Vec2 => {
+    const off = muzzleOffset(s.ship.bodyId, mount.hullSlot, s.ship.facing);
+    return off ? { x: s.ship.pos.x + off.x * scale, y: s.ship.pos.y + off.y * scale } : { ...s.ship.pos };
+  };
+  const sound = (mount: WeaponMount, at: Vec2): void => {
+    if (mount.sound) {
+      sounds.push({ name: mount.sound, pos: { ...at } });
+    }
+  };
+
+  /** Point defence (00457d40 first loop over the mounts before the rockets, 00420f80 / 00453b50): a ready laser fires at a rocket flying at its own ship
+   * instead of at a ship; the impact (004720f0, missile branch) destroys the rocket whatever the damage. Returns whether it fired.
+   * APPROXIMATION: the native impact lands a frame later and the turret must face the rocket (00453b50 arc check); ours lands at once, any facing. */
+  const defend = (s: SimShip, mount: WeaponMount, i: number): boolean => {
+    if (kindOf(mount) !== "beam") {
+      return false;
+    }
+    const rocket = incomingRocket(s, mount.range * scale);
+    if (!rocket) {
+      return false;
+    }
+    rocket.claimed = true;
+    s.reloads[i] = Math.max(1, Math.round(mount.reload / NATIVE_FRAMES_PER_TICK));
+    const from = muzzleOf(s, mount),
+      v = delta(from, rocket.pos);
+    beams.push(beamOf(s, mount, from, { x: from.x + v.x, y: from.y + v.y }, 5));
+    sound(mount, from);
+    const t = tallyOf(s);
+    t.shots.beam.fired++;
+    t.shots.beam.hit++;
+    flights = flights.filter((f) => f !== rocket);
+    effects.push({ id: nextEffect++, kind: 0, pos: { ...rocket.pos }, age: 1, half: 10 });
+    return true;
+  };
+
   const fire = (s: SimShip, target: SimShip | null): void => {
     const now = target ?? null;
+    const fleeing = s.order?.kind === "retreat"; // 00457d40 states 8 / 9 return before the weapons
     s.combat.mounts.forEach((mount, i) => {
       s.reloads[i] -= 1;
-      if (s.reloads[i] > 0 || !now) {
+      if (s.reloads[i] > 0 || fleeing || defend(s, mount, i) || !now) {
         return;
       }
       if (isMissile(mount) && !missileAllowed(s)) {
@@ -586,9 +644,9 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       const kind = kindOf(mount);
       tallyOf(s).shots[kind].fired++;
       // 00453490: the shot leaves the turret's place on the hull at the ship's heading (muzzle.ts), and is aimed at the target's centre
-      const off = muzzleOffset(s.ship.bodyId, mount.hullSlot, s.ship.facing);
-      const from = off ? { x: s.ship.pos.x + off.x * scale, y: s.ship.pos.y + off.y * scale } : { ...s.ship.pos };
+      const from = muzzleOf(s, mount);
       const weapon = mount.weaponName ? { name: mount.weaponName, forClass: mount.weaponClass ?? 1 } : undefined;
+      sound(mount, from); // 00471f50 / 00465090: the weapon's sound at each shot
       if (kind === "beam") {
         // 00471f50: a beam shows 5 frames, 10 at a big hull (body type 4 and up)
         const life = typeOf(now) < 4 ? 5 : 10;
@@ -597,19 +655,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         const v = delta(from, now.ship.pos),
           d = Math.hypot(v.x, v.y),
           back = d > 1e-9 ? Math.min(d, (widthOf(typeOf(now)) / 2) * 0.2 * scale) / d : 0;
-        beams.push({
-          id: nextProjectile++,
-          side: s.ship.side,
-          kind: "beam",
-          pos: from,
-          facing: s.ship.facing,
-          to: { x: from.x + v.x * (1 - back), y: from.y + v.y * (1 - back) },
-          weapon,
-          age: 0,
-          life,
-          left: life,
-          count: mount.count,
-        });
+        beams.push(beamOf(s, mount, from, { x: from.x + v.x * (1 - back), y: from.y + v.y * (1 - back) }, life));
         // the beam's way in on the target's hull, toward the muzzle (the flash or explosion shows there)
         const k = d > 1e-9 ? Math.min(1, now.radius / d) : 0;
         hit(s, "beam", now, damage, {
@@ -750,5 +796,10 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         },
       ]),
     );
-  return { step, projectiles, effects: effectsView, sideAlive, sinceDamage: () => tick - lastDamage, checkHoming, launch, retreat, tallies };
+  const takeSounds = (): BattleSound[] => {
+    const out = sounds;
+    sounds = [];
+    return out;
+  };
+  return { step, projectiles, effects: effectsView, sideAlive, sinceDamage: () => tick - lastDamage, checkHoming, launch, retreat, tallies, takeSounds };
 };

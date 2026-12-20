@@ -21,7 +21,15 @@ export type AudioCtxLike = {
     onended: (() => void) | null;
   };
   decodeAudioData(data: ArrayBuffer): Promise<unknown>;
+  /** Absent in contexts without stereo panning: a panned effect plays centred. */
+  createStereoPanner?(): {
+    pan: { value: number };
+    connect(n: unknown): void;
+  };
 };
+
+/** Effects sounding at once at most (the native mixer's 30 voice slots, 0046a380); more are dropped. */
+export const SFX_VOICES = 30;
 
 /** A sequence of tracks (urls). `current()` is the track to play now, `upcoming()` the one after it (already decided, so it can be preloaded),
  *  `advance()` moves on when a track ended. Its state outlives interruptions: asked for again, it plays its current track from the start. */
@@ -72,6 +80,7 @@ export const createPlayer = (deps: PlayerDeps) => {
     owner: Chooser | null;
   } | null = null;
   const decoded = new Map<string, Promise<unknown>>();
+  let voices = 0; // one-shot effects sounding now
   const schedule =
     deps.schedule ??
     ((fn, ms) => {
@@ -210,22 +219,41 @@ export const createPlayer = (deps: PlayerDeps) => {
       soundVolume = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1;
       applyVolumes();
     },
-    /** One-shot effect (not looped). */
-    sfx: async (url: string) => {
-      if (!ctx || !sfxBus || soundVolume === 0) {
+    /** One-shot effect (not looped). `gain` 0..1 scales it, `pan` -1 (left) .. 1 (right) places it; at most SFX_VOICES sound at once. */
+    sfx: async (url: string, opts: { gain?: number; pan?: number } = {}) => {
+      if (!ctx || !sfxBus || soundVolume === 0 || voices >= SFX_VOICES || opts.gain === 0) {
         return;
       }
+      voices++;
+      const done = () => {
+        voices--;
+      };
       let buffer: unknown;
       try {
         buffer = await decode(url);
       } catch (e) {
         console.warn("sfx: cannot load", url, e);
+        done();
         return;
       }
       const s = ctx.createBufferSource();
       s.buffer = buffer;
       s.loop = false;
-      s.connect(sfxBus);
+      let out: { connect(n: unknown): void } = s;
+      if (opts.gain !== undefined) {
+        const g = ctx.createGain();
+        g.gain.value = Math.max(0, Math.min(1, opts.gain));
+        out.connect(g);
+        out = g;
+      }
+      if (opts.pan !== undefined && ctx.createStereoPanner) {
+        const p = ctx.createStereoPanner();
+        p.pan.value = Math.max(-1, Math.min(1, opts.pan));
+        out.connect(p);
+        out = p;
+      }
+      out.connect(sfxBus);
+      s.onended = done;
       s.start();
     },
     pause: () => ctx?.suspend(),

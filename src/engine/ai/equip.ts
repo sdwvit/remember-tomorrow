@@ -58,6 +58,8 @@ export interface EquipItem {
   angleRange?: number | null;
   rangeEnhancement?: number | null;
   speedEnhancement?: number | null;
+  /** The shot sound's name (CWReg Sound; public/audio/sfx/weapons/<sound>.ogg); absent = silent. */
+  sound?: string;
   weightCapacity?: number | null;
   behType?: number;
   components?: number;
@@ -94,6 +96,8 @@ export interface EquipJson {
   behType?: number;
   acaf?: number;
   mountClass?: number;
+  /** CWReg Sound: the weapon's shot sound (game/SOUND/<sound>.wav, played at each shot: weapon type +0x184, 00450710). */
+  sound?: string;
 }
 
 const CLASS_OF = { WEAPON: 1, ENGINE: 2, GENERATOR: 3, ARMOUR: 4, SHIELD: 5, SPECIAL: 6 } as const;
@@ -145,6 +149,7 @@ export const equipFromJson = (j: EquipJson): EquipItem => {
       components: stat("Components") ?? 1,
       acaf: j.acaf ?? null,
       ...(j.mountClass === undefined ? {} : { mountClass: j.mountClass }),
+      ...(j.sound ? { sound: j.sound } : {}),
     });
   } else if (cls === EQUIP_ENGINE) {
     item.output = stat("Output") ?? undefined;

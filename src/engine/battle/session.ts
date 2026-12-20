@@ -615,7 +615,8 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     ) {
       select(selected, false);
     }
-    return view();
+    const sounds = sim.takeSounds();
+    return sounds.length ? { ...view(), sounds } : view();
   };
   return { view, command, step, debug: () => ({ oddsWeighed, lastOdds, lastOddsTick }) };
 };

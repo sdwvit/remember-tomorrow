@@ -97,6 +97,13 @@ export type BattleProjectile = {
   trail?: Vec2[];
 };
 
+/** A shot's sound (the weapon's CWReg Sound, played where it was fired: 00471f50 / 00465090 -> 0046a380). */
+export type BattleSound = {
+  /** The sound's name: public/audio/sfx/weapons/<name>.ogg. */
+  name: string;
+  pos: Vec2;
+};
+
 /** What a hit or a kill leaves on the field for a moment (native explosion list, 0047a2b0 / 0047a2f0 / 0047a4e0, drawn by 0047a470).
  * kind 0 rocket hit on a bare hull, 1 shot or beam hit on a bare hull, 2 hit on a shielded ship (a shield flash), 4 ship destroyed. */
 export type BattleEffect = {
@@ -175,6 +182,8 @@ export type BattleView = {
   effects?: BattleEffect[];
   /** Arena units per native unit (sim.ts fieldScaleOf): the screen sizes native-sized effects with it. Absent = 1/16. */
   fieldScale?: number;
+  /** The shots fired during the `step` call that returned this view, for the screen to play; absent = none (view() never carries them). */
+  sounds?: BattleSound[];
   /** Races fighting on each side (allies share a side). */
   sides: { player: number[]; enemy: number[] };
   /** Ids the player currently has selected (the engine keeps the selection so a reload of the view does not lose it). */
