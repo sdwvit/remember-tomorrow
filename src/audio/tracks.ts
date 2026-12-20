@@ -3,12 +3,12 @@
 // end-of-song callback DAT_005b4544, pump 0x00489560):
 //  - every ordinary screen (main menu, star map, tech, constructor, economy, diplomacy list): ONE continuous list ORDINARY_TRACKS = rif11, rif12, rif16, rif18, rif20,
 //    random, never the same track twice in a row (the native game-start pick 0x004aa0c0), the next pick starts when a song ends; it goes on across screens.
-//  - a battle: BATTLE_TRACKS = rif06, earth, intro2, rif07, rif09, rif21; ONE random track for the whole battle, looped, never the same as the previous battle's.
+//  - a battle: BATTLE_TRACKS = rif06, earth, intro2, rif07, rif09, rif21, rif22; ONE random track for the whole battle, looped, never the same as the previous battle's.
 //  - an open diplomatic audience: that empire's theme (table RACE_TRACK; native 0x00433320 / 0x00433690, table 0x4e1558), looped; the list goes on afterwards.
 //  - game over: "failure" / "victory", looped until a click (native 0x004bf75b / 0x004bf898).
 //  - a new song replaces the old at once (0x00489630 stops it first): no crossfade. Gap 5 s: user request, native has none (TRACK_GAP_SECONDS, after a track that
 //    ended by itself in the list; not for looped tracks; a mode change plays at once).
-// Note: natively the six BATTLE_TRACKS are the main menu's shuffle (table 0x4defd4, rand among those not yet played, 0x00469c60) and there is no battle music;
+// Note: natively rif06..rif21 of BATTLE_TRACKS are the main menu's shuffle (table 0x4defd4, rand among those not yet played, 0x00469c60) and there is no battle music;
 // the user calls them the battle list, so that is what they are here.
 // The rng is injectable (Math.random by default) so tests are deterministic.
 import { RACES } from "../engine/races";
@@ -28,6 +28,7 @@ export const TRACK_KEYS = [
   "rif07",
   "rif09",
   "rif21",
+  "rif22",
   "rif11",
   "rif12",
   "rif16",
@@ -38,8 +39,10 @@ export const TRACK_KEYS = [
 ] as const;
 export type TrackKey = (typeof TRACK_KEYS)[number];
 
+// rif22 is a user-added track, shipped as .opus (Ogg Opus); the rest are .ogg
+const TRACK_EXT: Partial<Record<TrackKey, string>> = { rif22: "opus" };
 export const trackUrl = (key: TrackKey): string =>
-  assetUrl(`/audio/music/${key}.ogg`);
+  assetUrl(`/audio/music/${key}.${TRACK_EXT[key] ?? "ogg"}`);
 
 // race name as the scenarios write it (cp1251 names, store.playerRace) -> its theme; Humans play the Earth theme
 export const RACE_TRACK: Record<string, TrackKey> = Object.fromEntries(
@@ -64,6 +67,7 @@ export const BATTLE_TRACKS: readonly TrackKey[] = [
   "rif07",
   "rif09",
   "rif21",
+  "rif22",
 ];
 
 /** The ordinary list (native 0x004aa0c0): a random track of `keys`, never the same as the one before. Decided one step ahead, so it can be preloaded. */

@@ -104,7 +104,7 @@ describe("track table", () => {
     expect(Object.values(RACE_TRACK).every((k) => (TRACK_KEYS as readonly string[]).includes(k))).toBe(true);
     expect(trackUrl("intro2")).toBe("/audio/music/intro2.ogg");
     expect(ORDINARY_TRACKS).toEqual(["rif11", "rif12", "rif16", "rif18", "rif20"]);
-    expect(BATTLE_TRACKS).toEqual(["rif06", "earth", "intro2", "rif07", "rif09", "rif21"]);
+    expect(BATTLE_TRACKS).toEqual(["rif06", "earth", "intro2", "rif07", "rif09", "rif21", "rif22"]);
   });
 });
 
