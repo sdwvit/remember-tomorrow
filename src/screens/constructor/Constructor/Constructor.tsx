@@ -23,6 +23,7 @@ import {
   type PlacedItem,
   validateDecks,
   type PlaceFailure,
+  hullById,
 } from "../../../engine/ai/designeditor";
 import { designFileName, designToFile, parseDesignFile } from "../../../game/designFile";
 import { loadDesignData, loadCells, emptyDraft, itemOf, withArmour, type DesignData, type Draft } from "../../../game/designData";
@@ -861,9 +862,21 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         add(`${T} / (${P} × ${W} × ${A})`, thrust, pw * w * area);
         break;
       }
-      case "ARMOUR":
-        add(`${t("DamageCapacity")} / ${W}`, it.stats.DamageCapacity ?? 0, w);
+      case "ARMOUR": {
+        // armour covers the whole hull: tallies[0] units of it, each worth DamageCapacity * mulA hit points and weight * mulB (createDesign sumItems)
+        const body = hullById(draft.bodyId),
+          units = body?.tallies[0] ?? 0,
+          hp = (it.stats.DamageCapacity ?? 0) * (body?.mulA ?? 1),
+          unitW = w * (body?.mulB ?? 1);
+        out.push([t("Hit Points per armor unit"), hp]);
+        if (body) {
+          out.push([t("Armor units on this hull"), units]);
+          out.push([t("Total Armor"), Math.trunc(units * hp)]);
+          out.push([t("Total Weight"), units * unitW]);
+        }
+        add(`${t("Hit Points")} / ${W}`, hp, unitW);
         break;
+      }
       case "SHIELD": {
         const C = t("DamageCapacity"),
           cap = it.stats.DamageCapacity ?? 0;
@@ -1312,7 +1325,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             <dd>{`${t("Power")}: ${num(prevItem.power)}`}</dd>
             <dd>{`${t("Weight")}: ${num(prevItem.weight)}`}</dd>
             {Object.entries(prevItem.stats)
-              .filter(([k]) => ukOf(k) !== undefined)
+              .filter(([k]) => ukOf(k) !== undefined && !(k === "DamageCapacity" && prevItem.kind === "ARMOUR"))
               .map(([k, v]) => (
                 <dd key={k}>{`${t(k === "Output" && prevItem.kind === "ENGINE" ? "Thrust" : k)}: ${num(v)}`}</dd>
               ))}
