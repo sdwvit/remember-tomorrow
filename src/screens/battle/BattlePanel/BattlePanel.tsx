@@ -182,29 +182,6 @@ export const BattlePanel = ({
   return (
     <div className="battlepanel" data-testid="battle-panel">
       <div className="battlepanel__body">
-        {/* the command card (commandCard.ts): four keyboard rows, staggered like the keys; each cell shows its key, its hotkey */}
-        <div className="battlepanel__card-grid">
-          {CARD_ROWS.map((row, r) => (
-            <div key={row} className={`battlepanel__keyrow${r === 0 ? " battlepanel__keyrow--numbers" : ""}`} style={{ "--shift": ROW_SHIFT[r] } as React.CSSProperties}>
-              {[...row].map((k) => {
-                const c = card[k];
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    className={`battlepanel__key${c?.selected ? " is-selected" : ""}${held === k && c && !c.disabled ? " is-pressed" : ""}`}
-                    disabled={!c || c.disabled}
-                    onClick={(e) => c?.run(e.shiftKey)}
-                    title={c?.disabled && c.hint ? t(c.hint) : c?.about ? t(c.about) : c?.label ? t(c.label) : undefined}
-                  >
-                    <span className="battlepanel__keycap">{k}</span>
-                    {c?.label && <span className="battlepanel__keylabel">{t(c.label)}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
         <div className="battlepanel__title">
           <Text bold>{t("Your ships")}</Text>
         </div>
@@ -229,6 +206,29 @@ export const BattlePanel = ({
             }}
           />
         </div>
+      </div>
+      {/* the command card (commandCard.ts): four keyboard rows, staggered like the keys; each cell shows its key, its hotkey */}
+      <div className="battlepanel__card-grid">
+        {CARD_ROWS.map((row, r) => (
+          <div key={row} className={`battlepanel__keyrow${r === 0 ? " battlepanel__keyrow--numbers" : ""}`} style={{ "--shift": ROW_SHIFT[r] } as React.CSSProperties}>
+            {[...row].map((k) => {
+              const c = card[k];
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  className={`battlepanel__key${c?.selected ? " is-selected" : ""}${held === k && c && !c.disabled ? " is-pressed" : ""}`}
+                  disabled={!c || c.disabled}
+                  onClick={(e) => c?.run(e.shiftKey)}
+                  title={c?.disabled && c.hint ? t(c.hint) : c?.about ? t(c.about) : c?.label ? t(c.label) : undefined}
+                >
+                  <span className="battlepanel__keycap">{k}</span>
+                  {c?.label && <span className="battlepanel__keylabel">{t(c.label)}</span>}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );

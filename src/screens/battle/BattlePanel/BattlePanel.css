@@ -71,6 +71,7 @@
 /* the command card: staggered keyboard rows of 6 keys, each indented --shift keys as on a keyboard (the widest, ZXCVBN, fills the card);
    the number row's 10 keys fill the card */
 .battlepanel__card-grid {
+  flex: none; /* pinned under the scrolling body */
   container-type: inline-size; /* cqw: the card's width, the same in every row whatever its indent */
   --cell: calc((100cqw - 5 * 3px) / 7.25);
   display: flex;
