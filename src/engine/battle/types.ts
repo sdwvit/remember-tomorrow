@@ -197,6 +197,8 @@ export type BattleView = {
   groups?: ShipId[][];
   /** True when the player may still order a retreat (a retreat link exists). */
   canRetreat: boolean;
+  /** Real ms until the fight times out and both sides disengage (the sooner of the 20-minute cap and the 5-minute no-damage stalemate). Absent = no clock. */
+  timeLeft?: number;
   /** Null while the fight goes on. */
   result: BattleResult | null;
 };

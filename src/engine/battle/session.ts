@@ -293,6 +293,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     deployment,
     deployZone: deployment ? { ...zone } : null,
     canRetreat: setup.canRetreat && result === null && playerIds(canFlee).length > 0,
+    timeLeft: Math.max(0, Math.min(BATTLE_MS - ran, STALEMATE_MS - (ran - damagedAt))),
     result,
   });
 

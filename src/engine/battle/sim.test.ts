@@ -232,7 +232,9 @@ describe("battle sim", () => {
     s.command({ type: "pause", paused: false });
     expect(s.step(70000).result).toBeNull(); // far past the old tick caps
     clock += STALEMATE_MS - 1;
-    expect(s.step(10).result).toBeNull();
+    const v = s.step(10);
+    expect(v.result).toBeNull();
+    expect(v.timeLeft).toBe(1); // the stalemate clock is the sooner of the two
     clock += 1;
     expect(s.step(1).result?.outcome).toBe("retreated");
   });
@@ -253,6 +255,7 @@ describe("battle sim", () => {
       v = s.step(10); // a real second per step, hits all along
     }
     expect(v.result).toBeNull();
+    expect(v.timeLeft).toBe(2000); // the 20-minute cap, not the stalemate clock, is the sooner now
     clock = BATTLE_MS;
     expect(s.step(1).result?.outcome).toBe("retreated");
   });

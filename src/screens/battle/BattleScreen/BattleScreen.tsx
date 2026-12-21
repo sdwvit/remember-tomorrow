@@ -50,6 +50,11 @@ const RETREAT_ASK_MS = 4000; // how long the Retreat key waits for Shift + Y
 const HUD_MS = 100; // the HUD (bars, panel, footer) re-renders at most this often while the fight runs; the field is drawn every frame
 const LINGER_MS = 1500; // real time the field stays on after the fight ends, before the outcome dialog
 const SPEEDS = [1, 2, 4, 8, 16] as const;
+/** Real ms as m:ss, rounded up so the clock shows 0:00 only when time is out. */
+const clockOf = (ms: number): string => {
+  const sec = Math.ceil(ms / 1000);
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+};
 const speedOf = (v: number): (typeof SPEEDS)[number] => SPEEDS.find((f) => f === v) ?? 1;
 
 // the pan step along one axis: `neg` key pans +d, `pos` key pans -d, anything else 0
@@ -624,8 +629,6 @@ export const BattleScreen = ({
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [session]);
-  const alive = (side: BattleShip["side"]) =>
-    ships.filter((s) => s.side === side && s.action !== "destroyed" && !s.docked && !s.retreated).length;
   const raceColor = useGame((g) => raceByName(g.playerRace)?.color); // the hotkey keys and the sliders take the player's race colour
   const bars = strengthBars(view),
     pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
@@ -664,7 +667,10 @@ export const BattleScreen = ({
           <Text size={20} bold className="battle__star-name">
             {t("Battle at {0}").replace("{0}", t(view.starName))}
           </Text>
-          <Text size={16}>{`${alive("player")} : ${alive("enemy")}`}</Text>
+          {/* time until the fight times out (20 minutes in all, or 5 without damage) */}
+          <Text size={16}>
+            {clockOf(view.timeLeft ?? 0)}
+          </Text>
         </div>
       )}
       <div className="battle__stage">
