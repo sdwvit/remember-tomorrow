@@ -97,7 +97,7 @@
   accent-color: #7dff7d;
 }
 .battle__slider > .text:last-child {
-  min-width: 5ch;
+  min-width: 7ch;
 }
 .battle--preview {
   grid-template-columns: minmax(0, 1fr) auto;

@@ -83,10 +83,17 @@ describe("battle screen", () => {
     expect(s.view().paused).toBe(true);
     expect(cmds).toContainEqual({ type: "speed", factor: 2 });
     const slider = screen.getByLabelText("Speed") as HTMLInputElement;
-    expect(slider.value).toBe("1"); // x2: the second of the 5 steps
+    expect(slider.value).toBe("0"); // paused: the 0x stop
+    expect(screen.getByText("Paused")).toBeTruthy();
+    fireEvent.keyDown(window, { key: " ", code: "Space" }); // Space resumes at the chosen speed
+    expect(s.view().paused).toBe(false);
+    expect(slider.value).toBe("2"); // x2: the second of the 5 speeds after Paused
     expect(screen.getByText("x2")).toBeTruthy();
-    fireEvent.change(slider, { target: { value: "4" } });
+    fireEvent.change(slider, { target: { value: "0" } }); // the 0x stop pauses
+    expect(s.view().paused).toBe(true);
+    fireEvent.change(slider, { target: { value: "5" } }); // a speed unpauses
     expect(cmds).toContainEqual({ type: "speed", factor: 16 });
+    expect(s.view().paused).toBe(false);
     expect(screen.getByText("x16")).toBeTruthy();
     fireEvent.keyDown(window, { key: "-" }); // - slows down, = speeds up
     expect(screen.getByText("x8")).toBeTruthy();
@@ -144,7 +151,7 @@ describe("battle screen", () => {
     clickWorld(900, 200); // select 1, attack 3
     clickWorld(100, 400);
     clickWorld(900, 400); // select 2, attack 4
-    fireEvent.click(btn("Play"));
+    fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "1" } }); // x1 plays
     act(() => {
       vi.advanceTimersByTime(1000);
     });

@@ -39,7 +39,7 @@ import { BattleReport } from "../BattleReport/BattleReport";
 import { Starfield } from "../../../ui/Starfield";
 
 // The tactical battle screen (RT-190). Native HUD (0046b3b0 loads images/bt/*): a top bar, the playfield in the middle,
-// a footer with pause / speed / zoom (Hold and Retreat are on the command card, Q and Y). It only reads a BattleView and sends BattleCommands (engine/battle/types.ts); the session runs the sim.
+// a footer with speed (0x is paused) / zoom (Hold and Retreat are on the command card, Q and Y). It only reads a BattleView and sends BattleCommands (engine/battle/types.ts); the session runs the sim.
 // The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with own ships selected to attack it (with none, the click selects the enemy ship; a drag box over both sides keeps only the player's), click or drag-box empty space to clear the selection (shift keeps it). Right click with own ships selected: on one of them opens the command panel, on an enemy ship or empty space puts that attack / move on top of their orders (they resume the old ones after).
 
 const TICK_MS = 1000 / NATIVE_FPS; // real time a sim tick (one native frame) takes at speed 1; the animation frame loop steps the sim as many ticks as are due
@@ -174,6 +174,17 @@ export const BattleScreen = ({
   const setSpeedTo = (f: (typeof SPEEDS)[number]) => {
     setSpeed(f);
     session.command({ type: "speed", factor: f });
+  };
+  // the speed slider: 0 is Paused (0x), then the SPEEDS; a speed also unpauses, and Space resumes at the last speed
+  const speedPos = () => (view.paused ? 0 : SPEEDS.indexOf(speed) + 1);
+  const slideSpeed = (pos: number) => {
+    const p = Math.max(0, Math.min(SPEEDS.length, pos));
+    if (p === 0) {
+      send({ type: "pause", paused: true });
+      return;
+    }
+    setSpeedTo(SPEEDS[p - 1]);
+    send({ type: "pause", paused: false });
   };
   // the command card: drawn by the panel, run on its keys whether or not the panel is open
   const card = commandCard({ view, send, armed, setArmed, page, setPage, creating, setCreating, speed, setSpeed: setSpeedTo });
@@ -642,31 +653,23 @@ export const BattleScreen = ({
       )}
       {!preview && (
         <div className="battle__footer">
-          {view.deployment ? (
+          {view.deployment && (
             <PlateButton w={96} h={34} onPress={() => send({ type: "start" })}>
               {t("Start")}
             </PlateButton>
-          ) : (
-            <PlateButton w={96} h={34} onPress={() => send({ type: "pause", paused: !view.paused })}>
-              {t(view.paused ? "Play" : "Pause")}
-            </PlateButton>
           )}
-          <label className="battle__slider" onWheel={(e) => sliderWheel(e, faster)}>
+          <label className="battle__slider" onWheel={(e) => sliderWheel(e, (dir) => slideSpeed(speedPos() + dir))}>
             <Text size={16}>{t("Speed")}</Text>
             <input
               type="range"
               min={0}
-              max={SPEEDS.length - 1}
+              max={SPEEDS.length}
               step={1}
-              value={SPEEDS.indexOf(speed)}
+              value={speedPos()}
               aria-label={t("Speed")}
-              onChange={(e) => {
-                const f = SPEEDS[Number(e.target.value)];
-                setSpeed(f);
-                session.command({ type: "speed", factor: f });
-              }}
+              onChange={(e) => slideSpeed(Number(e.target.value))}
             />
-            <Text size={16}>{`x${speed}`}</Text>
+            <Text size={16}>{view.paused ? t("Paused") : `x${speed}`}</Text>
           </label>
           <label className="battle__slider" onWheel={(e) => sliderWheel(e, zoomBy)}>
             <Text size={16}>{t("Zoom")}</Text>

@@ -148,6 +148,7 @@ describe("battle command panel", () => {
   it("1 / 2 / 3 set the speed to x1 / x4 / x16", () => {
     const s = stubBattle();
     render(<BattleScreen session={s} onFinish={() => {}} />);
+    fireEvent.keyDown(window, { key: " ", code: "Space" }); // play: the speed label reads Paused while paused
     fireEvent.keyDown(window, { key: "3" });
     expect(screen.getByText("x16")).toBeTruthy();
     fireEvent.keyDown(window, { key: "2" });
