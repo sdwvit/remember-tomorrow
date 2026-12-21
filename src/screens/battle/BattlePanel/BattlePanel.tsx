@@ -219,6 +219,14 @@ export const BattlePanel = ({
       </div>
       {/* the command card (commandCard.ts): four keyboard rows, staggered like the keys; each cell shows its key, its hotkey */}
       <div className="battlepanel__card-grid">
+        {onClose && (
+          <div className="battlepanel__keyrow battlepanel__keyrow--numbers" style={{ "--shift": 0 } as React.CSSProperties}>
+            <button type="button" className="battlepanel__key" onClick={onClose} title={t("Close")}>
+              <span className="battlepanel__keycap">Esc</span>
+              <span className="battlepanel__keylabel">{t("Close")}</span>
+            </button>
+          </div>
+        )}
         {CARD_ROWS.map((row, r) => (
           <div key={row} className={`battlepanel__keyrow${r === 0 ? " battlepanel__keyrow--numbers" : ""}`} style={{ "--shift": ROW_SHIFT[r] } as React.CSSProperties}>
             {[...row].map((k) => {
