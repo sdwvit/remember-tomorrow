@@ -178,7 +178,7 @@ export class Interpreter {
 
   /** Browser RNG behind an injectable source (the native rand() order is not reproduced). */
   constructor(
-    private readonly gen: RtqGen,
+    readonly gen: RtqGen,
     private readonly host: ScriptEngineState,
     private readonly random: () => number = Math.random,
     private readonly dialog?: ScriptDialog,
@@ -206,11 +206,6 @@ export class Interpreter {
   /** Whether the VM is between statements: no method frame, no parked conversation, no run waiting (the this-stack is state: the startup leaves entries on it). Only then is the world plain data. */
   get idle(): boolean {
     return this.frames.length === 0 && this.parked === null && this.waiting.length === 0;
-  }
-
-  /** Every ScriptNode of the loaded script by a stable index (the tree is parsed from the same text on load, so the index names the same node). */
-  nodeTable(): ScriptNode[] {
-    return scriptNodeTable(this.gen);
   }
 
   /** The mutable world as one plain object (maps and sets included; trigger patterns and bodies are ScriptNodes of the loaded script, kept out by the caller's codec). */
@@ -1436,19 +1431,8 @@ export class Interpreter {
     if (node.type === Kind.add) {
       return [];
     }
-    if (node.type === Kind.string) {
-      // a bare literal (no eventPattern wrapper): its text is the pattern, read by patternText as a childless pattern
-      return [node];
-    }
-    // any other expression: a computed pattern, its text calculated when matched
-    let wrapped = this.wrappedPatterns.get(node);
-    if (!wrapped) {
-      wrapped = { type: Kind.eventPattern, value: 0, children: [node] };
-      this.wrappedPatterns.set(node, wrapped);
-    }
-    return [wrapped];
+    return unported(`event pattern kind ${node.type}`);
   }
-  private readonly wrappedPatterns = new WeakMap<ScriptNode, ScriptNode>();
 
   /** Calculate case 3 (00447ae0): weights are the children of the first child; the choice is sticky until the optional second child's event fires. */
   private weightedChoice(node: ScriptNode): number {

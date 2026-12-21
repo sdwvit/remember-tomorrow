@@ -9,6 +9,7 @@ import type { ResearchView } from "../types";
 import type { TickOutTables } from "../economy/tickOutput";
 import { scriptNodeTable } from "../ai/vm/interp";
 import type { RtqGen } from "../ai/vm/rtqgen";
+import type { ScriptNode } from "../nativeTypes";
 import { decodeGraph, encodeGraph, type EncodedGraph, type GraphOpts } from "./graph";
 
 /** Bump when a field of the state changes shape; a save of another version loads as a best-effort replay of its command log, if it carries one. */
@@ -42,15 +43,44 @@ export type RestoredState = {
 
 export type StateSnapshot = { version: number; graph: EncodedGraph; hasVm: boolean };
 
-const codec = (nodes: ReturnType<typeof scriptNodeTable>): GraphOpts => {
-  const index = new Map(nodes.map((n, i) => [n, i]));
+/**
+ * Keys of the script's nodes, stable across edits of other rules: `p<rule id>.<i>` is the i-th node (depth first) of rule <id>, `t<top>.<i>` the i-th node of
+ * top node <top> outside every rule. A script edit then moves only the keys inside the edited rule. (Saves before this keyed every node by its index in the
+ * whole script, `n<i>`: any edit of the script moved the keys of everything after it, and such a save loads only with the script it was made with.)
+ */
+export const scriptNodeKeys = (gen: RtqGen): Map<ScriptNode, string> => {
+  const keys = new Map<ScriptNode, string>();
+  const walk = (root: ScriptNode, prefix: string): void => {
+    let i = 0;
+    const visit = (n: ScriptNode): void => {
+      if (keys.has(n)) {
+        return;
+      }
+      keys.set(n, `${prefix}.${i++}`);
+      n.children.forEach(visit);
+    };
+    visit(root);
+  };
+  gen.phrases.forEach((p, id) => p && walk(p, `p${id}`));
+  gen.tops.forEach((t, i) => walk(t.node, `t${i}`));
+  return keys;
+};
+
+const codec = (gen: RtqGen | null): GraphOpts => {
+  const keys = gen ? scriptNodeKeys(gen) : new Map<ScriptNode, string>();
+  let byKey: Map<string, ScriptNode> | undefined;
+  let legacy: ScriptNode[] | undefined;
   return {
     classes: { EconPlanet },
-    external: (o) => {
-      const i = index.get(o as never);
-      return i === undefined ? undefined : `n${i}`;
+    external: (o) => keys.get(o as ScriptNode),
+    resolve: (key) => {
+      if (key.startsWith("n")) {
+        legacy ??= gen ? scriptNodeTable(gen) : [];
+        return legacy[Number(key.slice(1))];
+      }
+      byKey ??= new Map([...keys].map(([n, k]) => [k, n]));
+      return byKey.get(key) as ScriptNode;
     },
-    resolve: (key) => nodes[Number(key.slice(1))],
   };
 };
 
@@ -86,7 +116,7 @@ export function dumpState(ctx: EngineCtx): StateSnapshot {
   return {
     version: SNAPSHOT_VERSION,
     hasVm: !!world,
-    graph: encodeGraph(roots, codec(world ? world.vm.nodeTable() : [])),
+    graph: encodeGraph(roots, codec(world ? world.vm.gen : null)),
   };
 }
 
@@ -120,7 +150,7 @@ export const fixFuelRanges = (g: Galaxy): void => {
 };
 
 export function loadState(s: StateSnapshot, gen: RtqGen | null): Omit<RestoredState, "commands"> {
-  const r = decodeGraph(s.graph, codec(gen ? scriptNodeTable(gen) : [])) as Record<string, never>;
+  const r = decodeGraph(s.graph, codec(gen)) as Record<string, never>;
   fixFuelRanges(r.galaxy);
   return {
     galaxy: r.galaxy,
