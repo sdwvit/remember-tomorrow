@@ -132,6 +132,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
     fleets: liveFleets(ctx),
     ...(ctx.gameOver ? { gameOver: ctx.gameOver } : {}),
     playerDesigns: playerDesignViews(ctx),
+    hiddenStockDesigns: [...(ctx.aiGalaxy?.hiddenStockDesigns ?? [])],
     events: eventViews(ctx),
     notifications: Object.fromEntries(MESSAGE_KINDS.map((k) => [k, notificationOn(ctx.galaxy, k)])),
     pausedByEvent: ctx.galaxy.messages.pausedBy,

@@ -272,6 +272,7 @@ export type Galaxy = {
   fleetCounter: number; // DAT_004dd5c4 ("N%i" fleet names, +2 per created fleet)
   loading: boolean; // DAT_005b4522 true only while a saved game is loaded
   designs: (ShipDesign | null)[]; // DAT_005e13a0 race design table, DESIGNS_PER_RACE (0x2a) entries per race, index = race*0x2a + type*6 + sub; entries are created lazily by 00494df0
+  hiddenStockDesigns?: string[]; // stock designs ("<bodyId>/<name>") the player deleted in the Constructor: it lists them no more (deleteDesign with bodyId hides, saveDesign of the same name and hull shows again)
   playerDesigns?: ShipDesign[]; // the local player's own designs made in the Constructor (not in the race table; the project window's ship picker lists them), see playerdesign.ts
   valueTick: number; // DAT_004ddc30 the tick of the last 004965f0 slot-value refresh (starts at -1, so the first call refreshes)
   rel: { stamp: number[]; value: number[] }; // DAT_005b4b38 / DAT_005b4b3c per empire: tick of the cached "GET RELATIONS VALUE" and the value (stamp starts at -1)

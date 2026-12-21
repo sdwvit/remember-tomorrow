@@ -65,7 +65,7 @@ export type Command =
     } // a row of "Project choice" (native 00429fa0) + the id picked in its second window; count = ships of the ship picker
   | { type: "cancelProject"; planetId: number; index: number } // the second click on a selected row of the planet's queue (native 00428bd0): index = QueueRow.index
   | { type: "saveDesign"; draft: DesignDraft; ifMissing?: boolean } // a Constructor design becomes (or replaces by name) a player design the ship picker lists; ifMissing: only when no player design has that name
-  | { type: "deleteDesign"; name: string }
+  | { type: "deleteDesign"; name: string; bodyId?: number } // bodyId: the stock design of that name and hull is hidden from the Constructor too
   // A player order from the fleet context menu (ai/playerorders.ts, native 004a7580 / 004a79f0). Needs the AI galaxy (createEngine ai: true), else "no-economy".
   // "route" = shortest route (any star on the way), needs `starId`; with `safe` the safe route (no star where a race at war with the player or hostile to it has a colony or
   // a fleet, the target aside). The others act on the fleet alone.
@@ -347,6 +347,7 @@ export type Snapshot = {
   research?: ResearchView; // undefined until the tech state is bundled
   /** The game ended: the player's race is gone (failure) or is the last one standing (victory). Native: the end screens of 004bf510; time stops, the screen shows the story text and the player's click ends the game. */
   gameOver?: GameOutcome | null;
+  hiddenStockDesigns?: string[]; // stock designs ("<bodyId>/<name>") the player deleted: the Constructor leaves them out
   playerDesigns: PlayerDesignView[]; // the local player's Constructor designs in creation order (saveDesign adds / replaces by name, deleteDesign removes); empty without an AI galaxy
   events: EventView[]; // the message journal, oldest first (at most 1024)
   notifications: Record<number, boolean>; // per message kind (NOTIFICATIONS): true = a posted message of the kind pauses the game (setNotification, default on); every message is logged anyway

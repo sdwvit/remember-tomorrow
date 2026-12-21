@@ -169,6 +169,7 @@ export const useGame = create<{
   notifications: Record<number, boolean>; // snapshot.notifications: per message kind, pause the game when posted (Settings > Notifications)
   events: EventView[]; // snapshot.events: the message journal, oldest first
   pausedByEvent: number | null; // snapshot.pausedByEvent: id of the journal event that stopped the clock (its kind has the pause setting on); the journal opens on it
+  hiddenStockDesigns: string[]; // snapshot.hiddenStockDesigns: stock designs ("<bodyId>/<name>") deleted in the running game
   playerDesigns: PlayerDesignView[]; // snapshot.playerDesigns: the Constructor designs stored in the running game
   journalOpen: boolean;
   techFocus?: string; // a tech id the journal sends the Tech screen to: its applied science opens with the tech selected; the screen clears it
@@ -228,6 +229,7 @@ export const useGame = create<{
   events: [] as EventView[],
   pausedByEvent: null as number | null,
   playerDesigns: [] as PlayerDesignView[],
+  hiddenStockDesigns: [] as string[],
   journalOpen: false,
   mapFocusN: 0,
   gameOver: null as GameOutcome | null,

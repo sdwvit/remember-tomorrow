@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -127,6 +127,21 @@ describe("Constructor", () => {
         name: "My ship",
       }),
     ).toBeNull();
+  });
+  it("deletes a stock design: it stays gone after a reload, saving one of its name and hull brings it back", async () => {
+    const { unmount } = render(<Constructor />);
+    const user = userEvent.setup();
+    await user.dblClick(await screen.findByRole("option", { name: "Fighter" }));
+    const list = () => within(screen.getByRole("listbox"));
+    await user.click(await list().findByRole("option", { name: "Fighter" }));
+    await user.click(screen.getByText("Delete"));
+    await user.click(screen.getByText("Delete?"));
+    await waitFor(() => expect(list().queryByRole("option", { name: "Fighter" })).toBeNull());
+    unmount();
+    render(<Constructor />);
+    await user.dblClick(await screen.findByRole("option", { name: "Fighter" }));
+    await screen.findByText("Prototype");
+    expect(list().queryByRole("option", { name: "Fighter" })).toBeNull();
   });
   it("draws its frame in CSS: steel panels, no picture, every widget laid out by a grid or flex panel", async () => {
     render(<Constructor />);

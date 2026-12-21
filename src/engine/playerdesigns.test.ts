@@ -261,4 +261,21 @@ describe("the player's Constructor designs in the engine", () => {
     expect(e.snapshot().playerDesigns.map((d) => d.name)).toEqual(STOCK);
     expect(itemOf(decks[0][0])).toBeDefined();
   });
+
+  it("a deleted stock design is hidden (kept in the save) until one of its name and hull is saved again", () => {
+    const { e } = start();
+    const stock = e.snapshot().playerDesigns.find((d) => d.name === "Battle corvette")!;
+    expect(e.dispatch({ type: "deleteDesign", name: stock.name, bodyId: stock.bodyId }).ok).toBe(true);
+    const key = `${stock.bodyId}/${stock.name}`;
+    expect(e.snapshot().hiddenStockDesigns).toEqual([key]);
+    expect(e.snapshot().playerDesigns.some((d) => d.name === stock.name)).toBe(false);
+    const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));
+    expect(back.snapshot().hiddenStockDesigns).toEqual([key]);
+    // the browser's designs joining the game do not bring it back
+    const draft = { name: stock.name, bodyId: stock.bodyId, layers: stock.layers };
+    expect(e.dispatch({ type: "saveDesign", draft, ifMissing: true }).ok).toBe(true);
+    expect(e.snapshot().playerDesigns.some((d) => d.name === stock.name)).toBe(false);
+    expect(e.dispatch({ type: "saveDesign", draft }).ok).toBe(true);
+    expect(e.snapshot().hiddenStockDesigns).toEqual([]);
+  });
 });

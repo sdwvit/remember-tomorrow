@@ -27,7 +27,7 @@ import {
 } from "../../../engine/ai/designeditor";
 import { designFileName, designToFile, parseDesignFile } from "../../../game/designFile";
 import { loadDesignData, loadCells, emptyDraft, itemOf, withArmour, type DesignData, type Draft } from "../../../game/designData";
-import { listDesigns, saveDesign, deleteDesign } from "../../../game/designStore";
+import { listDesigns, saveDesign, deleteDesign, listHiddenDesigns, hideStockDesign, stockKey } from "../../../game/designStore";
 import type { CellInfo } from "../../../game/cellinfo";
 import type { EquipKind } from "../../../game/equip";
 import { picOf, type TechPics } from "../../../game/techPics";
@@ -170,6 +170,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [data, setData] = useState<DesignData>();
   const [mine, setMine] = useState<Draft[]>([]);
   const [mineLoaded, setMineLoaded] = useState(false);
+  const [hiddenMine, setHiddenMine] = useState<string[]>([]); // stock designs deleted outside a game ("<bodyId>/<name>")
   const [urlRead, setUrlRead] = useState(!!edit); // the address (?class=&design=) is read once, then kept in step
   const [draft, setDraft] = useState<Draft>();
   const [savedAs, setSavedAs] = useState<string>(); // the name the open design is stored under (none for a stock or unsaved one): saving it under another name renames it in place
@@ -215,6 +216,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const research = useGame((g) => g.research);
   const inGame = useGame((g) => g.inGame);
   const playerDesigns = useGame((g) => g.playerDesigns);
+  const hiddenInGame = useGame((g) => g.hiddenStockDesigns);
   const [problem, setProblem] = useState<string>(); // why the engine refused the last save, or why an import failed
   const [importNote, setImportNote] = useState<{ draft: Draft; text: string }>(); // what an import left out, shown while the imported design is unchanged
   const fileInput = useRef<HTMLInputElement>(null);
@@ -241,7 +243,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         setDraft(structuredClone(first));
       }
     });
-    listDesigns().then((l) => live && (setMine(l), setMineLoaded(true)));
+    void Promise.all([listDesigns(), listHiddenDesigns()]).then(([l, h]) => live && (setMine(l), setHiddenMine(h), setMineLoaded(true)));
     fetch(assetUrl("/json/research/techpics.json"))
       .then((r) => r.json())
       .then((m) => live && setSpins(m))
@@ -591,9 +593,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         layers: d.layers,
       }))
     : mine;
-  // a saved design replaces the stock one of the same name and hull
+  // a saved design replaces the stock one of the same name and hull; a deleted stock design is left out
+  const hidden = new Set(inGame ? hiddenInGame : hiddenMine);
+  const isStock = (d: Draft) => data.stock.some((s) => s.name === d.name && s.bodyId === d.bodyId);
   const all = [
-    ...data.stock.filter((s) => !stored.some((m) => s.name === m.name && s.bodyId === m.bodyId)),
+    ...data.stock.filter((s) => !hidden.has(stockKey(s)) && !stored.some((m) => s.name === m.name && s.bodyId === m.bodyId)),
     ...stored,
   ].filter((d) => hullIds.has(d.bodyId));
   const cur = (d: Draft) => d.bodyId === draft?.bodyId && d.name === draft?.name;
@@ -622,6 +626,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     } else {
       await saveDesign(d);
       setMine(await listDesigns());
+      setHiddenMine(await listHiddenDesigns());
     }
     reload(d);
     setSavedAs(d.name);
@@ -741,13 +746,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   // no design chosen yet: an empty desk, only the ship classes are offered
   if (!draft || !hull) {
     // Prototype inside an open class: a copy of the selected design, or an empty design of the class when none is selected
-    // Delete: enabled when the selected list entry is a saved design no ship is built or queued of; the first press asks, the second one deletes
-    const selSaved = all.find(
-      (d) =>
-        listSel === `d${d.bodyId}/${d.name}` &&
-        instancesOf(d) === 0 &&
-        stored.some((m) => m.name === d.name && m.bodyId === d.bodyId),
-    );
+    // Delete: enabled when the selected list entry is a design no ship is built or queued of; the first press asks, the second one deletes.
+    // A stock design (or a saved one of a stock design's name and hull) is also hidden, so the stock one does not come back in its place.
+    const selSaved = all.find((d) => listSel === `d${d.bodyId}/${d.name}` && instancesOf(d) === 0);
     const delSelected = async () => {
       if (!selSaved || !listSel) {
         return;
@@ -758,11 +759,16 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       }
       setDelArmed(undefined);
       setListSel(undefined);
+      const stock = isStock(selSaved);
       if (inGame) {
-        game.runCommand({ type: "deleteDesign", name: selSaved.name });
+        game.runCommand({ type: "deleteDesign", name: selSaved.name, ...(stock ? { bodyId: selSaved.bodyId } : {}) });
       } else {
         await deleteDesign(selSaved.name);
+        if (stock) {
+          await hideStockDesign(selSaved);
+        }
         setMine(await listDesigns());
+        setHiddenMine(await listHiddenDesigns());
       }
     };
     const newPrototype = () =>
@@ -1118,6 +1124,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     }
     setSavedAs(name);
     setMine(await listDesigns());
+    setHiddenMine(await listHiddenDesigns());
     return true;
   };
   // Back saves, then closes (an unnamed design has nothing to save; one the engine refuses stays open with the reason shown)
