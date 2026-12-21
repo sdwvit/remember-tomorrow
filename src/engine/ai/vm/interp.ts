@@ -1426,8 +1426,19 @@ export class Interpreter {
     if (node.type === Kind.add) {
       return [];
     }
-    return unported(`event pattern kind ${node.type}`);
+    if (node.type === Kind.string) {
+      // a bare literal (no eventPattern wrapper): its text is the pattern, read by patternText as a childless pattern
+      return [node];
+    }
+    // any other expression: a computed pattern, its text calculated when matched
+    let wrapped = this.wrappedPatterns.get(node);
+    if (!wrapped) {
+      wrapped = { type: Kind.eventPattern, value: 0, children: [node] };
+      this.wrappedPatterns.set(node, wrapped);
+    }
+    return [wrapped];
   }
+  private readonly wrappedPatterns = new WeakMap<ScriptNode, ScriptNode>();
 
   /** Calculate case 3 (00447ae0): weights are the children of the first child; the choice is sticky until the optional second child's event fires. */
   private weightedChoice(node: ScriptNode): number {
