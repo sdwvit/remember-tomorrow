@@ -33,6 +33,21 @@
 }
 .battlepanel__title {
   margin-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.battlepanel__close {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #98887a;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.battlepanel__close:hover {
+  color: #fff;
 }
 /* the fleet cards' grid (BattlePanel.tsx): one card a row, 4px apart */
 .battlepanel__cards {

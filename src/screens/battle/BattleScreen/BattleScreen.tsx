@@ -684,7 +684,7 @@ export const BattleScreen = ({
         />
       )}
       {!preview && panel && (
-        <BattlePanel view={view} send={send} card={card} held={held} />
+        <BattlePanel view={view} send={send} card={card} held={held} onClose={() => setPanel(false)} />
       )}
       {!preview && view.deployment && !done && (
         <div className="battle__banner battle__banner--deploy" data-testid="battle-deploy-banner">

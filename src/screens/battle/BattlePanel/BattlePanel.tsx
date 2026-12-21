@@ -142,11 +142,13 @@ export const BattlePanel = ({
   send,
   card,
   held = null,
+  onClose,
 }: {
   view: BattleView;
   send: (c: BattleCommand) => void;
   card: Card;
   held?: string | null;
+  onClose?: () => void;
 }) => {
   const t = useT();
   const raceColor = useGame((g) => raceByName(g.playerRace)?.color); // the selected cards are lit in the player's race colour
@@ -187,6 +189,11 @@ export const BattlePanel = ({
       <div className="battlepanel__body">
         <div className="battlepanel__title">
           <Text bold>{t("Your ships")}</Text>
+          {onClose && (
+            <button type="button" className="battlepanel__close" aria-label={t("Close")} title={t("Close")} onClick={onClose}>
+              ✕
+            </button>
+          )}
         </div>
         <div className="battlepanel__cards">
           <AgGridReact<CardRow>
