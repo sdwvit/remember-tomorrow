@@ -31,10 +31,17 @@ export const starOpenTo = (g: Galaxy, star: Star, e: Empire): boolean => {
 };
 
 /** A fleet at the star shuts it to `e`: one of e's enemies (native), or with `blocks` (not native, the player's auto-colonization) one of the races it names; other races' fleets then leave the star open. */
-const hostileFleetAt = (g: Galaxy, star: Star, e: Empire, blocks?: (owner: Empire) => boolean): boolean =>
-  blocks === undefined
-    ? intersects(star.fleetOwners, g.races[e].enemies)
-    : [...star.fleetOwners].some((o) => o !== e && blocks(o));
+const hostileFleetAt = (g: Galaxy, star: Star, e: Empire, blocks?: (owner: Empire) => boolean): boolean => {
+  if (blocks === undefined) {
+    return intersects(star.fleetOwners, g.races[e].enemies);
+  }
+  for (const o of star.fleetOwners) {
+    if (o !== e && blocks(o)) {
+      return true;
+    }
+  }
+  return false;
+};
 
 /** 004942b0: connect the node to the nodes of its star's neighbours (both directions), edges pushed at the head, skipping pairs already linked. */
 export const linkAdjacency = (n: StarNode): void => {

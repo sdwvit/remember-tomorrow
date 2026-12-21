@@ -102,7 +102,21 @@ const scaleHex = (hex: string, f: number) => {
   return toHex([((v >> 16) / 255) * f, (((v >> 8) & 255) / 255) * f, ((v & 255) / 255) * f]);
 };
 /** The colour as finally drawn: base colour dimmed by `factor` (depth shade, unexplored), THEN lifted to the level's ratio (so dim far things get lifted, which is what the setting is for). */
-export const shadeColor = (hex: string, factor: number, level: number) => liftColor(scaleHex(hex, factor), level);
+export const shadeColor = (hex: string, factor: number, level: number): string => {
+  const key = `${hex}|${factor}|${level}`;
+  let c = shaded.get(key);
+  if (c === undefined) {
+    if (shaded.size >= SHADED_MAX) {
+      shaded.clear();
+    }
+    c = liftColor(scaleHex(hex, factor), level);
+    shaded.set(key, c);
+  }
+  return c;
+};
+/** shadeColor results: the map asks for a few colours at ten depth factors on every frame, and the lift is a 20-step search. */
+const shaded = new Map<string, string>();
+const SHADED_MAX = 4096;
 /** Backdrop darkening: the native default 60 % is raised by 10 per level (Medium 70, High 80; display.c rtd_bg_draw). */
 export const bgDim = (level: number) => 0.6 + 0.1 * Math.max(0, Math.min(2, level));
 /** Lane thickness in px: Medium 1, High 1.5 (draw_starfield_line.c); Off keeps the original 1. */

@@ -24,6 +24,7 @@ import type {
   SpaceportRow,
   RoutePreview,
   Snapshot,
+  EventView,
 } from "../engine";
 import * as realPersist from "../app/persist";
 import { parseScenarioFull, type ScnFull } from "../game/scenarioFull";
@@ -244,6 +245,11 @@ const readScene = (bytes: Uint8Array): ScnFull | null => {
 export const fmtDate = (d?: { year: number; month: number; day: number }) =>
   d ? `${String(d.year).padStart(4, "0")}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}` : "";
 
+/** The journal entries did not change since the last publish (an entry's id fixes its text; its read flag and click targets can change): the store keeps the old array, so the journal does not render again. */
+const sameEvents = (a: readonly EventView[], b: readonly EventView[]): boolean =>
+  a.length === b.length &&
+  a.every((x, i) => x.id === b[i].id && x.read === b[i].read && x.starId === b[i].starId && x.fleetId === b[i].fleetId);
+
 export const NO_ECONOMY = "Economy is not implemented for this scenario yet"; // i18n key
 
 const describeEffect = (e: Extract<CommandResult, { ok: true }>["effects"][number]): string => {
@@ -326,7 +332,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       dialog: snap.dialog ?? null,
       gameOver: snap.gameOver ?? null,
       notifications: snap.notifications ?? {},
-      events: snap.events ?? [],
+      events: sameEvents(useGame.getState().events, snap.events ?? []) ? useGame.getState().events : (snap.events ?? []),
       playerDesigns: snap.playerDesigns ?? [],
       pausedByEvent: snap.pausedByEvent ?? null,
       playerRace: raceName || scene?.playerRace || "",
@@ -541,7 +547,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       return;
     }
     const { scientificExchange, separateColonyFleets } = useGame.getState().settings;
-    const snap = engine.snapshot();
+    const snap = engine.rules?.() ?? engine.snapshot();
     if (!!snap.scientificExchange !== scientificExchange) {
       engine.dispatch({ type: "setScientificExchange", on: scientificExchange });
     }

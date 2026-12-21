@@ -382,6 +382,10 @@ export function createEngine(init: EngineInit): Engine {
     /** The committed commands so far (coalesced); a save carries them only when it has no state snapshot. */
     commandLog: () => [...committed],
     fleetInFlight: () => ctx.galaxy.fleets.some((f) => f.route.length > 0),
+    rules: () => ({
+      scientificExchange: !!ctx.galaxy.scientificExchange,
+      separateColonyFleets: !!ctx.galaxy.separateColonyFleets,
+    }),
     /** The fight the player has to play now (answer it with the battleResult command), null when none waits. */
     pendingBattle: () => ctx.battle.pending?.session ?? null,
     gameOver: () => ctx.gameOver,

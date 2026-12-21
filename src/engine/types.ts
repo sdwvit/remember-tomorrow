@@ -436,6 +436,8 @@ export interface Engine {
   dialogOpen?(): boolean;
   commandLog?(): Command[];
   fleetInFlight?(): boolean;
+  /** The two rule switches of the snapshot (scientificExchange, separateColonyFleets), without building it: the host compares them with the settings every month. */
+  rules?(): { scientificExchange: boolean; separateColonyFleets: boolean };
   /** The entries of the context menu of a player fleet (native 004a51e0); empty without the AI galaxy or for another empire's fleet. */
   /** The interactive battle the player has to play now (answer it with the battleResult command), null when none waits. */
   pendingBattle?(): import("./battle/types").BattleSession | null;
