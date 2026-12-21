@@ -7,6 +7,8 @@ import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { GameClock } from "../../../components/GameClock/GameClock";
 import { game, useGame } from "../../../app/store";
 import { BODY_TYPE_NAMES } from "../../../game/hulls";
+import { HANGAR_DIVISOR } from "../../../engine/ai/model";
+import { NATIVE_FPS } from "../../../engine/battle/sim";
 import { slotOfName } from "../../../engine/races";
 import { BODY_TYPE_TECH } from "../../../engine/ai/bodies";
 import { EQUIP_ENGINE, EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, WEAPON_TURRET } from "../../../engine/ai/equip";
@@ -833,6 +835,61 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       : (data.equip.find((e) => e.tech === prev && e.forClass === prevClass) ??
         data.equip.find((e) => e.tech === prev));
   const stats = designStats(draft.bodyId, draft.layers);
+  /** The figures of merit of a module for the info panel: [label, value] rows, by kind. Power is the module's output or draw, as a positive number;
+   *  area is its size in cells; DPS is damage per real second at speed 1 (the reload is in native frames, NATIVE_FPS a second). */
+  const ratios = (it: NonNullable<typeof prevItem>, wh: [number, number] | undefined): [string, number][] => {
+    const P = t("Power"),
+      W = t("Weight"),
+      A = t("Area");
+    const pw = Math.abs(it.power),
+      w = it.weight,
+      area = wh ? wh[0] * wh[1] : 0;
+    const out: [string, number][] = [];
+    const add = (label: string, top: number, bottom: number) => bottom > 0 && out.push([label, top / bottom]);
+    switch (it.kind) {
+      case "GENERATOR":
+        add(`${P} / ${W}`, pw, w);
+        add(`${P} / ${A}`, pw, area);
+        add(`${P} / (${A} × ${W})`, pw, area * w);
+        break;
+      case "ENGINE": {
+        const T = t("Thrust"),
+          thrust = it.stats.Output ?? 0;
+        add(`${T} / ${W}`, thrust, w);
+        add(`${T} / ${P}`, thrust, pw);
+        add(`${T} / ${A}`, thrust, area);
+        add(`${T} / (${P} × ${W} × ${A})`, thrust, pw * w * area);
+        break;
+      }
+      case "ARMOUR":
+        add(`${t("DamageCapacity")} / ${W}`, it.stats.DamageCapacity ?? 0, w);
+        break;
+      case "SHIELD": {
+        const C = t("DamageCapacity"),
+          cap = it.stats.DamageCapacity ?? 0;
+        add(`${C} / ${W}`, cap, w);
+        add(`${C} / ${P}`, cap, pw);
+        add(`${C} / (${W} × ${P})`, cap, w * pw);
+        break;
+      }
+      case "WEAPON":
+        if (it.flags.includes("LASER") || it.flags.includes("IMPULSE")) {
+          const dmg = it.stats.Damage ?? 0;
+          add(`${t("Damage")} / ${t("Energy")}`, dmg, pw);
+          add(t("DPS"), dmg * NATIVE_FPS, it.stats.ReloadTime ?? 0);
+        }
+        break;
+      case "SPECIAL":
+        if (it.flags.includes("HANGAR")) {
+          // a hangar holds Capacity / HANGAR_DIVISOR[size index] craft of the four small hulls (invasion.ts loads by these units)
+          (["Fighter", "Interceptor", "Heavy Fighter", "Assault Shuttle"] as const).forEach((name, i) =>
+            out.push([t(name), Math.trunc((it.stats.Capacity ?? 0) / HANGAR_DIVISOR[i])]),
+          );
+        }
+        break;
+    }
+    return out;
+  };
   // Zoom keeps the point under (mx, my) (px from the view centre) fixed; the wheel zooms at the cursor, the buttons at the centre.
   const zoomBy = (dir: 1 | -1, mx = 0, my = 0) =>
     setZoom((v) => {
@@ -1257,8 +1314,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             {Object.entries(prevItem.stats)
               .filter(([k]) => ukOf(k) !== undefined)
               .map(([k, v]) => (
-                <dd key={k}>{`${t(k)}: ${num(v)}`}</dd>
+                <dd key={k}>{`${t(k === "Output" && prevItem.kind === "ENGINE" ? "Thrust" : k)}: ${num(v)}`}</dd>
               ))}
+            {ratios(prevItem, picked?.cellsWH).map(([label, v]) => (
+              <dd key={label}>{`${label}: ${num(v)}`}</dd>
+            ))}
           </dl>
         )}
       </div>
