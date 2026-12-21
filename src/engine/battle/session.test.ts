@@ -261,6 +261,24 @@ describe("battle setup (batch a)", () => {
       s.step(2); // weighed after frame 101, on its way from the next
       expect(raider().order).toBe("retreat");
     });
+    it.skip("the odds are weighed every frame after the 100th: the opponent retreats when they turn hopeless later in the fight", () => {
+      const cruiser = armed(entry(6, "Cruiser", 2), 1000, { x: 100, y: 288 });
+      cruiser.design.combat!.mounts = [{ ...gun, damage: 100, damage2: 100, range: 300, range2: 300, reload: 5 }] as never;
+      const hulk = entry(2, "Hulk", 1); // unarmed, no retreat range, as strong as the cruiser: even odds while it lives
+      hulk.design.attack = 1000;
+      hulk.pos = { x: 600, y: 288 };
+      const raider = armed(entry(2, "Raider", 2, true), 1, { x: 700, y: 100 });
+      raider.design.combat!.hullPoints = 1e6; // outlives the hulk however the cruiser flies
+      const s = fight([cruiser], [hulk, raider]);
+      const ship = (name: string) => s.view().ships.find((x) => x.name === name)!;
+      let hulkDiedAt = -1;
+      for (let i = 0; i < 3000 && ship("Raider").order !== "retreat"; i++) {
+        s.step(1);
+        if (hulkDiedAt < 0 && ship("Hulk").action === "destroyed") hulkDiedAt = s.view().tick;
+      }
+      expect(hulkDiedAt).toBeGreaterThan(101);
+      expect(ship("Raider").order).toBe("retreat");
+    });
     it("even odds: the opponent stays and fights", () => {
       const s = fight(
         [armed(entry(6, "Cruiser", 2), 1, { x: 100, y: 288 })],
