@@ -360,6 +360,22 @@
   grid-template-rows: minmax(min-content, 1fr) minmax(min-content, 1fr);
   min-height: 100%;
 } /* the speech takes the upper half of the reply box, the answers start at its middle (both grow if the text is longer) */
+.dip__dialog .text,
+.dip .dip__dialog .dip__choice {
+  --size: 18px; /* set on the elements themselves: --size does not inherit */
+}
+@media (min-width: 2400px), (min-height: 1350px) {
+  .dip__dialog .text,
+  .dip .dip__dialog .dip__choice {
+    --size: 24px;
+  }
+}
+@media (min-width: 3400px), (min-height: 1900px) {
+  .dip__dialog .text,
+  .dip .dip__dialog .dip__choice {
+    --size: 32px;
+  }
+} /* 1440p and 4K screens: bigger dialog text */
 .dip__choices {
   display: flex;
   flex-direction: column;
