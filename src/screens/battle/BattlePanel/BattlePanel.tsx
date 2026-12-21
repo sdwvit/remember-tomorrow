@@ -129,7 +129,6 @@ export const BattlePanel = ({
         <div className="battlepanel__grid">
           {act("Select all small", { type: "selectKind", kind: "fighters" }, false)}
           {act("Select all large", { type: "selectKind", kind: "large" }, false)}
-          {act("Select all", { type: "selectKind", kind: "all" }, false)}
           {act("To hangars", { type: "toHangars", ships: sel })}
           {btn("Escort", () => setArmed(armed === "escort" ? null : "escort"), {
             selected: armed === "escort",
