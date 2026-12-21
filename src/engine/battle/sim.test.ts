@@ -170,6 +170,12 @@ describe("battle sim", () => {
       action: expect.not.stringMatching("destroyed"),
     });
   });
+  it("a design saved before combat carried the shield reload still goes down (its shield does not turn NaN)", () => {
+    const target = entry(6, "Target", 1, [], 1, 5);
+    delete (target.design.combat as Partial<DesignCombat>).shieldReload;
+    const v = fight([target], [entry(2, "Raider", 1, [beam], 10)]).step(600);
+    expect(v.ships.find((x) => x.name === "Target")!.action).toBe("destroyed");
+  });
   it("a move order sends the ship to the spot and then idles", () => {
     const s = fight(
       [entry(6, "Mover", 1, [], 20)],

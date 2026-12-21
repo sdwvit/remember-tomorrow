@@ -1042,7 +1042,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     for (let f = 0; f < NATIVE_FRAMES_PER_TICK; f++) {
       if (s.shieldClock-- < 1) {
         s.shieldClock = s.combat.shieldInterval;
-        s.ship.shield = Math.min(s.ship.maxShield, s.ship.shield + s.combat.shieldReload);
+        s.ship.shield = Math.min(s.ship.maxShield, s.ship.shield + (s.combat.shieldReload || 0));
       }
     }
   };

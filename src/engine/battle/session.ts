@@ -76,7 +76,7 @@ const spawnShips = (
       strengths.set(ship.id, shipStrength(entry.design));
       carrierIds.set(entry.group, ship.id);
       carrierPos.set(ship.id, ship.pos);
-      const combat = entry.design.combat ?? {
+      const stored = entry.design.combat ?? {
         hullPoints: 100,
         armour: 0,
         shield: 0,
@@ -86,6 +86,8 @@ const spawnShips = (
         speed: 3,
         mounts: [],
       };
+      // a design saved before combat carried +0x54 takes it from the design itself
+      const combat = { ...stored, shieldReload: stored.shieldReload ?? entry.design.shieldReload ?? 0 };
       const radius = radiusOf(entry.design.sizeIndex, scale);
       ship.radius = radius; // the screen draws the sprite from the same number
       ship.ranges = [...new Set(combat.mounts.map((m) => m.range * scale + radius))].sort((a, b) => a - b); // the screen's range rings
