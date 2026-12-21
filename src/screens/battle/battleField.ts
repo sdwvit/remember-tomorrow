@@ -262,8 +262,9 @@ export const orderForArmedClick = (
 };
 
 /** Fleet strength: for now the sum of the ships' hit points (stack counts); one function so the formula can be replaced later. Docked fighters count. */
+/** A side's fighting strength: the hp of its ships still in the fight (a destroyed or retreated ship adds nothing, so a retreat shrinks its owner's bar). */
 export const strength = (ships: readonly BattleShip[]): number =>
-  ships.reduce((sum, s) => sum + (s.action === "destroyed" ? 0 : s.hp), 0);
+  ships.reduce((sum, s) => sum + (s.action === "destroyed" || s.retreated ? 0 : s.hp), 0);
 /** The HUD bars: own (blue) and enemy (red), each with the selected ships of that side as a highlight (ownSel light blue, enemySel yellow), each as a fraction of one common maximum, the larger side's total at the start (sum of maxHp), so they compare. */
 export const strengthBars = (view: BattleView) => {
   const own = view.ships.filter((s) => s.side === "player"),
