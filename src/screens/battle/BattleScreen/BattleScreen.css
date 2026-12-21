@@ -199,6 +199,17 @@
 .battle__bar--enemy {
   background: #d8453a;
 }
+/* the star name: blue (yours) to red (the opponent's), blending where your share of the bars' total ends */
+.battle__star-name {
+  background: linear-gradient(
+    90deg,
+    #5b95ec calc(var(--own, 50%) - 12%),
+    #e0605a calc(var(--own, 50%) + 12%)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  --color: transparent;
+}
 /* the selected ships of a side, from the bar's left end */
 .battle__bar-sel {
   display: block;

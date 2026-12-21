@@ -611,6 +611,8 @@ export const BattleScreen = ({
   }, [session]);
   const alive = (side: BattleShip["side"]) =>
     ships.filter((s) => s.side === side && s.action !== "destroyed" && !s.docked && !s.retreated).length;
+  const bars = strengthBars(view),
+    pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
   return (
     <div
       className={`battle${preview ? " battle--preview" : ""}`}
@@ -618,12 +620,15 @@ export const BattleScreen = ({
       style={{ "--ui": ui } as React.CSSProperties}
     >
       {!preview && (
-        <div className="battle__top">
+        <div
+          className="battle__top"
+          // the star name's blue-to-red split sits at your share of the two bars' total
+          style={{ "--own": pct(bars.own + bars.enemy > 0 ? bars.own / (bars.own + bars.enemy) : 0.5) } as React.CSSProperties}
+        >
           <div className="battle__bars" data-testid="battle-bars">
             {/* fleet strength: blue = yours, red = the opponent's; the selected ships of each side are highlighted on its own bar (light blue / yellow) */}
             {(() => {
-              const b = strengthBars(view),
-                pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+              const b = bars;
               return (["own", "enemy"] as const).map((k) => (
                 <span
                   key={k}
