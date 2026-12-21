@@ -68,7 +68,7 @@ export type Command =
   | { type: "deleteDesign"; name: string; bodyId?: number } // bodyId: the stock design of that name and hull is hidden from the Constructor too
   // A player order from the fleet context menu (ai/playerorders.ts, native 004a7580 / 004a79f0). Needs the AI galaxy (createEngine ai: true), else "no-economy".
   // "route" = shortest route (any star on the way), needs `starId`; with `safe` the safe route (no star where a race at war with the player or hostile to it has a colony or
-  // a fleet, the target aside). The others act on the fleet alone.
+  // a fleet, the target and stars where a player fleet is aside). The others act on the fleet alone.
   | {
       type: "fleetOrder";
       fleetId: number;

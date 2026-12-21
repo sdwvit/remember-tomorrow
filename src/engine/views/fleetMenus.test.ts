@@ -217,7 +217,7 @@ describe("player route through foreign stars", () => {
     fleetAt(g, stars[0], [group(5000)]);
     const ctx = { aiGalaxy: g, tick: 0, aiContext: () => ({ g }) } as unknown as EngineCtx;
     const at = (safe: boolean) => fleetMenus(ctx).routePreview!(1, 3, safe);
-    return { at };
+    return { at, stars };
   };
   it("the shortest route goes through a star with a fleet at war with the player, its leg into that star marked risky", () => {
     expect(warMap().at(false)).toMatchObject({ stars: [0, 1, 3], risky: [0], hostile: true });
@@ -229,5 +229,10 @@ describe("player route through foreign stars", () => {
     const { at } = warMap(false);
     expect(at(true)).toMatchObject({ stars: [], blocked: true });
     expect(at(false)).toMatchObject({ stars: [0, 1, 3] });
+  });
+  it("the safe route goes through a hostile star where a player fleet is", () => {
+    const { at, stars } = warMap();
+    stars[1].fleetOwners.add(0);
+    expect(at(true)).toMatchObject({ stars: [0, 1, 3] });
   });
 });

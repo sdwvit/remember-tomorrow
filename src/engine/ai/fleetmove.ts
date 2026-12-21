@@ -33,9 +33,15 @@ const advanceAlongHop = (fleet: Fleet): void => {
 /** Group kinds that never stop a route for an enemy at the next star: fighters / carriers (4, 5), keepers (8) and 0x6f. */
 const KINDS_THAT_DO_NOT_STOP = new Set([4, 5, 8, 0x6f]);
 
-/** 004ad880: with another star left on the route, an enemy of the fleet's owner there cancels the rest of the route (the fleet stays where it is). */
+/**
+ * 004ad880: with another star left on the route, an enemy of the fleet's owner there cancels the rest of the route (the fleet stays where it is). Not native: a player fleet
+ * goes on when another player fleet is already at that star (the player holds it, so the route the player gave is kept).
+ */
 const enemyWaitsAtNextStar = (g: Galaxy, fleet: Fleet, next: Star | undefined): boolean => {
   if (next === undefined || KINDS_THAT_DO_NOT_STOP.has(fleet.groups[0].kind)) {
+    return false;
+  }
+  if (fleet.owner === g.player && next.fleetOwners.has(g.player)) {
     return false;
   }
   return intersects(g.races[fleet.owner].enemies, next.fleetOwners);

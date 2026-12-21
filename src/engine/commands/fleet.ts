@@ -14,7 +14,7 @@ import {
   cancelAutoTroops,
   boardColonists,
   boardTroops,
-  hostileStar,
+  unsafeStar,
 } from "../ai/playerorders";
 import { hostileTo } from "../ai/playercolony";
 import { createFleet, removeFleet } from "../ai/fleetops";
@@ -43,7 +43,7 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
     if (!target) {
       return fail(ctx, "unknown-entity", `star ${String(cmd.starId)}`);
     }
-    const avoid = cmd.safe ? hostileStar(hostileTo(orderCtx(), g.player)) : undefined;
+    const avoid = cmd.safe ? unsafeStar(g, hostileTo(orderCtx(), g.player)) : undefined;
     if (!orderRoute(g, fleet, target, avoid)) {
       return fail(ctx, "refused", "no route within the fleet's range");
     }

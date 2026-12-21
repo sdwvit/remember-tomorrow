@@ -96,4 +96,32 @@ describe("fleet movement per step (004adb10 / 004ada90)", () => {
     stepFleets(ctx);
     expect(g.fleets).not.toContain(fleet);
   });
+  describe("an enemy fleet at the next star (004ad880)", () => {
+    /** A player fleet flies from -> to -> next; race 2 (an enemy of the player) has a fleet at next, and `own` puts a player fleet there too. */
+    const run = (own: boolean) => {
+      const { g, from, to, group, ctx } = setup();
+      const next = to.links.map((l) => l.star).find((s) => s !== from)!;
+      next.transit = [];
+      next.fleets = [];
+      next.fleetOwners = new Set(own ? [2, 5] : [2]);
+      (g.races[5] as { enemies: Set<number> }).enemies = new Set([2]);
+      const fleet = createFleet(g, [{ ...group, owner: 5 }], from);
+      setFleetRoute(g, fleet, [from, to, next]);
+      for (let i = 0; i < Math.ceil(fleet.hopLength / 9) + 1 && fleet.star !== to; i++) {
+        stepFleets(ctx);
+      }
+      return { fleet, to, next };
+    };
+    it("stops the route at the star before it", () => {
+      const { fleet, to } = run(false);
+      expect(fleet.star).toBe(to);
+      expect(fleet.route).toEqual([]);
+    });
+    it("not native: a player fleet goes on when another player fleet is already there", () => {
+      const { fleet, to, next } = run(true);
+      expect(fleet.star).toBe(to);
+      expect(fleet.route).toEqual([next]); // on the hop to next
+    });
+  });
 });
+

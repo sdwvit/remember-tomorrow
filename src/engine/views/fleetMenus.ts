@@ -8,6 +8,7 @@ import {
   playerPass,
   playerRoute,
   slotChoices,
+  unsafeStar,
   tripFuel,
 } from "../ai/playerorders";
 import { atWarWith, hostileTo } from "../ai/playercolony";
@@ -32,7 +33,7 @@ export function fleetMenus(ctx: EngineCtx): Pick<Engine, "fleetMenu" | "fleetSlo
       }
       const { g, f } = own;
       const ai = ctx.aiContext?.({ tick: ctx.tick, rng: ctx.rng });
-      const hostile = ai ? hostileStar(hostileTo(ai, g.player)) : () => false;
+      const hostile = ai ? unsafeStar(g, hostileTo(ai, g.player)) : () => false;
       const atWar = ai ? hostileStar(atWarWith(ai, g.player)) : () => false;
       const avoid = safe ? hostile : undefined;
       const route = playerRoute(g, f, target, avoid);
