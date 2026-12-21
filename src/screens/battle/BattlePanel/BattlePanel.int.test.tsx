@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 
 describe("battle command panel", () => {
-  it("Escape opens it; select all, an armed Move and a group work through the session", () => {
+  it("Escape opens it; select all, a right-click move and a group work through the session", () => {
     const s = stubBattle();
     render(<BattleScreen session={s} onFinish={() => {}} />);
     expect(screen.queryByTestId("battle-panel")).toBeNull();
@@ -49,11 +49,10 @@ describe("battle command panel", () => {
     fireEvent.click(btn("4"));
     expect(s.view().groups![3]).toEqual(own);
     expect(screen.queryByText("5")).toBeNull(); // then only the groups made
-    fireEvent.click(btn("Deselect"));
+    fireEvent.keyDown(window, { key: "x" }); // deselect: the X key (no panel button)
     expect(s.view().selected).toEqual([]);
     fireEvent.click(btn("4"));
     expect(s.view().selected).toEqual(own);
-    fireEvent.click(btn("Move"));
     const c = screen.getByTestId("battle-field");
     c.getBoundingClientRect = () => BOX as DOMRect;
     const q = toScreen(
@@ -64,8 +63,8 @@ describe("battle command panel", () => {
       300,
       300,
     );
-    fireEvent.pointerDown(c, { clientX: q.sx, clientY: q.sy, button: 0 });
-    fireEvent.pointerUp(c, { clientX: q.sx, clientY: q.sy, button: 0 });
+    fireEvent.pointerDown(c, { clientX: q.sx, clientY: q.sy, button: 2 }); // move: a right click on empty space
+    fireEvent.pointerUp(c, { clientX: q.sx, clientY: q.sy, button: 2 });
     expect(s.view().ships.find((x) => x.id === own[0])!.destination).not.toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("battle-panel")).toBeNull();

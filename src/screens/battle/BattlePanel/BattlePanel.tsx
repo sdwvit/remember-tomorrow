@@ -100,11 +100,6 @@ export const BattlePanel = ({
       {t(label)}
     </PlateButton>
   );
-  const arm = (label: string, mode: Exclude<Armed, null>, needsSel = true) =>
-    btn(label, () => setArmed(armed === mode ? null : mode), {
-      selected: armed === mode,
-      disabled: needsSel && none,
-    });
   const act = (label: string, cmd: BattleCommand, needsSel = true) =>
     btn(label, () => send(cmd), { disabled: needsSel && none });
   const pickGroup = (n: number) => {
@@ -132,13 +127,9 @@ export const BattlePanel = ({
     <div className="battlepanel" data-testid="battle-panel">
       <div className="battlepanel__body">
         <div className="battlepanel__grid">
-          {btn("Deselect", () => send({ type: "select", ships: [] }), { disabled: !view.selected.length })}
           {act("Select all small", { type: "selectKind", kind: "fighters" }, false)}
           {act("Select all large", { type: "selectKind", kind: "large" }, false)}
           {act("Select all", { type: "selectKind", kind: "all" }, false)}
-          {arm("Add to selection", "add", false)}
-          {arm("Move", "move")}
-          {arm("Attack", "attack")}
           {act("To hangars", { type: "toHangars", ships: sel })}
           {btn("Escort", () => setArmed(armed === "escort" ? null : "escort"), {
             selected: armed === "escort",
