@@ -138,6 +138,7 @@ describe("battle command panel", () => {
     expect(s.view().selected.length).toBe(2);
     s.command({ type: "select", ships: [] });
     fireEvent.keyDown(window, { key: "4" });
+    fireEvent.keyUp(window, { key: "4" });
     expect(s.view().selected.length).toBe(2);
     fireEvent.keyDown(window, { key: "6", ctrlKey: true });
     fireEvent.keyDown(window, { key: "Escape" }); // the panel's group keys are on only for the groups made: 4 and 6
@@ -150,10 +151,13 @@ describe("battle command panel", () => {
     render(<BattleScreen session={s} onFinish={() => {}} />);
     fireEvent.keyDown(window, { key: " ", code: "Space" }); // play: the speed label reads Paused while paused
     fireEvent.keyDown(window, { key: "3" });
+    fireEvent.keyUp(window, { key: "3" });
     expect(screen.getByText("x16")).toBeTruthy();
     fireEvent.keyDown(window, { key: "2" });
+    fireEvent.keyUp(window, { key: "2" });
     expect(screen.getByText("x4")).toBeTruthy();
     fireEvent.keyDown(window, { key: "1" });
+    fireEvent.keyUp(window, { key: "1" });
     expect(screen.getByText("x1")).toBeTruthy();
     expect(s.view().groups?.some((g) => g.length) ?? false).toBe(false);
   });
