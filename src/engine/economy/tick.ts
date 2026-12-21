@@ -29,6 +29,9 @@ export type TickEconomyOpts = {
   rows?: Float64Array; // DAT_00509a20 (81 floats), cleared at the start; the ship-yield pass (fleets) writes it before the output phase
   /** A paid ship order (item type >= 1000): deliver the ship (native 004ae5b0); true removes the item. Omitted = such items just wait. */
   finishShip?: (planet: EconPlanet, item: Item) => boolean;
+  /** Not native: true when an enemy fleet sits at the planet's star. The local empire's ship orders there are not paid (nor shared to) that month,
+   *  so the buildings queued behind them get the production and stock; the ship is paid again once the enemy is gone. */
+  enemyAtStar?: (planet: EconPlanet) => boolean;
   /** A finished order item became its building (native 00425730 posts message kind 5 here): the planet and the new building item. */
   onBuildingBuilt?: (planet: EconPlanet, building: Item) => void;
   /** The fleet upkeep (fleetUpkeep.ts): the ship groups load the demand rows first, the tail cuts the fleets that could not be paid. Omitted = fleets cost nothing. */
@@ -60,13 +63,25 @@ export function tickEconomy(
   // the item loop its +0x54 is cleared
   // phase 5a per planet in native order: items with a sub-list are paid from the stock (phase 3/4 for a finished item below)
   let due = 0;
+  const shipsPaused = (p: EconPlanet) => p.empire === o.localEmpire && !!o.enemyAtStar?.(p);
   for (const p of planets) {
+    const pauseShips = shipsPaused(p);
     if (o.planner) {
       growTowardTypeCaps(p, o.planner.types[p.type]);
     }
     for (let i = 0; i < p.items.length;) {
       const it = p.items[i];
-      if (it.sub && it.sub.length) {
+      const ship = isShipOrderType(it.type);
+      if (ship) {
+        if (pauseShips) {
+          it.paused = true;
+        } else {
+          delete it.paused;
+        }
+      }
+      if (ship && pauseShips) {
+        due++;
+      } else if (it.sub && it.sub.length) {
         payItemSublist(p, it, o.planner?.freePaymentOf?.(p.empire) ?? (o.difficulty ?? 0) > 1, o.localEmpire);
       } else if (isProjectOrderType(it.type) && o.planner) {
         // phase 3/4 (asm 0042587a..): a finished order item (its sub-list is used up) is replaced by the real building item
@@ -77,7 +92,7 @@ export function tickEconomy(
         p.plannerState = "idle";
         o.onBuildingBuilt?.(p, building);
         continue;
-      } else if (isShipOrderType(it.type) && o.finishShip) {
+      } else if (ship && o.finishShip) {
         if (o.finishShip(p, it)) {
           p.items.splice(i, 1);
           continue;
@@ -91,7 +106,7 @@ export function tickEconomy(
     p.production = 0;
   }
   const shareFlags = new Uint8Array(90);
-  shareStock(planets, shareFlags);
+  shareStock(planets, shareFlags, (it) => !!it.paused);
   tickPlanetOutput(t, planets, o.localEmpire);
   tickFoodBalance(planets);
   const counts = tickCountPositive(rows);

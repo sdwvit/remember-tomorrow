@@ -44,10 +44,13 @@ const countType5 = (p: EconPlanet) => p.items.filter((it) => it.type === 5).leng
 
 // phase 5b (tick_share_stock): for each unpaid sub-list node take stock from another planet of the same empire at 1.2 per unit.
 // flags[empire * 9 + kind] = 1 for nodes that could not be paid.
-export function shareStock(planets: EconPlanet[], flags: Uint8Array): void {
+export function shareStock(planets: EconPlanet[], flags: Uint8Array, skip?: (item: Item) => boolean): void {
   planets.forEach((p, i) => {
     for (const item of p.items) {
       item.mark = 0;
+      if (skip?.(item)) {
+        continue;
+      }
       const sub = item.sub ?? [];
       let k = 0;
       while (k < sub.length) {

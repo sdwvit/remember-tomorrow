@@ -1,4 +1,5 @@
 export type * from "./types";
+import { intersects } from "./ai/empireSet";
 import { partnerBonus } from "./scientificExchange";
 import { parseScenarioFull } from "../game/scenarioFull";
 import type { ResearchView, GameDate, PlanetView, StarView } from "./types";
@@ -322,6 +323,10 @@ export function createEngine(init: EngineInit): Engine {
       localEmpire: econ.localEmpire,
       planner: plannerData,
       finishShip,
+      enemyAtStar: (p) => {
+        const enemies = galaxy.races[p.owner]?.enemies;
+        return !!p.star && enemies !== undefined && intersects(p.star.fleetOwners, enemies);
+      },
       difficulty,
       fleetUpkeep: { galaxy, localEmpire: econ.localEmpire, difficulty },
       onBuildingBuilt: (p, b) => announceBuilding(galaxy, p, b),

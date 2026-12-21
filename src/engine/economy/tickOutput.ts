@@ -21,6 +21,8 @@ export type Item = {
   mark?: number;
   ship?: ShipGroup;
   shipName?: string;
+  /** Not native: a player's ship order the tick did not pay this month because an enemy fleet sits at the star (the queue shows it as paused). */
+  paused?: boolean;
 };
 
 // The planet is the native 0x100-byte record, kept as one plain number per 4-byte slot and addressed by the native offset (planet +0x48 = food ...):

@@ -6,5 +6,8 @@ export const queueText = (row: QueueRow | undefined, t: (s: string) => string): 
     return "";
   }
   const name = row.ship ? `${t("Ship")} ${t(row.name)}` : t(row.name);
+  if (row.paused) {
+    return `${name} ${t("(paused: enemy at star)")}`;
+  }
   return row.lacking ? `${name} ${t("(not enough resources)")}` : `${name} ${row.monthsLeft ?? 0}${t("mo.")}`;
 };

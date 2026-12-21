@@ -289,6 +289,8 @@ export type QueueRow = {
   /** The resource lines the native list adds under a lacking row ("  <name>: <amount>", kinds 0..5). */
   missing: { label: string; amount: number }[];
   ship: boolean;
+  /** Not native: a ship order on hold while an enemy fleet sits at the star (tick.ts enemyAtStar). */
+  paused: boolean;
 };
 
 /** The in-progress rows of the planet's status list in native order, first item on top: every item of type > 0x6e (project orders 0x6f + kind, ship orders >= 1000). */
@@ -310,7 +312,7 @@ export const planetQueue = (p: EconPlanet): QueueRow[] => {
             amount: Math.trunc(n.amt),
           }))
       : [];
-    rows.push({ index, name, monthsLeft, lacking, missing, ship });
+    rows.push({ index, name, monthsLeft, lacking, missing, ship, paused: ship && !!it.paused });
   });
   return rows;
 };
