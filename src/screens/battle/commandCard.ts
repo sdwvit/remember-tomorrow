@@ -108,7 +108,16 @@ export const commandCard = (o: {
     disabled: !view.ships.some((x) => sel.includes(x.id) && x.hullClass === "fighter"),
   };
   card.R = cmd("To hangars", { type: "toHangars", ships: sel });
-  card.T = cmd("Launch fighters", { type: "launchFighters", ships: sel }, false);
+  // only with a selected carrier (or docked fighter) that still has a fighter in its hangar
+  const hangared = view.ships.some(
+    (x) => x.side === "player" && x.docked && !x.retreated && x.action !== "destroyed" && x.carrierId !== null && (sel.includes(x.id) || sel.includes(x.carrierId)),
+  );
+  card.T = {
+    label: "Launch fighters",
+    run: () => send({ type: "launchFighters", ships: sel }),
+    disabled: !hangared,
+    hint: none ? "Select your carriers to launch their fighters" : "No fighters in the selected ships' hangars",
+  };
   card.Y = {
     // a retreat cannot be undone: a plain Y (or click) only asks, Shift + Y (Shift + click) confirms
     label: o.retreatAsk ? RETREAT_CONFIRM : "Retreat",
