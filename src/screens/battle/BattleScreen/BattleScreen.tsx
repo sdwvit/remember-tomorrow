@@ -48,7 +48,7 @@ const MAX_FRAME_MS = 250; // a longer gap between animation frames (a hidden tab
 const STEP_BUDGET_MS = 8; // sim time a frame may take: a big fight at a high speed runs slower than asked instead of dropping frames
 const RETREAT_ASK_MS = 4000; // how long the Retreat key waits for Shift + Y
 const HUD_MS = 100; // the HUD (bars, panel, footer) re-renders at most this often while the fight runs; the field is drawn every frame
-const LINGER_MS = 3000; // real time the field stays on after the fight ends, before the outcome dialog
+const LINGER_MS = 1500; // real time the field stays on after the fight ends, before the outcome dialog
 const SPEEDS = [1, 2, 4, 8, 16] as const;
 const speedOf = (v: number): (typeof SPEEDS)[number] => SPEEDS.find((f) => f === v) ?? 1;
 
