@@ -112,6 +112,9 @@ export const BattlePanel = ({ view, send, card }: { view: BattleView; send: (c: 
             </div>
           ))}
         </div>
+        <div className="battlepanel__title">
+          <Text bold>{t("Your ships")}</Text>
+        </div>
         <ul className="battlepanel__cards">
           {mine.map((s) => (
             <li
