@@ -135,6 +135,8 @@ const SFX_PRESS = assetUrl("/audio/sfx/press.ogg"),
   SFX_RELEASE = assetUrl("/audio/sfx/release.ogg");
 /** The clickable thing under an event target: a ui Button (div.button, so a PlateButton too), a real button, role=button or a checkbox; not a disabled one. */
 const TOGGLE = "[data-toggle], input[type=checkbox]";
+/** The button press sound, for a hotkey that presses an on-screen button (a click plays it by itself). */
+export const playPress = () => void player.sfx(SFX_PRESS);
 const buttonOf = (t: EventTarget | null): Element | null => {
   const el = t instanceof Element ? t.closest(".button, button, [role=button], input[type=checkbox], .plate") : null;
   return el && !el.closest(".is-disabled, :disabled") ? el : null;

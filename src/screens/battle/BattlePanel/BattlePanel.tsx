@@ -134,7 +134,18 @@ const OPTIONS: GridOptions<CardRow> = {
   suppressRowHoverHighlight: true,
 };
 
-export const BattlePanel = ({ view, send, card }: { view: BattleView; send: (c: BattleCommand) => void; card: Card }) => {
+/** held: the command card key held down on the keyboard; its button shows pressed, as under the mouse */
+export const BattlePanel = ({
+  view,
+  send,
+  card,
+  held = null,
+}: {
+  view: BattleView;
+  send: (c: BattleCommand) => void;
+  card: Card;
+  held?: string | null;
+}) => {
   const t = useT();
   const [fighter, setFighter] = useState<ShipId | null>(null); // deployment: the fighter waiting for a carrier card
   const sel = ownSelected(view); // the cards of the selected ships are lit
@@ -181,7 +192,7 @@ export const BattlePanel = ({ view, send, card }: { view: BattleView; send: (c: 
                   <button
                     key={k}
                     type="button"
-                    className={`battlepanel__key${c?.selected ? " is-selected" : ""}`}
+                    className={`battlepanel__key${c?.selected ? " is-selected" : ""}${held === k && c && !c.disabled ? " is-pressed" : ""}`}
                     disabled={!c || c.disabled}
                     onClick={(e) => c?.run(e.shiftKey)}
                     title={c?.disabled && c.hint ? t(c.hint) : c?.about ? t(c.about) : c?.label ? t(c.label) : undefined}

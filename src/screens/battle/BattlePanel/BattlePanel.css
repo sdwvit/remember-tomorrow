@@ -109,7 +109,8 @@
   border-image-source: url(/ui/common/plates/hover.png);
   color: #fff;
 }
-.battlepanel__key:active:not(:disabled) {
+.battlepanel__key:active:not(:disabled),
+.battlepanel__key.is-pressed {
   border-image-source: url(/ui/common/plates/pressed.png);
 }
 .battlepanel__key:disabled {

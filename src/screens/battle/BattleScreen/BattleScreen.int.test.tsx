@@ -167,22 +167,43 @@ describe("battle screen", () => {
     expect(got).toEqual(["won"]); // the host callback got the result
   });
 
+  // a command card key, pressed and let go: its order runs on the release
+  const tap = (init: { key: string; code: string; shiftKey?: boolean }) => {
+    fireEvent.keyDown(window, init);
+    fireEvent.keyUp(window, init);
+  };
+  it("a card key shows its button pressed while held and runs its order only when let go", () => {
+    vi.useFakeTimers();
+    const s = stubBattle();
+    render(<BattleScreen session={s} onFinish={() => {}} />);
+    fireEvent.keyDown(window, { key: "Escape" }); // the panel, to see the button
+    fireEvent.keyDown(window, { key: "a", ctrlKey: true });
+    const y = screen.getByText("Y", { selector: ".battlepanel__keycap" }).closest("button") as HTMLElement;
+    fireEvent.keyDown(window, { key: "y", code: "KeyY" });
+    expect(y.classList).toContain("is-pressed");
+    expect(screen.queryByTestId("battle-retreat-ask")).toBeNull(); // nothing yet while held
+    fireEvent.keyDown(window, { key: "y", code: "KeyY", repeat: true }); // the key's auto-repeat changes nothing
+    fireEvent.keyUp(window, { key: "y", code: "KeyY" });
+    expect(y.classList).not.toContain("is-pressed");
+    expect(screen.getByTestId("battle-retreat-ask")).not.toBeNull(); // the release ran it
+  });
+
   it("retreat (the card's Y) ends the fight with Retreated; it does nothing without a retreat link", () => {
     const s = stubBattle({ canRetreat: false });
     const { unmount } = render(<BattleScreen session={s} onFinish={() => {}} />);
-    fireEvent.keyDown(window, { key: "y", code: "KeyY" });
+    tap({ key: "y", code: "KeyY" });
     expect(s.view().result).toBeNull();
     unmount();
     vi.useFakeTimers();
     const s2 = stubBattle();
     render(<BattleScreen session={s2} onFinish={() => {}} />);
-    fireEvent.keyDown(window, { key: "y", code: "KeyY" }); // nothing selected: nothing to retreat
+    tap({ key: "y", code: "KeyY" }); // nothing selected: nothing to retreat
     expect(s2.view().result).toBeNull();
     fireEvent.keyDown(window, { key: "a", ctrlKey: true });
-    fireEvent.keyDown(window, { key: "y", code: "KeyY" }); // a plain Y only asks for Shift + Y
+    tap({ key: "y", code: "KeyY" }); // a plain Y only asks for Shift + Y
     expect(s2.view().result).toBeNull();
     expect(screen.getByTestId("battle-retreat-ask").textContent).toContain("Shift + Y");
-    fireEvent.keyDown(window, { key: "Y", code: "KeyY", shiftKey: true });
+    tap({ key: "Y", code: "KeyY", shiftKey: true });
     expect(screen.queryByTestId("battle-retreat-ask")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     act(() => {

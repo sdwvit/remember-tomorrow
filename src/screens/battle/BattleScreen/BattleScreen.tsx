@@ -31,7 +31,7 @@ import {
   type SelBox,
 } from "../battleField";
 import { spriteOf } from "../../../lib/hullSprites";
-import { player, useBattleMusic } from "../../../audio";
+import { player, playPress, useBattleMusic } from "../../../audio";
 import { createBattleMixer } from "../battleSounds";
 import { BattlePanel } from "../BattlePanel/BattlePanel";
 import { cardKey, commandCard, RETREAT_CONFIRM_MSG, type CardPage } from "../commandCard";
@@ -132,6 +132,7 @@ export const BattleScreen = ({
   const [armed, setArmed] = useState<Armed>(null); // Move / Attack / Add of the panel: the next click on the field
   const [page, setPage] = useState<CardPage>("main"); // the command card's page: the main orders or the group orders
   const [creating, setCreating] = useState(false); // Create group: the next group key stores the selection
+  const [held, setHeld] = useState<string | null>(null); // the command card key held down: its button shows pressed
   const [retreatAsk, setRetreatAsk] = useState(false); // Retreat pressed without Shift: Shift + Y confirms (the ask lapses after RETREAT_ASK_MS)
   useEffect(() => {
     if (!retreatAsk) {
@@ -293,8 +294,10 @@ export const BattleScreen = ({
       const cell = e.ctrlKey || e.altKey || e.metaKey ? undefined : card[cardKey(e)];
       if (cell) {
         e.preventDefault();
-        if (!cell.disabled) {
-          cell.run(e.shiftKey);
+        // the key presses its button (pressed look, the press sound, as the mouse does); the order runs when it is let go
+        if (!cell.disabled && !e.repeat) {
+          playPress();
+          setHeld(cardKey(e));
         }
         return;
       }
@@ -365,8 +368,28 @@ export const BattleScreen = ({
         }
       }
     };
+    // letting the held key go runs its order (Shift as at the release), if it is still there and enabled; losing the window's focus
+    // lets the button go without running it, as no keyup comes then
+    const up = (e: KeyboardEvent) => {
+      const k = cardKey(e);
+      if (held !== k) {
+        return;
+      }
+      setHeld(null);
+      const cell = card[k];
+      if (cell && !cell.disabled) {
+        cell.run(e.shiftKey);
+      }
+    };
+    const blur = () => setHeld(null);
     window.addEventListener("keydown", on);
-    return () => window.removeEventListener("keydown", on);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", on);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
   });
   const onDown = (e: React.PointerEvent) => {
     if (e.pointerType === "touch") {
@@ -654,7 +677,7 @@ export const BattleScreen = ({
         />
       )}
       {!preview && panel && (
-        <BattlePanel view={view} send={send} card={card} />
+        <BattlePanel view={view} send={send} card={card} held={held} />
       )}
       {!preview && view.deployment && !done && (
         <div className="battle__banner battle__banner--deploy" data-testid="battle-deploy-banner">
