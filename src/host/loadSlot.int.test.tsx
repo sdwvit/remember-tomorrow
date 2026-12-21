@@ -74,12 +74,14 @@ describe("a new game occupies the slot picked for it", () => {
     expect(await b.restore()).toBe(true); // a reload / Continue: the autosave remembers the slot
     const rev = (await realPersist.loadSlotRecord(6))!.meta.revision!;
     expect(b.dispatch({ type: "advanceStep" })?.ok).toBe(true);
+    await b.flush(); // a command is saved by the next autosave, not at once
+    expect((await realPersist.loadSlotRecord(6))!.meta.revision).toBeGreaterThan(rev); // the first command's autosave went to slot 6
     await b.saveToSlot(7); // a manual save moves the game to slot 7
     const rev7 = (await realPersist.loadSlotRecord(7))!.meta.revision!;
     b.dispatch({ type: "advanceStep" });
-    await b.terminate(); // waits for the queued autosaves
-    expect((await realPersist.loadSlotRecord(6))!.meta.revision).toBeGreaterThan(rev); // the first command's autosave went to slot 6
+    await b.flush();
     expect((await realPersist.loadSlotRecord(7))!.meta.revision).toBeGreaterThan(rev7); // the next one to slot 7
+    await b.terminate();
   });
 });
 

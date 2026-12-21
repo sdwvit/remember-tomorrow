@@ -369,8 +369,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       }
     });
   };
-  // Research sliders send a command on every move of a drag: only the research part of the store is refreshed (not systems / fleets), and the autosave is
-  // coalesced to one write a moment after the last move.
+  // Research sliders send a command on every move of a drag: only the research part of the store is refreshed (not systems / fleets).
   const LIVE = new Set<string>(["setScientistShare", "setDisciplineShare", "setTechWeight", "setTechShare"]);
   const publishResearch = () => {
     if (!engine) {
@@ -388,23 +387,6 @@ export function createHost(over: Partial<HostDeps> = {}) {
       revision: snap.revision,
     });
   };
-  let saveTimer: ReturnType<typeof setTimeout> | null = null;
-  const autosaveSoon = () => {
-    if (saveTimer) {
-      clearTimeout(saveTimer);
-    }
-    saveTimer = setTimeout(() => {
-      saveTimer = null;
-      void autosave();
-    }, 400);
-  };
-  const autosaveNow = () => {
-    if (saveTimer) {
-      clearTimeout(saveTimer);
-      saveTimer = null;
-    }
-    return autosave();
-  };
   // A slot just written: its date shows in the menu at once.
   const showSlot = (info?: { n: number; date: string | null }) =>
     info && useGame.setState((g) => ({ slots: g.slots.map((x) => (x.n === info.n ? info : x)) }));
@@ -412,11 +394,13 @@ export function createHost(over: Partial<HostDeps> = {}) {
   // While a battle is waiting or being fought there is no autosave (the one made as it opened stays), unless `atBattle`: that one, as the battle opens.
   // While a conversation is open there is none either: the script VM is mid-run, so the save would carry no state snapshot, only the command log, whose
   // replay is refused at the open conversation ("replay failed"). The save made before it stays; answering it saves again.
+  let unsaved = false; // a committed command since the last autosave
   const autosave = (atBattle = false) => {
     if (!engine || engine.dialogOpen?.() || (!atBattle && engine.pendingBattle?.())) {
       return saving;
     }
     const state = engine.save();
+    unsaved = false;
     const slot = homeSlot;
     const meta = { scenario: scenarioFile, revision: state.revision, ...(slot ? { slot } : {}) };
     const payload = { engine: state, scenarioFile, race: raceName, level: levelCode, view: mapState.view };
@@ -446,12 +430,12 @@ export function createHost(over: Partial<HostDeps> = {}) {
   const AUTOSAVE_MS = 60_000;
   const flushOnLeave = () => {
     if (engine && (typeof document === "undefined" || document.visibilityState !== "visible")) {
-      void autosaveNow();
+      void autosave();
     }
   };
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", flushOnLeave);
-    addEventListener("pagehide", () => void (engine && autosaveNow()));
+    addEventListener("pagehide", () => void (engine && autosave()));
   }
   const TICK_MS = 50,
     MAX_CATCHUP = 80,
@@ -478,6 +462,10 @@ export function createHost(over: Partial<HostDeps> = {}) {
       const dialogOpen = () => engine?.dialogOpen?.() ?? !!engine?.snapshot().dialog;
       if (!engine || !clock || clock.paused || dialogOpen() || engine.pendingBattle?.()) {
         owed = 0;
+        if (unsaved && now - lastSave >= AUTOSAVE_MS) {
+          lastSave = now;
+          void autosave(); // orders given while paused (autosave itself skips an open conversation or battle)
+        }
         return;
       }
       owed = Math.min(MAX_CATCHUP, owed + (dt / 1000) * clock.ticksPerSecond);
@@ -697,7 +685,8 @@ export function createHost(over: Partial<HostDeps> = {}) {
     fleetSlots(fleetId: number, order: "colonize" | "landColonists" | "landTroops"): number[] {
       return engine?.fleetSlots?.(fleetId, order) ?? [];
     },
-    /** Run a command on the engine; the result and the new snapshot reach the store; the autosave follows a committed one. */
+    /** Run a command on the engine; the result and the new snapshot reach the store. A committed one is not saved at once (encoding a big world takes
+     *  a noticeable moment, and pause / speed / order clicks come often): it marks the game unsaved for the clock's next autosave. */
     dispatch(cmd: Command): CommandResult | null {
       if (!engine) {
         return null;
@@ -714,11 +703,10 @@ export function createHost(over: Partial<HostDeps> = {}) {
       if (r.ok) {
         if (LIVE.has(cmd.type)) {
           publishResearch();
-          autosaveSoon();
         } else {
           publish();
-          void autosave();
         }
+        unsaved = true; // saved by the clock at most once every AUTOSAVE_MS (also while paused), when the tab is hidden or the page closes, not on every click
       }
       return r;
     },
@@ -839,7 +827,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       await d.persist.clearAuto();
     },
     /** For tests: wait until queued autosaves have finished. */
-    flush: () => (saveTimer ? autosaveNow() : saving),
+    flush: () => (unsaved ? autosave() : saving),
     hasEngine: () => engine !== null,
   };
 }
