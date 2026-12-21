@@ -25,13 +25,14 @@ const ROW_SHIFT = [0, 0.5, 0.75, 1.25]; // each row's indent in cells, as on a k
 // The command panel Escape opens on the right (native battle HUD, 0046b3b0): the command card (commandCard.ts, a keyboard grid of the orders,
 // speeds and groups; BattleScreen runs it on the keys too), then the fleet cards. Key help is data in battleKeys.ts.
 // The card picture: the ship's own isometric sprite (finest zoom column), nose to the right-down like the native card; drawn once the sheet has loaded.
-/** width: the frame's drawn width in canvas pixels (the battle report draws every hull at its field size); absent = the frame fits the canvas. */
+/** width: the frame's drawn width in canvas pixels (the battle report draws every hull at its field size); absent = the frame fits the canvas.
+ *  The canvas is twice its CSS size (96 x 72), shown scaled down to it, as in the battle report: whole device pixels on a high-density screen. */
 export const Thumb = ({
   ship,
   className = "battlepanel__thumb",
   width,
-  canvasW = 96,
-  canvasH = 72,
+  canvasW = 192,
+  canvasH = 144,
 }: {
   ship: BattleShip;
   className?: string;
