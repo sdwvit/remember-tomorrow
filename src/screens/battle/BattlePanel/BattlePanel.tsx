@@ -102,7 +102,7 @@ export const BattlePanel = ({ view, send, card }: { view: BattleView; send: (c: 
                     className={`battlepanel__key${c?.selected ? " is-selected" : ""}`}
                     disabled={!c || c.disabled}
                     onClick={(e) => c?.run(e.shiftKey)}
-                    title={c?.label ? t(c.label) : undefined}
+                    title={c?.disabled && c.hint ? t(c.hint) : c?.label ? t(c.label) : undefined}
                   >
                     <span className="battlepanel__keycap">{k}</span>
                     {c?.label && <span className="battlepanel__keylabel">{t(c.label)}</span>}

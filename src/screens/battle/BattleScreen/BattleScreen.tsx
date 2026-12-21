@@ -39,7 +39,7 @@ import { BattleReport } from "../BattleReport/BattleReport";
 import { Starfield } from "../../../ui/Starfield";
 
 // The tactical battle screen (RT-190). Native HUD (0046b3b0 loads images/bt/*): a top bar, the playfield in the middle,
-// a footer with pause / speed / hold / retreat. It only reads a BattleView and sends BattleCommands (engine/battle/types.ts); the session runs the sim.
+// a footer with pause / speed / zoom (Hold and Retreat are on the command card, Q and Y). It only reads a BattleView and sends BattleCommands (engine/battle/types.ts); the session runs the sim.
 // The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with own ships selected to attack it (with none, the click selects the enemy ship; a drag box over both sides keeps only the player's), click or drag-box empty space to clear the selection (shift keeps it). Right click with own ships selected: on one of them opens the command panel, on an enemy ship or empty space puts that attack / move on top of their orders (they resume the old ones after).
 
 const TICK_MS = 1000 / NATIVE_FPS; // real time a sim tick (one native frame) takes at speed 1; the animation frame loop steps the sim as many ticks as are due
@@ -681,17 +681,6 @@ export const BattleScreen = ({
             />
             <Text size={16}>{`${Math.round((cam.current ?? home()).zoom * 100)}%`}</Text>
           </label>
-          <PlateButton
-            w={96}
-            h={34}
-            disabled={!ownSelected(view).length}
-            onPress={() => send({ type: "hold", ships: ownSelected(view) })}
-          >
-            {t("Hold")}
-          </PlateButton>
-          <PlateButton w={96} h={34} disabled={!view.canRetreat || done} onPress={() => send({ type: "retreat", ships: ownSelected(view) })}>
-            {t("Retreat")}
-          </PlateButton>
         </div>
       )}
       {!preview && over && view.result && (

@@ -5,7 +5,8 @@ import { ownSelected, type Armed } from "./battleField";
 // cell on its key (by the physical key, e.code, so any keyboard layout works), whether or not the panel is open.
 export const CARD_ROWS = ["1234567890", "QWERTY", "ASDFGH", "ZXCVBN"] as const;
 export type CardPage = "main" | "group";
-export type CardCell = { label: string; run: (shift: boolean) => void; disabled?: boolean; selected?: boolean } | null;
+/** hint: the tooltip while disabled, saying why (the label stays on the key) */
+export type CardCell = { label: string; run: (shift: boolean) => void; disabled?: boolean; selected?: boolean; hint?: string } | null;
 export type Card = Record<string, CardCell>;
 
 const FORMATIONS: [BattleFormation, string][] = [
@@ -96,6 +97,12 @@ export const commandCard = (o: {
   };
   card.R = cmd("To hangars", { type: "toHangars", ships: sel });
   card.T = cmd("Launch fighters", { type: "launchFighters", ships: sel }, false);
+  card.Y = {
+    label: "Retreat",
+    run: () => send({ type: "retreat", ships: sel }),
+    disabled: none || !view.canRetreat || view.result !== null,
+    hint: !view.canRetreat ? "No retreat: no star link your ships can jump back along" : none ? "Select your ships to retreat" : undefined,
+  };
   card.A = cmd("Act independently", { type: "autonomy", ships: sel, mode: "independent" });
   card.S = cmd("Act on command", { type: "autonomy", ships: sel, mode: "on-command" });
   card.D = cmd("Allow missiles", { type: "missiles", ships: sel, mode: "allow" });

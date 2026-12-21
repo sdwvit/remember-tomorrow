@@ -160,15 +160,19 @@ describe("battle screen", () => {
     expect(got).toEqual(["won"]); // the host callback got the result
   });
 
-  it("retreat ends the fight with Retreated; the button is disabled without a retreat link", () => {
+  it("retreat (the card's Y) ends the fight with Retreated; it does nothing without a retreat link", () => {
     const s = stubBattle({ canRetreat: false });
     const { unmount } = render(<BattleScreen session={s} onFinish={() => {}} />);
-    expect(btn("Retreat").classList.contains("is-disabled")).toBe(true);
+    fireEvent.keyDown(window, { key: "y", code: "KeyY" });
+    expect(s.view().result).toBeNull();
     unmount();
     vi.useFakeTimers();
     const s2 = stubBattle();
     render(<BattleScreen session={s2} onFinish={() => {}} />);
-    fireEvent.click(btn("Retreat"));
+    fireEvent.keyDown(window, { key: "y", code: "KeyY" }); // nothing selected: nothing to retreat
+    expect(s2.view().result).toBeNull();
+    fireEvent.keyDown(window, { key: "a", ctrlKey: true });
+    fireEvent.keyDown(window, { key: "y", code: "KeyY" });
     expect(screen.queryByRole("dialog")).toBeNull();
     act(() => {
       vi.advanceTimersByTime(3000);

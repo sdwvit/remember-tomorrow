@@ -16,6 +16,7 @@ const BOX = {
   y: 0,
 };
 const btn = (name: string) => screen.getByText(name).closest(".button") as HTMLElement;
+const key = (k: string) => screen.getByText(k, { selector: ".battlepanel__keycap" }).closest("button") as HTMLElement; // a command card key by its key letter
 
 beforeEach(() => {
   vi.stubGlobal("fetch", async () => ({
@@ -36,22 +37,20 @@ describe("battle command panel", () => {
     expect(screen.queryByTestId("battle-panel")).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.getByTestId("battle-panel")).toBeTruthy();
-    fireEvent.click(btn("Select all"));
+    fireEvent.keyDown(window, { key: "a", ctrlKey: true }); // select all: Ctrl+A
     const own = s
       .view()
       .ships.filter((x) => x.side === "player")
       .map((x) => x.id);
     expect(s.view().selected).toEqual(own);
-    expect(screen.queryByText("4")).toBeNull(); // no groups yet: no group buttons
-    fireEvent.click(btn("Create group"));
-    expect(screen.getByText("5")).toBeTruthy(); // creating shows every slot (4..10: 1-3 are speed keys)
-    expect(screen.queryByText("1")).toBeNull();
-    fireEvent.click(btn("4"));
+    expect((key("4") as HTMLButtonElement).disabled).toBe(true); // no groups yet: the group keys are off
+    fireEvent.click(key("C")); // Create group
+    expect((key("5") as HTMLButtonElement).disabled).toBe(false); // creating opens every slot (4..10: 1-3 are speed keys)
+    fireEvent.click(key("4"));
     expect(s.view().groups![3]).toEqual(own);
-    expect(screen.queryByText("5")).toBeNull(); // then only the groups made
-    fireEvent.keyDown(window, { key: "x" }); // deselect: the X key (no panel button)
-    expect(s.view().selected).toEqual([]);
-    fireEvent.click(btn("4"));
+    expect((key("5") as HTMLButtonElement).disabled).toBe(true); // then only the groups made
+    s.command({ type: "select", ships: [] });
+    fireEvent.click(key("4"));
     expect(s.view().selected).toEqual(own);
     const c = screen.getByTestId("battle-field");
     c.getBoundingClientRect = () => BOX as DOMRect;
@@ -96,17 +95,20 @@ describe("battle command panel", () => {
     render(<BattleScreen session={s} onFinish={() => {}} />);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByText("Wedge")).toBeNull();
-    fireEvent.click(btn("Select all small")); // the stub has no fighters
-    fireEvent.click(btn("Select all"));
-    fireEvent.click(btn("Wait"));
+    fireEvent.click(key("Z")); // Select all small: the stub has no fighters
+    expect(s.view().selected).toEqual([]);
+    expect((key("W") as HTMLButtonElement).disabled).toBe(true); // orders need a selection
+    fireEvent.click(key("X")); // Select all large
+    fireEvent.click(key("W")); // Wait
     expect(seen).toContain("wait");
     expect(s.view().ships.find((x) => x.id === 1)!.order).toBe("wait");
+    fireEvent.click(key("V")); // Group orders (two ships selected)
     expect(screen.getByText("Wedge")).toBeTruthy();
   });
   it("the panel is one flat list: no tab or header buttons, everything visible at once", () => {
     render(<BattleScreen session={stubBattle()} onFinish={() => {}} />);
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.getByText("Select all")).toBeTruthy();
+    expect(screen.getByText("Select all large")).toBeTruthy();
     expect(screen.getAllByText(/Armor:/).length).toBe(2);
     expect(screen.queryByText("Control keys")).toBeNull();
     expect(screen.queryByText("Fleet info")).toBeNull();
@@ -125,24 +127,23 @@ describe("battle command panel", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.getByText("Ion cannon x20")).toBeTruthy();
   });
-  it("native hotkeys: Ctrl+A selects all, X deselects, Ctrl+4 creates a group, F4 recalls it", () => {
+  it("native hotkeys: Ctrl+A selects all, Ctrl+4 creates a group, F4 recalls it", () => {
     const s = stubBattle();
     render(<BattleScreen session={s} onFinish={() => {}} />);
     fireEvent.keyDown(window, { key: "a", ctrlKey: true });
     expect(s.view().selected.length).toBe(2);
     fireEvent.keyDown(window, { key: "4", ctrlKey: true });
-    fireEvent.keyDown(window, { key: "x" });
-    expect(s.view().selected).toEqual([]);
+    s.command({ type: "select", ships: [] });
     fireEvent.keyDown(window, { key: "F4" });
     expect(s.view().selected.length).toBe(2);
-    fireEvent.keyDown(window, { key: "x" });
+    s.command({ type: "select", ships: [] });
     fireEvent.keyDown(window, { key: "4" });
     expect(s.view().selected.length).toBe(2);
     fireEvent.keyDown(window, { key: "6", ctrlKey: true });
-    fireEvent.keyDown(window, { key: "Escape" }); // the panel lists only the groups made: 4 and 6
-    expect(btn("4")).toBeTruthy();
-    expect(btn("6")).toBeTruthy();
-    expect(screen.queryByText("5")).toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" }); // the panel's group keys are on only for the groups made: 4 and 6
+    expect((key("4") as HTMLButtonElement).disabled).toBe(false);
+    expect((key("6") as HTMLButtonElement).disabled).toBe(false);
+    expect((key("5") as HTMLButtonElement).disabled).toBe(true);
   });
   it("1 / 2 / 3 set the speed to x1 / x4 / x16", () => {
     const s = stubBattle();
