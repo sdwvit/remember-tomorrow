@@ -185,9 +185,10 @@ export const FleetSummary = ({
   // the reason column shows only when an idle fleet is in an auto mode
   const reasons = sum.idle.some((f) => f.auto);
   const rowClass = "starmap__sum-fleet";
-  // the troops column shows only when an idle fleet has troop room (not 0/0)
+  // the colonists and troops columns show only when an idle fleet has room for them (not 0/0)
+  const colonists = sum.idle.some((f) => (f.colonyShips ?? 0) > 0 && (f.colony?.capacity ?? 0) > 0);
   const troops = sum.idle.some((f) => (f.troopShips ?? 0) > 0 && (f.troops?.capacity ?? 0) > 0);
-  const columns = [reasons ? "minmax(0, auto) minmax(0, 1fr)" : "minmax(0, 1fr)", "auto", troops ? "auto" : ""].join(" ");
+  const columns = [reasons ? "minmax(0, auto) minmax(0, 1fr)" : "minmax(0, 1fr)", colonists ? "auto" : "", troops ? "auto" : ""].join(" ");
   const line = (label: string, value: string | number, warn = false) => (
     <Text key={label} size={16} className={warn ? "starmap__sum-row is-warn" : "starmap__sum-row"}>
       {t(label)}: {value}
@@ -211,7 +212,7 @@ export const FleetSummary = ({
           <div className={`${rowClass} starmap__sum-head`}>
             <span>{t("Fleet")}</span>
             {reasons && <span className="starmap__sum-reason">{t("Reason")}</span>}
-            <span>{t("Colonists")}</span>
+            {colonists && <span>{t("Colonists")}</span>}
             {troops && <span>{t("Troops")}</span>}
           </div>
           {sum.idle.map((f) => (
@@ -224,7 +225,7 @@ export const FleetSummary = ({
             >
               <span>{f.topDesign ? `${f.topDesign.name} x${f.topDesign.count}` : f.name}</span>
               {reasons && <span className="starmap__sum-reason">{idleText(f, t) ?? ""}</span>}
-              <span>{modules(f.colonyShips, f.colony)}</span>
+              {colonists && <span>{modules(f.colonyShips, f.colony)}</span>}
               {troops && <span>{modules(f.troopShips, f.troops)}</span>}
             </button>
           ))}
