@@ -216,7 +216,7 @@ export type FleetIcon = "small" | "warship" | "capital";
 /** One card of the own-fleet panel: the ships of one project (design) name, with the details of the whole-fleet fields below. */
 export type FleetCard = { hp: number; maxHp: number } & Pick<
   FleetView,
-  "shipCount" | "hullClass" | "model" | "designSpeed" | "fuelReserve" | "fuelTank" | "colony"
+  "shipCount" | "hullClass" | "model" | "designSpeed" | "fuelReserve" | "fuelTank" | "colony" | "troops"
 >;
 export type FleetView = {
   id: number;

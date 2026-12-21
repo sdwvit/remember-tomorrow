@@ -158,6 +158,11 @@ const OwnCard = ({
           {t("Colony modules")} {f.colony.loaded}/{f.colony.capacity}
         </Text>
       )}
+      {f.troops != null && f.troops.capacity > 0 && (
+        <Text size={16}>
+          {t("Descent modules")} {f.troops.loaded}/{f.troops.capacity}
+        </Text>
+      )}
       {arrival && f.moving && f.etaSteps != null && (
         <Text size={16}>
           {t("Arrives in")} {f.etaSteps * 3} {t("days")}
