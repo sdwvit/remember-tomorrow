@@ -100,7 +100,13 @@
   font-size: 10px;
   line-height: 1.1;
   text-align: center;
-  color: #7dff7d;
+  color: var(--race, #7dff7d);
+  /* a thin black outline, so a dark race colour still reads on the plate */
+  text-shadow:
+    -1px 0 #000,
+    1px 0 #000,
+    0 -1px #000,
+    0 1px #000;
   background: none;
   /* the plate buttons' art (plate.css), nine-sliced: a corner of 60 source px, drawn at a quarter of the cell */
   border: 10px solid transparent;

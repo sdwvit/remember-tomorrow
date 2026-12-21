@@ -4,6 +4,7 @@ import { Text } from "../../../ui/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
 import { useGame } from "../../../app/store";
+import { raceByName } from "../../../engine/races";
 import type { BattleResult, BattleSession, BattleShip, BattleView } from "../../../engine/battle/types";
 import { NATIVE_FPS } from "../../../engine/battle/sim";
 import { pan, ZMIN, type Cam } from "../camera";
@@ -611,13 +612,14 @@ export const BattleScreen = ({
   }, [session]);
   const alive = (side: BattleShip["side"]) =>
     ships.filter((s) => s.side === side && s.action !== "destroyed" && !s.docked && !s.retreated).length;
+  const raceColor = useGame((g) => raceByName(g.playerRace)?.color); // the hotkey keys and the sliders take the player's race colour
   const bars = strengthBars(view),
     pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
   return (
     <div
       className={`battle${preview ? " battle--preview" : ""}`}
       data-testid={preview ? "battle-preview" : "battle"}
-      style={{ "--ui": ui } as React.CSSProperties}
+      style={{ "--ui": ui, ...(raceColor && { "--race": raceColor }) } as React.CSSProperties}
     >
       {!preview && (
         <div
