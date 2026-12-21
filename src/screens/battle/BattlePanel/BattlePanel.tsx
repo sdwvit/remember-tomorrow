@@ -137,9 +137,6 @@ export const BattlePanel = ({
           {act("Select all large", { type: "selectKind", kind: "large" }, false)}
           {act("Select all", { type: "selectKind", kind: "all" }, false)}
           {arm("Add to selection", "add", false)}
-          <Text size={12} bold className="battlepanel__head">
-            {t("Orders")}
-          </Text>
           {arm("Move", "move")}
           {arm("Attack", "attack")}
           {act("To hangars", { type: "toHangars", ships: sel })}
