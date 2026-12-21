@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 6px;
   min-height: 0;
-  width: clamp(360px, 34vw, 620px);
+  width: clamp(300px, 28vw, 460px);
   box-sizing: border-box;
   padding: 6px;
   border: 24px solid transparent;
@@ -63,10 +63,11 @@
   flex-direction: column;
   min-width: 0;
 }
-/* the command card: four staggered keyboard rows, the number row 10 cells wide; each row indented --shift cells, as on a keyboard */
+/* the command card: staggered keyboard rows of 6 keys, each indented --shift keys as on a keyboard (the widest, ZXCVBN, fills the card);
+   the number row's 10 keys take the width of 6 */
 .battlepanel__card-grid {
   container-type: inline-size; /* cqw: the card's width, the same in every row whatever its indent */
-  --cell: calc((100cqw - 9 * 3px) / 10);
+  --cell: calc((100cqw - 5 * 3px) / 7.25);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -110,9 +111,11 @@
   cursor: default;
   opacity: 0.45;
 }
-/* the number row (speeds, groups): half-height keys */
+/* the number row (speeds, groups): 10 small keys in the width of 6 */
 .battlepanel__keyrow--numbers .battlepanel__key {
-  aspect-ratio: 2;
+  width: calc((6 * var(--cell) - 4 * 3px) / 10);
+  height: calc(var(--cell) / 2);
+  aspect-ratio: auto;
   border-width: 6px;
   border-image-width: 6px;
 }
