@@ -18,6 +18,18 @@ const FORMATIONS: [BattleFormation, string][] = [
   ["reinforcedPhalanx", "Reinforced phalanx"],
   ["tripleHammer", "Triple hammer"],
 ];
+type Ship = BattleView["ships"][number];
+/** Each autonomy mode's label and the one the key switches to. */
+const AUTONOMY_MODES: Record<NonNullable<Ship["autonomy"]>, [string, NonNullable<Ship["autonomy"]>]> = {
+  independent: ["Act independently", "on-command"],
+  "on-command": ["Act on command", "independent"],
+};
+/** Each missile policy's label and the one the key switches to. */
+const MISSILE_MODES: Record<NonNullable<Ship["missiles"]>, [string, NonNullable<Ship["missiles"]>]> = {
+  allow: ["Missiles allowed", "allow-one"],
+  "allow-one": ["One missile allowed", "forbid"],
+  forbid: ["Missiles forbidden", "allow"],
+};
 const SPEED_KEYS = [1, 4, 16] as const; // 1 / 2 / 3
 /** The Retreat key's label and the footer's message while it waits for Shift + Y. */
 export const RETREAT_CONFIRM = "Shift + Y to confirm";
@@ -149,11 +161,20 @@ export const commandCard = (o: {
     disabled: none || !view.canRetreat || view.result !== null,
     hint: !view.canRetreat ? "No retreat: no star link your ships can jump back along" : none ? "Select your ships to retreat" : undefined,
   };
-  card.A = cmd("Act independently", { type: "autonomy", ships: sel, mode: "independent" });
-  card.S = cmd("Act on command", { type: "autonomy", ships: sel, mode: "on-command" });
-  card.D = cmd("Allow missiles", { type: "missiles", ships: sel, mode: "allow" });
-  card.F = cmd("Allow one missile", { type: "missiles", ships: sel, mode: "allow-one" });
-  card.G = cmd("Forbid missiles", { type: "missiles", ships: sel, mode: "forbid" });
+  // one key each toggles the autonomy and cycles the missile policy; the label shows the first selected ship's mode
+  // (a ship on "one missile" turns to "forbidden" once it has fired it, sim)
+  const first = view.ships.find((x) => sel.includes(x.id));
+  const toggle = (label: string, nextLabel: string, c: BattleCommand, hint: string): CardCell => ({
+    label,
+    about: `${label}. Press to switch to: ${nextLabel}`,
+    run: () => send(c),
+    disabled: none,
+    hint,
+  });
+  const [aLabel, aNext] = AUTONOMY_MODES[first?.autonomy ?? "independent"];
+  card.A = toggle(aLabel, AUTONOMY_MODES[aNext][0], { type: "autonomy", ships: sel, mode: aNext }, "Select your ships to set how they act");
+  const [mLabel, mNext] = MISSILE_MODES[first?.missiles ?? "allow"];
+  card.D = toggle(mLabel, MISSILE_MODES[mNext][0], { type: "missiles", ships: sel, mode: mNext }, "Select your ships to set their missile use");
   card.Z = cmd("Select all small", { type: "selectKind", kind: "fighters" }, false);
   card.X = cmd("Select all large", { type: "selectKind", kind: "large" }, false);
   card.C = { label: "Create group", run: () => o.setCreating(!o.creating), selected: o.creating, disabled: none };
