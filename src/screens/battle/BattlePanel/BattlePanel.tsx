@@ -175,17 +175,11 @@ export const BattlePanel = ({
           {act("Launch fighters", { type: "launchFighters", ships: sel }, false)}
           {sel.length > 1 && (
             <>
-              <Text size={12} bold className="battlepanel__head">
-                {t("Group orders")}
-              </Text>
               {act("Match speed", { type: "matchSpeed", ships: sel })}
               {act("Normal speed", { type: "normalSpeed", ships: sel })}
               {FORMATIONS.map(([f, label]) => act(label, { type: "formation", ships: sel, formation: f }))}
             </>
           )}
-          <Text size={12} bold className="battlepanel__head">
-            {t("Groups")}
-          </Text>
           {btn("Create group", () => setCreating(!creating), {
             selected: creating,
             disabled: none,
