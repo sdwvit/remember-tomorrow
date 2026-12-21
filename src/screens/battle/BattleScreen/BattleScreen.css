@@ -35,11 +35,16 @@
   z-index: 1;
   background: rgba(0, 0, 0, 0.5);
 }
-/* the field runs under the top bar and the footer, out to the screen's top, left and bottom edges */
+/* the field runs under the top bar, the footer and the command panel, out to the screen's edges */
 .battle:not(.battle--preview) .battle__stage {
   grid-row: 1 / -1;
-  grid-column: 1;
-  margin: calc(-1 * var(--pad)) 0 calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  grid-column: 1 / -1;
+  margin: calc(-1 * var(--pad));
+}
+/* the command panel floats over the field */
+.battle:not(.battle--preview) .battlepanel {
+  position: relative;
+  z-index: 1;
 }
 .battle__stage {
   grid-area: field;
