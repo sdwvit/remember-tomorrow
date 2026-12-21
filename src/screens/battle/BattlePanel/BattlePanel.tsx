@@ -26,13 +26,13 @@ const ROW_SHIFT = [0, 0.5, 0.75, 1.25]; // each row's indent in cells, as on a k
 // speeds and groups; BattleScreen runs it on the keys too), then the fleet cards. Key help is data in battleKeys.ts.
 // The card picture: the ship's own isometric sprite (finest zoom column), nose to the right-down like the native card; drawn once the sheet has loaded.
 /** width: the frame's drawn width in canvas pixels (the battle report draws every hull at its field size); absent = the frame fits the canvas.
- *  The canvas is twice its CSS size (96 x 72), shown scaled down to it, as in the battle report: whole device pixels on a high-density screen. */
+ *  The canvas is 4 x its CSS size (96 x 72), shown scaled down to it, as in the battle report: the big hulls' finest frames (400 x 300) near 1:1. */
 export const Thumb = ({
   ship,
   className = "battlepanel__thumb",
   width,
-  canvasW = 192,
-  canvasH = 144,
+  canvasW = 384,
+  canvasH = 288,
 }: {
   ship: BattleShip;
   className?: string;

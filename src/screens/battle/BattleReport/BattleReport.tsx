@@ -119,17 +119,18 @@ type Row = BattleShipStats & { ship?: BattleShip; width?: number };
 
 // The thumbnail canvas (BattlePanel Thumb) and the hulls' sizes in it: as the field draws them at zoom 2 (S = 2: a ship 4 x its native
 // width in pixels, its whole frame, fighter 128 px), or at 1 or 1 / n of that, the same for every row, the biggest the battle's
-// biggest hull fits in (so the sizes compare as on the field). The canvas is twice the cell's size, shown scaled down to it: the
-// detail of zoom 2 at half its size (and whole device pixels on a high-density screen).
-const THUMB_W = 192,
-  THUMB_H = 144;
-// small craft (body types 0..3) are drawn no smaller than at zoom 1 (2 x native width: fighter 64 canvas px, 32 on screen; interceptor 70,
+// biggest hull fits in (so the sizes compare as on the field), laid out in a box twice the cell's size (192 x 144). The canvas is
+// THUMB_X x that box, shown scaled down to the cell: the hulls are drawn THUMB_X x bigger, from finer sheets, so they keep their detail.
+const THUMB_X = 2,
+  THUMB_W = 192 * THUMB_X,
+  THUMB_H = 144 * THUMB_X;
+// small craft (body types 0..3) are drawn no smaller than at zoom 1 (2 x native width, in the box: fighter 64 px, 32 on screen; interceptor 70,
 // heavy fighter 76, assault shuttle 100), from their finest sheet 1:1: beside a big ship their field size is a few pixels. One floor
 // for all of them drew the fighter bigger than the interceptor: their nearest sheets rounded to different sizes.
 const smallMinW = (typeNo: number): number => (typeNo < 4 ? 2 * widthOf(typeNo) : 0);
 const fieldScaleOf = (typeNos: number[]): number => {
   const widest = Math.max(1, ...typeNos.map((n) => 2 * widthOf(n))),
-    fit = Math.min(THUMB_W / widest, THUMB_H / (widest * 0.75));
+    fit = Math.min(THUMB_W / THUMB_X / widest, THUMB_H / THUMB_X / (widest * 0.75));
   if (fit >= 2) {
     return 2;
   }
@@ -385,7 +386,7 @@ export const BattleReport = ({
       return rows.map((r) => ({
         ...r,
         ship: shipById.get(r.id),
-        width: Math.max(2 * widthOf(r.typeNo) * k, smallMinW(r.typeNo)),
+        width: Math.max(2 * widthOf(r.typeNo) * k, smallMinW(r.typeNo)) * THUMB_X,
       }));
     },
     [result], // eslint-disable-line react-hooks/exhaustive-deps
