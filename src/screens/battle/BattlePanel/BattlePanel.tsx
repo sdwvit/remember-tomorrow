@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Text } from "../../../ui/Text";
 import { useT } from "../../../lib/i18n";
+import { useGame } from "../../../app/store";
+import { raceByName } from "../../../engine/races";
 import type { BattleCommand, BattleView, ShipId } from "../../../engine/battle/types";
 import { frameFor, ownSelected } from "../battleField";
 import { CARD_ROWS, type Card } from "../commandCard";
@@ -147,6 +149,7 @@ export const BattlePanel = ({
   held?: string | null;
 }) => {
   const t = useT();
+  const raceColor = useGame((g) => raceByName(g.playerRace)?.color); // the selected cards are lit in the player's race colour
   const [fighter, setFighter] = useState<ShipId | null>(null); // deployment: the fighter waiting for a carrier card
   const sel = ownSelected(view); // the cards of the selected ships are lit
   const mine = view.ships.filter((s) => s.side === "player" && s.action !== "destroyed");
@@ -180,7 +183,7 @@ export const BattlePanel = ({
     send({ type: "select", ships: [id] });
   };
   return (
-    <div className="battlepanel" data-testid="battle-panel">
+    <div className="battlepanel" data-testid="battle-panel" style={raceColor ? ({ "--race": raceColor } as React.CSSProperties) : undefined}>
       <div className="battlepanel__body">
         <div className="battlepanel__title">
           <Text bold>{t("Your ships")}</Text>

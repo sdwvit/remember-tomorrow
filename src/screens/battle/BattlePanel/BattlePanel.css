@@ -55,8 +55,8 @@
   border-radius: 4px;
 }
 .battlepanel__card.is-selected {
-  border-color: #d8c068;
-  background: rgba(60, 50, 20, 0.6);
+  border-color: var(--race, #d8c068);
+  background: color-mix(in srgb, var(--race, #d8c068) 30%, rgba(20, 20, 28, 0.7));
 }
 .battlepanel__thumb {
   flex: none;
