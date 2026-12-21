@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 6px;
   min-height: 0;
-  width: clamp(300px, 28vw, 460px);
+  width: clamp(306px, 28.56vw, 469px);
   box-sizing: border-box;
   padding: 6px;
   border: 24px solid transparent;
@@ -15,8 +15,6 @@
 }
 .battlepanel__body {
   flex: 1;
-  width: 102%;
-  margin-inline: -1%;
   min-height: 0;
   overflow: auto;
   display: flex;
