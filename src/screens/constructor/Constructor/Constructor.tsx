@@ -70,9 +70,10 @@ const MAX_MOUNT_WEAPONS = 5;
 const mountCapacity = (it: PlacedItem, weapon: { weight: number }): number =>
   Math.min(MAX_MOUNT_WEAPONS, Math.trunc((engineItem(it)?.weightCapacity ?? 0) / Math.trunc(weapon.weight)));
 /** A weapon loadout's size in cells [w, h], from its mount class: the size of the mount that takes it. Small craft (hull class 1) carry pylons
- *  (Light / Medium / Heavy lug: 1×10, 2×9, 3×8), bigger hulls turrets (class 1 is 3×3, class 2 4×4, class 3 5×5, class 4 6×6). */
+ *  (Light / Medium / Heavy lug: 1×10, 2×9, 3×8): a loadout is as wide as its class's pylon and as tall as the Heavy lug (8), since it fits every
+ *  pylon from its class up; bigger hulls carry turrets (class 1 is 3×3, class 2 4×4, class 3 5×5, class 4 6×6). */
 const loadoutWH = (mountClass: number, forClass: number): [number, number] =>
-  forClass === 1 ? [mountClass, 11 - mountClass] : [mountClass + 2, mountClass + 2];
+  forClass === 1 ? [mountClass, 8] : [mountClass + 2, mountClass + 2];
 /** What a mount's load becomes when the weapon is clicked onto it: one more of the same weapon (up to the mount's capacity), or one of a different weapon in
  * place of the old load. Undefined when the click changes nothing: the weapon is too heavy for the mount, or the mount is already full of it. */
 const loadInto = (mount: PlacedItem, weapon: { tech: string; forClass: number; weight: number }): PlacedItem["turret"] | undefined => {
