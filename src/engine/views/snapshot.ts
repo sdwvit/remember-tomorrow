@@ -12,6 +12,7 @@ import { fleetViews } from "../fleetViews";
 import { researchTotals, spreadTechScientists } from "../research";
 import { techStanding, type DiplomacyView } from "../diplomacy";
 import { EMPIRE_RACES } from "../races";
+import { playerKnows } from "../ai/playerorders";
 
 /** Native g_0042fb50: resource kinds 0..5 (icons MAINMIN0..5) show on the planet when the kind caps (+0x7c + 4 * kind) are > 0; they tell which of the six building-kind buttons the planet offers, in button order. */
 const RESOURCE_KINDS = [4, 0, 2, 3, 1, 7];
@@ -81,19 +82,17 @@ const diplomacyView = (ctx: EngineCtx): DiplomacyView => {
   const mine = prov[ctx.diplomacy.local]?.total ?? 0;
   return {
     ...v,
-    entries: v.entries.map((e) => (e.met ? { ...e, tech: techStanding(prov[EMPIRE_RACES.indexOf(e.race)]?.total ?? 0, mine) } : e)),
+    entries: v.entries.map((e) =>
+      e.met ? { ...e, tech: techStanding(prov[EMPIRE_RACES.indexOf(e.race)]?.total ?? 0, mine) } : e,
+    ),
   };
 };
 
 /**
  * The stars the local empire knows. Not native: a race with a military agreement (partnership level 1 or more) shares its deep-space early-warning data, as the treaty
- * dialog promises, so the stars it knows show as known too. Only the view: the galaxy's knownBy (scouting, routes, the AI) is the local empire's own knowledge.
+ * dialog promises, so the stars it knows show as known too. The player's route orders walk the same stars (playerKnows); the galaxy's knownBy (scouting, the AI) is the local empire's own knowledge.
  */
-export const knownStarsOf = (g: EngineCtx["galaxy"]): number[] => {
-  const levels = g.races[g.player]?.partners ?? [];
-  const sharing = levels.flatMap((level, e) => (e !== g.player && level >= 1 ? [e] : []));
-  return g.stars.filter((s) => s.knownBy.has(g.player) || sharing.some((e) => s.knownBy.has(e))).map((s) => s.id);
-};
+export const knownStarsOf = (g: EngineCtx["galaxy"]): number[] => g.stars.filter(playerKnows(g)).map((s) => s.id);
 
 /** The whole visible state (before it is frozen). */
 export function buildSnapshot(ctx: EngineCtx): Snapshot {

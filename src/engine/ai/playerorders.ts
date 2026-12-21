@@ -195,9 +195,20 @@ const fuelNow = (fleet: Fleet): number => Math.min(...fleet.groups.map((grp) => 
 const fuelFull = (fleet: Fleet): number => Math.min(...fleet.groups.map((grp) => grp.design.range!));
 
 /**
+ * Not native: whether the player knows a star the way the star map shows it: stars it knows itself and those a race with a military agreement (partnership level 1 or
+ * more) knows, which shares its deep-space early-warning data (views/snapshot.ts knownStarsOf). The player's route orders walk these.
+ */
+export const playerKnows = (g: Galaxy): ((star: Star) => boolean) => {
+  const levels = g.races[g.player]?.partners ?? [];
+  const sharing = levels.flatMap((level, e) => (e !== g.player && level >= 1 ? [e] : []));
+  return (star) => star.knownBy.has(g.player) || sharing.some((e) => star.knownBy.has(e));
+};
+
+/**
  * Not native: the shortest route to `target` that the fleet's range covers, refuelling on the way (a stretch between refuelling stars is at most the design range, the first one
  * at most the fuel left), with `extra` fuel added to both; the links are walked as 004aed80 walks them. Null when there is none. With `pass` (the player's route orders)
- * the route goes through the stars `pass` allows in place of 004aed80's rule (no fleets or only partner fleets); the target is always allowed.
+ * the route goes through the stars `pass` allows in place of 004aed80's rule (no fleets or only partner fleets); the target is always allowed. It also walks the links
+ * the star map shows (playerKnows: a link with a known end), so a star known only through a partner's shared data can lead on to an unknown one.
  */
 export function fuelRoute(
   g: Galaxy,
@@ -210,6 +221,7 @@ export function fuelRoute(
   const e = fleet.owner,
     now = fuelNow(fleet) + extra,
     full = fuelFull(fleet) + extra;
+  const knows = pass ? playerKnows(g) : (star: Star) => star.knownBy.has(e);
   const labels = new Map<Star, Label[]>();
   const open: Label[] = [{ star: fleet.star!, dist: 0, leg: 0, refuelled: false, prev: null }];
   // a label is useless when another at its star came no farther, burnt no more since the last refuel and has a tank at least as big
@@ -240,7 +252,7 @@ export function fuelRoute(
       limit = refuelled ? full : now;
     for (const link of cur.star.links) {
       const to = link.star;
-      if (!cur.star.knownBy.has(e) && !to.knownBy.has(e)) {
+      if (!knows(cur.star) && !knows(to)) {
         continue;
       }
       if (to !== target && (pass ? !pass(to) : to.fleetOwners.size > 0 && !partnersCover(g.races[e], to.fleetOwners))) {

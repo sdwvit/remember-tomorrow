@@ -134,6 +134,31 @@ describe("player fleet orders", () => {
     expect(playerRoute(g, f, t)).toEqual([a, r, t]);
     expect(fuelRoute(g, f, t, 10)).toEqual([a, t]);
   });
+  it("the player's route goes through a partner's star known only from its shared data on to an unknown enemy star", () => {
+    // A (known) -10- P (known to partner 1 only) -10- E (an enemy star nobody of the two knows)
+    const star = (id: number, known: number[]) =>
+      ({
+        id,
+        links: [],
+        knownBy: new Set(known),
+        fleetOwners: new Set(),
+        presence: new Set(),
+        slots: [],
+        fleets: [],
+      }) as unknown as Star;
+    const [a, p, e] = [star(0, [0]), star(1, [1]), star(2, [2])];
+    const link = (x: Star, y: Star, dist: number) => {
+      x.links.push({ star: y, dist } as Star["links"][number]);
+      y.links.push({ star: x, dist } as Star["links"][number]);
+    };
+    link(a, p, 10);
+    link(p, e, 10);
+    const g = { stars: [a, p, e], races: [{ partners: [0, 0] }], reach: {}, player: 0 } as unknown as Galaxy;
+    const f = { star: a, owner: 0, groups: [group(0, 0, 50)], route: [] } as unknown as Fleet;
+    expect(playerRoute(g, f, e)).toBeNull();
+    g.races[0].partners = [0, 1]; // a military agreement shares race 1's star map
+    expect(playerRoute(g, f, e)).toEqual([a, p, e]);
+  });
   const ctxOf = (g: ReturnType<typeof galaxy>) => {
     const host = { colonize: vi.fn(), startWar: vi.fn() };
     return {
