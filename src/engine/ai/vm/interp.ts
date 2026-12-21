@@ -397,6 +397,16 @@ export class Interpreter {
         return this.copyMethod(node);
       case Kind.onTrigger:
         return this.registerTrigger(node);
+      case Kind.attrGet:
+      case Kind.intVar:
+      case Kind.stringVar:
+      case Kind.objectRef:
+      case Kind.string:
+      case Kind.integer:
+        // a plain read used as a statement: native Execute case 0x3b logs "Error in Execute: %i found." and goes on
+        // (it also runs the script error hooks DAT_005b43f8 / DAT_005b43f4, not ported); a read changes nothing, so skip it
+        console.warn(`script VM: Error in Execute: ${node.type} found.`);
+        return;
       default:
         return unported(`Execute kind ${node.type}`);
     }
