@@ -247,6 +247,7 @@ export type FleetView = {
   fuelTank?: number; // the smallest fuel capacity of the fitted tanks among the groups (the design range when the items are unknown)
   colony?: { loaded: number; capacity: number }; // colony modules on board / the designs' slots
   hulls?: { cls: number; count: number }[]; // ships per hull class (HULL_CLASS_NAMES index), smallest first
+  topDesign?: { name: string; count: number }; // the project of the highest hull class and its ship count
   colonyShips?: number; // ships fitted with colony modules
   troopShips?: number; // ships fitted with descent (troop) modules
   troops?: { loaded: number; capacity: number }; // descent modules on board / the designs' slots

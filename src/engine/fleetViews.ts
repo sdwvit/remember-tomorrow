@@ -145,10 +145,23 @@ const cardsOf = (f: Fleet, details: ReturnType<typeof detailsOf>): FleetCard[] =
   }));
 };
 
+/** The project (design) of the highest hull class in the fleet and its ship count; among projects of that class, the one with most ships. */
+const topDesignOf = (f: Fleet): { name: string; count: number } => {
+  const top = Math.max(...f.groups.map((g) => g.design.sizeIndex));
+  const counts = new Map<string, number>();
+  for (const g of f.groups) {
+    if (g.design.sizeIndex === top) {
+      counts.set(g.design.name, (counts.get(g.design.name) ?? 0) + 1); // a group is one ship
+    }
+  }
+  const [name, count] = [...counts].reduce((a, b) => (b[1] > a[1] ? b : a));
+  return { name, count };
+};
+
 /** The panel fields of a fleet with groups: its details and its cards. */
 const panelOf = (f: Fleet) => {
   const details = detailsOf(f);
-  return { icon: fleetIcon(f), hulls: hullsOf(f), ...details, cards: cardsOf(f, details) };
+  return { icon: fleetIcon(f), hulls: hullsOf(f), topDesign: topDesignOf(f), ...details, cards: cardsOf(f, details) };
 };
 
 /** The UI text of an idle reason ("{star}" stands for the star it names). */

@@ -115,6 +115,7 @@ export type FleetMark = {
   fuelReserve?: number;
   colony?: { loaded: number; capacity: number };
   hulls?: { cls: number; count: number }[];
+  topDesign?: { name: string; count: number };
   colonyShips?: number;
   troopShips?: number;
   troops?: { loaded: number; capacity: number };

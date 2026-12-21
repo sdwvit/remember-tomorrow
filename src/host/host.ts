@@ -162,6 +162,7 @@ export const toFleets = (snap: Snapshot, scn?: ScnFull | null): FleetMark[] => {
     fuelReserve: f.fuelReserve,
     colony: f.colony,
     hulls: f.hulls,
+    topDesign: f.topDesign,
     colonyShips: f.colonyShips,
     troopShips: f.troopShips,
     troops: f.troops,

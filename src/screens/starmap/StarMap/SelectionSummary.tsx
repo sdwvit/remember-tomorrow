@@ -221,7 +221,7 @@ export const FleetSummary = ({
               className={`starmap__sum-star ${rowClass}`}
               onClick={() => onPick(f.id)}
             >
-              <span>{f.name}</span>
+              <span>{f.topDesign ? `${f.name}: ${f.topDesign.name} x${f.topDesign.count}` : f.name}</span>
               {reasons && <span className="starmap__sum-reason">{idleText(f, t) ?? ""}</span>}
               <span>{modules(f.colonyShips, f.colony)}</span>
               {troops && <span>{modules(f.troopShips, f.troops)}</span>}
