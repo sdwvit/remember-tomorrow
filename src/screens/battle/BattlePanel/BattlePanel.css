@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 6px;
   min-height: 0;
-  width: clamp(220px, 22vw, 340px);
+  width: clamp(300px, 28vw, 460px);
   box-sizing: border-box;
   padding: 6px;
   border: 24px solid transparent;
@@ -62,4 +62,60 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+/* the command card: three staggered keyboard rows of 6 cells; each row shifts right by a third of a cell more than the one above */
+.battlepanel__card-grid {
+  --cell: calc((100% - 6 * 3px) / (6 + 2 / 3));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.battlepanel__keyrow {
+  display: flex;
+  gap: 3px;
+  padding-left: calc(var(--row) * var(--cell) / 3);
+}
+.battlepanel__key {
+  position: relative;
+  flex: none;
+  width: var(--cell);
+  aspect-ratio: 1;
+  padding: 12px 2px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.1;
+  text-align: center;
+  color: #7dff7d;
+  background: rgba(20, 20, 28, 0.8);
+  border: 1px solid #3a3a42;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.battlepanel__key:hover:not(:disabled) {
+  border-color: #d8c068;
+  color: #fff;
+}
+.battlepanel__key.is-selected {
+  border-color: #d8c068;
+  background: rgba(60, 50, 20, 0.7);
+  color: #fff;
+}
+.battlepanel__key:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.battlepanel__keycap {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 10px;
+  font-weight: bold;
+  color: #ffe08a;
+}
+.battlepanel__keylabel {
+  overflow-wrap: anywhere;
 }

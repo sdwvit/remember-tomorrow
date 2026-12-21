@@ -10,6 +10,7 @@ import "./BattlePanel.css";
 
 // The command panel Escape opens on the right (native battle HUD, 0046b3b0): one plain flat list (the layout is the user's to redesign): selection, orders, group orders, groups, fleet cards, then the scale buttons. Key help is data in battleKeys.ts.
 // Selection tab = the native entries: selection, orders, group orders (formations, speed), groups 4..10, launch fighters. Orders act on the selected ships.
+const ROWS = ["QWERTY", "ASDFGH", "ZXCVBN"] as const;
 const GROUPS = [4, 5, 6, 7, 8, 9, 10] as const; // 1-3 are the speed keys, so groups start at 4
 const FORMATIONS: [BattleFormation, string][] = [
   ["front", "Front"],
@@ -90,6 +91,7 @@ export const BattlePanel = ({
 }) => {
   const t = useT();
   const [creating, setCreating] = useState(false);
+  const [page, setPage] = useState<"main" | "group">("main"); // the command card: the main orders, or the group orders (formations, speed)
   const [fighter, setFighter] = useState<ShipId | null>(null); // deployment: the fighter waiting for a carrier card
   const sel = ownSelected(view), // orders go to the player's selected ships; a selection of enemy ships only shows them
     none = !sel.length,
@@ -123,57 +125,83 @@ export const BattlePanel = ({
     }
     send({ type: "select", ships: [id] });
   };
+  type Cell = { label: string; run: () => void; disabled?: boolean; selected?: boolean } | null;
+  const cmd = (label: string, c: BattleCommand, needsSel = true): Cell => ({
+    label,
+    run: () => send(c),
+    disabled: needsSel && none,
+  });
+  const group = sel.length > 1;
+  // 18 cells, row by row: Q W E R T Y / A S D F G H / Z X C V B N
+  const cells: Cell[] =
+    page === "group"
+      ? [
+          ...FORMATIONS.slice(0, 5).map(([f, label]) => cmd(label, { type: "formation", ships: sel, formation: f })),
+          null,
+          ...FORMATIONS.slice(5).map(([f, label]) => cmd(label, { type: "formation", ships: sel, formation: f })),
+          null,
+          null,
+          null,
+          null,
+          cmd("Match speed", { type: "matchSpeed", ships: sel }),
+          cmd("Normal speed", { type: "normalSpeed", ships: sel }),
+          null,
+          null,
+          null,
+          { label: "Back", run: () => setPage("main") },
+        ]
+      : [
+          cmd("Hold", { type: "hold", ships: sel }),
+          cmd("Wait", { type: "wait", ships: sel }),
+          {
+            label: "Escort", // fighters only (rt-w1)
+            run: () => setArmed(armed === "escort" ? null : "escort"),
+            selected: armed === "escort",
+            disabled: !view.ships.some((x) => sel.includes(x.id) && x.hullClass === "fighter"),
+          },
+          cmd("To hangars", { type: "toHangars", ships: sel }),
+          cmd("Launch fighters", { type: "launchFighters", ships: sel }, false),
+          null,
+          cmd("Act independently", { type: "autonomy", ships: sel, mode: "independent" }),
+          cmd("Act on command", { type: "autonomy", ships: sel, mode: "on-command" }),
+          cmd("Allow missiles", { type: "missiles", ships: sel, mode: "allow" }),
+          cmd("Allow one missile", { type: "missiles", ships: sel, mode: "allow-one" }),
+          cmd("Forbid missiles", { type: "missiles", ships: sel, mode: "forbid" }),
+          null,
+          cmd("Select all small", { type: "selectKind", kind: "fighters" }, false),
+          cmd("Select all large", { type: "selectKind", kind: "large" }, false),
+          { label: "Create group", run: () => setCreating(!creating), selected: creating, disabled: none },
+          { label: "Group orders", run: () => setPage("group"), disabled: !group },
+          null,
+          null,
+        ];
   return (
     <div className="battlepanel" data-testid="battle-panel">
       <div className="battlepanel__body">
+        {/* the command card: three keyboard rows (QWERTY / ASDFGH / ZXCVBN), staggered like the keys; each cell shows its key */}
+        <div className="battlepanel__card-grid">
+          {ROWS.map((row, r) => (
+            <div key={row} className="battlepanel__keyrow" style={{ "--row": r } as React.CSSProperties}>
+              {[...row].map((k, i) => {
+                const c = cells[r * 6 + i];
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`battlepanel__key${c?.selected ? " is-selected" : ""}`}
+                    disabled={!c || c.disabled}
+                    onClick={c?.run}
+                    title={c ? t(c.label) : undefined}
+                  >
+                    <span className="battlepanel__keycap">{k}</span>
+                    {c && <span className="battlepanel__keylabel">{t(c.label)}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
         <div className="battlepanel__grid">
-          {act("Select all small", { type: "selectKind", kind: "fighters" }, false)}
-          {act("Select all large", { type: "selectKind", kind: "large" }, false)}
-          {act("To hangars", { type: "toHangars", ships: sel })}
-          {btn("Escort", () => setArmed(armed === "escort" ? null : "escort"), {
-            selected: armed === "escort",
-            disabled: !view.ships.some((x) => sel.includes(x.id) && x.hullClass === "fighter"),
-          })}{" "}
-          {/* escort applies to fighters only (rt-w1) */}
-          {act("Wait", { type: "wait", ships: sel })}
-          {act("Hold", { type: "hold", ships: sel })}
-          {act("Act independently", {
-            type: "autonomy",
-            ships: sel,
-            mode: "independent",
-          })}
-          {act("Act on command", {
-            type: "autonomy",
-            ships: sel,
-            mode: "on-command",
-          })}
-          {act("Allow missiles", {
-            type: "missiles",
-            ships: sel,
-            mode: "allow",
-          })}
-          {act("Allow one missile", {
-            type: "missiles",
-            ships: sel,
-            mode: "allow-one",
-          })}
-          {act("Forbid missiles", {
-            type: "missiles",
-            ships: sel,
-            mode: "forbid",
-          })}
-          {act("Launch fighters", { type: "launchFighters", ships: sel }, false)}
-          {sel.length > 1 && (
-            <>
-              {act("Match speed", { type: "matchSpeed", ships: sel })}
-              {act("Normal speed", { type: "normalSpeed", ships: sel })}
-              {FORMATIONS.map(([f, label]) => act(label, { type: "formation", ships: sel, formation: f }))}
-            </>
-          )}
-          {btn("Create group", () => setCreating(!creating), {
-            selected: creating,
-            disabled: none,
-          })}
           {/* only the groups made so far; Create group shows every slot to pick one */}
           {(creating || made.length > 0) && (
             <div className="battlepanel__groups">
