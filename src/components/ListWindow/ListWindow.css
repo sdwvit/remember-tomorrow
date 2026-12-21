@@ -98,10 +98,15 @@
   cursor: pointer;
   font-weight: 600;
 }
-.listwin__grid .ag-row.is-selected {
-  background: linear-gradient(#252a33, #14181f);
-  outline: 1px solid #d9dede;
-  outline-offset: -1px;
+/* the selected row (the current planet in the planet list) stands out: a warm tint, a bright frame and a bar on its left */
+.listwin__grid .ag-row.is-selected,
+.listwin__grid .ag-row.is-selected.ag-row-hover {
+  background: linear-gradient(#5a4a2a, #2e2614);
+  outline: 2px solid #f2d48a;
+  outline-offset: -2px;
+  box-shadow: inset 5px 0 0 #f2d48a;
+  color: #fff6dc;
+  z-index: 1;
 }
 .listwin__foot {
   display: flex;
