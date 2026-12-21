@@ -107,7 +107,23 @@ export const commandCard = (o: {
     selected: armed === "escort",
     disabled: !view.ships.some((x) => sel.includes(x.id) && x.hullClass === "fighter"),
   };
-  card.R = cmd("To hangars", { type: "toHangars", ships: sel });
+  // only with a selected fighter (or a selected carrier's fighter) out on the field whose carrier is still there to take it: each fighter keeps its own slot
+  const live = (x: BattleView["ships"][number]) => x.side === "player" && !x.retreated && x.action !== "destroyed";
+  const small = view.ships.filter((x) => live(x) && x.carrierId !== null && (sel.includes(x.id) || sel.includes(x.carrierId)));
+  const out = small.filter((x) => !x.docked);
+  const homing = out.some((x) => view.ships.some((c) => c.id === x.carrierId && live(c) && !c.docked));
+  card.R = {
+    label: "To hangars",
+    run: () => send({ type: "toHangars", ships: sel }),
+    disabled: !homing,
+    hint: none
+      ? "Select your fighters to send them back to their hangars"
+      : !small.length
+        ? "No fighters among the selected ships"
+        : !out.length
+          ? "The selected fighters are already in their hangars"
+          : "No hangar left for the selected fighters: their carriers are gone",
+  };
   // only with a selected carrier (or docked fighter) that still has a fighter in its hangar
   const hangared = view.ships.some(
     (x) => x.side === "player" && x.docked && !x.retreated && x.action !== "destroyed" && x.carrierId !== null && (sel.includes(x.id) || sel.includes(x.carrierId)),
