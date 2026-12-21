@@ -47,8 +47,9 @@ export const Thumb = ({
     const draw = () => {
       const c = ref.current,
         g = c?.getContext("2d"),
-        // the sheet nearest the drawn size: native units per canvas pixel, the field's finest frames being 0.5 (hullSprites setFor)
-        sp = spriteOf(ship, width ? nativeWidthOf(ship) / width : 0.5);
+        // the sheet nearest the drawn size: native units per canvas pixel, the field's finest frames being 0.5 (hullSprites setFor);
+        // that sheet only, never a coarser stand-in, as the picture is drawn once
+        sp = spriteOf(ship, width ? nativeWidthOf(ship) / width : 0.5, true);
       if (!c || !g) {
         return;
       }

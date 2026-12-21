@@ -115,8 +115,9 @@ const ready = (name: string, set: Set, fetch: boolean): Sprite | null => {
   return sp;
 };
 /** The sprite of a ship at a native zoom `nz` (setFor). While that sheet loads, the body's loaded sheet nearest in zoom stands in (scaled), so a fast
- * zoom never flashes plain dots; null only while the manifest loads, before any sheet of the body has loaded, or when the body has no sheet. */
-export const spriteOf = (s: BattleShip, nz: number): Sprite | null => {
+ * zoom never flashes plain dots; null only while the manifest loads, before any sheet of the body has loaded, or when the body has no sheet.
+ * `exact`: no stand-in, null until that sheet has loaded (a picture drawn once, as the fleet card's, must not keep a coarser sheet). */
+export const spriteOf = (s: BattleShip, nz: number, exact = false): Sprite | null => {
   if (!manifest) {
     void load();
     return null;
@@ -127,9 +128,9 @@ export const spriteOf = (s: BattleShip, nz: number): Sprite | null => {
   if (!name || !set) {
     return null;
   }
-  const exact = ready(name, set, true);
-  if (exact) {
-    return exact;
+  const own = ready(name, set, true);
+  if (own || exact) {
+    return own;
   }
   let best: Sprite | null = null,
     bestD = Infinity;
