@@ -84,24 +84,15 @@ export const setFor = (m: Pick<Manifest, "bodies" | "zoomOfColumn">, body: numbe
 
 const images = new Map<string, HTMLImageElement>();
 const wrapped = new Map<string, Sprite>();
-/** The sprite of a ship at a native zoom `nz` (setFor), null while the manifest or the sheet is loading or when the body has no sheet (the draw then shows a plain dot). */
-export const spriteOf = (s: BattleShip, nz: number): Sprite | null => {
-  if (!manifest) {
-    void load();
-    return null;
-  }
-  const name = setFor(manifest, bodyOf(s), nz);
-  const set = name ? manifest.sets[name] : undefined;
-  if (!name || !set) {
-    return null;
-  }
+/** The sprite of a loaded sheet; `fetch` starts loading it when it has not started. Null while it loads. */
+const ready = (name: string, set: Set, fetch: boolean): Sprite | null => {
   const hit = wrapped.get(name);
   if (hit) {
     return hit;
   }
   let img = images.get(name);
   if (!img) {
-    if (typeof Image === "undefined") {
+    if (!fetch || typeof Image === "undefined") {
       return null;
     }
     img = new Image();
@@ -122,6 +113,38 @@ export const spriteOf = (s: BattleShip, nz: number): Sprite | null => {
   };
   wrapped.set(name, sp);
   return sp;
+};
+/** The sprite of a ship at a native zoom `nz` (setFor). While that sheet loads, the body's loaded sheet nearest in zoom stands in (scaled), so a fast
+ * zoom never flashes plain dots; null only while the manifest loads, before any sheet of the body has loaded, or when the body has no sheet. */
+export const spriteOf = (s: BattleShip, nz: number): Sprite | null => {
+  if (!manifest) {
+    void load();
+    return null;
+  }
+  const body = bodyOf(s),
+    name = setFor(manifest, body, nz);
+  const set = name ? manifest.sets[name] : undefined;
+  if (!name || !set) {
+    return null;
+  }
+  const exact = ready(name, set, true);
+  if (exact) {
+    return exact;
+  }
+  let best: Sprite | null = null,
+    bestD = Infinity;
+  for (const [c, other] of Object.entries(manifest.bodies[String(body)] ?? {})) {
+    const os = manifest.sets[other];
+    const sp = other !== name && os ? ready(other, os, false) : null;
+    if (sp) {
+      const d = Math.abs(Math.log(nz / (manifest.zoomOfColumn[Number(c)] ?? 1)));
+      if (d < bestD) {
+        bestD = d;
+        best = sp;
+      }
+    }
+  }
+  return best;
 };
 
 // Native ship widths by body type number (00464470): fighter, interceptor, heavy fighter, assault shuttle, corvette, light cruiser, heavy cruiser, battlecruiser, dreadnought, combat satellite (= corvette), orbital platform (= dreadnought).
