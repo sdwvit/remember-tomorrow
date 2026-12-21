@@ -110,6 +110,16 @@
   cursor: default;
   opacity: 0.45;
 }
+/* the number row (speeds, groups): half-height keys */
+.battlepanel__keyrow--numbers .battlepanel__key {
+  aspect-ratio: 2;
+  border-width: 6px;
+  border-image-width: 6px;
+}
+.battlepanel__keyrow--numbers .battlepanel__keycap {
+  top: -4px;
+  left: -2px;
+}
 .battlepanel__keycap {
   position: absolute;
   top: -6px;

@@ -92,7 +92,7 @@ export const BattlePanel = ({ view, send, card }: { view: BattleView; send: (c: 
         {/* the command card (commandCard.ts): four keyboard rows, staggered like the keys; each cell shows its key, its hotkey */}
         <div className="battlepanel__card-grid">
           {CARD_ROWS.map((row, r) => (
-            <div key={row} className="battlepanel__keyrow" style={{ "--shift": ROW_SHIFT[r] } as React.CSSProperties}>
+            <div key={row} className={`battlepanel__keyrow${r === 0 ? " battlepanel__keyrow--numbers" : ""}`} style={{ "--shift": ROW_SHIFT[r] } as React.CSSProperties}>
               {[...row].map((k) => {
                 const c = card[k];
                 return (
