@@ -69,8 +69,10 @@ const MAX_MOUNT_WEAPONS = 5;
 /** Weapons one mount takes (native 00405a90): the mount's weight capacity over the whole-number weapon weight, at most 5. 0 = the weapon is too heavy for it. */
 const mountCapacity = (it: PlacedItem, weapon: { weight: number }): number =>
   Math.min(MAX_MOUNT_WEAPONS, Math.trunc((engineItem(it)?.weightCapacity ?? 0) / Math.trunc(weapon.weight)));
-/** A weapon loadout's square side in cells, from its mount class: class 1 is 3×3, class 2 4×4, class 3 5×5 (the size of the Class N turret). */
-const loadoutSide = (mountClass: number): number => mountClass + 2;
+/** A weapon loadout's size in cells [w, h], from its mount class: the size of the mount that takes it. Small craft (hull class 1) carry pylons
+ *  (Light / Medium / Heavy lug: 1×10, 2×9, 3×8), bigger hulls turrets (class 1 is 3×3, class 2 4×4, class 3 5×5, class 4 6×6). */
+const loadoutWH = (mountClass: number, forClass: number): [number, number] =>
+  forClass === 1 ? [mountClass, 11 - mountClass] : [mountClass + 2, mountClass + 2];
 /** What a mount's load becomes when the weapon is clicked onto it: one more of the same weapon (up to the mount's capacity), or one of a different weapon in
  * place of the old load. Undefined when the click changes nothing: the weapon is too heavy for the mount, or the mount is already full of it. */
 const loadInto = (mount: PlacedItem, weapon: { tech: string; forClass: number; weight: number }): PlacedItem["turret"] | undefined => {
@@ -554,8 +556,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         g.strokeStyle = ok ? "#7fe08a" : "#ff7f7f";
       }
       g.lineWidth = 2 / res;
-      // a loadout's rect is the square of its mount class (as on its list card), not its native footprint
-      const [fw, fh] = loadout && pk.mountClass ? [loadoutSide(pk.mountClass), loadoutSide(pk.mountClass)] : footprint(pk, rotOn);
+      // a loadout's rect is the size of its mount (as on its list card), not its native footprint
+      const [fw, fh] = loadout && pk.mountClass ? loadoutWH(pk.mountClass, pk.forClass) : footprint(pk, rotOn);
       const gx = hover.x * CELL,
         gy = hover.y * CELL,
         gw = fw * CELL,
@@ -1302,7 +1304,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                   onClick={() => choose(e)}
                 >
                   {a0?.listPicture && <img src={pic(a0.listPicture)} alt="" loading="lazy" />}
-                  <i className="constructor__item-size" title={t("Size in cells")}>{e.mountClass ? `${loadoutSide(e.mountClass)}×${loadoutSide(e.mountClass)}` : `${e.cellsWH[0]}×${e.cellsWH[1]}`}</i>
+                  <i className="constructor__item-size" title={t("Size in cells")}>{(e.mountClass ? loadoutWH(e.mountClass, e.forClass) : e.cellsWH).join("×")}</i>
                 </button>
               );
             })}
