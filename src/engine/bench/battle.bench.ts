@@ -37,7 +37,7 @@ const ROCKET = mount(30, 700, 25, 250);
 const BEAM = mount(2, 600, 3000, 15);
 
 const design = (name: string, sizeIndex: number, health: number, shield: number, mounts: WeaponMount[]): ShipDesign => {
-  const combat: DesignCombat = { hullPoints: 300, armour: 5, shield, shieldInterval: 40, shieldPass: 0.5, speed: 3, mounts };
+  const combat: DesignCombat = { hullPoints: 300, armour: 5, shield, shieldInterval: 40, shieldReload: 1, shieldPass: 0.5, speed: 3, mounts };
   return {
     id: 1,
     invasionModules: 0,

@@ -37,6 +37,7 @@ const design = (name: string, speed: number, mounts: unknown[] = []): ShipDesign
       armour: 5,
       shield: 0,
       shieldInterval: 4,
+      shieldReload: 1,
       shieldPass: 1,
       speed: 3,
       mounts,

@@ -42,9 +42,10 @@ export type DesignCombat = {
   hullPoints: number;
   /** Design +0x48: armour value (health in the AI's design record). */
   armour: number;
-  /** Design +0x4c: shield strength, +0x50: ticks between shield recharges, +0x58: share of damage that passes the shield (0..1). */
+  /** Design +0x4c: shield strength, +0x50: frames between shield recharges, +0x54: shield points one recharge returns, +0x58: share of damage that passes the shield (0..1). */
   shield: number;
   shieldInterval: number;
+  shieldReload: number;
   shieldPass: number;
   /** Design +0x30: ship speed (3 * the equipment value). */
   speed: number;
@@ -65,6 +66,7 @@ export const combatOfRecord = (r: DesignRecord): DesignCombat => ({
   armour: r.health,
   shield: r.shields,
   shieldInterval: r.shieldInterval,
+  shieldReload: r.shieldReload,
   shieldPass: r.shieldPass,
   speed: r.f30,
   mounts: r.slots.map((s) => ({
@@ -94,6 +96,7 @@ export const combatOfNativeDesign = (d: Design): DesignCombat => ({
   armour: d.body[2],
   shield: d.body[3],
   shieldInterval: d.s50,
+  shieldReload: d.s54,
   shieldPass: d.s58,
   speed: d.tail.w30,
   mounts: d.slots.map((s) => {

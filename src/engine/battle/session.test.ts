@@ -22,6 +22,7 @@ const design = (name: string, combat = true): ShipDesign => ({
           armour: 5,
           shield: 20,
           shieldInterval: 4,
+          shieldReload: 1,
           shieldPass: 0.5,
           speed: 3,
           mounts: [],

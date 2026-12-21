@@ -57,6 +57,7 @@ const entry = (
     armour: 5,
     shield,
     shieldInterval: 40,
+    shieldReload: 1,
     shieldPass: 0.5,
     speed: 3,
     mounts,

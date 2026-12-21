@@ -81,6 +81,7 @@ const spawnShips = (
         armour: 0,
         shield: 0,
         shieldInterval: 0,
+        shieldReload: 0,
         shieldPass: 1,
         speed: 3,
         mounts: [],
@@ -94,7 +95,7 @@ const spawnShips = (
         pool: entry.count, // 004aae30 -> 0045bcc0: the group's +0x24 health is the ship record's hit points
         radius,
         reloads: combat.mounts.map(() => 0),
-        shieldClock: 0,
+        shieldClock: combat.shieldInterval, // 0045bcc0 copies design +0x50 into the ship's countdown
         order: null,
         speedCap: null,
         typeNo: entry.design.sizeIndex,

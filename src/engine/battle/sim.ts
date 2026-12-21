@@ -1,7 +1,7 @@
 // One frame step of the tactical battle (native frame loop 0045ac70: ship AI 004575d0, weapons 0047fb10, projectiles 00465cc0, impacts 004720f0, removal 0045d230).
 // A simplified, data-driven port: the native numbers of the design (ranges, reload, damage, shield) drive the fight, the geometry is scaled to our smaller arena.
 // The arena shows the battle's whole native field (fieldScaleOf, 0045d970), so ranges, ship sizes and projectile speeds keep their native proportions.
-// APPROXIMATION: ship speed, projectile flight and shield recharge are tuned, not read from the native code; the field wraps at its edges as the native one (00469680, ship.ts wrapPos / delta).
+// APPROXIMATION: ship speed and projectile flight are tuned, not read from the native code; the field wraps at its edges as the native one (00469680, ship.ts wrapPos / delta).
 import type { BattleRng } from "./ship";
 import { ARENA, delta, topSpeedOf, wrapDist, wrapPos } from "./ship";
 import { createFieldGrid } from "./field";
@@ -1036,12 +1036,14 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     flights = [...flights.filter((f) => !gone.has(f)), ...spawned];
   };
 
-  /** APPROXIMATION of the native recharge: a tenth of the shield returns each interval. */
+  /** 00457d40: the ship's countdown (+0x50) drops by one a frame; once it was below 1 it restarts at the design's interval (+0x50) and the shield gains
+   * the design's reload value (+0x54), up to its full strength (+0x4c). So the shield returns +0x54 points every interval + 1 frames. */
   const rechargeShield = (s: SimShip): void => {
-    const interval = Math.max(1, Math.round(s.combat.shieldInterval / NATIVE_FRAMES_PER_TICK));
-    if (s.ship.maxShield > 0 && ++s.shieldClock >= interval) {
-      s.shieldClock = 0;
-      s.ship.shield = Math.min(s.ship.maxShield, s.ship.shield + s.ship.maxShield / 10);
+    for (let f = 0; f < NATIVE_FRAMES_PER_TICK; f++) {
+      if (s.shieldClock-- < 1) {
+        s.shieldClock = s.combat.shieldInterval;
+        s.ship.shield = Math.min(s.ship.maxShield, s.ship.shield + s.combat.shieldReload);
+      }
     }
   };
 

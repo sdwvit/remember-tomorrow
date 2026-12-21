@@ -64,6 +64,7 @@ const EMPTY_COMBAT: DesignCombat = {
   armour: 0,
   shield: 0,
   shieldInterval: 0,
+  shieldReload: 0,
   shieldPass: 1,
   speed: 3,
   mounts: [],
