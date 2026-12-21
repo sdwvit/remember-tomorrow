@@ -219,6 +219,7 @@ export const FleetSummary = ({
               key={f.id}
               type="button"
               className={`starmap__sum-star ${rowClass}`}
+              title={`${t("Fleet")} #${f.id}`}
               onClick={() => onPick(f.id)}
             >
               <span>{f.topDesign ? `${f.name}: ${f.topDesign.name} x${f.topDesign.count}` : f.name}</span>
