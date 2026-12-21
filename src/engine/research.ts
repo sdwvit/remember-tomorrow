@@ -212,7 +212,7 @@ export const missingNeeds = (r: ResearchView, tree: TechTree, id: string): { par
 /**
  * Native FUN_0048a150 (notify_technology_unlocked), one empire: a tech that is not available becomes available when the research value
  * (+0xb4) of every parent has reached the points it asks for. Returns the ids that opened, in file order.
- * Native also raises the "TECHNOLOGY AVAILABLE" message, sets the 7-month pause (DAT_0058534c, see monthlyResearch) and fills the
+ * Native also raises the "TECHNOLOGY AVAILABLE" message, sets the 7-run pause (DAT_0058534c; not ported, see RESEARCH_RAMP_RUNS) and fills the
  * per-kind lists the UI reads; the engine reports the first as an effect and keeps `open`.
  */
 export function unlockTechs(r: ResearchView, tree: TechTree): string[] {
@@ -227,11 +227,39 @@ export function unlockTechs(r: ResearchView, tree: TechTree): string[] {
       if (t.weight <= 0 && isApplied(id)) {
         t.weight = DEFAULT_WEIGHT; // a newly opened tech starts funded, not at 0
       }
+      if (isApplied(id)) {
+        t.ramp = RESEARCH_RAMP_RUNS; // not native: the new tech ramps up (monthlyResearch)
+      }
       opened.push(id);
     }
   }
   return opened;
 }
+
+/** Not native (2026-12-21, replaces the native pause DAT_0058534c, which stopped all research of the empire for 6 runs after every unlock and,
+ *  with many scientists, held research still most of the time): a tech that opened grows at 1/7, 2/7 ... 6/7 of its scientists over its first
+ *  RESEARCH_RAMP_RUNS research runs, then at full speed. Only the new tech ramps up; every other tech keeps growing. */
+export const RESEARCH_RAMP_RUNS = 6;
+
+/** The share (0..1] of its scientists a tech turns into points this run; `left` = its ramp runs still to go (TechState.ramp, absent = done). */
+export const rampFactor = (left: number | undefined): number =>
+  left && left > 0 ? (RESEARCH_RAMP_RUNS + 1 - Math.min(left, RESEARCH_RAMP_RUNS)) / (RESEARCH_RAMP_RUNS + 1) : 1;
+
+/** Not native: an empire's scientists up to this many research at full efficiency; above it every scientist adds less (RESEARCH_EXPONENT). */
+export const RESEARCH_SOFT_CAP = 500;
+/** Not native: above the soft cap the empire's research output grows as total^RESEARCH_EXPONENT (2x the scientists: 2^0.6 = 1.5x the output). */
+export const RESEARCH_EXPONENT = 0.6;
+
+/** The research efficiency of an empire with `total` scientists (1 up to RESEARCH_SOFT_CAP, then (cap / total)^(1 - exponent)), times `rate`
+ *  (the AI difficulty's research rate, 1 for the player). Every tech's growth is floor(scientists * efficiency * ramp). */
+export const researchEfficiency = (total: number, rate = 1): number =>
+  rate * (total > RESEARCH_SOFT_CAP ? (RESEARCH_SOFT_CAP / total) ** (1 - RESEARCH_EXPONENT) : 1);
+
+/** The points `scientists` add in one run at `efficiency` with `rampLeft` ramp runs to go. Exact (no rounding) at efficiency 1 and no ramp. */
+export const researchGain = (scientists: number, efficiency: number, rampLeft?: number): number => {
+  const f = efficiency * rampFactor(rampLeft);
+  return f === 1 ? scientists : Math.floor(scientists * f + 1e-9);
+};
 
 /**
  * One research run (every RESEARCH_RUN_TICKS ticks; the name is historical) (the part of the native monthly step that the web data can express).
@@ -242,20 +270,16 @@ export function unlockTechs(r: ResearchView, tree: TechTree): string[] {
  *  - core disciplines: progress = the discipline's scientists (the bars already sum to core);
  *  - the rest (total - core) is shared among the open, funded techs in proportion to their weight (floor(w * rest / sum w));
  *    what is left over, or everything when no tech is funded, goes to the first discipline (native: DAT_005868d4's progress);
- *  - with a tree, unlockTechs follows (0048a150). The 7-run pause after an unlock is ported (ResearchView.pause).
+ *  - with a tree, unlockTechs follows (0048a150).
+ * Not native: the progress is researchGain (the empire's efficiency above the soft cap, the ramp of a new tech), and there is no pause after an unlock.
  */
 export function monthlyResearch(r: ResearchView, tree?: TechTree): string[] {
-  if ((r.pause ?? 0) > 0) {
-    r.pause = r.pause! - 1;
-    return [];
-  } // 0048a0f0 grows nothing while the pause DAT_0058534c is running, 0048bea0 counts it down
+  delete r.pause; // a save of the native pause rule: the pause is gone
   const total = r.scientistsTotal ?? 0;
+  const eff = researchEfficiency(total);
   const core = DISCIPLINES.reduce((n, d) => n + r.disciplines[d].scientists, 0);
   let rest = Math.max(0, total - core);
   const grow = (v: number, add: number) => Math.min(RESEARCH_MAX, v + add);
-  for (const d of DISCIPLINES) {
-    r.disciplines[d].points = grow(r.disciplines[d].points, r.disciplines[d].scientists);
-  }
   const funded = Object.entries(r.techs)
     .filter(([id, t]) => t.open && t.weight > 0 && isApplied(id))
     .map(([, t]) => t);
@@ -264,27 +288,27 @@ export function monthlyResearch(r: ResearchView, tree?: TechTree): string[] {
     const pool = rest;
     for (const t of funded) {
       const add = Math.floor((t.weight * pool) / wsum);
-      t.points = grow(t.points, add);
+      t.points = grow(t.points, researchGain(add, eff, t.ramp));
       rest -= add;
     }
   }
-  if (rest > 0) {
-    r.disciplines[DISCIPLINES[0]].points = grow(r.disciplines[DISCIPLINES[0]].points, rest);
+  DISCIPLINES.forEach((d, i) => {
+    const s = r.disciplines[d].scientists + (i === 0 ? rest : 0); // the leftovers research the first discipline
+    r.disciplines[d].points = grow(r.disciplines[d].points, researchGain(s, eff));
+  });
+  for (const t of Object.values(r.techs)) {
+    if (t.ramp) {
+      t.ramp = t.ramp - 1 || undefined;
+    }
   }
   for (const d of DISCIPLINES) {
     if (r.techs[d]) {
       r.techs[d].points = r.disciplines[d].points;
     }
   } // the root tech rows mirror the discipline
-  const opened = tree ? unlockTechs(r, tree) : []; // 0048a150 right after research_grow; returns the techs that became available
-  if (opened.length) {
-    r.pause = RESEARCH_PAUSE_RUNS - 1;
-  } // 0048a150 sets 7 for the player, the same run's 0048bea0 already counts one down
-  return opened;
+  return tree ? unlockTechs(r, tree) : []; // 0048a150 right after research_grow; returns the techs that became available
 }
 
-/** Runs between an unlock and the next research growth of the player (0048a150 writes 7 into DAT_0058534c). */
-export const RESEARCH_PAUSE_RUNS = 7;
 /** Native 0048bf50 runs on every 0x30th tick (a tick is 3 days), not once a month. */
 export const RESEARCH_RUN_TICKS = 0x30;
 

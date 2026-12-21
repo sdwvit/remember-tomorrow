@@ -9,7 +9,7 @@ import { incomeChangePerMonth, planetRate, type EconPlanet, type TickOutTables }
 import { stepsPerSecond } from "../types";
 import { localFleetUpkeep } from "../economy/fleetUpkeep";
 import { fleetViews } from "../fleetViews";
-import { researchTotals, spreadTechScientists } from "../research";
+import { researchEfficiency, researchTotals, spreadTechScientists } from "../research";
 import { techStanding, type DiplomacyView } from "../diplomacy";
 import { EMPIRE_RACES } from "../races";
 import { playerKnows } from "../ai/playerorders";
@@ -121,6 +121,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
           research: {
             ...structuredClone(research),
             totals: researchTotals(research),
+            efficiency: researchEfficiency(research.scientistsTotal ?? 0),
           },
         }
       : {}),

@@ -104,6 +104,33 @@ describe("Tech screen", () => {
     ).toBe(true);
     useGame.setState({ research: undefined });
   });
+  it("a newly opened tech shows how far it has ramped up; above the soft cap the research efficiency shows (not native)", async () => {
+    const k = JSON.parse(
+      readFileSync(resolve(__dirname, "../../../../tools/native-save/fixtures/king/king_tech.json"), "utf8"),
+    );
+    const research = {
+      disciplines: k.disciplines,
+      techs: Object.fromEntries(
+        Object.entries(k.techs).map(([id, v]: [string, any]) => [id, { ...v, open: v.open === 1 }]),
+      ),
+      share: k.share,
+      locks: [false, false, false, false],
+    } as any;
+    research.techs.MINIM.ramp = 4; // 3 of 6 ramp runs done: 3/7
+    useGame.setState({ research });
+    const { unmount } = render(<Tech />);
+    await ready();
+    const mini = screen.getByRole("button", { name: /^Miniaturization/ }).closest(".tech__row")!;
+    expect(mini.querySelector(".tech__ramp")!.textContent).toBe("43%");
+    expect(document.querySelectorAll(".tech__ramp")).toHaveLength(1);
+    expect(document.querySelector(".tech__eff")).toBeNull(); // efficiency 1: nothing to say
+    unmount();
+    useGame.setState({ research: { ...research, efficiency: 0.41 } });
+    render(<Tech />);
+    await ready();
+    expect(document.querySelector(".tech__eff")!.textContent).toBe("Research efficiency 41%");
+    useGame.setState({ research: undefined });
+  });
   it("shows Ukrainian names in uk", async () => {
     useGame.setState((g) => ({ settings: { ...g.settings, language: "uk" } }));
     render(<Tech />);

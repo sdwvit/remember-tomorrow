@@ -5,13 +5,7 @@ import { buildGalaxy } from "./galaxy";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseScenarioFull } from "../../game/scenarioFull";
-import {
-  buildScienceModel,
-  effectiveScientists,
-  spreadScientists,
-  stepScience,
-  techStillNeeded,
-} from "./science";
+import { buildScienceModel, effectiveScientists, spreadScientists, stepScience, techStillNeeded } from "./science";
 import type { AiCtx } from "./aictx";
 
 const RACES = 9;
@@ -25,14 +19,7 @@ const state = (counts: number[], target: string | null = null): ScienceState =>
       scientists: Array(RACES).fill(0),
       points: Array(RACES).fill(0),
       open: Array(RACES).fill(
-        [
-          "PHYSICS",
-          "BIOLOGY",
-          "CHEMISTRY",
-          "MATHEMATICS",
-          "MINIM",
-          "CONSTENG",
-        ].includes(id as string),
+        ["PHYSICS", "BIOLOGY", "CHEMISTRY", "MATHEMATICS", "MINIM", "CONSTENG"].includes(id as string),
       ),
     })),
   }) as unknown as ScienceState;
@@ -104,13 +91,8 @@ describe("new game science and the research queue", () => {
         .map((t) => t.id)
         .sort(),
     ).toEqual(["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"]);
-    const core = m.core
-      ? [m.core.physics, m.core.biology, m.core.chemistry, m.core.mathematics]
-      : [];
-    const child = m.techs.find(
-      (t) =>
-        t.needs.length > 0 && t.needs.every((n) => core.includes(n.parent)),
-    )!;
+    const core = m.core ? [m.core.physics, m.core.biology, m.core.chemistry, m.core.mathematics] : [];
+    const child = m.techs.find((t) => t.needs.length > 0 && t.needs.every((n) => core.includes(n.parent)))!;
     child.needs.forEach((n) => {
       n.parent.scientists[2] = n.required;
     });
@@ -124,10 +106,42 @@ describe("new game science and the research queue", () => {
       aiSkill: 1,
     };
     const ctx = { g, rng: { rand: () => 0 } } as never;
-    expect(
-      researchQueue(ctx).some(([r, id]) => r === 2 && id === child.id),
-    ).toBe(true);
+    expect(researchQueue(ctx).some(([r, id]) => r === 2 && id === child.id)).toBe(true);
     expect(child.open[6]).toBe(false); // the player's research is not run here
+  });
+  it("a tech an AI race opens ramps up, the race does not pause, and the research rate scales growth (not native)", async () => {
+    const { newGameScienceModel, researchQueue } = await import("./science");
+    const { RESEARCH_RAMP_RUNS } = await import("../research");
+    const m = newGameScienceModel();
+    const core = m.core ? [m.core.physics, m.core.biology, m.core.chemistry, m.core.mathematics] : [];
+    const child = m.techs.find((t) => t.needs.length > 0 && t.needs.every((n) => core.includes(n.parent)))!;
+    child.needs.forEach((n) => {
+      n.parent.points[2] = n.required;
+      n.parent.points[3] = n.required;
+    });
+    const g = {
+      science: m,
+      races: Array.from({ length: 9 }, () => ({ present: true, scientific: new Set() })),
+      player: 6,
+      aiSkill: 1,
+      tuning: [undefined, undefined, undefined, { researchRate: 50 }],
+    };
+    const ctx = { g, rng: { rand: () => 0 } } as never;
+    researchQueue(ctx);
+    expect([child.open[2], child.ramp?.[2], m.pause[2]]).toEqual([true, RESEARCH_RAMP_RUNS, 0]);
+    child.scientists[2] = 70;
+    child.scientists[3] = 70;
+    m.core!.physics.scientists[2] = 10;
+    m.core!.physics.scientists[3] = 10;
+    const gains: number[] = [];
+    for (let i = 0; i <= RESEARCH_RAMP_RUNS; i++) {
+      const [p, x] = [m.core!.physics.points[2], child.points[2]];
+      researchQueue(ctx);
+      expect(m.core!.physics.points[2] - p).toBe(10);
+      gains.push(child.points[2] - x);
+    }
+    expect(gains).toEqual([10, 20, 30, 40, 50, 60, 70]);
+    expect(child.points[3]).toBe(5 + 10 + 15 + 20 + 25 + 30 + 35); // race 3 researches at 50%
   });
   it("renews the designs of a race with more than 6 new techs, one type per call", async () => {
     const { newGameScienceModel } = await import("./science");

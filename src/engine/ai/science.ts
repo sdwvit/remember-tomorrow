@@ -11,10 +11,10 @@ import { agreementsOf, exchangeGain } from "../scientificExchange";
 import type { AiCtx } from "./aictx";
 import type { Galaxy } from "./model";
 import type { ScienceState } from "../nativeTypes";
-import { TECH_TREE } from "../research";
+import { RESEARCH_RAMP_RUNS, researchEfficiency, researchGain, TECH_TREE } from "../research";
 import { EMPIRE_COUNT } from "../races";
 import { EQUIPMENT } from "./equip";
-import { sciencePauseOf } from "./tuning";
+import { researchRateOf, sciencePauseOf } from "./tuning";
 
 /** One tech object of the native list. */
 export type ScienceNode = {
@@ -24,6 +24,8 @@ export type ScienceNode = {
   scientists: number[]; // +0x90[race]
   points: number[]; // +0xb4[race]
   open: boolean[]; // +0xd8[race]
+  /** Not native: research runs left per race before the tech, newly opened, researches at full speed (research.ts RESEARCH_RAMP_RUNS); absent in older saves = 0. */
+  ramp?: number[];
   weight: number; // +0xf0 scratch: how much of this tech the research target of the current race wants
   /** Derived at build: the techs that need this one, with the points they ask for (the reverse of `needs`). */
   dependents: { tech: ScienceNode; required: number }[];
@@ -175,12 +177,17 @@ let itemTechIds: Set<string> | undefined; // built on first use: EQUIPMENT is fi
 const hasItem = (t: ScienceNode): boolean =>
   BODY_TECH_IDS.has(t.id) || (itemTechIds ??= new Set(EQUIPMENT.map((i) => i.tech))).has(t.id);
 
-/** 0048a0f0: the research value of a tech grows by its scientists while the tech is open for the race and the race is not paused. */
-const growPoints = (m: ScienceModel, t: ScienceNode, race: number): void => {
+/** 0048a0f0: the research value of a tech grows by its scientists while the tech is open for the race and the race is not paused.
+ *  Not native: the growth is research.ts researchGain at the race's efficiency `eff` and the tech's ramp, as for the player. */
+const growPoints = (m: ScienceModel, t: ScienceNode, race: number, eff: number): void => {
   if (!t.open[race] || m.pause[race] !== 0) {
     return;
   }
-  t.points[race] = Math.min(POINTS_MAX, t.points[race] + t.scientists[race]);
+  const ramp = t.ramp?.[race] ?? 0;
+  t.points[race] = Math.min(POINTS_MAX, t.points[race] + researchGain(Math.max(0, t.scientists[race]), eff, ramp));
+  if (ramp > 0) {
+    t.ramp![race] = ramp - 1;
+  }
 };
 
 /** 0048a150 for one tech and race: the tech opens when every parent has the points it asks for. Returns whether it opened. */
@@ -193,8 +200,11 @@ const unlockTech = (g: Galaxy, t: ScienceNode, race: number): boolean => {
     return false;
   }
   t.open[race] = true;
-  if (sciencePauseOf(g, race) || race === g.player) {
-    m.pause[race] = 7;
+  if (sciencePauseOf(g, race)) {
+    m.pause[race] = 7; // the native pause, now only when the race's tuning asks for it (the player never pauses, see research.ts RESEARCH_RAMP_RUNS)
+  }
+  if (!isCore(m, t)) {
+    (t.ramp ??= Array<number>(EMPIRE_COUNT).fill(0))[race] = RESEARCH_RAMP_RUNS; // not native: the new tech ramps up
   }
   if (!hasItem(t)) {
     if (t.kind === 0 && !isCore(m, t)) {
@@ -209,7 +219,7 @@ const unlockTech = (g: Galaxy, t: ScienceNode, race: number): boolean => {
 /**
  * A new game opens every tech that asks for no points, for every race including the player, before the first tick (native KING dump at tick 0: 20 techs open for all 9 races,
  * among them the first weapon, shield and hull techs; the first research queue run would only open them for the AI races and a month too late for the first lazily created designs).
- * Runs the unlock rule (0048a150) until nothing new opens. The design-renewal counters and pauses stay as they were: the starting techs are not "new" techs.
+ * Runs the unlock rule (0048a150) until nothing new opens. The design-renewal counters, pauses and ramps stay as they were: the starting techs are not "new" techs.
  */
 export function openStartingTechs(g: Galaxy): void {
   const m = g.science;
@@ -230,6 +240,9 @@ export function openStartingTechs(g: Galaxy): void {
     }
   }
   m.pause = keep.pause;
+  for (const t of m.techs) {
+    delete t.ramp; // the starting techs research at full speed from the start
+  }
   m.newTechCount = keep.newTechCount;
   m.respread = keep.respread;
 }
@@ -260,12 +273,17 @@ function respreadScientists(ctx: AiCtx): void {
 export function researchQueue(ctx: AiCtx): [number, string][] {
   const { g } = ctx;
   const opened: [number, string][] = [];
+  const eff = Array.from({ length: EMPIRE_COUNT }, (_, race) =>
+    race === g.player || !g.races[race].present
+      ? 1
+      : researchEfficiency(effectiveScientists(g.science, g, race), researchRateOf(g, race)),
+  );
   for (const t of g.science.techs) {
     for (let race = 0; race < EMPIRE_COUNT; race++) {
       if (race === g.player) {
         continue;
       }
-      growPoints(g.science, t, race);
+      growPoints(g.science, t, race, eff[race]);
       if (unlockTech(g, t, race)) {
         opened.push([race, t.id]);
       }

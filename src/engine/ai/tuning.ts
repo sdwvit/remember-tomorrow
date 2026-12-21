@@ -9,6 +9,7 @@ export type AiTuningKey =
   | "freePayment"
   | "payMultiplier"
   | "sciencePause"
+  | "researchRate"
   | "designMode"
   | "secondaryAttack"
   | "turnDelayMin"
@@ -58,11 +59,20 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   {
     key: "sciencePause",
     label: "Science pause",
-    help: "0 / 1, 0048a150: the race stops researching for a while after each tech it opens (native: easy only)",
+    help: "0 / 1, 0048a150: the race stops researching for a while after each tech it opens (native: easy only; off by default now, a new tech ramps up instead)",
     min: 0,
     max: 1,
     step: 1,
     default: 0,
+  },
+  {
+    key: "researchRate",
+    label: "Research rate, %",
+    help: "Not native: the race's research speed in percent (80 easy, 100 normal, 125 hard)",
+    min: 25,
+    max: 400,
+    step: 5,
+    default: 100,
   },
   {
     key: "designMode",
@@ -113,6 +123,9 @@ export const nativePayMultiplier = (skill: number): number => {
   return 2;
 };
 
+/** Not native: the research rate (percent) of a difficulty: 80 easy, 100 normal, 125 hard. */
+export const nativeResearchRate = (skill: number): number => (skill === 0 ? 80 : skill === 2 ? 125 : 100);
+
 /** The value a parameter takes under a difficulty when the form leaves it alone (the native behaviour of that difficulty). */
 const nativeValue = (key: AiTuningKey, skill: number): number => {
   switch (key) {
@@ -123,7 +136,9 @@ const nativeValue = (key: AiTuningKey, skill: number): number => {
     case "secondaryAttack":
       return skill > 1 ? 1 : 0;
     case "sciencePause":
-      return skill === 0 ? 1 : 0;
+      return 0; // not native (native: 1 on easy): the player and every AI race play by the same research rules; the difficulty sets researchRate
+    case "researchRate":
+      return nativeResearchRate(skill);
     case "payMultiplier":
       return nativePayMultiplier(skill);
     default:
@@ -176,5 +191,7 @@ const knob = (g: Galaxy, e: number, key: AiTuningKey): number =>
   g.tuning?.[e]?.[key] ?? nativeValue(key, skillOf(g, e));
 export const freePaymentOf = (g: Galaxy, e: number): boolean => knob(g, e, "freePayment") !== 0;
 export const sciencePauseOf = (g: Galaxy, e: number): boolean => knob(g, e, "sciencePause") !== 0;
+/** The research rate of empire `e` as a factor (1 = 100%). */
+export const researchRateOf = (g: Galaxy, e: number): number => knob(g, e, "researchRate") / 100;
 export const secondaryAttackOf = (g: Galaxy, e: number): boolean => knob(g, e, "secondaryAttack") !== 0;
 export const designModeOf = (g: Galaxy, e: number): number => knob(g, e, "designMode");

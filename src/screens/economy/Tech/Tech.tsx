@@ -10,6 +10,7 @@ import { useT } from "../../../lib/i18n";
 import { game, useGame } from "../../../app/store";
 import { loadTech, requires, unlocks, type Tech as TechEntry } from "../../../game/tech";
 import type { Discipline, ResearchView } from "../../../engine";
+import { rampFactor, RESEARCH_SOFT_CAP } from "../../../engine/research";
 
 type Data = Awaited<ReturnType<typeof loadTech>>;
 // the native order of the four disciplines in the left window (row pitch 60)
@@ -35,6 +36,7 @@ const AppRow = memo(
     muted,
     sci,
     pts,
+    ramp,
     onPick,
   }: {
     id: string;
@@ -46,8 +48,10 @@ const AppRow = memo(
     muted: boolean;
     sci: string;
     pts: string;
+    ramp: number; // percent of its scientists the tech researches with while it ramps up after opening; 100 = full speed
     onPick: (id: string) => void;
   }) => {
+    const t = useT();
     const shown = muted ? 0 : weight; // a row waiting for a core science always reads 0
     let lamp = "off";
     if (!known) {
@@ -67,6 +71,17 @@ const AppRow = memo(
         />
         <button className="tech__row-main" onClick={() => onPick(id)}>
           <span className="tech__rowname">{label}</span>
+          {ramp < 100 && (
+            <span
+              className="tech__ramp"
+              title={t("New research area, still staffing up: it researches at {n}% of its scientists").replace(
+                "{n}",
+                String(ramp),
+              )}
+            >
+              {ramp}%
+            </span>
+          )}
         </button>
         <ProgressSlider
           className="tech__row-quota"
@@ -85,18 +100,34 @@ const AppRow = memo(
 );
 
 // The top bar slider: every move sends setScientistShare (throttled in the store), so the bars and the scientists column follow the drag.
-const Allocation = ({ share }: { share: number }) => {
+// Below it, once the empire has more scientists than the soft cap, how efficiently they research (engine/research.ts researchEfficiency).
+const Allocation = ({ share, efficiency }: { share: number; efficiency: number }) => {
   const t = useT();
   const pct = Math.round(share * 100);
+  const eff = Math.round(efficiency * 100);
   return (
-    <ProgressSlider
-      className="tech__alloc"
-      label={t("Scientists on fundamental sciences")}
-      value={share}
-      onChange={game.setTechAllocation}
-      left={`${t("Fundamental")} ${pct}%`}
-      right={`${t("Applied")} ${100 - pct}%`}
-    />
+    <>
+      <ProgressSlider
+        className="tech__alloc"
+        label={t("Scientists on fundamental sciences")}
+        value={share}
+        onChange={game.setTechAllocation}
+        left={`${t("Fundamental")} ${pct}%`}
+        right={`${t("Applied")} ${100 - pct}%`}
+      />
+      {eff < 100 && (
+        <span
+          className="tech__eff"
+          title={t(
+            "Every scientist above the first {cap} adds less research: your scientists research at {n}% of their full output",
+          )
+            .replace("{cap}", String(RESEARCH_SOFT_CAP))
+            .replace("{n}", String(eff))}
+        >
+          {t("Research efficiency")} {eff}%
+        </span>
+      )}
+    </>
   );
 };
 
@@ -320,6 +351,7 @@ export const Tech = () => {
       muted={rowMuted(e.id)}
       sci={research ? String(st(e.id)?.scientists ?? 0) : ""}
       pts={research ? String(st(e.id)?.points ?? 0) : ""}
+      ramp={Math.round(rampFactor(st(e.id)?.ramp) * 100)}
       onPick={pick}
     />
   );
@@ -328,7 +360,7 @@ export const Tech = () => {
       <Starfield />
       <div className="tech__left">
         <div className="tech__topbar">
-          <Allocation share={share} />
+          <Allocation share={share} efficiency={research?.efficiency ?? 1} />
         </div>
         <section className="tech__disc">
           <DisciplineGrid research={research} locks={locks} dname={(d) => name(byId.get(d.id) ?? d)} />

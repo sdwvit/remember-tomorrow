@@ -788,29 +788,43 @@ describe("monthly research", () => {
       others: 10,
     });
   });
-  it("after an unlock the player's research pauses for 7 runs (0048a150 / 0048bea0)", async () => {
-    const { monthlyResearch } = await import("./research");
+  it("after an unlock research goes on; only the new tech ramps up over RESEARCH_RAMP_RUNS runs (not native)", async () => {
+    const { monthlyResearch, RESEARCH_RAMP_RUNS } = await import("./research");
     const tree = {
-      techs: [["X", [["PHYSICS", 1]]]] as [string, [string, number][]][],
+      techs: [["MINIM", [["PHYSICS", 1]]]] as [string, [string, number][]][],
     };
     const r = structuredClone(mk().snapshot().research!);
-    r.techs.X = {
-      open: false,
-      points: 0,
-      weight: 0,
-      scientists: 0,
-    } as typeof r.techs.X;
-    r.disciplines.PHYSICS.points = 0;
-    r.disciplines.PHYSICS.scientists = 5;
-    r.scientistsTotal = 5;
-    expect(monthlyResearch(r, tree)).toEqual(["X"]);
-    const after = r.disciplines.PHYSICS.points;
-    for (let i = 0; i < 6; i++) {
-      expect(monthlyResearch(r, tree)).toEqual([]);
-      expect(r.disciplines.PHYSICS.points).toBe(after);
+    for (const t of Object.values(r.techs)) {
+      t.weight = 0;
     }
-    monthlyResearch(r, tree);
-    expect(r.disciplines.PHYSICS.points).toBeGreaterThan(after);
+    r.techs.MINIM = { open: false, points: 0, weight: 0, scientists: 0 } as typeof r.techs.MINIM;
+    for (const d of ["BIOLOGY", "CHEMISTRY", "MATHEMATICS", "PHYSICS"] as const) {
+      r.disciplines[d].scientists = 0;
+      r.disciplines[d].points = 0;
+    }
+    r.disciplines.PHYSICS.scientists = 5;
+    r.scientistsTotal = 19; // 14 outside the core, all on MINIM (an applied tech) once it opens
+    r.pause = 3; // a save of the native rule: the pause is dropped
+    expect(monthlyResearch(r, tree)).toEqual(["MINIM"]);
+    expect(r.pause).toBeUndefined();
+    expect(r.techs.MINIM).toMatchObject({ ramp: RESEARCH_RAMP_RUNS });
+    const gains: number[] = [];
+    for (let i = 0; i <= RESEARCH_RAMP_RUNS; i++) {
+      const [p, x] = [r.disciplines.PHYSICS.points, r.techs.MINIM.points];
+      monthlyResearch(r, tree);
+      expect(r.disciplines.PHYSICS.points - p).toBe(5); // the other techs keep growing at full speed
+      gains.push(r.techs.MINIM.points - x);
+    }
+    expect(gains).toEqual([2, 4, 6, 8, 10, 12, 14]); // floor(14 * k / 7), then all 14
+    expect(r.techs.MINIM.ramp).toBeUndefined();
+  });
+  it("above the soft cap every scientist researches less (not native)", async () => {
+    const { researchEfficiency, researchGain, RESEARCH_SOFT_CAP, RESEARCH_EXPONENT } = await import("./research");
+    expect(researchEfficiency(RESEARCH_SOFT_CAP)).toBe(1);
+    expect(researchEfficiency(RESEARCH_SOFT_CAP * 4)).toBeCloseTo(4 ** (RESEARCH_EXPONENT - 1));
+    expect(researchEfficiency(100, 1.25)).toBe(1.25);
+    expect(researchGain(1000, 0.5)).toBe(500);
+    expect(researchGain(7, 1)).toBe(7);
   });
   it("the non-core scientists are shared by weight among the funded techs", () => {
     const e = mk();

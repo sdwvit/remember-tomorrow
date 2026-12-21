@@ -9,13 +9,15 @@ import {
   freePaymentOf,
   nativePayMultiplier,
   sciencePauseOf,
+  researchRateOf,
   secondaryAttackOf,
   skillOf,
   validateAiTuning,
 } from "./tuning";
 import { RACES } from "../races";
 
-const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
+const scenario = () =>
+  new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
 const mk = (extra = {}) =>
   createEngine({
     scenario: scenario(),
@@ -72,7 +74,7 @@ describe("AI tuning (custom difficulty)", () => {
       },
     }).debugGalaxy!()!;
     expect([sciencePauseOf(g, 1), freePaymentOf(g, 1), secondaryAttackOf(g, 1), designModeOf(g, 1)]).toEqual([
-      true,
+      false, // not native: easy no longer pauses research, it researches at 80%
       false,
       false,
       0,
@@ -90,6 +92,7 @@ describe("AI tuning (custom difficulty)", () => {
       2,
     ]);
     expect(skillOf(g, 3)).toBe(1); // the knobs do not change the skill itself
+    expect([researchRateOf(g, 1), researchRateOf(g, 2), researchRateOf(g, 3)]).toEqual([0.8, 1.25, 1]);
     expect([sciencePauseOf(g, 4), freePaymentOf(g, 4), secondaryAttackOf(g, 4), designModeOf(g, 4)]).toEqual([
       false,
       false,
@@ -97,7 +100,7 @@ describe("AI tuning (custom difficulty)", () => {
       1,
     ]);
   });
-  it("the defaults of a difficulty are its native behaviour", () => {
+  it("the defaults of a difficulty are its native behaviour, except research: no pause, a research rate instead", () => {
     for (const skill of [0, 1, 2] as const) {
       const row = defaultAiTuning(skill)[RACES[0].name];
       expect(row).toMatchObject({
@@ -105,7 +108,8 @@ describe("AI tuning (custom difficulty)", () => {
         designMode: skill,
         freePayment: skill > 1 ? 1 : 0,
         secondaryAttack: skill > 1 ? 1 : 0,
-        sciencePause: skill === 0 ? 1 : 0,
+        sciencePause: 0,
+        researchRate: [80, 100, 125][skill],
       });
     }
   });

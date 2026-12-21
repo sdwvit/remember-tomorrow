@@ -35,6 +35,12 @@
 .tech .tech__alloc {
   width: 100%;
 }
+.tech .tech__eff {
+  display: block;
+  margin-top: 6px;
+  text-align: center;
+  color: #e8c46a;
+} /* research efficiency, shown only above the soft cap */
 .tech__disc,
 .tech__details,
 .tech__app {
@@ -315,6 +321,14 @@
   opacity: 0.45;
   filter: grayscale(0.7);
 } /* waiting for a core science: the whole applied row (lamp, name, quota slider, both numbers) and the selected name in the area heading are muted */
+.tech__ramp {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid #8a7a3a;
+  border-radius: 3px;
+  color: #e8c46a;
+  font-size: 0.85em;
+} /* a newly opened tech still ramping up: the % of its scientists it researches with */
 .tech__rowname {
   white-space: nowrap;
   overflow: hidden;

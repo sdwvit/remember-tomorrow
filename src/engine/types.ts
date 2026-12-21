@@ -286,6 +286,7 @@ export type TechState = {
   scientists: number; // +0x90[slot]
   points: number; // +0xb4[slot]
   weight: number; // AppTechWindow row flag: 0 = not funded, 1..20 = research weight (the lamp is on when > 0)
+  ramp?: number; // not native: research runs left before a newly opened tech researches at full speed (engine/research.ts RESEARCH_RAMP_RUNS); absent = full speed
 };
 export type ResearchView = {
   disciplines: Record<Discipline, { points: number; scientists: number }>; // the four root sciences (bar fill is derived by the UI)
@@ -296,7 +297,8 @@ export type ResearchView = {
   disciplineShares?: number[]; // the four core-science bars, fractions v/10000 after the native rule (sum 1); the UI renders these (engine/research.ts; the UI falls back to scientists / sum)
   scientistsTotal?: number; // all scientists of the race (core + the rest); core = round(share * scientistsTotal)
   totals?: { scientists: number; points: number; others: number }; // snapshot only: core window totals row (core scientists, sum of the four points) and the applied window's total (scientists outside the core)
-  pause?: number; // runs of the research queue (every 0x30 ticks) left before points grow again after an unlock (native DAT_0058534c); absent = 0
+  pause?: number; // only in saves made before 2026-12-21: the native pause after an unlock (DAT_0058534c), dropped at the next research run
+  efficiency?: number; // snapshot only: the research efficiency of the empire (engine/research.ts researchEfficiency), 1 up to the soft cap
   locks: boolean[]; // per core science (BIOLOGY, CHEMISTRY, MATHEMATICS, PHYSICS): a locked bar keeps its share when the others change; default all false
 };
 
