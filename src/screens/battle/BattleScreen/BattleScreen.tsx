@@ -34,6 +34,7 @@ import { spriteOf } from "../../../lib/hullSprites";
 import { player, useBattleMusic } from "../../../audio";
 import { createBattleMixer } from "../battleSounds";
 import { BattlePanel } from "../BattlePanel/BattlePanel";
+import { cardKey, commandCard, type CardPage } from "../commandCard";
 import { BattleReport } from "../BattleReport/BattleReport";
 import { Starfield } from "../../../ui/Starfield";
 
@@ -128,6 +129,8 @@ export const BattleScreen = ({
   }, []);
   const [panel, setPanel] = useState(false); // Escape: the command panel
   const [armed, setArmed] = useState<Armed>(null); // Move / Attack / Add of the panel: the next click on the field
+  const [page, setPage] = useState<CardPage>("main"); // the command card's page: the main orders or the group orders
+  const [creating, setCreating] = useState(false); // Create group: the next group key stores the selection
   // the Battle settings tab: the initial speed and whether the fight opens paused
   useEffect(() => {
     if (preview) {
@@ -168,6 +171,12 @@ export const BattleScreen = ({
     session.command({ type: "speed", factor: n });
   };
   const run = (cmd: ReturnType<typeof orderForShip>) => cmd && send(cmd);
+  const setSpeedTo = (f: (typeof SPEEDS)[number]) => {
+    setSpeed(f);
+    session.command({ type: "speed", factor: f });
+  };
+  // the command card: drawn by the panel, run on its keys whether or not the panel is open
+  const card = commandCard({ view, send, armed, setArmed, page, setPage, creating, setCreating, speed, setSpeed: setSpeedTo });
   const rect = () => canvas.current?.getBoundingClientRect() ?? null;
   const proj = (r: { width: number; height: number }) =>
     projection(cam.current ?? home(), r.width, r.height, view.arena);
@@ -261,6 +270,14 @@ export const BattleScreen = ({
       return;
     }
     const on = (e: KeyboardEvent) => {
+      const cell = e.ctrlKey || e.altKey || e.metaKey ? undefined : card[cardKey(e)];
+      if (cell) {
+        e.preventDefault();
+        if (!cell.disabled) {
+          cell.run(e.shiftKey);
+        }
+        return;
+      }
       if (e.code === "NumpadAdd" || e.code === "NumpadSubtract") {
         zoomBy(e.code === "NumpadAdd" ? 1 : -1);
       } // the numpad + / - zoom
@@ -271,6 +288,12 @@ export const BattleScreen = ({
         cam.current = null;
         redraw();
       } else if (e.key === "Escape") {
+        // back out of the card's group orders or Create group first, then toggle the panel
+        if (page !== "main" || creating) {
+          setPage("main");
+          setCreating(false);
+          return;
+        }
         setPanel((p) => !p);
         setArmed(null);
       } else if (e.key === " ") {
@@ -283,23 +306,16 @@ export const BattleScreen = ({
           send({ type: "selectGroup", slot: n, add: e.shiftKey });
         }
       } // native: F1-F10 select a group, Shift adds it
-      else if (!e.ctrlKey && /^[1-3]$/.test(e.key)) {
-        const f = SPEEDS[(Number(e.key) - 1) * 2]; // x1 / x4 / x16
-        setSpeed(f);
-        session.command({ type: "speed", factor: f });
-      } // 1 / 2 / 3: speed x1 / x4 / x16
-      else if (/^[04-9]$/.test(e.key)) {
-        const n = e.key === "0" ? 10 : Number(e.key); // groups 4..10 on keys 4-9, 0 (1-3 are speed keys)
-        if (e.ctrlKey) {
-          e.preventDefault();
-          send({
-            type: "createGroup",
-            slot: n,
-            ships: latest.current.selected,
-          });
-        } else if (latest.current.groups?.[n - 1]?.length) {
-          send({ type: "selectGroup", slot: n, add: e.shiftKey });
-        }
+      // (1 / 2 / 3 speeds and 4..0 groups: the card's number row, above)
+      else if (e.ctrlKey && /^[04-9]$/.test(cardKey(e))) {
+        const k = cardKey(e),
+          n = k === "0" ? 10 : Number(k); // Ctrl + 4..0 stores the selection as group 4..10
+        e.preventDefault();
+        send({
+          type: "createGroup",
+          slot: n,
+          ships: latest.current.selected,
+        });
       } else if (e.ctrlKey && (e.key === "a" || e.key === "A")) {
         e.preventDefault();
         send({ type: "selectKind", kind: "all" });
@@ -614,7 +630,7 @@ export const BattleScreen = ({
         />
       )}
       {!preview && panel && (
-        <BattlePanel view={view} send={send} armed={armed} setArmed={setArmed} />
+        <BattlePanel view={view} send={send} card={card} />
       )}
       {!preview && view.deployment && !done && (
         <div className="battle__banner battle__banner--deploy" data-testid="battle-deploy-banner">

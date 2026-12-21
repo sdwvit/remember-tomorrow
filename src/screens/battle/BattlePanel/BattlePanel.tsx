@@ -1,26 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { Text } from "../../../ui/Text";
 import { useT } from "../../../lib/i18n";
-import type { BattleCommand, BattleFormation, BattleView, ShipId } from "../../../engine/battle/types";
-import { frameFor, ownSelected, type Armed } from "../battleField";
+import type { BattleCommand, BattleView, ShipId } from "../../../engine/battle/types";
+import { frameFor, ownSelected } from "../battleField";
+import { CARD_ROWS, type Card } from "../commandCard";
 import { nativeWidthOf, spriteOf } from "../../../lib/hullSprites";
 import type { BattleShip } from "../../../engine/battle/types";
 import "./BattlePanel.css";
 
-// The command panel Escape opens on the right (native battle HUD, 0046b3b0): one plain flat list (the layout is the user's to redesign): selection, orders, group orders, groups, fleet cards, then the scale buttons. Key help is data in battleKeys.ts.
-// Selection tab = the native entries: selection, orders, group orders (formations, speed), groups 4..10, launch fighters. Orders act on the selected ships.
-const ROWS = ["QWERTY", "ASDFGH", "ZXCVBN"] as const;
-const GROUPS = [4, 5, 6, 7, 8, 9, 10] as const; // 1-3 are the speed keys, so groups start at 4
-const FORMATIONS: [BattleFormation, string][] = [
-  ["front", "Front"],
-  ["scatter", "Scatter"],
-  ["phalanx", "Phalanx"],
-  ["hammer", "Hammer"],
-  ["wedge", "Wedge"],
-  ["reinforcedPhalanx", "Reinforced phalanx"],
-  ["tripleHammer", "Triple hammer"],
-];
+const ROW_SHIFT = [0, 0.5, 0.75, 1.25]; // each row's indent in cells, as on a keyboard
+
+// The command panel Escape opens on the right (native battle HUD, 0046b3b0): the command card (commandCard.ts, a keyboard grid of the orders,
+// speeds and groups; BattleScreen runs it on the keys too), then the fleet cards. Key help is data in battleKeys.ts.
 // The card picture: the ship's own isometric sprite (finest zoom column), nose to the right-down like the native card; drawn once the sheet has loaded.
 /** width: the frame's drawn width in canvas pixels (the battle report draws every hull at its field size); absent = the frame fits the canvas. */
 export const Thumb = ({
@@ -78,40 +69,10 @@ export const Thumb = ({
   return <canvas ref={ref} width={canvasW} height={canvasH} className={className} />;
 };
 
-export const BattlePanel = ({
-  view,
-  send,
-  armed,
-  setArmed,
-}: {
-  view: BattleView;
-  send: (c: BattleCommand) => void;
-  armed: Armed;
-  setArmed: (a: Armed) => void;
-}) => {
+export const BattlePanel = ({ view, send, card }: { view: BattleView; send: (c: BattleCommand) => void; card: Card }) => {
   const t = useT();
-  const [creating, setCreating] = useState(false);
-  const [page, setPage] = useState<"main" | "group">("main"); // the command card: the main orders, or the group orders (formations, speed)
   const [fighter, setFighter] = useState<ShipId | null>(null); // deployment: the fighter waiting for a carrier card
-  const sel = ownSelected(view), // orders go to the player's selected ships; a selection of enemy ships only shows them
-    none = !sel.length,
-    groups = view.groups ?? [],
-    made = GROUPS.filter((n) => groups[n - 1]?.length);
-  const btn = (label: string, onPress: () => void, opts: { selected?: boolean; disabled?: boolean } = {}) => (
-    <PlateButton key={label} w={104} h={26} selected={opts.selected} disabled={opts.disabled} onPress={onPress}>
-      {t(label)}
-    </PlateButton>
-  );
-  const act = (label: string, cmd: BattleCommand, needsSel = true) =>
-    btn(label, () => send(cmd), { disabled: needsSel && none });
-  const pickGroup = (n: number) => {
-    if (creating) {
-      send({ type: "createGroup", slot: n, ships: sel });
-      setCreating(false);
-    } else if (groups[n - 1]?.length) {
-      send({ type: "selectGroup", slot: n });
-    }
-  };
+  const sel = ownSelected(view); // the cards of the selected ships are lit
   const mine = view.ships.filter((s) => s.side === "player" && s.action !== "destroyed");
   const cardClick = (id: ShipId, cls: string) => {
     if (view.deployment && fighter !== null && cls === "carrier") {
@@ -125,97 +86,31 @@ export const BattlePanel = ({
     }
     send({ type: "select", ships: [id] });
   };
-  type Cell = { label: string; run: () => void; disabled?: boolean; selected?: boolean } | null;
-  const cmd = (label: string, c: BattleCommand, needsSel = true): Cell => ({
-    label,
-    run: () => send(c),
-    disabled: needsSel && none,
-  });
-  const group = sel.length > 1;
-  // 18 cells, row by row: Q W E R T Y / A S D F G H / Z X C V B N
-  const cells: Cell[] =
-    page === "group"
-      ? [
-          ...FORMATIONS.slice(0, 5).map(([f, label]) => cmd(label, { type: "formation", ships: sel, formation: f })),
-          null,
-          ...FORMATIONS.slice(5).map(([f, label]) => cmd(label, { type: "formation", ships: sel, formation: f })),
-          null,
-          null,
-          null,
-          null,
-          cmd("Match speed", { type: "matchSpeed", ships: sel }),
-          cmd("Normal speed", { type: "normalSpeed", ships: sel }),
-          null,
-          null,
-          null,
-          { label: "Back", run: () => setPage("main") },
-        ]
-      : [
-          cmd("Hold", { type: "hold", ships: sel }),
-          cmd("Wait", { type: "wait", ships: sel }),
-          {
-            label: "Escort", // fighters only (rt-w1)
-            run: () => setArmed(armed === "escort" ? null : "escort"),
-            selected: armed === "escort",
-            disabled: !view.ships.some((x) => sel.includes(x.id) && x.hullClass === "fighter"),
-          },
-          cmd("To hangars", { type: "toHangars", ships: sel }),
-          cmd("Launch fighters", { type: "launchFighters", ships: sel }, false),
-          null,
-          cmd("Act independently", { type: "autonomy", ships: sel, mode: "independent" }),
-          cmd("Act on command", { type: "autonomy", ships: sel, mode: "on-command" }),
-          cmd("Allow missiles", { type: "missiles", ships: sel, mode: "allow" }),
-          cmd("Allow one missile", { type: "missiles", ships: sel, mode: "allow-one" }),
-          cmd("Forbid missiles", { type: "missiles", ships: sel, mode: "forbid" }),
-          null,
-          cmd("Select all small", { type: "selectKind", kind: "fighters" }, false),
-          cmd("Select all large", { type: "selectKind", kind: "large" }, false),
-          { label: "Create group", run: () => setCreating(!creating), selected: creating, disabled: none },
-          { label: "Group orders", run: () => setPage("group"), disabled: !group },
-          null,
-          null,
-        ];
   return (
     <div className="battlepanel" data-testid="battle-panel">
       <div className="battlepanel__body">
-        {/* the command card: three keyboard rows (QWERTY / ASDFGH / ZXCVBN), staggered like the keys; each cell shows its key */}
+        {/* the command card (commandCard.ts): four keyboard rows, staggered like the keys; each cell shows its key, its hotkey */}
         <div className="battlepanel__card-grid">
-          {ROWS.map((row, r) => (
-            <div key={row} className="battlepanel__keyrow" style={{ "--row": r } as React.CSSProperties}>
-              {[...row].map((k, i) => {
-                const c = cells[r * 6 + i];
+          {CARD_ROWS.map((row, r) => (
+            <div key={row} className="battlepanel__keyrow" style={{ "--shift": ROW_SHIFT[r] } as React.CSSProperties}>
+              {[...row].map((k) => {
+                const c = card[k];
                 return (
                   <button
                     key={k}
                     type="button"
                     className={`battlepanel__key${c?.selected ? " is-selected" : ""}`}
                     disabled={!c || c.disabled}
-                    onClick={c?.run}
-                    title={c ? t(c.label) : undefined}
+                    onClick={(e) => c?.run(e.shiftKey)}
+                    title={c?.label ? t(c.label) : undefined}
                   >
                     <span className="battlepanel__keycap">{k}</span>
-                    {c && <span className="battlepanel__keylabel">{t(c.label)}</span>}
+                    {c?.label && <span className="battlepanel__keylabel">{t(c.label)}</span>}
                   </button>
                 );
               })}
             </div>
           ))}
-        </div>
-        <div className="battlepanel__grid">
-          {/* only the groups made so far; Create group shows every slot to pick one */}
-          {(creating || made.length > 0) && (
-            <div className="battlepanel__groups">
-              {(creating ? GROUPS : made).map((n) => (
-                <PlateButton
-                  key={n}
-                  grow={1}
-                  h={26}
-                  selected={!!groups[n - 1]?.length}
-                  onPress={() => pickGroup(n)}
-                >{`${n % 10}`}</PlateButton>
-              ))}
-            </div>
-          )}
         </div>
         <ul className="battlepanel__cards">
           {mine.map((s) => (

@@ -1,0 +1,109 @@
+import type { BattleCommand, BattleFormation, BattleView } from "../../engine/battle/types";
+import { ownSelected, type Armed } from "./battleField";
+
+// The battle command card (modern RTS grid hotkeys): four keyboard rows, each cell's key is its hotkey. The panel draws it; BattleScreen runs a
+// cell on its key (by the physical key, e.code, so any keyboard layout works), whether or not the panel is open.
+export const CARD_ROWS = ["1234567890", "QWERTY", "ASDFGH", "ZXCVBN"] as const;
+export type CardPage = "main" | "group";
+export type CardCell = { label: string; run: (shift: boolean) => void; disabled?: boolean; selected?: boolean } | null;
+export type Card = Record<string, CardCell>;
+
+const FORMATIONS: [BattleFormation, string][] = [
+  ["front", "Front"],
+  ["scatter", "Scatter"],
+  ["phalanx", "Phalanx"],
+  ["hammer", "Hammer"],
+  ["wedge", "Wedge"],
+  ["reinforcedPhalanx", "Reinforced phalanx"],
+  ["tripleHammer", "Triple hammer"],
+];
+const SPEED_KEYS = [1, 4, 16] as const; // 1 / 2 / 3
+
+/** The key of a keydown on the card ("Q", "4"), "" when none: the physical key, or e.key where the event has no code (tests). */
+export const cardKey = (e: { code?: string; key: string }) => {
+  const c = e.code ?? "";
+  if (c.startsWith("Key")) {
+    return c.slice(3);
+  }
+  if (c.startsWith("Digit")) {
+    return c.slice(5);
+  }
+  return c ? "" : e.key.toUpperCase();
+};
+
+export const commandCard = (o: {
+  view: BattleView;
+  send: (c: BattleCommand) => void;
+  armed: Armed;
+  setArmed: (a: Armed) => void;
+  page: CardPage;
+  setPage: (p: CardPage) => void;
+  creating: boolean;
+  setCreating: (c: boolean) => void;
+  speed: number;
+  setSpeed: (f: (typeof SPEED_KEYS)[number]) => void;
+}): Card => {
+  const { view, send, armed } = o;
+  const sel = ownSelected(view), // orders go to the player's selected ships
+    none = !sel.length,
+    groups = view.groups ?? [];
+  const cmd = (label: string, c: BattleCommand, needsSel = true): CardCell => ({
+    label,
+    run: () => send(c),
+    disabled: needsSel && none,
+  });
+  const formation = (i: number): CardCell => {
+    const [f, label] = FORMATIONS[i];
+    return cmd(label, { type: "formation", ships: sel, formation: f });
+  };
+  const card: Card = {};
+  // number row: the speeds, then groups 4..10 (0 = 10); Create group (C) arms them to store the selection
+  SPEED_KEYS.forEach((f, i) => {
+    card[`${i + 1}`] = { label: `x${f}`, run: () => o.setSpeed(f), selected: o.speed === f };
+  });
+  for (let n = 4; n <= 10; n++) {
+    const made = !!groups[n - 1]?.length;
+    card[`${n % 10}`] = {
+      label: made ? `${groups[n - 1].length}` : "",
+      run: (shift) => {
+        if (o.creating) {
+          send({ type: "createGroup", slot: n, ships: sel });
+          o.setCreating(false);
+        } else if (made) {
+          send({ type: "selectGroup", slot: n, add: shift });
+        }
+      },
+      selected: made,
+      disabled: !o.creating && !made,
+    };
+  }
+  if (o.page === "group") {
+    "QWERT".split("").forEach((k, i) => (card[k] = formation(i)));
+    card.A = formation(5);
+    card.S = formation(6);
+    card.Z = cmd("Match speed", { type: "matchSpeed", ships: sel });
+    card.X = cmd("Normal speed", { type: "normalSpeed", ships: sel });
+    card.N = { label: "Back", run: () => o.setPage("main") };
+    return card;
+  }
+  card.Q = cmd("Hold", { type: "hold", ships: sel });
+  card.W = cmd("Wait", { type: "wait", ships: sel });
+  card.E = {
+    label: "Escort", // fighters only (rt-w1)
+    run: () => o.setArmed(armed === "escort" ? null : "escort"),
+    selected: armed === "escort",
+    disabled: !view.ships.some((x) => sel.includes(x.id) && x.hullClass === "fighter"),
+  };
+  card.R = cmd("To hangars", { type: "toHangars", ships: sel });
+  card.T = cmd("Launch fighters", { type: "launchFighters", ships: sel }, false);
+  card.A = cmd("Act independently", { type: "autonomy", ships: sel, mode: "independent" });
+  card.S = cmd("Act on command", { type: "autonomy", ships: sel, mode: "on-command" });
+  card.D = cmd("Allow missiles", { type: "missiles", ships: sel, mode: "allow" });
+  card.F = cmd("Allow one missile", { type: "missiles", ships: sel, mode: "allow-one" });
+  card.G = cmd("Forbid missiles", { type: "missiles", ships: sel, mode: "forbid" });
+  card.Z = cmd("Select all small", { type: "selectKind", kind: "fighters" }, false);
+  card.X = cmd("Select all large", { type: "selectKind", kind: "large" }, false);
+  card.C = { label: "Create group", run: () => o.setCreating(!o.creating), selected: o.creating, disabled: none };
+  card.V = { label: "Group orders", run: () => o.setPage("group"), disabled: sel.length < 2 };
+  return card;
+};
