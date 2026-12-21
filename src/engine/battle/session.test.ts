@@ -267,7 +267,9 @@ describe("battle setup (batch a)", () => {
       const hulk = entry(2, "Hulk", 1); // unarmed, no retreat range, as strong as the cruiser: even odds while it lives
       hulk.design.attack = 1000;
       hulk.pos = { x: 600, y: 288 };
-      const s = fight([cruiser], [hulk, armed(entry(2, "Raider", 2, true), 1, { x: 700, y: 100 })]);
+      const raider = armed(entry(2, "Raider", 2, true), 1, { x: 700, y: 100 });
+      raider.design.combat!.hullPoints = 1e6; // outlives the hulk however the cruiser flies
+      const s = fight([cruiser], [hulk, raider]);
       const ship = (name: string) => s.view().ships.find((x) => x.name === name)!;
       let hulkDiedAt = -1;
       for (let i = 0; i < 3000 && ship("Raider").order !== "retreat"; i++) {

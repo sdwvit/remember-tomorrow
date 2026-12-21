@@ -27,6 +27,9 @@ export const shipSpeedOf = (combat: DesignCombat): number =>
   topSpeedOf(combat) > 0 ? Math.max(MIN_SPEED, topSpeedOf(combat) * SPEED_SCALE) * TUNED_TICK_SHARE : 0;
 /** The tightest circle a ship can fly, in native field units (NOT NATIVE: tuned): a ship turns at most its step / this radius a tick, so it never turns on the spot. */
 export const TURN_RADIUS = 50;
+/** The widest arc a ship flies towards a point, in native field units (NOT NATIVE: tuned): a point far off to the side would otherwise give an arc as big as
+ * the field; past this the ship turns at step / this radius until it faces the point, then flies straight. */
+export const MAX_TURN_RADIUS = 4 * TURN_RADIUS;
 /** A weapon whose projectile speed is at least this is a beam: it hits the moment it fires. */
 const BEAM_SPEED = 1000;
 /** A docked fighter of an independent carrier launches when an enemy comes this close to the carrier. */
@@ -371,10 +374,11 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     const ownTop = shipSpeedOf(s.combat);
     return s.speedCap === null ? ownTop : Math.min(ownTop, s.speedCap);
   };
-  const turnRadius = TURN_RADIUS * scale;
+  const turnRadius = TURN_RADIUS * scale,
+    maxTurnRadius = MAX_TURN_RADIUS * scale;
   /** The turn (radians, + = towards +y from +x) of a ship stepping `step` towards a point `v` away. It flies the arc through the point that leaves along its
    * facing, so the point stays on its path; an arc tighter than the turn radius cannot be flown: a point behind turns the ship at its tightest, a point
-   * inside its turning circle makes it fly straight on until it can reach it. */
+   * inside its turning circle makes it fly straight on until it can reach it; an arc wider than MAX_TURN_RADIUS is flown on that radius instead. */
   const turnOf = (s: SimShip, v: Vec2, step: number): number => {
     let diff = Math.atan2(v.y, v.x) - s.ship.facing;
     diff -= 2 * Math.PI * Math.round(diff / (2 * Math.PI));
@@ -386,7 +390,11 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     if (r < turnRadius * (1 - 1e-9)) {
       return 0;
     }
-    return Math.sign(diff) * (Math.abs(diff) > Math.PI / 2 ? step / turnRadius : step / r);
+    if (Math.abs(diff) > Math.PI / 2) {
+      return Math.sign(diff) * (step / turnRadius);
+    }
+    // an arc wider than the widest: turn on the widest arc, never past facing the point
+    return Math.sign(diff) * (r > maxTurnRadius ? Math.min(Math.abs(diff), step / maxTurnRadius) : step / r);
   };
   /** Moves the ship `step` along its turn (along the chord of the arc) and faces it at the arc's end. */
   const advance = (s: SimShip, turn: number, step: number, wrap: boolean): void => {
