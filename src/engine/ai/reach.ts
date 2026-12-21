@@ -85,6 +85,79 @@ export const routeResult = (g: Galaxy): Star[] | null => {
   return path;
 };
 
+/** The answer of 004aeb80 + 004aed80 + 004aecc0 for `from` -> `to` without the depth-first walk: 004aed80 relaxes recursively, which on a big map re-walks the stars an exponential
+ *  number of times (seconds per call for the player, whose limit is 0xffffffff, when no route exists). It ends with the destination at its shortest length over the links it may
+ *  walk, so a route exists exactly when that length is under the limit and under 0x80000000 (004aecc0). The same link rule, over a Dijkstra search; the search state
+ *  (routeLen / routePrev / reach) is left alone: every reader of it (routeTo and the route orders) runs its own search first. */
+const reachable = (g: Galaxy, from: Star, to: Star, e: Empire): boolean => {
+  const limit = Math.min(routeLimit(g, e) >>> 0, AI_ROUTE_LIMIT);
+  const race = g.races[e];
+  const best = new Map<Star, number>([[from, 0]]);
+  const heap: [number, Star][] = [[0, from]];
+  while (heap.length > 0) {
+    const [d, s] = popMin(heap);
+    if (d !== best.get(s)) {
+      continue;
+    }
+    if (s === to) {
+      return true;
+    }
+    for (const l of s.links) {
+      const n = l.star;
+      const nd = d + l.dist;
+      if (nd >= limit || nd >= (best.get(n) ?? Infinity)) {
+        continue;
+      }
+      if (!s.knownBy.has(e) && !n.knownBy.has(e)) {
+        continue;
+      }
+      if (n !== to && n.fleetOwners.size !== 0 && !partnersCover(race, n.fleetOwners)) {
+        continue;
+      }
+      best.set(n, nd);
+      pushMin(heap, [nd, n]);
+    }
+  }
+  return false;
+};
+
+const pushMin = (h: [number, Star][], x: [number, Star]): void => {
+  h.push(x);
+  for (let i = h.length - 1; i > 0;) {
+    const up = (i - 1) >> 1;
+    if (h[up][0] <= h[i][0]) {
+      break;
+    }
+    [h[up], h[i]] = [h[i], h[up]];
+    i = up;
+  }
+};
+
+const popMin = (h: [number, Star][]): [number, Star] => {
+  const top = h[0];
+  const last = h.pop()!;
+  if (h.length > 0) {
+    h[0] = last;
+    for (let i = 0; ;) {
+      const l = 2 * i + 1,
+        r = l + 1;
+      let m = i;
+      if (l < h.length && h[l][0] < h[m][0]) {
+        m = l;
+      }
+      if (r < h.length && h[r][0] < h[m][0]) {
+        m = r;
+      }
+      if (m === i) {
+        break;
+      }
+      [h[m], h[i]] = [h[i], h[m]];
+      i = m;
+    }
+  }
+  return top;
+};
+
 /** 004af0b0 (a, b, e): is star b reachable from star a for empire e. Results are cached per (unordered pair, empire) in 10 entries that are cleared on a new tick or a different
  *  empire than the first entry's; a new entry goes after the last used one, and when all 10 are used a random one is replaced (one rand()). */
 export const starIsReachable = (
@@ -117,9 +190,7 @@ export const starIsReachable = (
       last = i;
     }
   }
-  initRoute(g, a, b, e, routeLimit(g, e));
-  relaxRoutes(g, e, a);
-  const path = routeResult(g);
+  const path = reachable(g, a, b, e) ? [] : null;
   let slot = last + 1;
   if (slot > 9) {
     slot = Math.min(9, Math.trunc((rng.rand() * 10) / 32767));
