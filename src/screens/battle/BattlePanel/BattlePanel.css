@@ -85,7 +85,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow: visible; /* the key letter sits in the plate's corner, on the border */
   font: inherit;
   font-size: 10px;
   line-height: 1.1;
