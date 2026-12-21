@@ -13,7 +13,7 @@ import { partnersCover } from "./starlists";
 const fuelNow = (fleet: Fleet): number => Math.min(...fleet.groups.map((grp) => grp.range ?? grp.design.range ?? 0));
 const fuelFull = (fleet: Fleet): number => Math.min(...fleet.groups.map((grp) => grp.design.range ?? 0));
 
-/** A link can be flown when the player knows one of its two stars (the rule of the route search, reach.ts relaxRoutes). */
+/** A link can be flown when the player knows one of its two stars (the rule of the route search, reach.ts search). */
 const flyable = (g: Galaxy, a: Star, b: Star): boolean => a.knownBy.has(g.player) || b.knownBy.has(g.player);
 
 /** Dijkstra over the star graph with a binary heap (stale entries are skipped); `pass` says whether the search may go on through a star (it can always end there). */
@@ -127,7 +127,7 @@ export function scoutRoute(
   const from = fleet.star!;
   const row = g.races[g.player];
   // the stars the fleet may fly through: with `atWar` any star but one where a race it names has a colony or a fleet (the preview's red legs),
-  // else no fleets or only partner fleets there (relaxRoutes)
+  // else no fleets or only partner fleets there (reach.ts search)
   const out = shortest(
     g,
     [from],

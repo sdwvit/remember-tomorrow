@@ -1,6 +1,6 @@
 // The orders the player gives a fleet from its context menu on the star map. Native: the item list is built by 004a51e0 (fleet in EAX), the clicked item is
 // handled by 004a7580, and the star click that follows a route item is handled by 004a79f0 (route search 004aa200).
-import { initRoute, routeLimit, relaxRoutes, routeResult } from "./reach";
+import { findRoute as findRouteFor } from "./reach";
 import { partnersCover } from "./starlists";
 import { moveToTransit, setFleetRoute } from "./fleetops";
 import {
@@ -128,9 +128,7 @@ export function planRoute(g: Galaxy, fleet: Fleet, target: Star): Star[] | null 
 /** The search part of planRoute (004aeb80 / 004aed80 / 004aecc0) without the range check: the star path to `target`, or null when there is none. */
 export function findRoute(g: Galaxy, fleet: Fleet, target: Star): Star[] | null {
   const from = fleet.star!;
-  initRoute(g, from, target, fleet.owner, routeLimit(g, fleet.owner));
-  relaxRoutes(g, fleet.owner, from);
-  return routeResult(g);
+  return findRouteFor(g, from, target, fleet.owner);
 }
 
 /**

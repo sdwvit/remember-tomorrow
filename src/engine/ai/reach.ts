@@ -17,82 +17,17 @@ export const noteBlockingOwners = (g: Galaxy, e: Empire, blockers: ReadonlySet<E
   }
 };
 
-/** 004aeb80 (from, to, e, maxLen): reset the route search: visited = e, destination, every star's route length = maxLen, origin = 0 with no predecessor.
- *  The partner list copy DAT_005b46a0 equals races[e].partners and is only read, so the race row is used directly. */
 /** The maximum route length 004aef10 gives empire e. */
 export const routeLimit = (g: Galaxy, e: Empire): number => (e !== g.player ? AI_ROUTE_LIMIT : UINT32_MAX);
 
-export const initRoute = (g: Galaxy, from: Star, to: Star, e: Empire, maxLen: number): void => {
-  const r = g.reach;
-  r.empire = e;
-  r.dest = to;
-  r.blocked = new Set();
-  r.limit = maxLen >>> 0;
-  for (const s of g.stars) {
-    s.routeLen = maxLen >>> 0;
-  }
-  from.routeLen = 0;
-  from.routePrev = null;
-};
-
-/** 004aed80 (from): relax the links of `from` recursively (depth first, unsigned lengths). A link is walked when its length stays under the current limit, one of the two
- *  stars is known to the empire, and the target is the destination, has no owners or only partner owners. Reaching the destination tightens the limit to that length. */
-export const relaxRoutes = (g: Galaxy, e: Empire, from: Star): void => {
-  const r = g.reach;
-  for (const l of from.links) {
-    const a1 = (l.dist + from.routeLen) >>> 0;
-    const to = l.star;
-    if (a1 < r.limit) {
-      if (!from.knownBy.has(r.empire) && !to.knownBy.has(r.empire)) {
-        continue;
-      }
-      if (to === r.dest || to.fleetOwners.size === 0 || partnersCover(g.races[e], to.fleetOwners)) {
-        if (a1 < to.routeLen) {
-          to.routeLen = a1;
-          to.routePrev = from;
-          if (to === r.dest) {
-            r.limit = a1;
-          } // NATIVE PORT BUG FIXED: 004aed80 tightened the limit at intermediate stars too; natively only the destination does (the limit is re-read after the recursion)
-          else {
-            relaxRoutes(g, e, to);
-          }
-        }
-      } else if (!partnersCover(g.races[e], to.fleetOwners)) {
-        noteBlockingOwners(g, e, to.fleetOwners);
-      }
-    }
-  }
-};
-
-/** 004aecc0 (0x80000000): the route found by the search ends at the destination when its predecessor chain exists and the limit dropped under 0x80000000;
- *  returns that route (origin first) or null. As natively a stale predecessor of the destination from an earlier search is not cleared. */
-export const routeResult = (g: Galaxy): Star[] | null => {
-  const r = g.reach;
-  let path: Star[] | null = null;
-  if (r.dest!.routePrev === null) {
-    r.limit = 0;
-  } else {
-    if (r.limit < AI_ROUTE_LIMIT) {
-      path = [];
-      for (let s: Star | null = r.dest; s !== null; s = s.routePrev) {
-        path.unshift(s);
-      }
-    }
-    if (r.limit === UINT32_MAX) {
-      r.limit = 0;
-    }
-  }
-  return path;
-};
-
-/** The answer of 004aeb80 + 004aed80 + 004aecc0 for `from` -> `to` without the depth-first walk: 004aed80 relaxes recursively, which on a big map re-walks the stars an exponential
- *  number of times (seconds per call for the player, whose limit is 0xffffffff, when no route exists). It ends with the destination at its shortest length over the links it may
- *  walk, so a route exists exactly when that length is under the limit and under 0x80000000 (004aecc0). The same link rule, over a Dijkstra search; the search state
- *  (routeLen / routePrev / reach) is left alone: every reader of it (routeTo and the route orders) runs its own search first. */
-const reachable = (g: Galaxy, from: Star, to: Star, e: Empire): boolean => {
-  const limit = Math.min(routeLimit(g, e) >>> 0, AI_ROUTE_LIMIT);
+/** Dijkstra over the links empire e may walk (the link rule of 004aed80): a link is walked when one of its two stars is known to e and the target is the destination or has no
+ *  fleet owners or only partner owners. Returns the predecessor map when `to` is reached under the limit (and under 0x80000000, 004aecc0), else null. With `blocked` given, the
+ *  non-partner owners of the stars that stopped a link under the current limit (the destination's length once found) are noted there (00487aa0). */
+const search = (g: Galaxy, from: Star, to: Star, e: Empire, blocked: Set<Empire> | null): Map<Star, Star> | null => {
+  let limit = Math.min(routeLimit(g, e) >>> 0, AI_ROUTE_LIMIT);
   const race = g.races[e];
   const best = new Map<Star, number>([[from, 0]]);
+  const prev = new Map<Star, Star>();
   const heap: [number, Star][] = [[0, from]];
   while (heap.length > 0) {
     const [d, s] = popMin(heap);
@@ -100,26 +35,61 @@ const reachable = (g: Galaxy, from: Star, to: Star, e: Empire): boolean => {
       continue;
     }
     if (s === to) {
-      return true;
+      return prev;
     }
     for (const l of s.links) {
       const n = l.star;
       const nd = d + l.dist;
-      if (nd >= limit || nd >= (best.get(n) ?? Infinity)) {
+      if (nd >= limit) {
         continue;
       }
       if (!s.knownBy.has(e) && !n.knownBy.has(e)) {
         continue;
       }
       if (n !== to && n.fleetOwners.size !== 0 && !partnersCover(race, n.fleetOwners)) {
+        if (blocked !== null) {
+          noteBlockingOwners(g, e, n.fleetOwners);
+        }
+        continue;
+      }
+      if (nd >= (best.get(n) ?? Infinity)) {
         continue;
       }
       best.set(n, nd);
+      prev.set(n, s);
       pushMin(heap, [nd, n]);
+      if (n === to) {
+        limit = nd;
+      }
     }
   }
-  return false;
+  return null;
 };
+
+/** 004aef10's search (004aeb80 + 004aed80 + 004aecc0): the shortest route from -> to for empire e (origin first), or null; g.reach.blocked holds the owners that blocked a link.
+ *  Not native: a Dijkstra search instead of 004aed80's recursive depth-first relaxation, which re-walks a big map an exponential number of times (seconds per call for the
+ *  player, whose limit is 0xffffffff, when no route exists). Same lengths, so the same route length; between routes of equal length it may pick another one. */
+export const findRoute = (g: Galaxy, from: Star, to: Star, e: Empire): Star[] | null => {
+  const r = g.reach;
+  r.empire = e;
+  r.dest = to;
+  r.blocked = new Set();
+  if (from === to) {
+    return null; // 004aecc0: the origin has no predecessor
+  }
+  const prev = search(g, from, to, e, r.blocked);
+  if (prev === null) {
+    return null;
+  }
+  const path: Star[] = [to];
+  for (let s = prev.get(to); s !== undefined; s = prev.get(s)) {
+    path.unshift(s);
+  }
+  return path;
+};
+
+/** The answer of 004aeb80 + 004aed80 + 004aecc0 for `from` -> `to`, leaving the search state (g.reach) alone. */
+const reachable = (g: Galaxy, from: Star, to: Star, e: Empire): boolean => search(g, from, to, e, null) !== null;
 
 const pushMin = (h: [number, Star][], x: [number, Star]): void => {
   h.push(x);

@@ -23,7 +23,7 @@ import {
 import { enterOrbit } from "./orbit";
 import { addPlan } from "./plans";
 import { fuelRoute, routeShortfall } from "./playerorders";
-import { initRoute, routeLimit, relaxRoutes, routeResult } from "./reach";
+import { findRoute } from "./reach";
 import { buildDistList, nearestOwnStar, UNREACHED } from "./starlists";
 import { pickTargetStar } from "./targets";
 import { secondaryAttackOf } from "./tuning";
@@ -57,9 +57,7 @@ export const setOrders = (fleet: Fleet, state: number, target: Star | null): voi
  * on the way (fuelRoute), when there is one; the range comes from the fuel tanks, so the native shortest route would leave the fleet stranded short of fuel.
  */
 export const routeTo = (ctx: AiCtx, from: Star, to: Star, e: Empire, fleet?: Fleet): Star[] | null => {
-  initRoute(ctx.g, from, to, e, routeLimit(ctx.g, e));
-  relaxRoutes(ctx.g, e, from);
-  const route = routeResult(ctx.g);
+  const route = findRoute(ctx.g, from, to, e);
   if (route === null || fleet === undefined || fleet.star !== from || !routeShortfall(ctx.g, fleet, route)) {
     return route;
   }
