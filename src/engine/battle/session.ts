@@ -412,7 +412,8 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   };
   const speedCommand = (ids: ShipId[], matched: boolean): void => {
     const group = mine(ids).filter((s) => !s.ship.docked);
-    const slowest = Math.min(...group.map((s) => shipSpeedOf(s.combat)));
+    // a ship that cannot move (a satellite, a platform) does not hold the group still
+    const slowest = Math.min(...group.map((s) => shipSpeedOf(s.combat)).filter((v) => v > 0));
     for (const s of group) {
       s.speedCap = matched ? slowest : null;
     }

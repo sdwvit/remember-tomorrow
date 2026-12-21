@@ -18,12 +18,13 @@ export const NATIVE_FRAMES_PER_TICK = 1;
 export const NATIVE_FPS = 40;
 /** The tuned numbers below (speeds, periods in ticks) were set for a tick of 4 native frames: this share of them makes one tick. */
 export const TUNED_TICK_SHARE = NATIVE_FRAMES_PER_TICK / 4;
-/** Ship speed: at least MIN_SPEED world units per 4 native frames, else the design's top speed times SPEED_SCALE. */
+/** Ship speed: at least MIN_SPEED world units per 4 native frames, else the design's top speed times SPEED_SCALE. A design with no speed (no engines:
+ * combat satellites and orbital platforms, 0045bcc0 +0x2c = design +0x44 / 10 = 0) stays where it was placed. */
 export const MIN_SPEED = 0.4;
 export const SPEED_SCALE = 0.1;
 /** A design's top speed in world units per tick (before a "match speed" cap). */
 export const shipSpeedOf = (combat: DesignCombat): number =>
-  Math.max(MIN_SPEED, topSpeedOf(combat) * SPEED_SCALE) * TUNED_TICK_SHARE;
+  topSpeedOf(combat) > 0 ? Math.max(MIN_SPEED, topSpeedOf(combat) * SPEED_SCALE) * TUNED_TICK_SHARE : 0;
 /** The tightest circle a ship can fly, in native field units (NOT NATIVE: tuned): a ship turns at most its step / this radius a tick, so it never turns on the spot. */
 export const TURN_RADIUS = 50;
 /** A weapon whose projectile speed is at least this is a beam: it hits the moment it fires. */

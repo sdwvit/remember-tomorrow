@@ -48,15 +48,18 @@ const GUESS_TYPE: Record<BattleHullClass, number> = {
   carrier: 7,
   base: 8,
 };
-/** The body to draw: the design's own, else race * 16 + a guessed type. Type numbers 9 and 10 have no sprites in the game files: NOT NATIVE, they borrow the same race's type 4 and 7. */
+/** The body to draw: the design's own, else race * 16 + a guessed type. Types 9 (combat satellite) and 10 (orbital platform) have one sheet for every
+ * race, filed under race 9: S94xx (body 148) and S98xx (body 152). */
+export const SATELLITE_BODY = 9 * 16 + 4;
+export const PLATFORM_BODY = 9 * 16 + 8;
 export const bodyOf = (s: Pick<BattleShip, "race" | "hullClass" | "bodyId">): number => {
   const id = s.bodyId ?? s.race * 16 + GUESS_TYPE[s.hullClass];
   const type = id % 16;
   if (type === 9) {
-    return id - 9 + 4;
+    return SATELLITE_BODY;
   }
   if (type === 10) {
-    return id - 10 + 7;
+    return PLATFORM_BODY;
   }
   return id;
 };

@@ -279,9 +279,10 @@ describe("battle field camera and picking (the star map camera)", () => {
       expect(f).toBeLessThan(64);
     }
   });
-  it("sprite sets: body from race and type, types 9 / 10 borrow 4 / 7, the column nearest the scale", () => {
+  it("sprite sets: body from race and type, types 9 / 10 the shared satellite / platform sheets, the column nearest the scale", () => {
     expect(bodyOf({ race: 2, hullClass: "fighter", bodyId: 40 })).toBe(40);
-    expect(bodyOf({ race: 2, hullClass: "fighter", bodyId: 41 })).toBe(36);
+    expect(bodyOf({ race: 2, hullClass: "base", bodyId: 41 })).toBe(148);
+    expect(bodyOf({ race: 5, hullClass: "base", bodyId: 90 })).toBe(152);
     expect(bodyOf({ race: 2, hullClass: "cruiser" })).toBe(37);
     const m = {
       zoomOfColumn: [0.5, 1, 1.6, 2, 2.4, 3, 4.4, 8.8],

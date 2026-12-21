@@ -137,6 +137,16 @@ describe("battle sim", () => {
     ).step(6000);
     expect(v.result!.stats!.find((x) => x.name === "Pair")).toMatchObject({ start: 2, hull: { start: 120 } });
   });
+  it("a design with no speed (a combat satellite: no engines) stays where it was placed", () => {
+    const sat = entry(3, "Sat", 30, [laser], 30);
+    sat.design.sizeIndex = 9;
+    sat.design.combat!.hullPoints = 0; // design +0x44 = 0: no engines
+    const s = fight([entry(6, "Cruiser", 3, [laser], 60)], [sat]);
+    const at = () => s.step(0).ships.find((x) => x.name === "Sat")!.pos;
+    const start = { ...at() };
+    s.step(2000);
+    expect(at()).toEqual(start);
+  });
   it("the weaker player loses", () => {
     const v = fight(
       [entry(6, "Scout", 1, [laser], 10)],
