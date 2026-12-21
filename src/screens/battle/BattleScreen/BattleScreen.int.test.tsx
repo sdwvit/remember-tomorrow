@@ -177,6 +177,7 @@ describe("battle screen", () => {
     const s = stubBattle();
     render(<BattleScreen session={s} onFinish={() => {}} />);
     fireEvent.keyDown(window, { key: "Escape" }); // the panel, to see the button
+    fireEvent.keyUp(window, { key: "Escape" });
     fireEvent.keyDown(window, { key: "a", ctrlKey: true });
     const y = screen.getByText("Y", { selector: ".battlepanel__keycap" }).closest("button") as HTMLElement;
     fireEvent.keyDown(window, { key: "y", code: "KeyY" });

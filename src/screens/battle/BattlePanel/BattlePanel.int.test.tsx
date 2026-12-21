@@ -36,6 +36,7 @@ describe("battle command panel", () => {
     render(<BattleScreen session={s} onFinish={() => {}} />);
     expect(screen.queryByTestId("battle-panel")).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyUp(window, { key: "Escape" });
     expect(screen.getByTestId("battle-panel")).toBeTruthy();
     fireEvent.keyDown(window, { key: "a", ctrlKey: true }); // select all: Ctrl+A
     const own = s
@@ -66,6 +67,7 @@ describe("battle command panel", () => {
     fireEvent.pointerUp(c, { clientX: q.sx, clientY: q.sy, button: 2 });
     expect(s.view().ships.find((x) => x.id === own[0])!.destination).not.toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyUp(window, { key: "Escape" });
     expect(screen.queryByTestId("battle-panel")).toBeNull();
   });
   it("Space plays and pauses", () => {
@@ -94,6 +96,7 @@ describe("battle command panel", () => {
     };
     render(<BattleScreen session={s} onFinish={() => {}} />);
     fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyUp(window, { key: "Escape" });
     expect(screen.queryByText("Wedge")).toBeNull();
     fireEvent.click(key("Z")); // Select all small: the stub has no fighters
     expect(s.view().selected).toEqual([]);
@@ -108,6 +111,7 @@ describe("battle command panel", () => {
   it("the panel is one flat list: no tab or header buttons, everything visible at once", async () => {
     render(<BattleScreen session={stubBattle()} onFinish={() => {}} />);
     fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyUp(window, { key: "Escape" });
     expect(screen.getByText("Select all large")).toBeTruthy();
     expect((await screen.findAllByText(/Armor:/)).length).toBe(2); // the fleet cards' grid draws its rows a tick later
     expect(screen.queryByText("Control keys")).toBeNull();
@@ -125,6 +129,7 @@ describe("battle command panel", () => {
     });
     render(<BattleScreen session={s} onFinish={() => {}} />);
     fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyUp(window, { key: "Escape" });
     expect(await screen.findByText("Ion cannon x20")).toBeTruthy();
   });
   it("native hotkeys: Ctrl+A selects all, Ctrl+4 creates a group, F4 recalls it", () => {
@@ -142,6 +147,7 @@ describe("battle command panel", () => {
     expect(s.view().selected.length).toBe(2);
     fireEvent.keyDown(window, { key: "6", ctrlKey: true });
     fireEvent.keyDown(window, { key: "Escape" }); // the panel's group keys are on only for the groups made: 4 and 6
+    fireEvent.keyUp(window, { key: "Escape" });
     expect((key("4") as HTMLButtonElement).disabled).toBe(false);
     expect((key("6") as HTMLButtonElement).disabled).toBe(false);
     expect((key("5") as HTMLButtonElement).disabled).toBe(true);

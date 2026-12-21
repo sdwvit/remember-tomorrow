@@ -221,7 +221,7 @@ export const BattlePanel = ({
       <div className="battlepanel__card-grid">
         {onClose && (
           <div className="battlepanel__keyrow battlepanel__keyrow--numbers" style={{ "--shift": 0 } as React.CSSProperties}>
-            <button type="button" className="battlepanel__key" onPointerDown={(e) => e.button === 0 && onClose()} title={t("Close")}>
+            <button type="button" className={`battlepanel__key${held === "Escape" ? " is-pressed" : ""}`} onClick={onClose} title={t("Close")}>
               <span className="battlepanel__keycap">Esc</span>
               <span className="battlepanel__keylabel">{t("Close")}</span>
             </button>

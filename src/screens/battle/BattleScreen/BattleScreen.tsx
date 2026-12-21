@@ -312,18 +312,13 @@ export const BattleScreen = ({
         cam.current = null;
         redraw();
       } else if (e.key === "Escape") {
-        // back out of the card's group orders or Create group first, then toggle the panel
-        if (page !== "main" || creating) {
-          setPage("main");
-          setCreating(false);
-          return;
+        // pressed as the panel's Esc key is; it runs when let go, as the card keys do
+        if (!e.repeat) {
+          if (panel) {
+            playPress();
+          }
+          setHeld("Escape");
         }
-        if (retreatAsk) {
-          setRetreatAsk(false);
-          return;
-        }
-        setPanel((p) => !p);
-        setArmed(null);
       } else if (e.key === " ") {
         e.preventDefault();
         send(latest.current.deployment ? { type: "start" } : { type: "pause", paused: !latest.current.paused });
@@ -372,6 +367,25 @@ export const BattleScreen = ({
     // letting the held key go runs its order (Shift as at the release), if it is still there and enabled; losing the window's focus
     // lets the button go without running it, as no keyup comes then
     const up = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (held !== "Escape") {
+          return;
+        }
+        setHeld(null);
+        // back out of the card's group orders or Create group first, then toggle the panel
+        if (page !== "main" || creating) {
+          setPage("main");
+          setCreating(false);
+          return;
+        }
+        if (retreatAsk) {
+          setRetreatAsk(false);
+          return;
+        }
+        setPanel((p) => !p);
+        setArmed(null);
+        return;
+      }
       const k = cardKey(e);
       if (held !== k) {
         return;
