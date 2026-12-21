@@ -283,8 +283,13 @@ export const BattleScreen = ({
           send({ type: "selectGroup", slot: n, add: e.shiftKey });
         }
       } // native: F1-F10 select a group, Shift adds it
-      else if (/^[0-9]$/.test(e.key)) {
-        const n = e.key === "0" ? 10 : Number(e.key);
+      else if (!e.ctrlKey && /^[1-3]$/.test(e.key)) {
+        const f = SPEEDS[(Number(e.key) - 1) * 2]; // x1 / x4 / x16
+        setSpeed(f);
+        session.command({ type: "speed", factor: f });
+      } // 1 / 2 / 3: speed x1 / x4 / x16
+      else if (/^[04-9]$/.test(e.key)) {
+        const n = e.key === "0" ? 10 : Number(e.key); // groups 4..10 on keys 4-9, 0 (1-3 are speed keys)
         if (e.ctrlKey) {
           e.preventDefault();
           send({

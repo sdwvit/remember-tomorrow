@@ -8,6 +8,6 @@ describe("battle key help table", () => {
     for (const k of BATTLE_KEYS) {
       expect(ukOf(k.action), k.action).toBeTruthy();
     }
-    expect(BATTLE_KEYS.map((k) => k.key)).toEqual(expect.arrayContaining(["Space", "Esc", "Ctrl + A", "F1 - F10"]));
+    expect(BATTLE_KEYS.map((k) => k.key)).toEqual(expect.arrayContaining(["Space", "Esc", "Ctrl + A", "F4 - F10", "1 / 2 / 3"]));
   });
 });

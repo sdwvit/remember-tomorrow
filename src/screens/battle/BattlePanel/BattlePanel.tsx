@@ -9,8 +9,8 @@ import type { BattleShip } from "../../../engine/battle/types";
 import "./BattlePanel.css";
 
 // The command panel Escape opens on the right (native battle HUD, 0046b3b0): one plain flat list (the layout is the user's to redesign): selection, orders, group orders, groups, fleet cards, then the scale buttons. Key help is data in battleKeys.ts.
-// Selection tab = the native entries: selection, orders, group orders (formations, speed), groups 1..10, launch fighters. Orders act on the selected ships.
-const GROUPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+// Selection tab = the native entries: selection, orders, group orders (formations, speed), groups 4..10, launch fighters. Orders act on the selected ships.
+const GROUPS = [4, 5, 6, 7, 8, 9, 10] as const; // 1-3 are the speed keys, so groups start at 4
 const FORMATIONS: [BattleFormation, string][] = [
   ["front", "Front"],
   ["scatter", "Scatter"],
