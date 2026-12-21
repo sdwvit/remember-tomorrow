@@ -300,12 +300,12 @@ export const BattleScreen = ({
         } else if (latest.current.groups?.[n - 1]?.length) {
           send({ type: "selectGroup", slot: n, add: e.shiftKey });
         }
+      } else if (e.ctrlKey && (e.key === "a" || e.key === "A")) {
+        e.preventDefault();
+        send({ type: "selectKind", kind: "all" });
       }
-      // the panel buttons' hotkeys, off for now (groups keep theirs):
-      // else if (e.ctrlKey && (e.key === "a" || e.key === "A")) {
-      //   e.preventDefault();
-      //   send({ type: "selectKind", kind: "all" });
-      // } else if (e.key === "l" || e.key === "L") {
+      // the other panel buttons' hotkeys, off for now (groups and select all keep theirs):
+      // else if (e.key === "l" || e.key === "L") {
       //   setArmed("add");
       // } // native: L adds to the selection (the next click)
       // else if (e.key === "x" || e.key === "X" || e.key === "Backspace") {

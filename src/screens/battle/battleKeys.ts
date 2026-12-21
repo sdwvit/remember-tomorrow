@@ -11,7 +11,7 @@ export const BATTLE_KEYS: readonly BattleKey[] = (
     ["Esc", "Command panel"],
     ["Shift + Click", "Add to selection"],
     ["Ctrl + Click", "Remove from selection"],
-    // ["Ctrl + A", "Select all"],
+    ["Ctrl + A", "Select all"],
     // ["L", "Add to selection (next click)"],
     // ["X, Backspace", "Deselect"],
     ["F4 - F10", "Select group 4-10"],
