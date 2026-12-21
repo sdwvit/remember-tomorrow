@@ -905,6 +905,15 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             out.push([t(name), Math.trunc((it.stats.Capacity ?? 0) / HANGAR_DIVISOR[i])]),
           );
         }
+        if (it.flags.includes("FUEL")) {
+          const C = t("Capacity"),
+            S = t("Space"),
+            cap = it.stats.Capacity ?? 0;
+          add(`${C} / ${W}`, cap, w);
+          add(`${C} / ${P}`, cap, pw);
+          add(`${C} / ${S}`, cap, area);
+          add(`10⁵ × ${C} / (${W} × ${P} × ${S})`, 1e5 * cap, w * pw * area);
+        }
         break;
     }
     return out;
