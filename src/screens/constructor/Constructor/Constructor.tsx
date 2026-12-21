@@ -868,13 +868,13 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           units = body?.tallies[0] ?? 0,
           hp = (it.stats.DamageCapacity ?? 0) * (body?.mulA ?? 1),
           unitW = w * (body?.mulB ?? 1);
-        out.push([t("Hit Points per armor unit"), hp]);
+        out.push([t("Armor per unit"), hp]);
         if (body) {
-          out.push([t("Armor units on this hull"), units]);
+          out.push([t("Units on this hull"), units]);
           out.push([t("Total Armor"), Math.trunc(units * hp)]);
           out.push([t("Total Weight"), units * unitW]);
         }
-        add(`${t("Hit Points")} / ${W}`, hp, unitW);
+        add(`${t("Armor")} / ${W}`, hp, unitW);
         break;
       }
       case "SHIELD": {
