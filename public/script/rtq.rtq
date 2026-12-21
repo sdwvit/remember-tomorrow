@@ -628,7 +628,11 @@ header 86 8 11 39 31;
   #69 rule GetResCountForBigShip[256](i38) {
     if (!(this == o1)) {
       iT = designOf(this.raceID, 5, 0);
-      return designStat(iT, i38);
+      iT = designStat(iT, i38);
+      if (iT < 10) {
+        iT = 10;
+      } else { }
+      return iT;
     } else {
       return 100;
     }
