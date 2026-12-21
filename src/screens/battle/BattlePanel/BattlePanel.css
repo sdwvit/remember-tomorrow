@@ -111,11 +111,10 @@
   cursor: default;
   opacity: 0.45;
 }
-/* the number row (speeds, groups): 10 thin keys in the width of 6, full height */
+/* the number row (speeds, groups): 10 small square keys in the width of 6 */
 .battlepanel__keyrow--numbers .battlepanel__key {
   width: calc((6 * var(--cell) - 4 * 3px) / 10);
-  height: var(--cell);
-  aspect-ratio: auto;
+  aspect-ratio: 1;
   border-width: 6px;
   border-image-width: 6px;
 }
