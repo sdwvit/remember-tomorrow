@@ -198,7 +198,7 @@ const ShipStats = ({
     { label: t("Armor"), value: Math.round(d.armor) },
     { label: t("Scanner"), value: d.scanner, missing: d.scanner <= NO_SCANNER_RANGE },
     ...(d.colony > 0 ? [{ label: t("Colony modules"), value: d.colony }] : []),
-    ...(d.descent > 0 ? [{ label: t("Descent modules"), value: d.descent }] : []),
+    ...(d.descent > 0 ? [{ label: t("Troop modules"), value: d.descent }] : []),
   ];
   const costs: Row[] = RES.slice(0, 5)
     .map((r) => ({ label: t(r.name), value: Math.round(d.costs[r.i] ?? 0) }))

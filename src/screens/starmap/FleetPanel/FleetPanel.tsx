@@ -160,7 +160,7 @@ const OwnCard = ({
       )}
       {f.troops != null && f.troops.capacity > 0 && (
         <Text size={16}>
-          {t("Descent modules")} {f.troops.loaded}/{f.troops.capacity}
+          {t("Troop modules")} {f.troops.loaded}/{f.troops.capacity}
         </Text>
       )}
       {arrival && f.moving && f.etaSteps != null && (
