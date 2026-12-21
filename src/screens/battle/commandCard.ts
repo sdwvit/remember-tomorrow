@@ -19,6 +19,9 @@ const FORMATIONS: [BattleFormation, string][] = [
   ["tripleHammer", "Triple hammer"],
 ];
 const SPEED_KEYS = [1, 4, 16] as const; // 1 / 2 / 3
+/** The Retreat key's label and the footer's message while it waits for Shift + Y. */
+export const RETREAT_CONFIRM = "Shift + Y to confirm";
+export const RETREAT_CONFIRM_MSG = "Press Shift + Y to confirm the retreat";
 
 /** The key of a keydown on the card ("Q", "4"), "" when none: the physical key, or e.key where the event has no code (tests). */
 export const cardKey = (e: { code?: string; key: string }) => {
@@ -43,6 +46,9 @@ export const commandCard = (o: {
   setCreating: (c: boolean) => void;
   speed: number;
   setSpeed: (f: (typeof SPEED_KEYS)[number]) => void;
+  /** Retreat was pressed without Shift: the key and the footer ask for Shift + Y to confirm */
+  retreatAsk: boolean;
+  setRetreatAsk: (a: boolean) => void;
 }): Card => {
   const { view, send, armed } = o;
   const sel = ownSelected(view), // orders go to the player's selected ships
@@ -98,8 +104,17 @@ export const commandCard = (o: {
   card.R = cmd("To hangars", { type: "toHangars", ships: sel });
   card.T = cmd("Launch fighters", { type: "launchFighters", ships: sel }, false);
   card.Y = {
-    label: "Retreat",
-    run: () => send({ type: "retreat", ships: sel }),
+    // a retreat cannot be undone: a plain Y (or click) only asks, Shift + Y (Shift + click) confirms
+    label: o.retreatAsk ? RETREAT_CONFIRM : "Retreat",
+    run: (shift) => {
+      if (shift) {
+        o.setRetreatAsk(false);
+        send({ type: "retreat", ships: sel });
+      } else {
+        o.setRetreatAsk(true);
+      }
+    },
+    selected: o.retreatAsk,
     disabled: none || !view.canRetreat || view.result !== null,
     hint: !view.canRetreat ? "No retreat: no star link your ships can jump back along" : none ? "Select your ships to retreat" : undefined,
   };

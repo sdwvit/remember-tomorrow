@@ -34,7 +34,7 @@ import { spriteOf } from "../../../lib/hullSprites";
 import { player, useBattleMusic } from "../../../audio";
 import { createBattleMixer } from "../battleSounds";
 import { BattlePanel } from "../BattlePanel/BattlePanel";
-import { cardKey, commandCard, type CardPage } from "../commandCard";
+import { cardKey, commandCard, RETREAT_CONFIRM_MSG, type CardPage } from "../commandCard";
 import { BattleReport } from "../BattleReport/BattleReport";
 import { Starfield } from "../../../ui/Starfield";
 
@@ -45,6 +45,7 @@ import { Starfield } from "../../../ui/Starfield";
 const TICK_MS = 1000 / NATIVE_FPS; // real time a sim tick (one native frame) takes at speed 1; the animation frame loop steps the sim as many ticks as are due
 const MAX_FRAME_MS = 250; // a longer gap between animation frames (a hidden tab, a stall) counts as this much: the fight does not race to catch up
 const STEP_BUDGET_MS = 8; // sim time a frame may take: a big fight at a high speed runs slower than asked instead of dropping frames
+const RETREAT_ASK_MS = 4000; // how long the Retreat key waits for Shift + Y
 const HUD_MS = 100; // the HUD (bars, panel, footer) re-renders at most this often while the fight runs; the field is drawn every frame
 const LINGER_MS = 3000; // real time the field stays on after the fight ends, before the outcome dialog
 const SPEEDS = [1, 2, 4, 8, 16] as const;
@@ -131,6 +132,14 @@ export const BattleScreen = ({
   const [armed, setArmed] = useState<Armed>(null); // Move / Attack / Add of the panel: the next click on the field
   const [page, setPage] = useState<CardPage>("main"); // the command card's page: the main orders or the group orders
   const [creating, setCreating] = useState(false); // Create group: the next group key stores the selection
+  const [retreatAsk, setRetreatAsk] = useState(false); // Retreat pressed without Shift: Shift + Y confirms (the ask lapses after RETREAT_ASK_MS)
+  useEffect(() => {
+    if (!retreatAsk) {
+      return;
+    }
+    const id = setTimeout(() => setRetreatAsk(false), RETREAT_ASK_MS);
+    return () => clearTimeout(id);
+  }, [retreatAsk]);
   // the Battle settings tab: the initial speed and whether the fight opens paused
   useEffect(() => {
     if (preview) {
@@ -187,7 +196,7 @@ export const BattleScreen = ({
     send({ type: "pause", paused: false });
   };
   // the command card: drawn by the panel, run on its keys whether or not the panel is open
-  const card = commandCard({ view, send, armed, setArmed, page, setPage, creating, setCreating, speed, setSpeed: setSpeedTo });
+  const card = commandCard({ view, send, armed, setArmed, page, setPage, creating, setCreating, speed, setSpeed: setSpeedTo, retreatAsk, setRetreatAsk });
   const rect = () => canvas.current?.getBoundingClientRect() ?? null;
   const proj = (r: { width: number; height: number }) =>
     projection(cam.current ?? home(), r.width, r.height, view.arena);
@@ -303,6 +312,10 @@ export const BattleScreen = ({
         if (page !== "main" || creating) {
           setPage("main");
           setCreating(false);
+          return;
+        }
+        if (retreatAsk) {
+          setRetreatAsk(false);
           return;
         }
         setPanel((p) => !p);
@@ -653,6 +666,11 @@ export const BattleScreen = ({
       )}
       {!preview && (
         <div className="battle__footer">
+          {retreatAsk && (
+            <div className="battle__footer-ask" role="status" data-testid="battle-retreat-ask">
+              <Text size={16}>{t(RETREAT_CONFIRM_MSG)}</Text>
+            </div>
+          )}
           {view.deployment && (
             <PlateButton w={96} h={34} onPress={() => send({ type: "start" })}>
               {t("Start")}

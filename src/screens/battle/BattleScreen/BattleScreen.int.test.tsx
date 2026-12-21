@@ -179,7 +179,11 @@ describe("battle screen", () => {
     fireEvent.keyDown(window, { key: "y", code: "KeyY" }); // nothing selected: nothing to retreat
     expect(s2.view().result).toBeNull();
     fireEvent.keyDown(window, { key: "a", ctrlKey: true });
-    fireEvent.keyDown(window, { key: "y", code: "KeyY" });
+    fireEvent.keyDown(window, { key: "y", code: "KeyY" }); // a plain Y only asks for Shift + Y
+    expect(s2.view().result).toBeNull();
+    expect(screen.getByTestId("battle-retreat-ask").textContent).toContain("Shift + Y");
+    fireEvent.keyDown(window, { key: "Y", code: "KeyY", shiftKey: true });
+    expect(screen.queryByTestId("battle-retreat-ask")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     act(() => {
       vi.advanceTimersByTime(3000);

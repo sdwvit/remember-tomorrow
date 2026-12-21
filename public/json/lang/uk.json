@@ -2200,6 +2200,8 @@
  "ui.Pause": "Пауза",
  "ui.Hold": "Тримати позицію",
  "ui.Retreat": "Відступ",
+ "ui.Shift + Y to confirm": "Shift + Y — підтвердити",
+ "ui.Press Shift + Y to confirm the retreat": "Натисніть Shift + Y, щоб підтвердити відступ",
  "ui.Victory": "Перемога",
  "ui.Defeat": "Поразка",
  "ui.Retreated": "Відступили",

@@ -87,6 +87,18 @@
   justify-content: center;
   align-items: center;
 }
+/* Retreat pressed without Shift: the footer asks for Shift + Y, out of the flow (just above the footer) so the sliders do not move */
+.battle__footer-ask {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #ffd27a;
+  pointer-events: none;
+}
 /* the speed and zoom sliders, the settings' native range input: a label, the slider, its value */
 /* the whole label (padded to the footer's height) takes the wheel; the input is a tall box, so a press near the thin track still grabs it */
 .battle__slider {
