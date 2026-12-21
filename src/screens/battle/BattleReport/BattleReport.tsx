@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import {
   CellStyleModule,
   TooltipModule,
@@ -139,12 +139,38 @@ const ThumbCell = ({ data }: ICellRendererParams<Row>) =>
   data?.ship ? (
     <Thumb ship={data.ship} className="report__thumb" width={data.width} canvasW={THUMB_W} canvasH={THUMB_H} />
   ) : null;
+// text that scrolls back and forth (a marquee) when it is wider than its cell, and sits still when it fits
+const Marquee = ({ text }: { text: string | null | undefined }) => {
+  const box = useRef<HTMLSpanElement>(null),
+    [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) {
+      return;
+    }
+    const measure = () => setShift(Math.max(0, el.scrollWidth - el.clientWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text]);
+  return (
+    <span ref={box} className="report__marquee">
+      <span
+        className={shift ? "is-moving" : undefined}
+        style={shift ? ({ "--shift": `-${shift}px`, animationDuration: `${2 + shift / 20}s` } as CSSProperties) : undefined}
+      >
+        {text}
+      </span>
+    </span>
+  );
+};
 // a weapon's shots (landed / fired (share)) over a thin bar in the weapon's colours, as long as the share that landed
 const ShotsCell = ({ data, valueFormatted, kind }: ICellRendererParams<Row> & { kind: Kind }) => {
   const w = data?.shots[kind];
   return (
     <span className="report__shots">
-      <span>{valueFormatted}</span>
+      <Marquee text={valueFormatted} />
       {w?.fired ? (
         <span className="report__shotbar">
           <span style={{ width: `${(w.hit / w.fired) * 100}%` }} />

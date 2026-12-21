@@ -205,9 +205,34 @@
   align-items: center;
   gap: 3px;
   line-height: 1.2;
+  min-width: 0;
+  max-width: 100%;
+}
+.report__marquee {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.report__marquee > span {
+  display: inline-block;
+}
+.report__marquee > .is-moving {
+  animation: report-marquee ease-in-out infinite alternate;
+}
+@keyframes report-marquee {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  85%,
+  100% {
+    transform: translateX(var(--shift));
+  }
 }
 .report__shotbar {
   width: 72px;
+  max-width: 100%;
   height: 4px;
   background: rgba(255, 255, 255, 0.08);
   border-radius: 2px;
