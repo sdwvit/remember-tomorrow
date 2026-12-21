@@ -6,6 +6,18 @@ import { frameFor, ownSelected } from "../battleField";
 import { CARD_ROWS, type Card } from "../commandCard";
 import { nativeWidthOf, spriteOf } from "../../../lib/hullSprites";
 import type { BattleShip } from "../../../engine/battle/types";
+import {
+  CellStyleModule,
+  ClientSideRowModelModule,
+  RowAutoHeightModule,
+  RowSelectionModule,
+  themeQuartz,
+  type ColDef,
+  type GridApi,
+  type GridOptions,
+  type IRowNode,
+} from "ag-grid-community";
+import { AgGridReact, type CustomCellRendererProps } from "ag-grid-react";
 import "./BattlePanel.css";
 
 const ROW_SHIFT = [0, 0.5, 0.75, 1.25]; // each row's indent in cells, as on a keyboard
@@ -69,11 +81,79 @@ export const Thumb = ({
   return <canvas ref={ref} width={canvasW} height={canvasH} className={className} />;
 };
 
+type CardRow = { ship: BattleShip; lit: boolean };
+
+// a fleet card: the ship's picture, name, armour and weapons; lit when selected (or the fighter waiting for a carrier)
+const ShipCard = ({ data, context }: CustomCellRendererProps<CardRow, unknown, { t: (s: string) => string }>) => {
+  if (!data) {
+    return null;
+  }
+  const { ship: s, lit } = data,
+    { t } = context;
+  return (
+    <div className={`battlepanel__card${lit ? " is-selected" : ""}`}>
+      <Thumb ship={s} />
+      <div className="battlepanel__cardtext">
+        <Text bold>
+          {s.name}
+          {s.docked ? ` (${t("In hangar")})` : ""}
+        </Text>
+        <Text size={12}>{`${t("Armor")}: ${Math.ceil(s.hp)} / ${s.maxHp}`}</Text>
+        {/* Weapon names are shown as the engine gives them (native Russian names); no i18n lookup for equipment names exists yet, translation can come later. */}
+        {s.weapons?.map((w) => (
+          <Text key={w.name} size={12}>{`${w.name} x${w.count}`}</Text>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// the fleet cards as a one-column grid (for its row selection), drawn as the cards were: no header, no borders, no grid colours
+const MODULES = [ClientSideRowModelModule, RowSelectionModule, RowAutoHeightModule, CellStyleModule];
+const CARDS_THEME = themeQuartz.withParams({
+  backgroundColor: "transparent",
+  foregroundColor: "inherit",
+  oddRowBackgroundColor: "transparent",
+  rowHoverColor: "transparent",
+  selectedRowBackgroundColor: "transparent",
+  rowBorder: false,
+  wrapperBorder: false,
+  headerHeight: 0,
+  fontFamily: "inherit",
+  fontSize: "inherit",
+  spacing: 0,
+  cellHorizontalPadding: 0,
+});
+const COLUMNS: ColDef<CardRow>[] = [{ colId: "card", flex: 1, autoHeight: true, cellRenderer: ShipCard, cellClass: "battlepanel__cell" }];
+const OPTIONS: GridOptions<CardRow> = {
+  domLayout: "autoHeight", // the panel body scrolls, not the grid
+  getRowId: (p) => String(p.data.ship.id),
+  suppressCellFocus: true,
+  suppressRowHoverHighlight: true,
+};
+
 export const BattlePanel = ({ view, send, card }: { view: BattleView; send: (c: BattleCommand) => void; card: Card }) => {
   const t = useT();
   const [fighter, setFighter] = useState<ShipId | null>(null); // deployment: the fighter waiting for a carrier card
   const sel = ownSelected(view); // the cards of the selected ships are lit
   const mine = view.ships.filter((s) => s.side === "player" && s.action !== "destroyed");
+  const rows: CardRow[] = mine.map((ship) => ({ ship, lit: sel.includes(ship.id) || fighter === ship.id }));
+  const apiRef = useRef<GridApi<CardRow> | null>(null);
+  // the grid's selection follows the engine's (keys, field clicks and groups select too); "api" so it is not sent back
+  const syncSelection = (api: GridApi<CardRow>) => {
+    apiRef.current = api;
+    const on: IRowNode<CardRow>[] = [],
+      off: IRowNode<CardRow>[] = [];
+    api.forEachNode((n) => (n.data && sel.includes(n.data.ship.id) ? on : off).push(n));
+    api.setNodesSelected({ nodes: on, newValue: true, source: "api" });
+    api.setNodesSelected({ nodes: off, newValue: false, source: "api" });
+  };
+  const selKey = sel.join(",");
+  useEffect(() => {
+    if (apiRef.current) {
+      syncSelection(apiRef.current);
+    }
+  }, [selKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const cardClick = (id: ShipId, cls: string) => {
     if (view.deployment && fighter !== null && cls === "carrier") {
       send({ type: "assignHangar", fighter, carrier: id });
@@ -115,28 +195,27 @@ export const BattlePanel = ({ view, send, card }: { view: BattleView; send: (c: 
         <div className="battlepanel__title">
           <Text bold>{t("Your ships")}</Text>
         </div>
-        <ul className="battlepanel__cards">
-          {mine.map((s) => (
-            <li
-              key={s.id}
-              className={`battlepanel__card${sel.includes(s.id) || fighter === s.id ? " is-selected" : ""}`}
-              onClick={() => cardClick(s.id, s.hullClass)}
-            >
-              <Thumb ship={s} />
-              <div className="battlepanel__cardtext">
-                <Text bold>
-                  {s.name}
-                  {s.docked ? ` (${t("In hangar")})` : ""}
-                </Text>
-                <Text size={12}>{`${t("Armor")}: ${Math.ceil(s.hp)} / ${s.maxHp}`}</Text>
-                {/* Weapon names are shown as the engine gives them (native Russian names); no i18n lookup for equipment names exists yet, translation can come later. */}
-                {s.weapons?.map((w) => (
-                  <Text key={w.name} size={12}>{`${w.name} x${w.count}`}</Text>
-                ))}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="battlepanel__cards">
+          <AgGridReact<CardRow>
+            modules={MODULES}
+            theme={CARDS_THEME}
+            gridOptions={OPTIONS}
+            columnDefs={COLUMNS}
+            rowData={rows}
+            context={{ t }}
+            // deployment: a click picks a fighter or gives it a carrier, so the grid does not select; otherwise click selects one ship,
+            // Ctrl+click toggles one and Shift+click selects the range from the last clicked card
+            rowSelection={{ mode: "multiRow", checkboxes: false, headerCheckbox: false, enableClickSelection: !view.deployment }}
+            onGridReady={(e) => syncSelection(e.api)}
+            onRowDataUpdated={(e) => syncSelection(e.api)}
+            onRowClicked={(e) => view.deployment && e.data && cardClick(e.data.ship.id, e.data.ship.hullClass)}
+            onSelectionChanged={(e) => {
+              if (e.source === "rowClicked") {
+                send({ type: "select", ships: e.api.getSelectedRows().map((r) => r.ship.id) });
+              }
+            }}
+          />
+        </div>
       </div>
     </div>
   );

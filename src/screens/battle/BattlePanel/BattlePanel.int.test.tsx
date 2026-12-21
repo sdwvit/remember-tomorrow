@@ -105,15 +105,15 @@ describe("battle command panel", () => {
     fireEvent.click(key("V")); // Group orders (two ships selected)
     expect(screen.getByText("Wedge")).toBeTruthy();
   });
-  it("the panel is one flat list: no tab or header buttons, everything visible at once", () => {
+  it("the panel is one flat list: no tab or header buttons, everything visible at once", async () => {
     render(<BattleScreen session={stubBattle()} onFinish={() => {}} />);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.getByText("Select all large")).toBeTruthy();
-    expect(screen.getAllByText(/Armor:/).length).toBe(2);
+    expect((await screen.findAllByText(/Armor:/)).length).toBe(2); // the fleet cards' grid draws its rows a tick later
     expect(screen.queryByText("Control keys")).toBeNull();
     expect(screen.queryByText("Fleet info")).toBeNull();
   });
-  it("fleet cards list weapons as name xcount", () => {
+  it("fleet cards list weapons as name xcount", async () => {
     const s = stubBattle();
     const v = s.view();
     const base = s.view.bind(s);
@@ -125,7 +125,7 @@ describe("battle command panel", () => {
     });
     render(<BattleScreen session={s} onFinish={() => {}} />);
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.getByText("Ion cannon x20")).toBeTruthy();
+    expect(await screen.findByText("Ion cannon x20")).toBeTruthy();
   });
   it("native hotkeys: Ctrl+A selects all, Ctrl+4 creates a group, F4 recalls it", () => {
     const s = stubBattle();

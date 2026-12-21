@@ -34,13 +34,15 @@
 .battlepanel__title {
   margin-top: 4px;
 }
+/* the fleet cards' grid (BattlePanel.tsx): one card a row, 4px apart */
 .battlepanel__cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex: none;
+}
+.battlepanel__cards .battlepanel__cell {
+  padding: 0 0 4px;
+  line-height: normal;
+  white-space: normal;
+  user-select: none; /* Shift+click selects a range of cards, not text */
 }
 .battlepanel__card {
   display: flex;
