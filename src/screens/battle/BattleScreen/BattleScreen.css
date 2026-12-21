@@ -199,6 +199,15 @@
 .battle__bar--enemy {
   background: #d8453a;
 }
+/* --own is typed so it can transition: the split glides between HUD refreshes instead of jumping */
+@property --own {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+.battle__top {
+  transition: --own 0.4s ease-out;
+}
 /* the star name: blue (yours) to red (the opponent's), blending where your share of the bars' total ends */
 .battle__star-name {
   background: linear-gradient(
