@@ -201,6 +201,28 @@ describe("battle sim", () => {
     s.step(50);
     expect(s.view().ships[0].pos).toEqual(before);
   });
+  it("hold turns the ship on the spot to its target; wait leaves its facing and drops its target", () => {
+    const make = () => fight([entry(6, "Gun", 1, [laser], 20)], [entry(2, "Target", 1, [], 5)]);
+    const off = (v: ReturnType<ReturnType<typeof make>["view"]>) => {
+      const [gun, foe] = v.ships;
+      let d = Math.atan2(foe.pos.y - gun.pos.y, foe.pos.x - gun.pos.x) - gun.facing;
+      d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
+      return Math.abs(d);
+    };
+    const held = make();
+    expect(off(held.view())).toBeGreaterThan(0.1); // it does not face the target at the start
+    held.command({ type: "hold", ships: [held.view().ships[0].id] });
+    held.step(200);
+    expect(off(held.view())).toBeLessThan(1e-6);
+    expect(held.view().ships[0].order).toBe("hold");
+    const waiting = make();
+    const facing = waiting.view().ships[0].facing;
+    waiting.command({ type: "wait", ships: [waiting.view().ships[0].id] });
+    expect(waiting.view().ships[0].targetId).toBeNull();
+    waiting.step(200);
+    expect(waiting.view().ships[0].facing).toBe(facing);
+    expect(waiting.view().ships[0].order).toBe("wait");
+  });
   it("pause stops the sim; no tick cap; 5 real minutes of fighting without damage is a stalemate, paused time not counted", () => {
     let clock = 0;
     const s = fight([entry(6, "A", 1, [], 20)], [entry(2, "B", 1, [], 20)], () => clock);

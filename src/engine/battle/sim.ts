@@ -52,7 +52,10 @@ export type ShipOrder =
   | { kind: "move"; to: Vec2 }
   | { kind: "attack"; target: ShipId }
   | { kind: "escort"; target: ShipId }
+  /** Stay put but keep fighting: turn on the spot to the target and fire (NOT NATIVE: the native has no such order). */
   | { kind: "hold" }
+  /** Native Wait (00472e00 case 6): stay put, act on command; the ship fires at what comes into its arcs but does not turn to it. */
+  | { kind: "wait" }
   | { kind: "toHangars" }
   /** Leave the battle (native state 8 / 9, 0045e760): fly at `heading` off the field, gaining speed. */
   | { kind: "retreat"; heading: number }
@@ -418,6 +421,14 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     place(s);
   };
 
+  /** A holding ship turns on the spot towards `to`, as fast as it turns at its top speed on its tightest turn; a ship that cannot move does not turn. */
+  const turnInPlace = (s: SimShip, to: Vec2): void => {
+    const most = maxSpeedOf(s) / turnRadius;
+    let diff = Math.atan2(to.y - s.ship.pos.y, to.x - s.ship.pos.x) - s.ship.facing;
+    diff -= 2 * Math.PI * Math.round(diff / (2 * Math.PI));
+    s.ship.facing += Math.max(-most, Math.min(most, diff));
+  };
+
   const orderKind = (s: SimShip): BattleOrderKind => s.order?.kind ?? "none";
 
   /** Carries out the standing order; returns the target to fire at (null = none). */
@@ -452,7 +463,12 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       returnToHangar(s);
     } else if (order?.kind === "escort") {
       escort(s, order.target);
-    } else if (order?.kind === "hold" || s.ship.autonomy === "on-command") {
+    } else if (order?.kind === "hold") {
+      if (target) {
+        turnInPlace(s, target.ship.pos);
+      }
+      s.ship.action = target ? "attacking" : "idle";
+    } else if (order?.kind === "wait" || s.ship.autonomy === "on-command") {
       s.ship.action = "idle";
     } else if (target && longestRange(s) > 0) {
       const hold = s.radius + shortestRange(s) * HOLD_FRACTION;

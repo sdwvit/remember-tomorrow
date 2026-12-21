@@ -5,8 +5,8 @@ import { ownSelected, type Armed } from "./battleField";
 // cell on its key (by the physical key, e.code, so any keyboard layout works), whether or not the panel is open.
 export const CARD_ROWS = ["1234567890", "QWERTY", "ASDFGH", "ZXCVBN"] as const;
 export type CardPage = "main" | "group";
-/** hint: the tooltip while disabled, saying why (the label stays on the key) */
-export type CardCell = { label: string; run: (shift: boolean) => void; disabled?: boolean; selected?: boolean; hint?: string } | null;
+/** hint: the tooltip while disabled, saying why (the label stays on the key); about: the tooltip while enabled, saying what the key does (default: the label) */
+export type CardCell = { label: string; run: (shift: boolean) => void; disabled?: boolean; selected?: boolean; hint?: string; about?: string } | null;
 export type Card = Record<string, CardCell>;
 
 const FORMATIONS: [BattleFormation, string][] = [
@@ -54,8 +54,9 @@ export const commandCard = (o: {
   const sel = ownSelected(view), // orders go to the player's selected ships
     none = !sel.length,
     groups = view.groups ?? [];
-  const cmd = (label: string, c: BattleCommand, needsSel = true): CardCell => ({
+  const cmd = (label: string, c: BattleCommand, needsSel = true, about?: string): CardCell => ({
     label,
+    about,
     run: () => send(c),
     disabled: needsSel && none,
   });
@@ -93,8 +94,13 @@ export const commandCard = (o: {
     card.N = { label: "Back", run: () => o.setPage("main") };
     return card;
   }
-  card.Q = cmd("Hold", { type: "hold", ships: sel });
-  card.W = cmd("Wait", { type: "wait", ships: sel });
+  card.Q = cmd("Hold & fight", { type: "hold", ships: sel }, true, "Stop here, turn to the nearest enemy and fire at it. The next order lifts it.");
+  card.W = cmd(
+    "Wait for orders",
+    { type: "wait", ships: sel },
+    true,
+    "Stop here and act only on your orders from now on: fire at what comes into the guns' arcs, never turn or chase on its own.",
+  );
   card.E = {
     label: "Escort", // fighters only (rt-w1)
     run: () => o.setArmed(armed === "escort" ? null : "escort"),

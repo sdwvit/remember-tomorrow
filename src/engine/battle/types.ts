@@ -208,7 +208,7 @@ export type BattleCommand =
   | { type: "move"; ships: ShipId[]; to: Vec2; push?: boolean }
   /** `push` as for move: attack this ship first, then resume the earlier orders. */
   | { type: "attack"; ships: ShipId[]; target: ShipId; push?: boolean }
-  /** Stop and fire at will (the default behaviour of an idle ship). */
+  /** Stop where it is but keep fighting: turn on the spot to the nearest enemy and fire at it; the next order lifts it (NOT NATIVE). */
   | { type: "hold"; ships: ShipId[] }
   /** The ships (absent or empty = every ship of the player's side) that may retreat (canRetreat, not a carrier's fighter) turn to the farthest field corner and fly off
    * it gaining speed (native Retreat, 00472e00 case 2); when the player's side has no ship left on the field and some retreated, the battle ends with "retreated". */
@@ -220,7 +220,7 @@ export type BattleCommand =
   | { type: "selectGroup"; slot: number; add?: boolean }
   /** Follow and protect a friendly ship (native Escort). */
   | { type: "escort"; ships: ShipId[]; target: ShipId }
-  /** Stay put and hold fire until given an order (native Wait; APPROXIMATION of 00472e00 state 6). */
+  /** Stop, drop the target and act on command from now on: the ship stays put after later orders too (native Wait, 00472e00 case 6). */
   | { type: "wait"; ships: ShipId[] }
   | { type: "autonomy"; ships: ShipId[]; mode: "independent" | "on-command" }
   | {

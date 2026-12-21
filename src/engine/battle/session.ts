@@ -494,11 +494,14 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         );
       case "hold":
         return setOrder(cmd.ships, { kind: "hold" });
-      // 00472e00 case 6: Wait stops the ship in place and switches it to "act on command" (the ship still fires at what is in range).
+      // 00472e00 case 6: Wait stops the ship in place (0045e720), drops its target (+0x2c) and switches it to "act on command" (+0x2b = 0);
+      // the ship still fires at what is in range
       case "wait":
-        setOrder(cmd.ships, { kind: "hold" });
+        setOrder(cmd.ships, { kind: "wait" });
         for (const s of mine(cmd.ships)) {
           s.ship.autonomy = "on-command";
+          s.ship.targetId = null;
+          s.ship.attackId = null;
         }
         return;
       case "toHangars":
