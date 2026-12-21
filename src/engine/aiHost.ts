@@ -19,6 +19,12 @@ const raceKnownToPlayer = (g: Galaxy, race: Empire): boolean => g.races[race].kn
 const name = (race: Empire): string => EMPIRE_RACES[race];
 
 export const makeTurnHost = (script: ScriptHost, economy?: Omit<ColonizeEnv, "g">, battles?: BattleSlot): TurnHost => {
+  /**
+   * Wars asked of the script while a conversation was open ("attacker defender"). DEVIATION: native's war announcement is a modal dialog, so the script's "START WAR" has marked
+   * the war before 0044f210 returns; here the announcement parks the script and "START WAR" waits behind it, so until the player answers the war is not marked yet and every
+   * further fleet of the attacker that meets the player the same day would declare it again (one log line and one announcement each).
+   */
+  const queuedWars = new Set<string>();
   const host: TurnHost = {
     ...unwiredTurnHost,
     selectedFleet: () => null,
@@ -87,9 +93,11 @@ export const makeTurnHost = (script: ScriptHost, economy?: Omit<ColonizeEnv, "g"
       if (attacker >= NO_EMPIRE || defender >= NO_EMPIRE || !g.races[attacker].present || !g.races[defender].present) {
         return;
       }
-      if (g.races[attacker].enemies.has(defender)) {
+      const key = `${attacker} ${defender}`;
+      if (g.races[attacker].enemies.has(defender) || (queuedWars.has(key) && script.pendingDialog?.())) {
         return;
       }
+      queuedWars.delete(key);
       if (defender === g.player) {
         script.ask("START WAR ANNOUNCE", [{ kind: 0, value: attacker }]);
       }
@@ -97,6 +105,9 @@ export const makeTurnHost = (script: ScriptHost, economy?: Omit<ColonizeEnv, "g"
         { kind: 1, value: defender },
         { kind: 0, value: attacker },
       ]);
+      if (!g.races[attacker].enemies.has(defender) && script.pendingDialog?.()) {
+        queuedWars.add(key);
+      }
       if (defender === g.player || attacker === g.player) {
         const other = defender === g.player ? attacker : defender;
         g.rel.stamp[other] = -1;
