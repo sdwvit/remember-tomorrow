@@ -277,7 +277,7 @@ export function createEngine(init: EngineInit): Engine {
     aiScript: undefined,
     aiWorld: undefined,
     aiContext: undefined,
-    battle: { pending: null },
+    battle: { pending: null, queue: [] },
     gameOver: R ? R.scalars.gameOver : null,
     tick: R ? R.scalars.tick : t0,
     revision: R ? R.scalars.revision : (init.revision0 ?? 0), // restore: revision0 keeps the revision of the saved game although the replayed log is shorter
@@ -364,7 +364,7 @@ export function createEngine(init: EngineInit): Engine {
     c.rng.skip(skip);
   });
   if (init.ai && econ) {
-    finishShip = startAi(ctx, galaxy, R && { vm: R.vm, battle: R.battle });
+    finishShip = startAi(ctx, galaxy, R && { vm: R.vm, battle: R.battle, battleQueue: R.battleQueue });
   }
   // (later steps move fleets, races and diplomacy onto ctx.galaxy; ctx.aiGalaxy is the same object once the AI runs)
   if (!R) {

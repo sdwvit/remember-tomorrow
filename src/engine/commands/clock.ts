@@ -39,8 +39,10 @@ const shareScientistsWithAi = (ctx: EngineCtx): void => {
   }
 };
 
-/** Whether the run has to stop after this step: an event with its pause setting on was posted, or a script opened a conversation (the clock waits for the answer). */
-const stopsClock = (ctx: EngineCtx): boolean => !!ctx.galaxy.messages.pauseEvent || !!ctx.aiScript?.pendingDialog?.();
+/** Whether the run has to stop after this step: an event with its pause setting on was posted, a script opened a conversation (the clock waits for the answer),
+ * or a battle waits for the player (native blocks in the battle screen). */
+const stopsClock = (ctx: EngineCtx): boolean =>
+  !!ctx.galaxy.messages.pauseEvent || !!ctx.aiScript?.pendingDialog?.() || !!ctx.battle.pending;
 
 export function advance(ctx: EngineCtx, cmd: Advance): CommandResult {
   const { tables, econ } = ctx;

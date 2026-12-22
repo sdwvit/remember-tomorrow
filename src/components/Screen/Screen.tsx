@@ -19,6 +19,7 @@ import { useGame, game } from "../../app/store";
 export const Screen = () => {
   const name = useGame((g) => g.screen);
   const battle = useGame((g) => g.battle);
+  const battleNo = useGame((g) => g.battleNo);
   const talking = useGame((g) => g.dialog?.speakerRace != null);
   const back = useRef<ScreenName | null>(null);
   // A script conversation with a speaking race opens the diplomacy screen (the native audience); the screen the player was on comes back when it is answered.
@@ -56,7 +57,7 @@ export const Screen = () => {
       {/* the game clock stands still while a battle is open: the screen under it is not drawn at all (its camera and selection are kept in mapState) */}
       {!battle && body}
       {!battle && (name === "tech" || name === "diplomacy") && <FloatingGameClock />}
-      {battle && <BattleScreen session={battle} onFinish={game.endBattle} />}
+      {battle && <BattleScreen key={battleNo} session={battle} onFinish={game.endBattle} />}
       <ScriptDialog />
       <Journal />
       <GameOver />

@@ -39,6 +39,8 @@ export type RestoredState = {
   vm: { state: Record<string, unknown>; handles: object[]; gen: RtqGen } | undefined;
   /** The player's fight that was waiting when the save was made: the restore sets it up again from its start. */
   battle: BattleSetup | null;
+  /** The fights queued behind it. */
+  battleQueue: BattleSetup[];
 };
 
 export type StateSnapshot = { version: number; graph: EncodedGraph; hasVm: boolean };
@@ -108,6 +110,9 @@ export function dumpState(ctx: EngineCtx): StateSnapshot {
   };
   if (ctx.battle.pending?.setup) {
     roots.battle = ctx.battle.pending.setup;
+    if (ctx.battle.queue.length > 0) {
+      roots.battleQueue = ctx.battle.queue.map((q) => q.setup);
+    }
   }
   if (world) {
     roots.vm = world.vm.exportState();
@@ -162,5 +167,6 @@ export function loadState(s: StateSnapshot, gen: RtqGen | null): Omit<RestoredSt
     scalars: r.scalars,
     vm: s.hasVm && gen ? { state: r.vm, handles: r.handles, gen } : undefined,
     battle: r.battle ?? null,
+    battleQueue: r.battleQueue ?? [],
   };
 }

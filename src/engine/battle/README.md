@@ -7,6 +7,7 @@ Owner: rt-w1. The player's fights at a star are played by the player; AI-vs-AI f
 1. `../ai/orbit.ts` calls `BattleHost.interactiveBattle`; `../aiHost.ts` parks the fight in `ctx.battle` (`pending.ts`).
 2. `engine.pendingBattle()` returns the `BattleSession` (`types.ts` is the contract with the screen). While it waits, `advanceTick` / `advanceStep` / `fleetOrder` are refused.
 3. The screen sends `BattleCommand`s and calls `step(ticks)`; when `view().result` is set it dispatches `{ type: "battleResult", result }`, which applies the survivors to the fleets (`applyBattleResult`).
+4. The clock stops at the step a fight begins in. Further fights of that step wait in `ctx.battle.queue` (saved too) and open one after the other; one whose sides are gone by then is dropped.
 
 ## Files
 

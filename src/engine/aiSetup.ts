@@ -1,4 +1,4 @@
-import { startDuelBattle, startInteractiveBattle } from "./battle/pending";
+import { queueInteractiveBattle, startDuelBattle, startInteractiveBattle } from "./battle/pending";
 import { retreatLinks } from "./ai/orbit";
 import type { EngineCtx } from "./context";
 import type { TickEconomyOpts } from "./economy/tick";
@@ -24,6 +24,7 @@ export function startAi(
   restored?: {
     vm: { state: Record<string, unknown>; handles: object[]; gen: import("./ai/vm/rtqgen").RtqGen } | undefined;
     battle?: import("./battle/pending").BattleSetup | null;
+    battleQueue?: import("./battle/pending").BattleSetup[];
   },
 ): TickEconomyOpts["finishShip"] {
   ctx.aiGalaxy = g;
@@ -77,6 +78,9 @@ export function startAi(
         setup.opponentRetreat = retreatLinks(g, setup.star, setup.opponent).opponentRetreat;
       }
       startInteractiveBattle(ctx.battle, g, aiTurnHost, setup, false);
+      for (const next of restored.battleQueue ?? []) {
+        queueInteractiveBattle(ctx.battle, g, aiTurnHost, next);
+      }
     }
   } else {
     g.science = newGameScienceModel();

@@ -167,6 +167,37 @@ describe("battle screen", () => {
     expect(got).toEqual(["won"]); // the host callback got the result
   });
 
+  it("a second battle that waits behind the first opens fresh after Continue: no result, and the speed of the settings, not the first one's", () => {
+    vi.useFakeTimers();
+    useGame.setState((g) => ({ settings: { ...g.settings, battleStartPaused: false, battleSpeed: 1 } }));
+    const first = stubBattle();
+    const second = stubBattle();
+    const got: string[] = [];
+    game.openBattle(first, (r) => {
+      got.push(r.outcome);
+      game.openBattle(second, (r2) => got.push(r2.outcome));
+    });
+    render(<Screen />);
+    fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "3" } });
+    act(() => {
+      first.command({ type: "retreat" });
+      vi.advanceTimersByTime(100);
+    });
+    fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "4" } }); // redraws with the ended fight
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    fireEvent.click(btn("Continue"));
+    expect(useGame.getState().battle).toBe(second);
+    expect((screen.getByLabelText("Speed") as HTMLInputElement).value).toBe("1");
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(second.view().result).toBeNull();
+    expect(got).toEqual(["retreated"]);
+  });
+
   // a command card key, pressed and let go: its order runs on the release
   const tap = (init: { key: string; code: string; shiftKey?: boolean }) => {
     fireEvent.keyDown(window, init);

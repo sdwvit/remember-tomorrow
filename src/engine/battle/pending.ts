@@ -15,6 +15,7 @@ import {
   type Star,
   type StarLink,
 } from "../ai/model";
+import { retreatLinks } from "../ai/orbit";
 import { planRoute } from "../ai/playerorders";
 import { setFleetRoute, unlinkKilledFleets } from "../ai/fleetops";
 import { logMessage, MESSAGE_KIND } from "../ai/messages";
@@ -43,8 +44,10 @@ export type PendingBattle = {
   setup: BattleSetup | null;
   resolve(result: BattleResult): void;
 };
-/** One battle at a time: the player is in one fight, the turn does not go on while it waits. */
-export type BattleSlot = { pending: PendingBattle | null };
+/** A fight that began while another one waited: `start` parks it in the slot, unless one of its sides is gone by then. */
+export type QueuedBattle = { setup: BattleSetup; start(): void };
+/** One battle at a time: the player is in one fight, the turn does not go on while it waits. Further fights of the same step wait in `queue`, in order. */
+export type BattleSlot = { pending: PendingBattle | null; queue: QueuedBattle[] };
 
 type Survivors = BattleResult["playerSurvivors"];
 
@@ -231,6 +234,27 @@ export const startInteractiveBattle = (
       unlinkKilledFleets(g); // the fight ran outside the fleet step, whose sweep would leave the dead fleets listed until the next step
     },
   };
+};
+
+/** Puts a fight behind the one that waits. Its retreat links and side lists are made when its turn comes: the fights before it may have changed them. */
+export const queueInteractiveBattle = (slot: BattleSlot, g: Galaxy, host: BattleHost, setup: BattleSetup): void => {
+  slot.queue.push({
+    setup,
+    start: () => {
+      const sides = buildBattleSides(g, setup.star, g.player, null);
+      if (sides.player.length === 0 || sides.enemy.length === 0) {
+        return; // an earlier fight (at the same star) left nobody to fight
+      }
+      startInteractiveBattle(slot, g, host, { ...setup, ...retreatLinks(g, setup.star, setup.opponent) });
+    },
+  });
+};
+
+/** After a fight is resolved: parks the next queued one that still has two sides. */
+export const startNextBattle = (slot: BattleSlot): void => {
+  while (!slot.pending && slot.queue.length > 0) {
+    slot.queue.shift()!.start();
+  }
 };
 
 /** Ships on each side of the duel (0044c640 links 20 records per side). */

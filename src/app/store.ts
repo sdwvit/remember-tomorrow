@@ -166,6 +166,7 @@ export const useGame = create<{
   scenarioFile: string; // e.g. TheKingOnAHill.SCN: picks the map backdrop
   diplomacy: DiplomacyView | null; // relations with the other empires (snapshot.diplomacy)
   battle: BattleSession | null; // an open tactical battle (engine battle session): the battle screen covers the game until the result is accepted
+  battleNo: number; // counts the battles opened: the key of the battle screen, so a battle that follows another at once gets a fresh screen
   notifications: Record<number, boolean>; // snapshot.notifications: per message kind, pause the game when posted (Settings > Notifications)
   events: EventView[]; // snapshot.events: the message journal, oldest first
   pausedByEvent: number | null; // snapshot.pausedByEvent: id of the journal event that stopped the clock (its kind has the pause setting on); the journal opens on it
@@ -224,6 +225,7 @@ export const useGame = create<{
   diplomacy: null as DiplomacyView | null,
   diplomacyReply: null as string | null,
   battle: null as BattleSession | null,
+  battleNo: 0,
   dialog: null as DialogView | null,
   notifications: {} as Record<number, boolean>,
   events: [] as EventView[],
@@ -516,7 +518,7 @@ export const game = {
   // The host opens a battle with the engine session and an onDone callback; the screen's Continue hands the result to it (the host applies the losses and resumes the clock), then the star map returns.
   openBattle: (battle: BattleSession, onDone?: (result: BattleResult) => void) => {
     battleDone = onDone ?? null;
-    useGame.setState({ battle });
+    useGame.setState((g) => ({ battle, battleNo: g.battleNo + 1 }));
   },
   endBattle: (result: BattleResult) => {
     const done = battleDone;

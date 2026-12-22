@@ -3,7 +3,7 @@
 import { unwiredTurnHost } from "./ai/wiring";
 import type { TurnHost } from "./ai/aictx";
 import { runBriefBattle } from "./ai/battle";
-import { startInteractiveBattle, type BattleSlot } from "./battle/pending";
+import { queueInteractiveBattle, startInteractiveBattle, type BattleSlot } from "./battle/pending";
 import { logMessage, MESSAGE_KIND } from "./ai/messages";
 import { NO_EMPIRE, type Empire, type Galaxy } from "./ai/model";
 import type { ScriptHost } from "./ai/script";
@@ -45,7 +45,7 @@ export const makeTurnHost = (script: ScriptHost, economy?: Omit<ColonizeEnv, "g"
 
     /**
      * 004aae30 + 0044c470: the battle screen where the player takes part. The turn parks the fight in the battle slot; the player's `battleResult` command applies it.
-     * Without a slot (no UI) or while another fight waits, the fight is resolved like an AI battle (004ac800).
+     * A fight that begins while another one waits is queued behind it. Without a slot (no UI) the fight is resolved like an AI battle (004ac800).
      * DEVIATION: the side that entered the star is the first side (the opponent when a foreign fleet came in).
      */
     interactiveBattle: (g, ctx) => {
@@ -53,18 +53,23 @@ export const makeTurnHost = (script: ScriptHost, economy?: Omit<ColonizeEnv, "g"
         throw new Error("interactive battle: no random source");
       }
       const first = ctx.fleetOwnerIsForeign ? ctx.opponent : g.player;
-      if (!battles || battles.pending) {
+      if (!battles) {
         runBriefBattle(g, economy.rng, host, ctx.star, first);
         return;
       }
-      startInteractiveBattle(battles, g, host, {
+      const setup = {
         seed: economy.rng.rand(),
         star: ctx.star,
         opponent: ctx.opponent,
         playerRetreat: ctx.playerRetreat,
         opponentRetreat: ctx.opponentRetreat,
         playerAttacked: ctx.fleetOwnerIsForeign,
-      });
+      };
+      if (battles.pending) {
+        queueInteractiveBattle(battles, g, host, setup);
+      } else {
+        startInteractiveBattle(battles, g, host, setup);
+      }
     },
 
     fighterBuildTime: (g, race, star, design, count) => fighterBuildTime(g.planets, race, star, design.capacity, count),
