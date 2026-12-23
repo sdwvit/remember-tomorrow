@@ -2,7 +2,7 @@ import { assetUrl } from "../../resources/assetUrl";
 import type { BattleEffect, BattleProjectile, Vec2 } from "../../game/engine/battle/types";
 import { NATIVE_FRAMES_PER_TICK } from "../../game/engine/battle/sim";
 
-// Projectiles, explosions and shield flashes drawn the way the original draws them (Allegro primitives; only explosions are sprites).
+// Use the catalogue sprites for projectiles and impacts. Native primitives also serve as loading fallbacks.
 // The numbers come from public/json/battle/shots/manifest.json (tools/assets/web_battle_shots.py in the RE project), which also documents each routine:
 // laser beams 00472360 / 00471c50 / 004715b0, impulse shots 0047df10, rockets 00465d30 (smoke 00464990, body 00464c30), explosions 0047a470 / 0047a150, shield flash 0047a580.
 // Native sizes are in native field units; `nz` below is the native zoom, native units per screen pixel (the original keeps it within 0.5 .. 8.8).
@@ -12,6 +12,8 @@ type Look = {
   name: string;
   forClass: number;
   kind: "LASER" | "IMPULSE" | "ROCKET" | "TURRET";
+  imageInfo?: string[];
+  repeatAnimation?: number;
   color?: Rgb;
   ellipseRad?: number;
   zeroAgeSize?: number;
@@ -20,7 +22,7 @@ type Look = {
   glowSizeMult?: number;
   negativeYMult?: number;
 };
-type SheetInfo = { file: string; w: number; h: number; frames: number; cols: number };
+type SheetInfo = { zoom?: number; file: string; w: number; h: number; frames: number; cols: number };
 type Manifest = {
   effects: Record<string, string[]>;
   sizeBounds: Record<string, number[]>;
@@ -299,6 +301,9 @@ const drawImpulse = (ctx: CanvasRenderingContext2D, pr: ShotsProj, p: BattleProj
     return;
   }
   const l = lookOf(p.weapon);
+  if (l?.kind === "IMPULSE" && drawProjectileSprite(ctx, pr, p, q, l)) {
+    return;
+  }
   const look = l && l.kind === "IMPULSE" ? l : BLASTER;
   // past maxAgeTime the shape stops growing: one sprite for every older age
   const mat = look.maxAgeTime !== undefined && look.maxAgeTime > 1 ? look.maxAgeTime : 1,
@@ -369,6 +374,10 @@ const drawRocketBody = (ctx: CanvasRenderingContext2D, pr: ShotsProj, p: BattleP
   if (!pr.onScreen(q.sx, q.sy)) {
     return;
   }
+  const look = lookOf(p.weapon);
+  if (look?.kind === "ROCKET" && drawProjectileSprite(ctx, pr, p, q, look)) {
+    return;
+  }
   const fx = Math.cos(p.facing),
     fy = Math.sin(p.facing);
   // local x across, y along the heading (+y forward): the tip at the rocket, the body 8 px behind it
@@ -427,7 +436,7 @@ export const drawShots = (
   ctx.setTransform(pr.dpr, 0, 0, pr.dpr, 0, 0);
 };
 
-// ---- explosions (0047a470 -> 0047a150) and shield flashes (0047a580) ----
+// ---- shared sprite sheets ----
 const sheets = new Map<string, HTMLImageElement>();
 const sheetOf = (name: string): { img: HTMLImageElement; set: SheetInfo } | null => {
   const set = manifest?.sets[name];
@@ -442,6 +451,60 @@ const sheetOf = (name: string): { img: HTMLImageElement; set: SheetInfo } | null
   }
   return img.complete && img.naturalWidth > 0 ? { img, set } : null;
 };
+type Sheet = NonNullable<ReturnType<typeof sheetOf>>;
+const drawFrame = (ctx: CanvasRenderingContext2D, { img, set }: Sheet, frame: number, q: { sx: number; sy: number }, scale = 1) => {
+  const w = set.w * scale, h = set.h * scale;
+  ctx.drawImage(
+    img,
+    (frame % set.cols) * set.w,
+    Math.floor(frame / set.cols) * set.h,
+    set.w,
+    set.h,
+    Math.round(q.sx - w / 2),
+    Math.round(q.sy - h / 2),
+    w,
+    h,
+  );
+};
+
+const drawProjectileSprite = (
+  ctx: CanvasRenderingContext2D,
+  pr: ShotsProj,
+  p: BattleProjectile,
+  q: { sx: number; sy: number },
+  look: Look,
+): boolean => {
+  if (!manifest || !look.imageInfo) {
+    return false;
+  }
+  // Pick the nearest available resolution by ratio, as for hull sprites.
+  let best: string | undefined;
+  let distance = Infinity;
+  for (const name of look.imageInfo) {
+    const zoom = manifest.sets[name]?.zoom;
+    if (zoom) {
+      const d = Math.abs(Math.log(zoom / pr.nz));
+      if (d < distance) {
+        best = name;
+        distance = d;
+      }
+    }
+  }
+  const sheet = best && sheetOf(best);
+  if (!sheet || !sheet.set.zoom) {
+    return false;
+  }
+  const { frames, zoom } = sheet.set;
+  // Mode 1 loops with age. Mode 2 covers half a turn (symmetric streaks).
+  // Mode 3 and missiles cover a full turn from +y towards +x.
+  const turn = look.repeatAnimation === 2 ? Math.PI : 2 * Math.PI;
+  const index = look.repeatAnimation === 1 ? (p.age ?? 0) : Math.round(((Math.PI / 2 - p.facing) * frames) / turn);
+  const frame = ((index % frames) + frames) % frames;
+  ctx.setTransform(pr.dpr, 0, 0, pr.dpr, 0, 0);
+  drawFrame(ctx, sheet, frame, q, zoom / Math.min(pr.nz, NATIVE_MAX_ZOOM));
+  return true;
+};
+
 /** The explosion set of an effect type for an on-screen diameter d = 2 * half / zoom (g_00464180): the first size whose bound is above d, else the type's "above all" size. */
 export const explosionSet = (m: Pick<Manifest, "effects" | "sizeBounds" | "sizeAbove">, type: number, d: number): string | null => {
   const bounds = m.sizeBounds[String(type)] ?? [],
@@ -509,39 +572,21 @@ export const drawEffects = (
     if (!pr.onScreen(q.sx, q.sy)) {
       continue;
     }
-    if (e.kind === 2) {
-      const a = Math.round(207 - (e.age / 16) * 765 * 0.25) / 255;
-      if (a <= 0) {
-        continue;
-      }
-      drawFlash(ctx, pr, e, q, a, minFlash);
-      ctx.setTransform(pr.dpr, 0, 0, pr.dpr, 0, 0);
-      continue;
-    }
-    if (!manifest) {
-      continue;
-    }
-    const kind = manifest.kinds.find((k) => k.kind === e.kind);
-    if (!kind) {
-      continue;
-    }
-    const name = explosionSet(manifest, kind.type, (2 * e.half) / pr.nz);
-    const sh = name ? sheetOf(name) : null;
+    const kind = manifest?.kinds.find((k) => k.kind === e.kind);
+    // Shield sprites stop at 20 px. Larger hits use the largest sheet.
+    const diameter = (2 * e.half) / pr.nz;
+    const size = e.kind === 2 ? Math.min(20, diameter) : diameter;
+    const name = manifest && kind ? explosionSet(manifest, kind.type, size) : null;
+    const sheet = name ? sheetOf(name) : null;
     const frame = e.age - 1;
-    if (!sh || frame < 0 || frame >= sh.set.frames) {
-      continue;
+    if (sheet && frame >= 0 && frame < sheet.set.frames) {
+      drawFrame(ctx, sheet, frame, q);
+    } else if (e.kind === 2) {
+      const a = Math.round(207 - (e.age / 16) * 765 * 0.25) / 255;
+      if (a > 0) {
+        drawFlash(ctx, pr, e, q, a, minFlash);
+        ctx.setTransform(pr.dpr, 0, 0, pr.dpr, 0, 0);
+      }
     }
-    // drawn unscaled; centred on the point (the original puts its top left at point - half / zoom, about the same at its zooms)
-    ctx.drawImage(
-      sh.img,
-      (frame % sh.set.cols) * sh.set.w,
-      Math.floor(frame / sh.set.cols) * sh.set.h,
-      sh.set.w,
-      sh.set.h,
-      Math.round(q.sx - sh.set.w / 2),
-      Math.round(q.sy - sh.set.h / 2),
-      sh.set.w,
-      sh.set.h,
-    );
   }
 };

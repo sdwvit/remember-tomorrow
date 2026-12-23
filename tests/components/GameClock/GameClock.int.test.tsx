@@ -13,6 +13,19 @@ beforeEach(() =>
 );
 
 describe("game clock", () => {
+  it("sets speed with plain digits and leaves typing alone", async () => {
+    const setSpeed = vi.spyOn(game, "setSpeed").mockImplementation(() => {});
+    render(
+      <>
+        <FloatingGameClock />
+        <input />
+      </>,
+    );
+    await userEvent.keyboard("123{Control>}1{/Control}");
+    await userEvent.type(screen.getByRole("textbox"), "123");
+    expect(setSpeed.mock.calls).toEqual([[0], [3], [7]]);
+  });
+
   it("shows the date and a click or Space toggles the pause", async () => {
     const setPaused = vi.spyOn(game, "setPaused").mockImplementation(() => {});
     render(<FloatingGameClock />);

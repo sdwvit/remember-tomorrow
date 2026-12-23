@@ -22,6 +22,6 @@ export const BUILDING_SPRITES: {
   { kind: 7, slug: "agrarian", x: 415, y: 474, w: 149, h: 82, order: 9 },
   { kind: 8, slug: "factory", x: 308, y: 468, w: 128, h: 93, order: 10 },
   { kind: 9, slug: "orbital", x: 360, y: 190, w: 64, h: 48, order: 11 },
-  { kind: 10, slug: "academy", x: 404, y: 381, w: 118, h: 84, order: 12 },
+  { kind: 10, slug: "academy", x: 404, y: 381, w: 118, h: 84, order: 0 },
   { kind: 11, slug: "extra", x: 315, y: 411, w: 113, h: 94, order: 5 },
 ];

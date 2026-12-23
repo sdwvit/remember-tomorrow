@@ -16,4 +16,3 @@ export const nameWord = (n: I18nText): string => {
   }
   return n.en;
 };
-export const textIn = (n: I18nText, lang: "en" | "uk"): string => (typeof n === "string" ? n : (n[lang] ?? n.en));

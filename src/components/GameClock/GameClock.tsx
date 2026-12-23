@@ -1,3 +1,4 @@
+import { useSpeedShortcuts } from "./useSpeedShortcuts";
 import { useEffect } from "react";
 import "./GameClock.css";
 import { useT } from "../../i18n/i18n";
@@ -8,6 +9,7 @@ import { stepsPerSecond } from "../../game/engine/types";
 // The game date as a readout; a click pauses and resumes the clock. One component for every in-game screen: the Economy screen puts it in its
 // own time plate, Screen.tsx floats it in the corner of the screens without a clock of their own (the star map has its own StarMapClock).
 export const GameClock = ({ spaceToggles = false }: { spaceToggles?: boolean }) => {
+  useSpeedShortcuts(game.setSpeed);
   const t = useT();
   const date = useGame((g) => g.date);
   const paused = useGame((g) => g.paused);

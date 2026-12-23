@@ -8,7 +8,7 @@ import { assetUrl } from "../../../resources/assetUrl";
 
 // The end of the game (native loop 004bf510): victory = backdrop COL4NEW + story WIN.RUS + music "victory", failure = PERNEW + LOSE.RUS + "failure".
 // The music loops until a click; the click terminates the game and opens the main menu.
-// The picture is a static file (public/gameover/<BACKDROP>.png); the story (native WIN.RUS / LOSE.RUS, decrypted by tools/assets/web_gameover.py) is "outcome.<outcome>" of json/lang/{en,uk}.json, paragraphs split by blank lines.
+// The picture is a static file (public/ui/gameover/<BACKDROP>.jpg); the story (native WIN.RUS / LOSE.RUS, decrypted by tools/assets/web_gameover.py) is "outcome.<outcome>" of json/lang/{en,uk}.json, paragraphs split by blank lines.
 const BACKDROP = { victory: "COL4NEW", failure: "PERNEW" } as const;
 
 export const GameOver = () => {
@@ -27,7 +27,7 @@ export const GameOver = () => {
   }
   return (
     <div className={`gameover gameover--${outcome}`} role="dialog" onClick={game.terminateGame}>
-      <img className="gameover__pic" src={assetUrl(`/ui/gameover/${BACKDROP[outcome]}.png`)} alt="" />
+      <img className="gameover__pic" src={assetUrl(`/ui/gameover/${BACKDROP[outcome]}.jpg`)} alt="" />
       <div className="gameover__text">
         <Text size={28} bold>
           {t(outcome === "victory" ? "Victory" : "Defeat")}

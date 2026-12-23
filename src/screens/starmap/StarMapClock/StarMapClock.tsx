@@ -1,3 +1,4 @@
+import { useSpeedShortcuts } from "../../../components/GameClock/useSpeedShortcuts";
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import "./StarMapClock.css";
 import { dateParts } from "../../../i18n/dateParts";
@@ -31,6 +32,7 @@ export const StarMapClock = ({
     date = dateProp ?? sd;
   const setPaused = onPause ?? game.setPaused,
     setSpeed = onSpeed ?? game.setSpeed;
+  useSpeedShortcuts(setSpeed);
   const parts = dateParts(date, t);
   const track = useRef<HTMLDivElement>(null);
   const at = (e: PointerEvent) => {

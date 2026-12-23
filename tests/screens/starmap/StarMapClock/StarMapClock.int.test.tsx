@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import { StarMapClock } from "../../../../src/screens/starmap/StarMapClock/StarMapClock";
 
 describe("StarMapClock", () => {
+  it("sets speed with number keys", () => {
+    const onSpeed = vi.fn();
+    render(<StarMapClock paused speed={3} date="2030-02-04" onSpeed={onSpeed} />);
+    fireEvent.keyDown(window, { key: "3" });
+    expect(onSpeed).toHaveBeenCalledWith(7);
+  });
+
   it("shows PAUSED and toggles on click", () => {
     const onPause = vi.fn();
     render(<StarMapClock paused speed={3} date="2030-02-04" onPause={onPause} />);
