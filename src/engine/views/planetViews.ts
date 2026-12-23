@@ -48,7 +48,9 @@ export function planetViews(ctx: EngineCtx): PlanetViewMethods {
   return {
     planetStats(planetId) {
       const p = ctx.econPlanets[planetId];
-      if (!p || !ctx.tables || !ctx.econ) return undefined;
+      if (!p || !ctx.tables || !ctx.econ) {
+        return undefined;
+      }
       const totals = ctx.tables.prov.map((t) => t.total);
       const bonus = partnerBonus(ctx.galaxy.races, totals, ctx.econ.localEmpire, !!ctx.galaxy.scientificExchange);
       return planetStats(ctx.tables, p, ctx.econ.localEmpire, bonus);

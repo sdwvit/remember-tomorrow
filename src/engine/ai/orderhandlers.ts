@@ -3,7 +3,7 @@
 // Debug logs (00485670) are dropped. Group byte +8 is `dpn`; resetting it to 0 is part of every "reset orders" below (native: state +2, target +4, byte +8 cleared).
 import { INT32_MIN, UINT32_MAX } from "./nativeInts";
 import type { AiCtx } from "./aictx";
-import { canPayColony, canPayDescent, descentLoaded, killFleet, stocks } from "./arrival";
+import { canPayColony, canPayDescent, descentLoaded, hasAcademyAt, killFleet, stocks } from "./arrival";
 import { availableFightersToLoad } from "./fighters";
 import { moveToTransit, setFleetRoute } from "./fleetops";
 import { nearestFreeStar } from "./forces";
@@ -167,8 +167,8 @@ export const findInvasionStar = (ctx: AiCtx, from: Star, e: Empire): Star | null
   return null;
 };
 
-/** 00498630 (from, flag, e, maxDist): the first star (by distance, under maxDist) where e is present without enemy fleets and can pay a module (flag 0: colony module 0042fc00, else descent module 0042fe50);
- *  failing that the star where e holds the planet with the largest float stock +0x5c (truncated), or null. */
+/** Finds an academy star (by distance, under maxDist) without enemy fleets where e can pay a module (flag 0: colony, otherwise descent).
+ *  If none can pay yet, returns the academy star where e holds the planet with the largest population, or null. */
 export const findPayingStar = (ctx: AiCtx, from: Star, flag: number, e: Empire, maxDist: number): Star | null => {
   const { g } = ctx;
   let bestStar: Star | null = null;
@@ -176,7 +176,7 @@ export const findPayingStar = (ctx: AiCtx, from: Star, flag: number, e: Empire, 
   const enemies = g.races[e].enemies;
   for (let node = buildDistList(g, from, e); node !== null && node.dist < maxDist; node = node.next) {
     const star = node.star;
-    if (!star.presence.has(e) || intersects(star.fleetOwners, enemies)) {
+    if (!star.presence.has(e) || intersects(star.fleetOwners, enemies) || !hasAcademyAt(g, star, e)) {
       continue;
     }
     if (flag === 0 ? canPayColony(g, star, e) : canPayDescent(g, star, e)) {

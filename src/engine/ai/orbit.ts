@@ -59,6 +59,7 @@ export function enterOrbit(
   star: Star,
 ): void {
   fleet.route = [];
+  fleet.plannedEnemyFleets = undefined;
   fleet.dest = null;
   if (fleet.star !== null) {
     const i = fleet.star.transit.indexOf(fleet);

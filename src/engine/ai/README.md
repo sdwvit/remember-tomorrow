@@ -28,7 +28,7 @@ Files: `createDesign.ts` (00406240), `designList.ts` (design list nodes, pickers
 
 ## Run tests
 
-`cd web && npx vitest run src/engine/ai` (about 1 s); `npx tsc -p .` (ignore scenario.check / pep.test errors of others).
+`npx vitest run tests/engine/ai` (about 1 s); `npx tsc -p .` (ignore scenario.check / pep.test errors of others).
 
 ## Science model (science.ts, 0048bb80 / 0048b310)
 
@@ -41,7 +41,7 @@ Files: `createDesign.ts` (00406240), `designList.ts` (design list nodes, pickers
 
 ## Refactor pass: worst offenders in my area (user feedback 2026-12-13: archaic, too complicated)
 
-New or touched code follows: names say what they do (address in one comment line), named unions instead of numeric kinds, Set / typed fields instead of masks, arrays instead of linked nodes unless the list order is behaviour, no emulated overflow. science.ts is already in that style (small functions, no imul / fround). To do, worst first, with the tests (`npx vitest run src/engine/ai`) as the safety net:
+New or touched code follows: names say what they do (address in one comment line), named unions instead of numeric kinds, Set / typed fields instead of masks, arrays instead of linked nodes unless the list order is behaviour, no emulated overflow. science.ts is already in that style (small functions, no imul / fround). To do, worst first, with the tests (`npx vitest run tests/engine/ai`) as the safety net:
 
 1. `createDesign.ts` (00406240): one very long function with numeric `code` flags (0x14, 0x294...), `type` 0..6 numbers, `kind` numbers, `{v:number}` out-params; split per design step (budget, turrets, shields, fill), give the flags a named set, replace `lazyDesignArgs` hex codes with named options.
 2. `designList.ts`: `Node` linked list with `next`, numeric `kind` / `flag`, WF_* bit flags: make it an array of entries with `kind: "weapon" | "engine" | ...`, weapon flags a Set.
@@ -67,7 +67,7 @@ New or touched code follows: names say what they do (address in one comment line
 - `turn.ts` is the turn of one AI empire (0049f590); `driver.ts` runs it per empire every step (0049ffa0); `wiring.ts` registers science + driver in the step table; `../aiHost.ts` is the engine's TurnHost.
 - `createEngine({ ..., ai: true })` builds the Galaxy once (`buildGalaxy`), fills `g.planets` (the economy planets, native order, `EconPlanet.star` set) and wires the steps. Off by default.
 - Economy numbers for the AI: `../economy/buildtime.ts` (00431620 build time range, 004316f0 carrier build time, 004237c0 / 00423770).
-- Run: `npx vitest run src/engine/ai/endtoend` (native_save8, 24 months, and KING, 12 months: behavioural only, no native comparison).
+- Run: `npx vitest run tests/engine/ai/endtoend` (native_save8, 24 months, and KING, 12 months: behavioural only, no native comparison).
 - NATIVE BUG FIXED: none new. reach.ts `relaxRoutes` (004aed80) tightened the limit at intermediate stars (port bug, stale predecessor chains made routes with missing links); now only at the destination.
 - Seams: done = colonize 0042f850 (`economy/colonize.ts`), economy-built AI ships (`economy/shiporders.ts`: 004230e0 / 004234c0 / 004ae5b0), `killRace` 00434930 (`killrace.ts`; the diplomacy-screen re-seat is `seatedRace` in Diplomacy.tsx). `interactiveBattle` parks the player's fight in a slot (`../battle/pending.ts`): `engine.pendingBattle()` gives the session, the `battleResult` command applies the losses; AI-vs-AI fights stay the brief battle. Still open: script VM answers (rt-w1 binds them), `g.science.scientists` is not written by the economy, a new game fills no `g.designs` / `g.science`.
 - Oracle harness: `build/oracle/science_dump.py` runs the native Linux build, loads a save and dumps the science state at chosen steps (`science_save8.json`, `science_save8_runs.json`).

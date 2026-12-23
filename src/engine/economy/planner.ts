@@ -3,10 +3,10 @@
 // Decides what the planet builds next, pays for it out of f50 and appends a ship item (type 0x6f + kind) with its sub-list.
 // Numeric note: the exe keeps intermediate results on the x87; here intermediates are doubles, stores to the planet record are float32.
 // Hooks the engine fills in (PlannerData): `aiShipToBuild` = g_004230e0 + 004234c0 (the AI takes a planned ship for a non-local empire, shiporders.ts), `selectedPlanet` = the UI selection global of g_00422ef0.
-import type { EconPlanet, Item, SubNode } from "./tickOutput";
+import type { EconPlanet, Item, SubNode, TickOutTables } from "./tickOutput";
 import type { EconTablesJson } from "./state";
 import { PER_EMPIRE, PER_LI } from "./tickOutput";
-import { PROJECT_ORDER_TYPE } from "./itemTypes";
+import { ACADEMY_KIND, LABORATORY_KIND, PROJECT_ORDER_TYPE } from "./itemTypes";
 
 const unhex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
 
@@ -54,6 +54,33 @@ export function loadPlanner(t: EconTablesJson, j: PlannerJson, localEmpire: numb
     difficulty: j.difficulty,
     localEmpire,
   };
+}
+
+/** Academies use the laboratory's construction costs and worker allocation, with no research output. */
+export function configureAcademy(m: ItemTables, output: TickOutTables, planets: EconPlanet[]): void {
+  for (let e = 0; e < m.loIdx.length / PER_EMPIRE; e++) {
+    const li = m.loIdx[e * PER_EMPIRE + LABORATORY_KIND];
+    m.loIdx[e * PER_EMPIRE + ACADEMY_KIND] = li;
+    output.loIdx[e * PER_EMPIRE + ACADEMY_KIND] = li;
+    const lab = li * PER_LI + LABORATORY_KIND;
+    const academy = li * PER_LI + ACADEMY_KIND;
+    m.loVal[academy] = m.loVal[lab];
+    output.loVal[academy] = m.loVal[lab];
+    m.work[academy] = m.work[lab];
+    for (let resource = 0; resource < 8; resource++) {
+      const offset = resource * PER_EMPIRE;
+      m.subAmt[offset + academy] = m.subAmt[offset + lab];
+    }
+    m.itemAmt[li * PER_EMPIRE + ACADEMY_KIND] = 0;
+  }
+  for (const p of planets) {
+    p.setKindCap(ACADEMY_KIND, 1);
+    for (const item of p.items) {
+      if (item.type === ACADEMY_KIND) {
+        item.costs = [{ kind: -1, amt: 0 }];
+      }
+    }
+  }
 }
 
 // ---- g_004231f0: per-empire need table -------------------------------------------------------------------------------
@@ -351,7 +378,14 @@ export function planetIdle(p: EconPlanet, n: NeedTables, all: EconPlanet[], d: P
     kind = 5;
   } else {
     needed = needKind(n, all, d, e);
-    if (needed === -1 || I(0x7c + needed * 4) <= count[needed]) {
+    if (
+      (needed !== 7 || count[7] >= p.kindCap(7)) &&
+      underCap(p, ACADEMY_KIND) &&
+      p.freeStock - 10 >= trunc(loVal(m, ACADEMY_KIND, e))
+    ) {
+      // Training facilities come before further development and ship orders, after food needs.
+      kind = ACADEMY_KIND;
+    } else if (needed === -1 || I(0x7c + needed * 4) <= count[needed]) {
       if (I(0x98) <= count[7] || limit <= yields[5]) {
         if (0 < count[8] && e !== d.localEmpire && d.aiShipToBuild?.(p)) {
           return 1;

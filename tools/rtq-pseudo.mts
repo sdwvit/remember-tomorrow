@@ -23,18 +23,24 @@ const gen = parseRtqGen(
 const text = printRtqText(gen);
 const back = parseRtqText(text);
 const problems: string[] = [];
-if (JSON.stringify(back.header) !== JSON.stringify(gen.header))
+if (JSON.stringify(back.header) !== JSON.stringify(gen.header)) {
   problems.push("header differs");
-if (back.tops.length !== gen.tops.length)
+}
+if (back.tops.length !== gen.tops.length) {
   problems.push("top-level tree count differs");
+}
 gen.tops.forEach((t, i) => {
-  if (!sameNode(t.node, back.tops[i].node))
+  if (!sameNode(t.node, back.tops[i].node)) {
     problems.push(`top-level tree ${i} differs`);
+  }
 });
-if (back.phrases.length !== gen.phrases.length)
+if (back.phrases.length !== gen.phrases.length) {
   problems.push("phrase count differs");
+}
 gen.phrases.forEach((n, i) => {
-  if (!sameNode(n, back.phrases[i])) problems.push(`phrase ${i} differs`);
+  if (!sameNode(n, back.phrases[i])) {
+    problems.push(`phrase ${i} differs`);
+  }
 });
 if (problems.length) {
   console.error("round trip FAILED:", problems.join("; "));

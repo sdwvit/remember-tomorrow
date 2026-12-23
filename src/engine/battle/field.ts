@@ -26,7 +26,13 @@ const gap = (v: number, k: number, size: number): number => {
   for (const shift of [-size, 0, size]) {
     const lo = k * CELL + shift,
       hi = Math.min(lo + CELL, size + shift);
-    best = Math.min(best, v < lo ? lo - v : v > hi ? v - hi : 0);
+    let distance = 0;
+    if (v < lo) {
+      distance = lo - v;
+    } else if (v > hi) {
+      distance = v - hi;
+    }
+    best = Math.min(best, distance);
   }
   return best;
 };

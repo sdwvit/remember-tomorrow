@@ -88,13 +88,17 @@ const STAR_WORDS = {
 };
 
 const word = (table, ru, what) => {
-  if (!(ru in table)) throw new Error(`no English key for ${what} "${ru}"`);
+  if (!(ru in table)) {
+    throw new Error(`no English key for ${what} "${ru}"`);
+  }
   return table[ru];
 };
 const raceKey = (ru) => (ru === NEUTRAL_RU ? NEUTRAL_KEY : word(RACE_KEYS, ru, "race"));
 const planetKey = (ru) => {
   const m = /^(Богатая|Бедная|Нормальная)(\d?)$/.exec(ru);
-  if (!m) throw new Error(`unknown planet type "${ru}"`);
+  if (!m) {
+    throw new Error(`unknown planet type "${ru}"`);
+  }
   return PLANET_KEYS[m[1]] + m[2];
 };
 const starTypeKey = (ru) => {
@@ -144,8 +148,9 @@ function toKeys(j, descriptionUk) {
     ...(r.knownby && { knownby: r.knownby.map(raceKey) }),
     ...(r.scientific && { scientific: r.scientific.map(raceKey) }),
   }));
-  if (j.settings.Select)
+  if (j.settings.Select) {
     out.settings = { ...j.settings, Select: j.settings.Select.replace(/"([^"]*)"/g, (_, n) => `"${nm(n)}"`) };
+  }
   out.globals = { ...j.globals, ...(j.globals.playerRace && { playerRace: raceKey(j.globals.playerRace) }) };
   return out;
 }
@@ -169,7 +174,9 @@ export function scnTextToJson(text) {
   let race = null;
   text.split(/\r?\n/).forEach((raw, ln) => {
     const line = raw.trim();
-    if (!line || line.startsWith("//")) return;
+    if (!line || line.startsWith("//")) {
+      return;
+    }
     const m = /^(\S+)\s*(.*)$/.exec(line);
     const key = m[1].toLowerCase();
     const rest = m[2];
@@ -195,22 +202,33 @@ export function scnTextToJson(text) {
         out.allow.push(rest.trim());
       } else if (key === "technologyscale") {
         out.technologyScale = Number(rest);
-      } else fail("unknown header line");
+      } else {
+        fail("unknown header line");
+      }
     } else if (section === "[stars]") {
       if (key === "star") {
         star = { name: quoted(rest)[0], type: "", coord: [0, 0, 0], visited: [], planets: [] };
         out.stars.push(star);
-      } else if (key === "end") star = null;
-      else if (!star) fail("line outside a star block");
-      else if (key === "type") star.type = quoted(rest)[0];
-      else if (key === "coord") star.coord = rest.split(",").map((v) => Number(v.trim()));
-      else if (key === "visited") star.visited = quoted(rest);
-      else if (key === "planet") {
+      } else if (key === "end") {
+        star = null;
+      } else if (!star) {
+        fail("line outside a star block");
+      } else if (key === "type") {
+        star.type = quoted(rest)[0];
+      } else if (key === "coord") {
+        star.coord = rest.split(",").map((v) => Number(v.trim()));
+      } else if (key === "visited") {
+        star.visited = quoted(rest);
+      } else if (key === "planet") {
         const q = quoted(rest);
         star.planets.push({ type: q[0], n: Number(/",\s*(-?\d+)\s*,/.exec(rest)[1]), owner: q[1] });
-      } else fail("unknown star line");
+      } else {
+        fail("unknown star line");
+      }
     } else if (section === "[tonnels]") {
-      if (key !== "connect") fail("unknown tunnel line");
+      if (key !== "connect") {
+        fail("unknown tunnel line");
+      }
       const q = quoted(rest);
       out.tunnels.push({ a: q[0], b: q[1], cost: Number(/,\s*(-?\d+)\s*$/.exec(rest)[1]) });
     } else if (section === "[fleets]") {
@@ -219,22 +237,36 @@ export function scnTextToJson(text) {
       if (key === "race") {
         race = { race: quoted(rest)[0], enemies: [], allies: [], partners: [] };
         out.relations.push(race);
-      } else if (key === "end") race = null;
-      else if (!race) fail("line outside a race block");
-      else if (key === "partners") {
+      } else if (key === "end") {
+        race = null;
+      } else if (!race) {
+        fail("line outside a race block");
+      } else if (key === "partners") {
         for (const t of rest.matchAll(/"([^"]*)"|\bvalue\s+(-?\d+)/gi)) {
-          if (t[1] !== undefined) race.partners.push({ race: t[1] });
-          else race.partners[race.partners.length - 1].value = Number(t[2]);
+          if (t[1] !== undefined) {
+            race.partners.push({ race: t[1] });
+          } else {
+            race.partners[race.partners.length - 1].value = Number(t[2]);
+          }
         }
-      } else if (["enemies", "allies"].includes(key)) race[key].push(...quoted(rest));
-      else if (["knownby", "scientific"].includes(key)) (race[key] ??= []).push(...quoted(rest));
-      else fail("unknown relations line");
+      } else if (["enemies", "allies"].includes(key)) {
+        race[key].push(...quoted(rest));
+      } else if (["knownby", "scientific"].includes(key)) {
+        (race[key] ??= []).push(...quoted(rest));
+      } else {
+        fail("unknown relations line");
+      }
     } else if (section === "[globals]") {
-      if (key === "playerrace") out.globals.playerRace = quoted(rest)[0];
-      else fail("unknown globals line");
+      if (key === "playerrace") {
+        out.globals.playerRace = quoted(rest)[0];
+      } else {
+        fail("unknown globals line");
+      }
     } else if (section === "[settings]") {
       out.settings[m[1]] = rest;
-    } else fail("line outside a section");
+    } else {
+      fail("line outside a section");
+    }
   });
   return out;
 }

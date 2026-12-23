@@ -30,7 +30,12 @@ export function genRand(rng: MsvcRng, type: number, rows: PlanetGenRows): Planet
       kindCaps[kind] = 0;
     }
   }
-  const [prodMod, sciMod, popMod] = [0, 1, 2].map(() => (chance(30) ? 1.05 : chance(50) ? 0.95 : 1));
+  const [prodMod, sciMod, popMod] = [0, 1, 2].map(() => {
+    if (chance(30)) {
+      return 1.05;
+    }
+    return chance(50) ? 0.95 : 1;
+  });
   return { kindCaps, prodMod, sciMod, popMod };
 }
 
@@ -46,7 +51,7 @@ export type PlanetGenData = {
 const NEUTRAL = 9;
 const OWNED_QUEUE = [7, 7, 8, 9, 5, 1, 2, 3, 4];
 // cost node kind of an item type (g_00424db0)
-/** FUN_00424db0 init_item_cost_node: the cost kind of the single node a building item of this type gets (types 5 and 10 get none). */
+/** FUN_00424db0 init_item_cost_node: the cost kind of the single node a building item of this type gets. */
 export const KIND: Record<number, number> = {
   0: 1,
   1: 4,
@@ -57,6 +62,7 @@ export const KIND: Record<number, number> = {
   7: 5,
   8: 8,
   9: 8,
+  10: -1, // reserves workers like a laboratory, with zero research output
   11: 8,
 };
 

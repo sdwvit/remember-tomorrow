@@ -17,6 +17,7 @@ export const trimRoute = (fleet: Fleet): void => {
   if (fleet.route.length > 1) {
     fleet.route.length = 1;
   }
+  fleet.plannedEnemyFleets = undefined;
 };
 
 /** The test every child of 0049b290 shares: `star` is on the fleet's route list, or is the head group's target. */

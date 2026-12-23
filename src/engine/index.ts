@@ -7,6 +7,7 @@ import { MsvcRng } from "./rng";
 import { economyBase } from "./economy/economyBase";
 import { tickEconomy, type TickEconomyOpts } from "./economy/tick";
 import { dumpPlanet, loadPlanet, loadPlannerData, loadTables } from "./economy/state";
+import { configureAcademy } from "./economy/planner";
 import { INCOME_WINDOW_MONTHS, type EconPlanet, type TickOutTables } from "./economy/tickOutput";
 import { localFleetUpkeep } from "./economy/fleetUpkeep";
 import { StepTable } from "./ai/step";
@@ -177,6 +178,9 @@ export function createEngine(init: EngineInit): Engine {
       .filter((e): e is EconPlanet => e !== undefined)
       .sort((a, b) => a.nativeIndex - b.nativeIndex);
   }
+  if (plannerData && tables) {
+    configureAcademy(plannerData.tables, tables, nativePlanets);
+  }
   // game clock: header Time = tick, year offset, ... (see GameDate); the economy tick runs at ticks that are multiples of 10
   const t0 = header.time?.[0] ?? 0;
   const y0 = header.time?.[1] ?? 0;
@@ -291,7 +295,7 @@ export function createEngine(init: EngineInit): Engine {
   // Total scientists, native rule (all names below are ours; the original addresses are in the comments):
   //  - a Laboratory (building type 6; name table at VA 0x4e1b68 runs backwards, 0 Riidium .. 6 Laboratory .. 10 Academy, 11 Colony Complex)
   //    gets a specialist cost node of kind -1 when it is created (FUN_00424db0 case 6, amount DAT_0050aa88[type + empire * 12]).
-  //    Academy (10) and Spaceport (5) get no node at all, so only Laboratories make scientists.
+  //    The Academy reserves workers with a zero-output node; only Laboratories make scientists.
   //  - monthly tick (00425730, tickOutput.ts): planet +0x60 (specialists) = sum of the kind -1 nodes of its paid items, then
   //    ftol(+0xb0 (science modifier) * +0x60) is added to provision total DAT_005e1340[empire * 2] (zeroed each tick) = prov[empire].total.
   //  - FUN_0048dcf0 (scientistsOf): total = own provision total + (largest provision total of an empire that shares research with it (its scientific mask holds this empire, as in ai/science.ts effectiveScientists)) >> 2; with the "Scientific exchange" rule on: the exchange of scientificExchange.ts instead.

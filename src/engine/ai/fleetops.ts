@@ -86,6 +86,7 @@ export function removeFleet(g: Galaxy, fleet: Fleet): void {
     }
   }
   fleet.route = [];
+  fleet.plannedEnemyFleets = undefined;
   fleet.dest = null;
   fleet.owner = NO_EMPIRE;
 }
@@ -123,12 +124,18 @@ const linkDist = (from: Star, to: Star): number => {
 
 /** 004ad960(fleet, route): route = [origin, next, ...]; the origin node is dropped. Outside a game load the first hop is refused (route freed) when the weakest group's range is under its length.
  *  A route that remains starts moving (in-transit list, hop length, progress 0); otherwise the arrival message goes to the player's idle fleet. */
-export function setFleetRoute(g: Galaxy, fleet: Fleet, route: readonly Star[]): void {
+export function setFleetRoute(
+  g: Galaxy,
+  fleet: Fleet,
+  route: readonly Star[],
+  plannedEnemyFleets?: Fleet["plannedEnemyFleets"],
+): void {
   let rest = route.slice(1);
   if (!g.loading) {
     if (rest.length === 0) {
       arrived(g, fleet);
       fleet.route = [];
+      fleet.plannedEnemyFleets = undefined;
       fleet.dest = null;
       return;
     }
@@ -143,6 +150,7 @@ export function setFleetRoute(g: Galaxy, fleet: Fleet, route: readonly Star[]): 
     }
   }
   fleet.route = rest;
+  fleet.plannedEnemyFleets = rest.length > 0 && plannedEnemyFleets?.size ? plannedEnemyFleets : undefined;
   fleet.dest = rest[0] ?? null;
   if (rest.length > 0) {
     moveToTransit(fleet);

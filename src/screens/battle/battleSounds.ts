@@ -38,7 +38,14 @@ export const place = (pr: Proj, fieldScale: number, pos: BattleSound["pos"], vol
     gain = Math.trunc(gain / Math.sqrt(zoom));
   }
   gain = Math.max(0, Math.min(gain, Math.trunc(volume * 0.75)));
-  const pan = dx < -half ? 1 : dx >= half ? 255 : Math.trunc((half * 255 + dx) / w);
+  let pan: number;
+  if (dx < -half) {
+    pan = 1;
+  } else if (dx >= half) {
+    pan = 255;
+  } else {
+    pan = Math.trunc((half * 255 + dx) / w);
+  }
   return { gain, pan, dist };
 };
 

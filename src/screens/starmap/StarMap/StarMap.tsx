@@ -240,7 +240,7 @@ const FORMATION_BUTTONS = [
   { label: "Invert", needsSelection: false, wired: true },
   { label: "Split fleet", needsSelection: true, wired: true },
   { label: "Transfer to another fleet", needsSelection: true, wired: true },
-  { label: "Destroy", needsSelection: true, wired: false },
+  { label: "Destroy", needsSelection: true, wired: true },
   { label: "Put into hangar", needsSelection: true, wired: false },
   { label: "Fill hangars", needsSelection: false, wired: false },
 ] as const;
@@ -309,8 +309,12 @@ export const StarMap = ({
   const seeableIds = useMemo(() => {
     const ids = new Set(systems.filter((y) => y.explored !== false).map((y) => y.id));
     for (const l of tunnels) {
-      if (!unexploredIds.has(l.a)) ids.add(l.b);
-      if (!unexploredIds.has(l.b)) ids.add(l.a);
+      if (!unexploredIds.has(l.a)) {
+        ids.add(l.b);
+      }
+      if (!unexploredIds.has(l.b)) {
+        ids.add(l.a);
+      }
     }
     return ids;
   }, [systems, tunnels, unexploredIds]);
@@ -1107,7 +1111,7 @@ export const StarMap = ({
   const formationCards = formationFleet?.cards ?? [];
   const shipTotal = formationCards.reduce((n, c) => n + (c.shipCount ?? 1), 0);
   const pickedTotal = formationCards.reduce((n, _, i) => n + (formationRows.get(i) ?? 0), 0);
-  const pickedCounts: Record<string, number> = {}; // ships picked per design name
+  const pickedCounts: Record<string, number> = Object.create(null); // ships picked per design name
   formationCards.forEach((c, i) => {
     const n = formationRows.get(i) ?? 0;
     if (n > 0) {
@@ -1138,6 +1142,7 @@ export const StarMap = ({
     cancelAutoTroops: { label: "Cancel auto troops", order: "cancelAutoTroops" },
     boardColonists: { label: "Take colonists aboard", order: "boardColonists" },
     boardTroops: { label: "Take troops aboard", order: "boardTroops" },
+    breakDownFleet: { label: "Break down fleet", order: "breakDownFleet" },
   };
   const attackFleet = (targetFleetId: number) => {
     setAttackArmed(false);
@@ -1201,24 +1206,28 @@ export const StarMap = ({
     statusName = `${selIds.length} ${t("systems selected")}`;
   }
   // route mode: the status line tells what a click would do
-  const routeStatus = transfer
-    ? t("Select the fleet to transfer to")
-    : !routeArmed
-      ? null
-      : hover === null
-        ? t("Select destination star")
-        : routeInfo?.blocked
-          ? t("No route possible due to hostilities")
-          : routeInfo?.noFuel
-            ? t("Not enough fuel. Need {need}, have {have}.")
-                .replace("{need}", String(routeInfo.noFuel.need))
-                .replace("{have}", String(routeInfo.noFuel.have))
-            : routeInfo
-              ? t("Need {days} days and {fuel} fuel")
-                  .replace("{days}", String(routeInfo.days))
-                  .replace("{fuel}", String(routeInfo.fuel)) +
-                (routeInfo.hostile ? `, ${t("some hostilities risk")}` : "")
-              : t("Route is unknown");
+  let routeStatus: string | null = null;
+  if (transfer) {
+    routeStatus = t("Select the fleet to transfer to");
+  } else if (routeArmed) {
+    if (hover === null) {
+      routeStatus = t("Select destination star");
+    } else if (routeInfo?.blocked) {
+      routeStatus = t("No route possible due to hostilities");
+    } else if (routeInfo?.noFuel) {
+      routeStatus = t("Not enough fuel. Need {need}, have {have}.")
+        .replace("{need}", String(routeInfo.noFuel.need))
+        .replace("{have}", String(routeInfo.noFuel.have));
+    } else if (routeInfo) {
+      routeStatus =
+        t("Need {days} days and {fuel} fuel")
+          .replace("{days}", String(routeInfo.days))
+          .replace("{fuel}", String(routeInfo.fuel)) +
+        (routeInfo.hostile ? `, ${t("some hostilities risk")}` : "");
+    } else {
+      routeStatus = t("Route is unknown");
+    }
+  }
   const selFleetShown = selFleet != null ? fleets.find((f) => f.id === selFleet && fleetSeen(f)) : undefined;
   let sideContent: ReactNode;
   if (selFleet != null && selFleetShown) {
@@ -1304,7 +1313,14 @@ export const StarMap = ({
       const known = !!a.explored && !!b.explored;
       const ia = routeHover?.indexOf(l.a) ?? -1;
       // the index of the route's leg along this lane (-1: not on the route)
-      const leg = ia < 0 ? -1 : routeHover?.[ia + 1] === l.b ? ia : routeHover?.[ia - 1] === l.b ? ia - 1 : -1;
+      let leg = -1;
+      if (ia >= 0) {
+        if (routeHover?.[ia + 1] === l.b) {
+          leg = ia;
+        } else if (routeHover?.[ia - 1] === l.b) {
+          leg = ia - 1;
+        }
+      }
       const dim = dimAt(Math.max(0, Math.min(1, 0.5 + (pa.depth + pb.depth) / 2 / (scale * 1.5))));
       // the stretch of the lane within OWNED_REACH scenario units of each end takes that star's owner colours, never past the middle
       // (no scenario scale, e.g. the settings preview: a third of the lane)
@@ -1508,81 +1524,86 @@ export const StarMap = ({
               >
                 {selFleets.length > 0
                   ? [
-                      ...fleetMenuItems().flatMap((it) =>
-                        it === "landColonists"
-                          ? [
-                              <div key="landColonists" className="starmap__menu-sub">
-                                <button
-                                  role="menuitem"
-                                  aria-haspopup="menu"
-                                  aria-expanded={landOpen}
-                                  className="starmap__menu-item"
-                                  onClick={() => {
-                                    setFormationOpen(false);
-                                    setLandOpen((o) => !o);
-                                  }}
-                                >
-                                  {t(FLEET_ORDERS[it].label)} ▸
-                                </button>
-                                {landOpen && landFleet?.starId != null && (
-                                  <div className="starmap__menu starmap__menu--sub" role="menu">
-                                    {game.fleetSlots(landFleet.id, "landColonists").map((i) => (
-                                      <button
-                                        key={i}
-                                        role="menuitem"
-                                        className="starmap__menu-item"
-                                        onClick={() => {
-                                          game.runCommand({
-                                            type: "fleetOrder",
-                                            fleetId: landFleet.id,
-                                            order: "landColonists",
-                                            slot: i,
-                                          });
-                                          setMenu(null);
-                                        }}
-                                      >{`${t(byId.get(landFleet.starId!)?.name ?? "")}-${numeral(i)}`}</button>
-                                    ))}
+                      ...fleetMenuItems().flatMap((it) => {
+                        if (it === "breakDownFleet") {
+                          return [];
+                        }
+                        if (it === "landColonists") {
+                          return [
+                            <div key="landColonists" className="starmap__menu-sub">
+                              <button
+                                role="menuitem"
+                                aria-haspopup="menu"
+                                aria-expanded={landOpen}
+                                className="starmap__menu-item"
+                                onClick={() => {
+                                  setFormationOpen(false);
+                                  setLandOpen((o) => !o);
+                                }}
+                              >
+                                {t(FLEET_ORDERS[it].label)} ▸
+                              </button>
+                              {landOpen && landFleet?.starId != null && (
+                                <div className="starmap__menu starmap__menu--sub" role="menu">
+                                  {game.fleetSlots(landFleet.id, "landColonists").map((i) => (
                                     <button
+                                      key={i}
                                       role="menuitem"
                                       className="starmap__menu-item"
-                                      onClick={() => setLandOpen(false)}
-                                    >
-                                      {t("Exit menu")}
-                                    </button>
-                                  </div>
-                                )}
-                              </div>,
-                            ]
-                          : it === "route"
-                            ? [
-                                <button
-                                  key="shortest"
-                                  role="menuitem"
-                                  className="starmap__menu-item"
-                                  onClick={() => pickFleetItem("route")}
-                                >
-                                  {t("Shortest route")}
-                                </button>,
-                                <button
-                                  key="safe"
-                                  role="menuitem"
-                                  className="starmap__menu-item"
-                                  onClick={() => pickFleetItem("route", true)}
-                                >
-                                  {t("Safe route")}
-                                </button>,
-                              ]
-                            : [
-                                <button
-                                  key={it}
-                                  role="menuitem"
-                                  className="starmap__menu-item"
-                                  onClick={() => pickFleetItem(it)}
-                                >
-                                  {t(FLEET_ORDERS[it].label)}
-                                </button>,
-                              ],
-                      ),
+                                      onClick={() => {
+                                        game.runCommand({
+                                          type: "fleetOrder",
+                                          fleetId: landFleet.id,
+                                          order: "landColonists",
+                                          slot: i,
+                                        });
+                                        setMenu(null);
+                                      }}
+                                    >{`${t(byId.get(landFleet.starId!)?.name ?? "")}-${numeral(i)}`}</button>
+                                  ))}
+                                  <button
+                                    role="menuitem"
+                                    className="starmap__menu-item"
+                                    onClick={() => setLandOpen(false)}
+                                  >
+                                    {t("Exit menu")}
+                                  </button>
+                                </div>
+                              )}
+                            </div>,
+                          ];
+                        }
+                        if (it === "route") {
+                          return [
+                            <button
+                              key="shortest"
+                              role="menuitem"
+                              className="starmap__menu-item"
+                              onClick={() => pickFleetItem("route")}
+                            >
+                              {t("Shortest route")}
+                            </button>,
+                            <button
+                              key="safe"
+                              role="menuitem"
+                              className="starmap__menu-item"
+                              onClick={() => pickFleetItem("route", true)}
+                            >
+                              {t("Safe route")}
+                            </button>,
+                          ];
+                        }
+                        return [
+                          <button
+                            key={it}
+                            role="menuitem"
+                            className="starmap__menu-item"
+                            onClick={() => pickFleetItem(it)}
+                          >
+                            {t(FLEET_ORDERS[it].label)}
+                          </button>,
+                        ];
+                      }),
                       <div key="formation" className="starmap__menu-sub">
                         <button
                           role="menuitem"
@@ -1615,9 +1636,11 @@ export const StarMap = ({
                                   onClick={() => {
                                     setFormationTouched((t) => new Set(t).add(i));
                                     // an untouched full row goes to 1; otherwise count up, and past the total back to 0
-                                    setPicked(
-                                      picked >= total ? (formationTouched.has(i) || total === 1 ? 0 : 1) : picked + 1,
-                                    );
+                                    if (picked >= total) {
+                                      setPicked(formationTouched.has(i) || total === 1 ? 0 : 1);
+                                    } else {
+                                      setPicked(picked + 1);
+                                    }
                                   }}
                                   onWheel={(e) =>
                                     setPicked(Math.min(total, Math.max(0, picked + (e.deltaY < 0 ? 1 : -1))))
@@ -1644,7 +1667,8 @@ export const StarMap = ({
                                 disabled={
                                   !wired ||
                                   (needsSelection && pickedTotal === 0) ||
-                                  (label === "Split fleet" && pickedTotal === shipTotal)
+                                  (label === "Split fleet" && pickedTotal === shipTotal) ||
+                                  (label === "Destroy" && formationFleet?.starId == null)
                                 }
                                 onClick={() => {
                                   if (label === "Invert") {
@@ -1674,12 +1698,32 @@ export const StarMap = ({
                                     });
                                     setTransferPos(null);
                                     setMenu(null);
+                                  } else if (label === "Destroy" && formationFleet) {
+                                    const result = game.runCommand({
+                                      type: "destroyShips",
+                                      fleetId: formationFleet.id,
+                                      designs: pickedDesigns,
+                                      counts: pickedCounts,
+                                    });
+                                    if (result?.ok && pickedTotal === shipTotal) {
+                                      setSelFleets((ids) => ids.filter((id) => id !== formationFleet.id));
+                                    }
+                                    setMenu(null);
                                   }
                                 }}
                               >
                                 {t(label)}
                               </button>
                             ))}
+                            {fleetMenuItems().includes("breakDownFleet") && (
+                              <button
+                                role="menuitem"
+                                className="starmap__menu-item"
+                                onClick={() => pickFleetItem("breakDownFleet")}
+                              >
+                                {t(FLEET_ORDERS.breakDownFleet.label)}
+                              </button>
+                            )}
                             {ownSelected.length > 1 && (
                               <button
                                 role="menuitem"

@@ -3,9 +3,9 @@ import "./BattleScreen.css";
 import { Text } from "../../../ui/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../lib/i18n";
-import { useGame } from "../../../app/store";
+import { game, useGame } from "../../../app/store";
 import { raceByName } from "../../../engine/races";
-import type { BattleResult, BattleSession, BattleShip, BattleView } from "../../../engine/battle/types";
+import type { BattleResult, BattleSession, BattleShip, BattleView, ShipId } from "../../../engine/battle/types";
 import { NATIVE_FPS } from "../../../engine/battle/sim";
 import { pan, ZMIN, type Cam } from "../camera";
 import {
@@ -105,15 +105,20 @@ export const BattleScreen = ({
     setHud(v);
   };
   const battleZoom = useGame((g) => g.settings.battleZoom);
+  const soundPercent = useGame((g) => g.settings.soundPercent);
+  const musicPercent = useGame((g) => g.settings.musicPercent);
   const zoom0 = useRef(battleZoom);
   zoom0.current = battleZoom; // the Battle settings' default zoom, read live (the settings preview follows the slider)
   const home = () => homeCam(latest.current.arena, zoom0.current / 100);
   const cam = useRef<Cam | null>(null); // the star map camera (camera.ts); null = the whole arena. Wheel zooms around the cursor, middle-drag pans, left-drag boxes ships, numpad +/- zoom, Home resets
   const drag = useRef<{
+    pointerId: number;
     button: number;
     x: number;
     y: number;
     from: Cam;
+    hit: ShipId | null;
+    armed: Armed;
     moved: boolean;
   } | null>(null);
   const box = useRef<SelBox>(null);
@@ -261,7 +266,7 @@ export const BattleScreen = ({
     redraw();
   };
   const lastWheel = useRef(0);
-  // the wheel over a footer slider moves it a step per notch: up is faster / closer
+  // the wheel over a footer slider moves it a step per notch
   const sliderWheel = (e: ReactWheelEvent, step: (dir: 1 | -1) => void) => {
     if (!e.deltaY || e.timeStamp - lastWheel.current < 70) {
       return;
@@ -425,17 +430,25 @@ export const BattleScreen = ({
         return;
       }
     }
-    if (e.button > 2) {
+    const r = rect();
+    if (e.button > 2 || !r || r.width <= 0) {
       return;
     }
     if (e.button === 1) {
       e.preventDefault();
     }
+    const from = cam.current ?? home();
+    const v = latest.current;
+    const hit =
+      e.button === 1 ? null : shipAt(v, projection(from, r.width, r.height, v.arena), e.clientX - r.left, e.clientY - r.top);
     drag.current = {
+      pointerId: e.pointerId,
       button: e.button,
       x: e.clientX,
       y: e.clientY,
-      from: cam.current ?? home(),
+      from,
+      hit: hit?.id ?? null,
+      armed: e.button === 0 ? armed : null,
       moved: false,
     };
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -457,7 +470,12 @@ export const BattleScreen = ({
     }
     const d = drag.current,
       r = rect();
-    if (!d || !r) {
+    if (!d || !r || d.pointerId !== e.pointerId) {
+      return;
+    }
+    // Right-click orders, armed orders and presses on ships are clicks at the pressed point.
+    // Only a left drag from empty space starts a selection box.
+    if (d.button === 2 || (d.button === 0 && (d.hit !== null || d.armed))) {
       return;
     }
     const dx = e.clientX - d.x,
@@ -489,15 +507,37 @@ export const BattleScreen = ({
     endTouch(e);
     const d = drag.current,
       r = rect();
-    drag.current = null;
-    box.current = null;
-    if (!d || !r || r.width <= 0) {
+    if (!d || d.pointerId !== e.pointerId) {
       return;
     }
-    const p = proj(r);
+    drag.current = null;
+    box.current = null;
+    if (!r || r.width <= 0 || d.button === 1) {
+      return;
+    }
+    if (d.button === 0 && d.armed !== armed) {
+      return; // the armed command was changed or cancelled while the pointer was held
+    }
+    if (d.button === 0 && d.moved) {
+      const ids = shipsInBox(view, proj(r), d.x - r.left, d.y - r.top, e.clientX - r.left, e.clientY - r.top);
+      if (ids.length || (!e.shiftKey && view.selected.length)) {
+        send({
+          type: "select",
+          ships: e.shiftKey ? [...new Set([...view.selected, ...ids])] : ids,
+        }); // a box over no ship clears the selection
+      }
+      return;
+    }
+    // Resolve the ship pressed against the current view: it may have moved or left the field while held.
+    const hit = view.ships.find((s) => s.id === d.hit && s.action !== "destroyed" && !s.docked && !s.retreated) ?? null;
+    const p = projection(d.from, r.width, r.height, view.arena);
+    const sx = d.x - r.left,
+      sy = d.y - r.top;
+    if (d.hit !== null && !hit && d.armed !== "move") {
+      return;
+    }
     if (d.button === 2) {
-      // a right click (a right drag does nothing): see battleField rightClick
-      const c = d.moved ? null : rightClick(view, p, e.clientX - r.left, e.clientY - r.top);
+      const c = rightClick(view, p, sx, sy, hit);
       if (c && "panel" in c) {
         setPanel(true);
       } else if (c) {
@@ -509,21 +549,7 @@ export const BattleScreen = ({
       }
       return;
     }
-    if (d.button !== 0) {
-      return;
-    }
-    if (d.moved) {
-      const ids = shipsInBox(view, p, d.x - r.left, d.y - r.top, e.clientX - r.left, e.clientY - r.top);
-      if (ids.length || (!e.shiftKey && view.selected.length)) {
-        send({
-          type: "select",
-          ships: e.shiftKey ? [...new Set([...view.selected, ...ids])] : ids,
-        }); // a box over no ship clears the selection
-      }
-      return;
-    }
     if (e.ctrlKey) {
-      const hit = shipAt(view, p, e.clientX - r.left, e.clientY - r.top);
       if (hit && view.selected.includes(hit.id)) {
         send({
           type: "select",
@@ -532,13 +558,13 @@ export const BattleScreen = ({
         return;
       }
     } // native: Ctrl+click removes a ship from the selection
-    if (armed) {
-      const a = orderForArmedClick(view, p, e.clientX - r.left, e.clientY - r.top, armed);
+    if (d.armed) {
+      const a = orderForArmedClick(view, p, sx, sy, d.armed, hit);
       setArmed(null);
       run(a);
       return;
     }
-    run(orderForClick(view, p, e.clientX - r.left, e.clientY - r.top, e.shiftKey));
+    run(orderForClick(view, p, sx, sy, e.shiftKey, hit));
   };
   // the minimap: a click or drag recentres the camera on that arena point
   const miniTo = (e: React.PointerEvent) => {
@@ -684,8 +710,10 @@ export const BattleScreen = ({
           onPointerUp={onUp}
           onPointerCancel={(e) => {
             endTouch(e);
-            drag.current = null;
-            box.current = null;
+            if (drag.current?.pointerId === e.pointerId) {
+              drag.current = null;
+              box.current = null;
+            }
           }}
           onContextMenu={(e) => e.preventDefault()}
         />
@@ -752,6 +780,33 @@ export const BattleScreen = ({
             />
             <Text size={16}>{`${Math.round((cam.current ?? home()).zoom * 100)}%`}</Text>
           </label>
+          {([
+            ["soundPercent", "Sound volume", soundPercent],
+            ["musicPercent", "Music volume", musicPercent],
+          ] as const).map(([key, label, value]) => (
+            <label
+              key={key}
+              className="battle__slider"
+              onWheel={(e) => sliderWheel(e, (dir) => game.setSetting(key, Math.max(0, Math.min(100, value + dir))))}
+            >
+              <Text size={16}>{t(label)}</Text>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={value}
+                aria-label={t(label)}
+                onChange={(e) => game.setSetting(key, Number(e.target.value))}
+                onKeyDown={(e) => {
+                  if (e.key.startsWith("Arrow") || e.key === "Home") {
+                    e.stopPropagation();
+                  }
+                }}
+              />
+              <Text size={16}>{`${value}%`}</Text>
+            </label>
+          ))}
         </div>
       )}
       {!preview && over && view.result && (

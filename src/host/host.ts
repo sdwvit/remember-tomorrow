@@ -200,7 +200,10 @@ export const toSystems = (snap: Snapshot, scn?: ScnFull | null, race?: string): 
     // the scenario file only knows the start owners: a planet taken since (colonized, invaded) shows the owner the economy holds now
     const planetList = sc?.planets.map((p, i) => {
       const live = econBy.get(s.planetIds[i])?.econ.empire;
-      const owner = live === undefined ? p.owner : live === 9 ? NEUTRAL : (races[live] ?? p.owner);
+      let owner = p.owner;
+      if (live !== undefined) {
+        owner = live === 9 ? NEUTRAL : (races[live] ?? p.owner);
+      }
       return { id: s.planetIds[i], type: p.type, n: p.n, owner, home: owner === mine && mine !== "" };
     });
     const owner = planetList?.find((p) => p.owner !== NEUTRAL)?.owner ?? "";

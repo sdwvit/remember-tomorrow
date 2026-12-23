@@ -1,0 +1,103 @@
+import { describe, expect, it, vi } from "vitest";
+import type { BattleShip, BattleView } from "../../../src/engine/battle/types";
+import { tr, ukOf } from "../../../src/lib/i18n";
+import { stubBattle } from "../../helpers/stubBattle";
+import { cardTooltip, commandCard, RETREAT_CONFIRM_MSG, type CardPage } from "../../../src/screens/battle/commandCard";
+
+const t = (text: string) => tr("uk", text);
+
+const makeCard = (view: BattleView, page: CardPage = "main", retreatAsk = false) => {
+  const send = vi.fn();
+  const card = commandCard({
+    view,
+    send,
+    armed: null,
+    setArmed: vi.fn(),
+    page,
+    setPage: vi.fn(),
+    creating: false,
+    setCreating: vi.fn(),
+    speed: 1,
+    setSpeed: vi.fn(),
+    retreatAsk,
+    setRetreatAsk: vi.fn(),
+  });
+  return { card, send };
+};
+
+const withFighter = (fighter: Partial<BattleShip> = {}, selected = [1]): BattleView => {
+  const view = stubBattle().view();
+  return {
+    ...view,
+    selected,
+    ships: [
+      { ...view.ships[0], hullClass: "carrier" },
+      ...view.ships.slice(1),
+      { ...view.ships[0], id: 5, hullClass: "fighter", carrierId: 1, ...fighter },
+    ],
+  };
+};
+
+describe("battle command card", () => {
+  it.each<[BattleView, string]>([
+    [stubBattle().view(), "Виберіть свої винищувачі, щоб повернути їх до ангарів"],
+    [{ ...stubBattle().view(), selected: [1] }, "Серед вибраних кораблів немає винищувачів"],
+    [withFighter({ docked: true }), "Вибрані винищувачі вже в ангарах"],
+    [withFighter({ carrierId: 99 }, [5]), "Вибраним винищувачам нікуди повертатися: їхні авіаносці втрачені"],
+  ])("translates each reason the return to hangars command is disabled", (view, expected) => {
+    const { card } = makeCard(view);
+    expect(card.R?.disabled).toBe(true);
+    expect(cardTooltip(card.R, t)).toBe(expected);
+  });
+
+  it("allows launching and recovering fighters through the selected carrier or fighter", () => {
+    const launched = makeCard(withFighter());
+    expect(launched.card.R?.disabled).toBe(false);
+    expect(launched.card.T?.disabled).toBe(true);
+    expect(cardTooltip(launched.card.R, t)).toBe("В ангари");
+    expect(cardTooltip(launched.card.T, t)).toBe("В ангарах вибраних кораблів немає винищувачів");
+    launched.card.R?.run(false);
+    expect(launched.send).toHaveBeenCalledWith({ type: "toHangars", ships: [1] });
+
+    const docked = makeCard(withFighter({ docked: true }, [5]));
+    expect(docked.card.R?.disabled).toBe(true);
+    expect(docked.card.T?.disabled).toBe(false);
+    expect(cardTooltip(docked.card.T, t)).toBe("Запустити винищувачі");
+    docked.card.T?.run(false);
+    expect(docked.send).toHaveBeenCalledWith({ type: "launchFighters", ships: [5] });
+  });
+
+  it("localizes both the current and next modes in toggle tooltips", () => {
+    const view = withFighter({ autonomy: "on-command", missiles: "allow-one" }, [5]);
+    const { card } = makeCard(view);
+    expect(cardTooltip(card.A, t)).toBe("Діяти за наказом. Натисніть, щоб перемкнути на: Діяти самостійно");
+    expect(cardTooltip(card.D, t)).toBe("Дозволено одну ракету. Натисніть, щоб перемкнути на: Ракети заборонено");
+    expect(cardTooltip(card.D, (text) => tr("en", text))).toBe(
+      "One missile allowed. Press to switch to: Missiles forbidden",
+    );
+  });
+
+  it("has translations for the command labels, descriptions, disabled hints and retreat confirmation", () => {
+    const empty = stubBattle().view();
+    const selected = { ...empty, selected: [1] };
+    for (const { card } of [
+      makeCard(empty),
+      makeCard(selected, "main", true),
+      makeCard(selected, "group"),
+      makeCard({ ...selected, canRetreat: false }),
+    ]) {
+      for (const cell of Object.values(card)) {
+        if (cell && cell.label && !/^x?\d+$/.test(cell.label)) {
+          expect(ukOf(cell.label), cell.label).toBeDefined();
+        }
+        if (cell?.hint) {
+          expect(ukOf(cell.hint), cell.hint).toBeDefined();
+        }
+        if (typeof cell?.about === "string") {
+          expect(ukOf(cell.about), cell.about).toBeDefined();
+        }
+      }
+    }
+    expect(ukOf(RETREAT_CONFIRM_MSG)).toBeDefined();
+  });
+});

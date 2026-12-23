@@ -4,9 +4,13 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET") return;
+  if (req.method !== "GET") {
+    return;
+  }
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) {
+    return;
+  }
   e.respondWith(answer(req, url));
 });
 async function answer(req, url) {
@@ -21,13 +25,19 @@ async function answer(req, url) {
   if (path.startsWith("/api/scenario")) {
     try {
       const live = await fetch(req);
-      if (live.ok) return live;
+      if (live.ok) {
+        return live;
+      }
     } catch {}
   }
   const hit = await cache.match(path);
-  if (!hit) return fetch(req);
+  if (!hit) {
+    return fetch(req);
+  }
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") || "");
-  if (!range) return hit;
+  if (!range) {
+    return hit;
+  }
   // <audio> asks for byte ranges: answer 206 so seeking works.
   const blob = await hit.blob();
   const start =

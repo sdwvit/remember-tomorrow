@@ -1,4 +1,6 @@
 // Item types of a planet's queue: below PROJECT_ORDER_TYPE a built building (type = building kind); from there on an order in progress.
+export const LABORATORY_KIND = 6;
+export const ACADEMY_KIND = 10;
 /** A project order is PROJECT_ORDER_TYPE + building kind (native 0x6f). */
 export const PROJECT_ORDER_TYPE = 0x6f;
 /** A ship order is body id + SHIP_ORDER_TYPE. */

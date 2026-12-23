@@ -14,10 +14,11 @@ import {
   cancelAutoTroops,
   boardColonists,
   boardTroops,
+  breakDownFleet,
   unsafeStar,
 } from "../ai/playerorders";
-import { hostileTo } from "../ai/playercolony";
-import { createFleet, removeFleet } from "../ai/fleetops";
+import { atWarWith, hostileTo } from "../ai/playercolony";
+import { createFleet, releaseGroupRefs, removeFleet } from "../ai/fleetops";
 import type { ShipGroup } from "../ai/model";
 import { accepted, fail } from "./result";
 
@@ -43,8 +44,9 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
     if (!target) {
       return fail(ctx, "unknown-entity", `star ${String(cmd.starId)}`);
     }
-    const avoid = cmd.safe ? unsafeStar(g, hostileTo(orderCtx(), g.player)) : undefined;
-    if (!orderRoute(g, fleet, target, avoid)) {
+    const ai = orderCtx();
+    const avoid = cmd.safe ? unsafeStar(g, hostileTo(ai, g.player)) : undefined;
+    if (!orderRoute(g, fleet, target, avoid, atWarWith(ai, g.player))) {
       return fail(ctx, "refused", "no route within the fleet's range");
     }
   } else if (cmd.order === "cancelRoute") {
@@ -70,6 +72,8 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
     startAutoTroops(fleet);
   } else if (cmd.order === "cancelAutoTroops") {
     cancelAutoTroops(fleet);
+  } else if (cmd.order === "breakDownFleet") {
+    breakDownFleet(g, fleet);
   } else if (!(cmd.order === "boardColonists" ? boardColonists(g, fleet) : boardTroops(g, fleet))) {
     return fail(ctx, "refused", "nothing to load");
   }
@@ -78,7 +82,7 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
 
 /** The groups (one per ship) of the picked designs: all of them, or only the first `counts[name]` ships of a design. */
 const pickedGroups = (groups: readonly ShipGroup[], designs: readonly string[], counts?: Record<string, number>) => {
-  const left = new Map(designs.map((n) => [n, counts?.[n] ?? Infinity]));
+  const left = new Map(designs.map((n) => [n, counts && Object.hasOwn(counts, n) ? (counts[n] ?? Infinity) : Infinity]));
   const moved = new Set<ShipGroup>();
   for (const grp of groups) {
     const n = left.get(grp.design.name) ?? 0;
@@ -114,6 +118,38 @@ export function splitFleet(ctx: EngineCtx, cmd: Extract<Command, { type: "splitF
   fleet.groups = fleet.groups.filter((grp) => !picked.has(grp));
   fleet.owners = new Set(fleet.groups.map((grp) => grp.owner ?? fleet.owner)); // +0x50
   createFleet(g, moved, fleet.star);
+  return accepted(ctx, cmd, "fleet");
+}
+
+/** 004a5f70, case 3: remove the picked ships, releasing their design references and those of their children. */
+export function destroyShips(ctx: EngineCtx, cmd: Extract<Command, { type: "destroyShips" }>): CommandResult {
+  const g = ctx.aiGalaxy;
+  if (!g) {
+    return fail(ctx, "no-economy", "fleet orders need the AI galaxy");
+  }
+  const fleet = g.fleets.find((f) => f.id === cmd.fleetId);
+  if (!fleet || !fleet.star) {
+    return fail(ctx, "unknown-entity", `fleet ${cmd.fleetId}`);
+  }
+  if (fleet.owner !== g.player) {
+    return fail(ctx, "refused", "not the player's fleet");
+  }
+  if (fleet.route.length > 0 || fleet.star.transit.includes(fleet)) {
+    return fail(ctx, "refused", "the fleet is underway");
+  }
+  const picked = pickedGroups(fleet.groups, cmd.designs, cmd.counts);
+  if (picked.size === 0) {
+    return fail(ctx, "refused", "no such ships in the fleet");
+  }
+  for (const group of picked) {
+    releaseGroupRefs(group);
+  }
+  fleet.groups = fleet.groups.filter((group) => !picked.has(group));
+  fleet.owners = new Set(fleet.groups.map((group) => group.owner ?? fleet.owner));
+  if (fleet.groups.length === 0) {
+    removeFleet(g, fleet);
+    g.fleets.splice(g.fleets.indexOf(fleet), 1);
+  }
   return accepted(ctx, cmd, "fleet");
 }
 

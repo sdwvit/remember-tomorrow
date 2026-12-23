@@ -273,8 +273,12 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const hullName = q.get("hull")?.toLowerCase().replace(/\.json$/, ""); // optional: the cellinfo file (public/json/design/cellinfo/<id>.json) of the hull to open
     const byHull = hullName ? data.hulls.find((h) => h.cells.replace(/\.json$/, "") === hullName) : undefined;
     const hulls = ownHulls(race);
-    const typeNo =
-      cls !== null && /^\d+$/.test(cls) ? Number(cls) : byHull ? hulls.find((h) => h.id === byHull.id)?.typeNo : undefined;
+    let typeNo: number | undefined;
+    if (cls !== null && /^\d+$/.test(cls)) {
+      typeNo = Number(cls);
+    } else if (byHull) {
+      typeNo = hulls.find((h) => h.id === byHull.id)?.typeNo;
+    }
     if (typeNo === undefined) {
       return;
     }
@@ -607,7 +611,12 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   // a prototype: a saved copy of `src` named "<name> copy", or an empty design of the open class without one; it opens in the editor
   const copyDesign = async (src?: Draft) => {
     const h = src ? undefined : data.hulls.find((x) => x.id === ownHulls(race).find((o) => o.typeNo === folder)?.id);
-    const base = src ? { ...src } : h ? emptyDraft(h) : undefined;
+    let base: Draft | undefined;
+    if (src) {
+      base = { ...src };
+    } else if (h) {
+      base = emptyDraft(h);
+    }
     if (!base) {
       return;
     }
@@ -818,13 +827,12 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       ),
     });
   }
-  const catalogue = placeableItems(draft.bodyId, available).filter((e) =>
-    e.class !== TAB_CLASS[tab] || e.class !== EQUIP_WEAPON
-      ? e.class === TAB_CLASS[tab]
-      : loadouts
-        ? e.kind === weaponKind
-        : e.kind === WEAPON_TURRET,
-  );
+  const catalogue = placeableItems(draft.bodyId, available).filter((e) => {
+    if (e.class !== TAB_CLASS[tab]) {
+      return false;
+    }
+    return e.class !== EQUIP_WEAPON || e.kind === (loadouts ? weaponKind : WEAPON_TURRET);
+  });
   const showKinds = tab === "WEAPON" && loadouts;
   const art = (tech: string, forClass: number) => data.equip.find((x) => x.tech === tech && x.forClass === forClass);
   const placed = (l: number): PlacedItem[] => draft.layers[l] ?? [];
@@ -1016,7 +1024,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       const open = !(loadouts && tab === ed.kind);
       setTab(ed.kind);
       setLoadouts(open);
-      if (open) setPick(undefined); // opening the loadouts never carries a weapon in: it has to be chosen in the list
+      if (open) {
+        setPick(undefined); // opening the loadouts never carries a weapon in: it has to be chosen in the list
+      }
       return;
     }
     // a loadout clicked on a mount it cannot go into (too heavy, or the mount is already full of it: the red ghost) leaves the loadouts
@@ -1082,6 +1092,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   });
   const hoverIt = hover ? placed(layer)[hitPart(placed(layer), hover.x, hover.y)] : undefined;
   const hoverTitle = hoverIt ? t(itemOf(data.equip, hoverIt)?.name ?? "") : undefined;
+  // a turret mount / pylon: a click opens its loadouts (zoom-in) or goes back to the mounts (zoom-out)
+  let cursor: string | undefined;
+  if (hoverIt && isMount(hoverIt) && !(picked?.class === EQUIP_WEAPON && picked.kind !== WEAPON_TURRET)) {
+    cursor = loadouts && tab === "WEAPON" ? "zoom-out" : "zoom-in";
+  }
   // armour covers the whole hull: one kind at a time, set by choosing it in the list
   const choose = (e: EquipItem) => {
     if (e.class !== 4) {
@@ -1301,7 +1316,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           onPress={() => {
             setLoadouts(k === "WEAPON" && tab === "WEAPON" && !loadouts);
             setTab(k);
-            if (k !== tab) setPick(undefined); // pressing the Weapons tab again only switches mounts/loadouts: keep the selection
+            if (k !== tab) {
+              setPick(undefined); // pressing the Weapons tab again only switches mounts/loadouts: keep the selection
+            }
           }}
         >
           {t(KIND_LABEL[k])}
@@ -1435,12 +1452,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                 "--cw": W / CELL,
                 "--ch": H / CELL,
                 transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${S / (dpr * base)})`,
-                cursor:
-                  hoverIt && isMount(hoverIt) && !(picked?.class === EQUIP_WEAPON && picked.kind !== WEAPON_TURRET)
-                    ? loadouts && tab === "WEAPON"
-                      ? "zoom-out"
-                      : "zoom-in"
-                    : undefined, // a turret mount / pylon: a click opens its loadouts (zoom-in) or goes back to the mounts (zoom-out)
+                cursor,
               } as React.CSSProperties
             }
             onClick={shipClick}

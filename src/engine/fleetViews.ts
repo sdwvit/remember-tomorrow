@@ -43,7 +43,13 @@ const sizeCategoryOf = (sizeIndex: number): number => {
   if (sizeIndex === 9) {
     return 0;
   }
-  return sizeIndex < 3 ? 2 : sizeIndex < 5 ? 3 : sizeIndex < 7 ? 4 : 5;
+  if (sizeIndex < 3) {
+    return 2;
+  }
+  if (sizeIndex < 5) {
+    return 3;
+  }
+  return sizeIndex < 7 ? 4 : 5;
 };
 
 /** Ships per size category (SHIP_CLASSES index) from the design bodies; a fleet without groups takes the ship list of its init record (class as the native save loader sets it). */

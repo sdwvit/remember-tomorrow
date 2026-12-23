@@ -17,8 +17,13 @@ export const frameFor = (facing: number, count: number): number => {
 
 /** Body types 9 and 10 have no sprites: they borrow the same race's 4 and 7 (as hullSprites bodyOf). */
 const maskOf = (bodyId: number) => {
-  const type = bodyId % 16,
-    id = type === 9 ? bodyId - 5 : type === 10 ? bodyId - 3 : bodyId;
+  const type = bodyId % 16;
+  let id = bodyId;
+  if (type === 9) {
+    id -= 5;
+  } else if (type === 10) {
+    id -= 3;
+  }
   let hit = decoded.get(id);
   if (!hit) {
     const m = (MASKS as Record<string, Mask>)[String(id)];

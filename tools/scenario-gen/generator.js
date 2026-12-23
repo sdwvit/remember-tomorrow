@@ -79,7 +79,9 @@ function getClique(star, clique = cliqueCache[star]) {
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 
 function link(a, b) {
-  if (a === b || a.tunnels.has(b)) return false;
+  if (a === b || a.tunnels.has(b)) {
+    return false;
+  }
   a.tunnels.add(b);
   b.tunnels.add(a);
   tunnelCount++;
@@ -107,19 +109,26 @@ function buildGrid(stars) {
     let best = [];
     for (let r = 0; r <= Math.max(cols, rows); r++) {
       for (let gy = cy - r; gy <= cy + r; gy++) {
-        if (gy < 0 || gy >= rows) continue;
+        if (gy < 0 || gy >= rows) {
+          continue;
+        }
         const edgeRow = gy === cy - r || gy === cy + r;
         for (let gx = cx - r; gx <= cx + r; gx += edgeRow ? 1 : 2 * r || 1) {
-          if (gx < 0 || gx >= cols) continue;
+          if (gx < 0 || gx >= cols) {
+            continue;
+          }
           for (const s of cells.get(gy * cols + gx) ?? []) {
-            if (s !== star && accept(s)) best.push(s);
+            if (s !== star && accept(s)) {
+              best.push(s);
+            }
           }
         }
       }
       best = best.sort((a, b) => dist2(star, a) - dist2(star, b)).slice(0, k);
       // anything in an unscanned ring is farther than r * cell
-      if (best.length === k && dist2(star, best[k - 1]) <= (r * cell) ** 2)
+      if (best.length === k && dist2(star, best[k - 1]) <= (r * cell) ** 2) {
         break;
+      }
     }
     return best;
   };
@@ -144,7 +153,9 @@ function ensureTunnels(stars) {
     const group = new Map();
     let id = 0;
     stars.forEach((s) => {
-      if (group.has(s)) return;
+      if (group.has(s)) {
+        return;
+      }
       const stack = [s];
       group.set(s, id);
       while (stack.length) {
@@ -157,12 +168,16 @@ function ensureTunnels(stars) {
       }
       id++;
     });
-    if (id === 1) return;
+    if (id === 1) {
+      return;
+    }
 
     const bestPerGroup = new Map();
     stars.forEach((s) => {
       const [t] = nearest(s, 1, (o) => group.get(o) !== group.get(s));
-      if (!t) return;
+      if (!t) {
+        return;
+      }
       const cur = bestPerGroup.get(group.get(s));
       if (!cur || dist2(s, t) < cur.d) {
         bestPerGroup.set(group.get(s), { a: s, b: t, d: dist2(s, t) });
@@ -197,7 +212,9 @@ walkBitmap(bitmap, markRandomStars);
 // land pixels that never got a star are not part of the map: drop them
 bitmap.forEach((row) =>
   row.forEach((v, x) => {
-    if (v === 1) row[x] = null;
+    if (v === 1) {
+      row[x] = null;
+    }
   }),
 );
 await saveAsPng(

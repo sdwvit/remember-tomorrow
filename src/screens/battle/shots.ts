@@ -207,12 +207,15 @@ const fanSprites = new Map<string, FanSprite>();
 const MAX_SPRITE_PX = 512;
 let spriteCanvas: ((w: number, h: number) => HTMLCanvasElement | OffscreenCanvas | null) | null = null;
 const newCanvas = (w: number, h: number): HTMLCanvasElement | OffscreenCanvas | null => {
-  spriteCanvas ??=
-    typeof OffscreenCanvas !== "undefined"
-      ? (cw, ch) => new OffscreenCanvas(cw, ch)
-      : typeof document !== "undefined"
-        ? (cw, ch) => Object.assign(document.createElement("canvas"), { width: cw, height: ch })
-        : () => null;
+  if (spriteCanvas === null) {
+    if (typeof OffscreenCanvas !== "undefined") {
+      spriteCanvas = (cw, ch) => new OffscreenCanvas(cw, ch);
+    } else if (typeof document !== "undefined") {
+      spriteCanvas = (cw, ch) => Object.assign(document.createElement("canvas"), { width: cw, height: ch });
+    } else {
+      spriteCanvas = () => null;
+    }
+  }
   return spriteCanvas(w, h);
 };
 /**

@@ -5,7 +5,7 @@ import { useGame } from "../../../app/store";
 import { raceByName } from "../../../engine/races";
 import type { BattleCommand, BattleView, ShipId } from "../../../engine/battle/types";
 import { frameFor, ownSelected } from "../battleField";
-import { CARD_ROWS, type Card } from "../commandCard";
+import { CARD_ROWS, cardTooltip, type Card } from "../commandCard";
 import { nativeWidthOf, spriteOf } from "../../../lib/hullSprites";
 import type { BattleShip } from "../../../engine/battle/types";
 import {
@@ -238,7 +238,7 @@ export const BattlePanel = ({
                   className={`battlepanel__key${c?.selected ? " is-selected" : ""}${held === k && c && !c.disabled ? " is-pressed" : ""}`}
                   disabled={!c || c.disabled}
                   onClick={(e) => c?.run(e.shiftKey)}
-                  title={c?.disabled && c.hint ? t(c.hint) : c?.about ? t(c.about) : c?.label ? t(c.label) : undefined}
+                  title={cardTooltip(c, t)}
                 >
                   <span className="battlepanel__keycap">{k}</span>
                   {c?.label && <span className="battlepanel__keylabel">{t(c.label)}</span>}

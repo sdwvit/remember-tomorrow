@@ -35,16 +35,28 @@ const KINDS_THAT_DO_NOT_STOP = new Set([4, 5, 8, 0x6f]);
 
 /**
  * 004ad880: with another star left on the route, an enemy of the fleet's owner there cancels the rest of the route (the fleet stays where it is). Not native: a player fleet
- * goes on when another player fleet is already at that star (the player holds it, so the route the player gave is kept).
+ * goes on when another player fleet is already at that star, or when all enemies waiting there were known when the player ordered the route.
  */
-const enemyWaitsAtNextStar = (g: Galaxy, fleet: Fleet, next: Star | undefined): boolean => {
+const enemyWaitsAtNextStar = (
+  g: Galaxy,
+  fleet: Fleet,
+  next: Star | undefined,
+  plannedEnemyFleets: Fleet["plannedEnemyFleets"],
+): boolean => {
   if (next === undefined || KINDS_THAT_DO_NOT_STOP.has(fleet.groups[0].kind)) {
     return false;
   }
-  if (fleet.owner === g.player && next.fleetOwners.has(g.player)) {
-    return false;
+  const enemies = g.races[fleet.owner].enemies;
+  if (fleet.owner === g.player) {
+    if (next.fleetOwners.has(g.player)) {
+      return false;
+    }
+    const known = plannedEnemyFleets?.get(next.id);
+    if (known) {
+      return [...next.fleetOwners].some((owner) => enemies.has(owner) && !known.has(owner));
+    }
   }
-  return intersects(g.races[fleet.owner].enemies, next.fleetOwners);
+  return intersects(enemies, next.fleetOwners);
 };
 
 /** native 004ada90: one step of one fleet. */
@@ -59,16 +71,17 @@ export function moveFleet(ctx: AiCtx, fleet: Fleet): void {
     return;
   }
   const path = fleet.route; // [the star just reached, the stars after it ...]
+  const plannedEnemyFleets = fleet.plannedEnemyFleets;
   const reached = path[0];
   applyPartnerRange(g, reached, fleet);
   enterOrbit(g, ctx.rng, ctx.tick, ctx.world, ctx.host, fleet, reached);
   if (fleet.owner === NO_EMPIRE || fleet.route.length > 0) {
     return;
   } // killed on arrival, or the arrival handler gave it a new route
-  if (enemyWaitsAtNextStar(g, fleet, path[1])) {
+  if (enemyWaitsAtNextStar(g, fleet, path[1], plannedEnemyFleets)) {
     return;
   }
-  setFleetRoute(g, fleet, path);
+  setFleetRoute(g, fleet, path, plannedEnemyFleets);
 }
 
 /**

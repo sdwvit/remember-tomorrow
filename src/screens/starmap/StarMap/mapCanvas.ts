@@ -279,9 +279,14 @@ export const drawScene = (canvas: HTMLCanvasElement, s: Scene) => {
       g.beginPath();
       g.moveTo(l.x1, l.y1);
       g.lineTo(l.x2, l.y2);
-      g.strokeStyle = l.risky ? "#ff4040" : l.route ? "#80c8a0" : l.color;
+      const color = l.route ? "#80c8a0" : l.color;
+      g.strokeStyle = l.risky ? "#ff4040" : color;
       g.lineWidth = l.route ? 2 : l.width;
-      g.setLineDash(l.risky ? [6, 4] : l.known || l.route ? [] : [3, 3]);
+      if (l.risky) {
+        g.setLineDash([6, 4]);
+      } else {
+        g.setLineDash(l.known || l.route ? [] : [3, 3]);
+      }
       g.stroke();
       if (!l.route) {
         ownedEnd(g, l, l.x1, l.y1, l.x2, l.y2, l.ownersA);

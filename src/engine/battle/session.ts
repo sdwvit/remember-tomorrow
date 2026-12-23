@@ -233,8 +233,9 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
           }
           const ux = d.x / dist,
             uy = d.y / dist;
-          const pa = fa && fb ? gap / 2 + 0.01 : fa ? gap + 0.01 : 0;
-          const pb = fa && fb ? gap / 2 + 0.01 : fb ? gap + 0.01 : 0;
+          const push = fa && fb ? gap / 2 + 0.01 : gap + 0.01;
+          const pa = fa ? push : 0;
+          const pb = fb ? push : 0;
           a.ship.pos = inZone({ ...a.ship.pos, x: a.ship.pos.x - ux * pa, y: a.ship.pos.y - uy * pa });
           b.ship.pos = inZone({ ...b.ship.pos, x: b.ship.pos.x + ux * pb, y: b.ship.pos.y + uy * pb });
         }

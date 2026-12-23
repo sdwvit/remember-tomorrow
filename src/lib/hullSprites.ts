@@ -164,7 +164,12 @@ export const bodySheet = (bodyId: number): { file: string; w: number; h: number;
     return null;
   }
   const type = bodyId % 16;
-  const id = type === 9 ? bodyId - 5 : type === 10 ? bodyId - 3 : bodyId;
+  let id = bodyId;
+  if (type === 9) {
+    id -= 5;
+  } else if (type === 10) {
+    id -= 3;
+  }
   let best: Set | undefined;
   for (const name of Object.values(manifest.bodies[String(id)] ?? {})) {
     const set = manifest.sets[name];

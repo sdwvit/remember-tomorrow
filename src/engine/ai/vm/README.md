@@ -48,7 +48,7 @@ Node kinds the script uses (counts of distinct kinds): done 41 / 45 (adds the co
 
 ## Tests
 
-`cd web && npx vitest run src/engine/ai/vm`
+`npx vitest run tests/engine/ai/vm`
 
 ## Worst offenders for the later refactor pass
 

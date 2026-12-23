@@ -19,7 +19,9 @@ const scenarios = (): Plugin => ({
   name: "rt-scenarios",
   configureServer(server) {
     server.middlewares.use("/api/scenarios", (_req, res) => {
-      if (!existsSync(SCENARIO_DIR)) return notFound(res);
+      if (!existsSync(SCENARIO_DIR)) {
+        return notFound(res);
+      }
       const list = readdirSync(SCENARIO_DIR)
         .filter((f) => /\.scn\.json$/i.test(f))
         .sort()
@@ -66,7 +68,9 @@ const assetUrlBase = (base: string): Plugin => {
     apply: "build",
     enforce: "pre",
     transform(code, id) {
-      if (!prefix || !/\/src\/.*\.tsx?$/.test(id)) return null;
+      if (!prefix || !/\/src\/.*\.tsx?$/.test(id)) {
+        return null;
+      }
       return { code: code.replace(literal, `$1${prefix}/$2/`), map: null };
     },
   };

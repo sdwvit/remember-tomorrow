@@ -20,7 +20,12 @@ const BIG = 4;
 
 type Box = { s: SimShip; x: number; y: number; w: number };
 
-const wrap = (v: number, size: number): number => (v < 0 ? v + size : v >= size ? v - size : v);
+const wrap = (v: number, size: number): number => {
+  if (v < 0) {
+    return v + size;
+  }
+  return v >= size ? v - size : v;
+};
 const overlaps = (a: Box, b: Box): boolean =>
   !(a.x + a.w < b.x || b.x + b.w < a.x || a.y + a.w < b.y || b.y + b.w < a.y);
 
@@ -44,10 +49,14 @@ export const placeShips = (
     b.y = wrap(b.y, H);
     const half = Math.trunc(b.w / 2);
     const far = (): void => {
-      if (b.x + b.w > start + B) b.x -= half;
+      if (b.x + b.w > start + B) {
+        b.x -= half;
+      }
     };
     const near = (): void => {
-      if (b.x < start) b.x += half;
+      if (b.x < start) {
+        b.x += half;
+      }
     };
     if (b.s.ship.side === "player") {
       far();

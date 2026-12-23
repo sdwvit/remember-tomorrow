@@ -23,7 +23,7 @@ import {
   PROJECT_KINDS,
   SHIP,
 } from "../nativeWords";
-import { isShipOrderType, PROJECT_ORDER_TYPE } from "./itemTypes";
+import { isShipOrderType, LABORATORY_KIND, PROJECT_ORDER_TYPE } from "./itemTypes";
 
 export type ProjectItem = {
   id: string;
@@ -194,7 +194,6 @@ export const projectChoose = (
 /** PTR_DAT_004e1b68 in full: all 12 item kinds a planet can hold (11 are offered as projects). */
 export const BUILDING_NAMES = [...PROJECT_KINDS, COLONY_COMPLEX] as const;
 /** PTR_DAT_004e1b44: the short names of the 8 resource kinds in the cost list. */
-const LABORATORY = 6;
 /** DAT_00509fd0 value of the kind: the work (production units) its construction needs. */
 const workOf = (p: EconPlanet, kind: number, d: PlannerData): number =>
   d.tables.work[d.tables.loIdx[kind + p.empire * PER_EMPIRE] * PER_LI + kind];
@@ -219,8 +218,8 @@ export const projectInfo = (p: EconPlanet, d: PlannerData, item: string): Projec
     m = d.tables,
     li = m.loIdx[k + p.empire * PER_EMPIRE];
   let production: string;
-  if (k === LABORATORY) {
-    const v = m.itemAmt[LABORATORY + m.loIdx[LABORATORY + p.empire * PER_EMPIRE] * PER_EMPIRE];
+  if (k === LABORATORY_KIND) {
+    const v = m.itemAmt[LABORATORY_KIND + m.loIdx[LABORATORY_KIND + p.empire * PER_EMPIRE] * PER_EMPIRE];
     production = `${Math.trunc(v)}.${Math.trunc((v - Math.trunc(v)) * 10)}`;
   } else {
     production = String(Math.trunc(m.itemAmt[k + li * PER_EMPIRE]));
@@ -356,7 +355,7 @@ export const planetBuildings = (p: EconPlanet): PlanetBuildings => {
 // ---- the floating window of a building on the economy hub (native 0042c760, callback 0042c2a0, click test 00428bd0) -----------------------------
 /** Kinds of which a planet must keep at least one among them: the planetary factory, the orbital factory and the colony complex (checked in 0042c2a0). */
 const YARD_KINDS = new Set([8, 9, 11]);
-/** 0042c2a0: the description shown by "Information" (EINFOW2): title line, then text. Kinds 10 and 11 show the colony complex text in the native game (its switch has no case for them). */
+/** Description shown by "Information" (EINFOW2): title line, then text. */
 const textOfBuilding = (kind: number): string =>
   BUILDING_TEXT[kind === 2 || kind === 3 ? 1 : kind] ?? COLONY_COMPLEX_TEXT;
 

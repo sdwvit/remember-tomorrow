@@ -40,9 +40,10 @@ export const summarize = (
         return;
       }
       const e = s.planetEcon?.find((q) => q.id === pl.id)?.econ;
-      const status = !e ? "none" : e.orders > 0 ? "builds" : "idle";
+      let status: PlanetRow["status"] = "none";
       planets++;
       if (e) {
+        status = e.orders > 0 ? "builds" : "idle";
         pop += Math.trunc(e.stockTotal);
         production += e.production;
       }
@@ -110,24 +111,28 @@ export const SelectionSummary = ({
       {line("Enemy fleets", sum.enemy, sum.enemy > 0)}
       {sum.rows.length > 0 && (
         <div className="starmap__sum-list">
-          {sum.rows.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className={`starmap__sum-star${r.danger ? " is-warn" : ""}`}
-              onClick={() => onPick(r.starId)}
-            >
-              <span>{`${t(r.star)}-${numeral(r.index)}`}</span>
-              {r.danger ? (
-                <span>{t("Danger")}</span>
-              ) : r.status === "builds" ? (
-                // the item being built (the top row of the planet's queue), as the star panel names it
-                <span className="starmap__sum-build">{queueText(game.planetQueue(r.id)[0], t)}</span>
-              ) : (
-                <span>{r.status === "idle" ? t("Idle") : ""}</span>
-              )}
-            </button>
-          ))}
+          {sum.rows.map((r) => {
+            let detail;
+            if (r.danger) {
+              detail = <span>{t("Danger")}</span>;
+            } else if (r.status === "builds") {
+              // the item being built (the top row of the planet's queue), as the star panel names it
+              detail = <span className="starmap__sum-build">{queueText(game.planetQueue(r.id)[0], t)}</span>;
+            } else {
+              detail = <span>{r.status === "idle" ? t("Idle") : ""}</span>;
+            }
+            return (
+              <button
+                key={r.id}
+                type="button"
+                className={`starmap__sum-star${r.danger ? " is-warn" : ""}`}
+                onClick={() => onPick(r.starId)}
+              >
+                <span>{`${t(r.star)}-${numeral(r.index)}`}</span>
+                {detail}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

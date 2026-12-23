@@ -29,6 +29,18 @@
   margin: 2px 0;
   height: 4px;
 }
+.fleetp__bar--damaged {
+  border-color: #8a8a3a;
+}
+.fleetp__bar--damaged > i {
+  background: #dfcf2f;
+}
+.fleetp__bar--critical {
+  border-color: #8a3a3a;
+}
+.fleetp__bar--critical > i {
+  background: #df2f2f;
+}
 .fleetp > *,
 .fleetp .text {
   --size: calc(6.237cqw * 0.9); /* the star panel's .starpanel__planet font size (6.237cqw * --planet-scale 0.9) */

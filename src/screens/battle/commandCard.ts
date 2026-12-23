@@ -5,9 +5,31 @@ import { ownSelected, type Armed } from "./battleField";
 // cell on its key (by the physical key, e.code, so any keyboard layout works), whether or not the panel is open.
 export const CARD_ROWS = ["1234567890", "QWERTY", "ASDFGH", "ZXCVBN"] as const;
 export type CardPage = "main" | "group";
+type Translate = (text: string) => string;
 /** hint: the tooltip while disabled, saying why (the label stays on the key); about: the tooltip while enabled, saying what the key does (default: the label) */
-export type CardCell = { label: string; run: (shift: boolean) => void; disabled?: boolean; selected?: boolean; hint?: string; about?: string } | null;
+export type CardCell = {
+  label: string;
+  run: (shift: boolean) => void;
+  disabled?: boolean;
+  selected?: boolean;
+  hint?: string;
+  about?: string | ((t: Translate) => string);
+} | null;
 export type Card = Record<string, CardCell>;
+
+export const cardTooltip = (cell: CardCell | undefined, t: Translate): string | undefined => {
+  if (!cell) {
+    return undefined;
+  }
+  if (cell.disabled && cell.hint) {
+    return t(cell.hint);
+  }
+  if (typeof cell.about === "function") {
+    return cell.about(t);
+  }
+  const text = cell.about || cell.label;
+  return text ? t(text) : undefined;
+};
 
 const FORMATIONS: [BattleFormation, string][] = [
   ["front", "Front"],
@@ -45,6 +67,52 @@ export const cardKey = (e: { code?: string; key: string }) => {
     return c.slice(5);
   }
   return c ? "" : e.key.toUpperCase();
+};
+
+/** A selected carrier or fighter can launch or recover its own living fighters. */
+const hangarCards = (
+  view: BattleView,
+  selected: Ship["id"][],
+  send: (c: BattleCommand) => void,
+): Pick<Card, "R" | "T"> => {
+  const selection = new Set(selected);
+  const living = view.ships.filter((ship) => ship.side === "player" && !ship.retreated && ship.action !== "destroyed");
+  const fighters = living.filter(
+    (ship) => ship.carrierId !== null && (selection.has(ship.id) || selection.has(ship.carrierId)),
+  );
+  const deployed = fighters.filter((ship) => !ship.docked);
+  const deployedIds = new Set(living.filter((ship) => !ship.docked).map((ship) => ship.id));
+  const canReturn = deployed.some((ship) => ship.carrierId !== null && deployedIds.has(ship.carrierId));
+  const canLaunch = fighters.some((ship) => ship.docked);
+
+  let returnHint: string | undefined;
+  if (selection.size === 0) {
+    returnHint = "Select your fighters to send them back to their hangars";
+  } else if (fighters.length === 0) {
+    returnHint = "No fighters among the selected ships";
+  } else if (deployed.length === 0) {
+    returnHint = "The selected fighters are already in their hangars";
+  } else if (!canReturn) {
+    returnHint = "No hangar left for the selected fighters: their carriers are gone";
+  }
+
+  return {
+    R: {
+      label: "To hangars",
+      run: () => send({ type: "toHangars", ships: selected }),
+      disabled: !canReturn,
+      hint: returnHint,
+    },
+    T: {
+      label: "Launch fighters",
+      run: () => send({ type: "launchFighters", ships: selected }),
+      disabled: !canLaunch,
+      hint:
+        selection.size === 0
+          ? "Select your carriers to launch their fighters"
+          : "No fighters in the selected ships' hangars",
+    },
+  };
 };
 
 export const commandCard = (o: {
@@ -106,7 +174,12 @@ export const commandCard = (o: {
     card.N = { label: "Back", run: () => o.setPage("main") };
     return card;
   }
-  card.Q = cmd("Hold & fight", { type: "hold", ships: sel }, true, "Stop here, turn to the nearest enemy and fire at it. The next order lifts it.");
+  card.Q = cmd(
+    "Hold & fight",
+    { type: "hold", ships: sel },
+    true,
+    "Stop here, turn to the nearest enemy and fire at it. The next order lifts it.",
+  );
   card.W = cmd(
     "Wait for orders",
     { type: "wait", ships: sel },
@@ -119,33 +192,13 @@ export const commandCard = (o: {
     selected: armed === "escort",
     disabled: !view.ships.some((x) => sel.includes(x.id) && x.hullClass === "fighter"),
   };
-  // only with a selected fighter (or a selected carrier's fighter) out on the field whose carrier is still there to take it: each fighter keeps its own slot
-  const live = (x: BattleView["ships"][number]) => x.side === "player" && !x.retreated && x.action !== "destroyed";
-  const small = view.ships.filter((x) => live(x) && x.carrierId !== null && (sel.includes(x.id) || sel.includes(x.carrierId)));
-  const out = small.filter((x) => !x.docked);
-  const homing = out.some((x) => view.ships.some((c) => c.id === x.carrierId && live(c) && !c.docked));
-  card.R = {
-    label: "To hangars",
-    run: () => send({ type: "toHangars", ships: sel }),
-    disabled: !homing,
-    hint: none
-      ? "Select your fighters to send them back to their hangars"
-      : !small.length
-        ? "No fighters among the selected ships"
-        : !out.length
-          ? "The selected fighters are already in their hangars"
-          : "No hangar left for the selected fighters: their carriers are gone",
-  };
-  // only with a selected carrier (or docked fighter) that still has a fighter in its hangar
-  const hangared = view.ships.some(
-    (x) => x.side === "player" && x.docked && !x.retreated && x.action !== "destroyed" && x.carrierId !== null && (sel.includes(x.id) || sel.includes(x.carrierId)),
-  );
-  card.T = {
-    label: "Launch fighters",
-    run: () => send({ type: "launchFighters", ships: sel }),
-    disabled: !hangared,
-    hint: none ? "Select your carriers to launch their fighters" : "No fighters in the selected ships' hangars",
-  };
+  Object.assign(card, hangarCards(view, sel, send));
+  let retreatHint: string | undefined;
+  if (!view.canRetreat) {
+    retreatHint = "No retreat: no star link your ships can jump back along";
+  } else if (none) {
+    retreatHint = "Select your ships to retreat";
+  }
   card.Y = {
     // a retreat cannot be undone: a plain Y (or click) only asks, Shift + Y (Shift + click) confirms
     label: o.retreatAsk ? RETREAT_CONFIRM : "Retreat",
@@ -159,22 +212,32 @@ export const commandCard = (o: {
     },
     selected: o.retreatAsk,
     disabled: none || !view.canRetreat || view.result !== null,
-    hint: !view.canRetreat ? "No retreat: no star link your ships can jump back along" : none ? "Select your ships to retreat" : undefined,
+    hint: retreatHint,
   };
   // one key each toggles the autonomy and cycles the missile policy; the label shows the first selected ship's mode
   // (a ship on "one missile" turns to "forbidden" once it has fired it, sim)
   const first = view.ships.find((x) => sel.includes(x.id));
   const toggle = (label: string, nextLabel: string, c: BattleCommand, hint: string): CardCell => ({
     label,
-    about: `${label}. Press to switch to: ${nextLabel}`,
+    about: (t) => t("{0}. Press to switch to: {1}").replace("{0}", t(label)).replace("{1}", t(nextLabel)),
     run: () => send(c),
     disabled: none,
     hint,
   });
   const [aLabel, aNext] = AUTONOMY_MODES[first?.autonomy ?? "independent"];
-  card.A = toggle(aLabel, AUTONOMY_MODES[aNext][0], { type: "autonomy", ships: sel, mode: aNext }, "Select your ships to set how they act");
+  card.A = toggle(
+    aLabel,
+    AUTONOMY_MODES[aNext][0],
+    { type: "autonomy", ships: sel, mode: aNext },
+    "Select your ships to set how they act",
+  );
   const [mLabel, mNext] = MISSILE_MODES[first?.missiles ?? "allow"];
-  card.D = toggle(mLabel, MISSILE_MODES[mNext][0], { type: "missiles", ships: sel, mode: mNext }, "Select your ships to set their missile use");
+  card.D = toggle(
+    mLabel,
+    MISSILE_MODES[mNext][0],
+    { type: "missiles", ships: sel, mode: mNext },
+    "Select your ships to set their missile use",
+  );
   card.Z = cmd("Select all small", { type: "selectKind", kind: "fighters" }, false);
   card.X = cmd("Select all large", { type: "selectKind", kind: "large" }, false);
   card.C = { label: "Create group", run: () => o.setCreating(!o.creating), selected: o.creating, disabled: none };

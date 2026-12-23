@@ -2,9 +2,10 @@
 // handled by 004a7580, and the star click that follows a route item is handled by 004a79f0 (route search 004aa200).
 import { findRoute as findRouteFor } from "./reach";
 import { partnersCover } from "./starlists";
-import { moveToTransit, setFleetRoute } from "./fleetops";
+import { createFleet, moveToTransit, setFleetRoute } from "./fleetops";
 import {
   applyPartnerRange,
+  hasAcademyAt,
   loadColonyModules,
   loadDescentModules,
   recomputePresence,
@@ -13,7 +14,7 @@ import {
 import { enterOrbit } from "./orbit";
 import type { AiCtx } from "./aictx";
 import { clearFleetOrders, trimRoute } from "./ordercancel";
-import { NO_EMPIRE, type Empire, type Fleet, type Galaxy, type Star } from "./model";
+import { NO_EMPIRE, type Empire, type Fleet, type Galaxy, type ShipGroup, type Star } from "./model";
 import { GroupState as S } from "./model";
 
 /** The entries of the fleet menu, in the order the native builder lists them (004a51e0). "Fleet formation" (004ddafc) is not an order and is left to the UI. */
@@ -31,7 +32,11 @@ export type FleetMenuItem =
   | "cancelAutoTroops" // not native
   | "autoTroops" // not native: playertroops.ts
   | "boardColonists" // 004ddac8
-  | "boardTroops"; // 004ddae4
+  | "boardTroops" // 004ddae4
+  | "breakDownFleet";
+
+/** Hull size indices 0–3 are fighters and shuttles; Corvette starts at 4. */
+const canSeparateShip = (group: ShipGroup): boolean => group.design.sizeIndex >= 4;
 
 const sum = (fleet: Fleet, of: (g: Fleet["groups"][number]) => number): number =>
   fleet.groups.reduce((n, g) => n + of(g), 0);
@@ -93,13 +98,33 @@ export function fleetMenuItems(g: Galaxy, fleet: Fleet): FleetMenuItem[] {
   } else if (!autoColonizing && !fleet.autoScout && troopCapacity(fleet) > 0 && canScout(fleet)) {
     items.push("autoTroops");
   }
-  if (colonistsAboard(fleet) < colonistCapacity(fleet) && hasSlotOf(star, fleet.owner)) {
-    items.push("boardColonists");
+  if (hasAcademyAt(g, star, fleet.owner)) {
+    if (colonistsAboard(fleet) < colonistCapacity(fleet)) {
+      items.push("boardColonists");
+    }
+    if (troopsAboard(fleet) < troopCapacity(fleet)) {
+      items.push("boardTroops");
+    }
   }
-  if (troopsAboard(fleet) < troopCapacity(fleet) && hasSlotOf(star, fleet.owner)) {
-    items.push("boardTroops");
+  if (fleet.groups.length > 1 && !star.transit.includes(fleet) && fleet.groups.some(canSeparateShip)) {
+    items.push("breakDownFleet");
   }
   return items;
+}
+
+/** Separate the eligible ships at the current star, keeping small craft (or the first ship) in the original fleet. */
+export function breakDownFleet(g: Galaxy, fleet: Fleet): void {
+  const singles = fleet.groups.filter(canSeparateShip);
+  const remaining = fleet.groups.filter((group) => !canSeparateShip(group));
+  if (remaining.length === 0) {
+    remaining.push(singles.shift()!);
+  }
+  fleet.groups = remaining;
+  fleet.owners = new Set(remaining.map((group) => group.owner ?? fleet.owner));
+  for (const group of singles) {
+    group.owner ??= fleet.owner;
+    createFleet(g, [group], fleet.star!);
+  }
 }
 
 /** Auto scouting (not native) needs every ship to have a fuel tank and an engine. */
@@ -312,7 +337,13 @@ export const playerPass =
  * for both) and the pathfinder only ever walks through free or partner stars; here "Safe route" passes `avoid` (unsafeStar) and "Shortest route" goes anywhere
  * (playerRoute). True when the fleet got a route.
  */
-export function orderRoute(g: Galaxy, fleet: Fleet, target: Star, avoid?: (star: Star) => boolean): boolean {
+export function orderRoute(
+  g: Galaxy,
+  fleet: Fleet,
+  target: Star,
+  avoid?: (star: Star) => boolean,
+  atWar = (owner: Empire) => g.races[fleet.owner].enemies.has(owner),
+): boolean {
   if (target === fleet.star || fleet.route.length > 0) {
     return false;
   }
@@ -320,7 +351,15 @@ export function orderRoute(g: Galaxy, fleet: Fleet, target: Star, avoid?: (star:
   if (!route) {
     return false;
   }
-  setFleetRoute(g, fleet, route); // 004ad960
+  // The player chose this route with its current risks. Remember the enemies already waiting at its stops.
+  const plannedEnemyFleets = new Map<number, Set<Empire>>();
+  for (const star of route.slice(1)) {
+    const owners = [...star.fleetOwners].filter(atWar);
+    if (owners.length > 0) {
+      plannedEnemyFleets.set(star.id, new Set(owners));
+    }
+  }
+  setFleetRoute(g, fleet, route, plannedEnemyFleets); // 004ad960
   return true;
 }
 

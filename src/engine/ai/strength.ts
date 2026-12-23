@@ -71,11 +71,13 @@ export function groupAttack(group: ShipGroup): number {
 
 /** shipStrength(design).attack */
 function shipAttack(design: ShipDesign): number {
-  return design.shipClass === 2
-    ? f(design.attack)
-    : design.shipClass === 3
-      ? f(design.attack * HEAVY_ATTACK)
-      : f(design.attack / SMALL_ATTACK_DIVISOR);
+  if (design.shipClass === 2) {
+    return f(design.attack);
+  }
+  if (design.shipClass === 3) {
+    return f(design.attack * HEAVY_ATTACK);
+  }
+  return f(design.attack / SMALL_ATTACK_DIVISOR);
 }
 
 /** 004991c0(fleet, outAttack(EBX), outDefence(EDI)): strength of a whole fleet (every group of +0x34 with its children). */

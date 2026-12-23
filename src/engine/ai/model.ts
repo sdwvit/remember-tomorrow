@@ -105,6 +105,7 @@ export type Fleet = {
   star: Star | null; // +0x38 location
   dest: Star | null; // = route[0] ?? null, kept in sync by 004ad960 (kept for the older readers)
   route: Star[]; // +0x3c route list (nodes {next, star}); non-empty = moving; the origin node is dropped by 004ad960
+  plannedEnemyFleets?: Map<number, EmpireSet>; // not native: enemy fleet owners at each star when the player ordered this route
   progress: number; // +0x44 travel progress
   hopLength: number; // +0x48 length of the current hop (link dist)
   owner: Empire; // +0x4c

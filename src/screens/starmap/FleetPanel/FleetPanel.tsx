@@ -7,7 +7,7 @@ import type { FleetMark } from "../../../app/store";
 import type { FleetCard } from "../../../engine";
 
 // Fleet details of the star map's right panel, worded as the original (json/lang/en.json entries "{s} fleet." .. "Speed {n}").
-// Own fleet: name + ship count, a full bar, Model "..", Speed n. Other races' fleets are vague: a greeting, a refusal and one
+// Own fleet: hull class + hit points, a health bar, Model "..", Speed n. Other races' fleets are vague: a greeting, a refusal and one
 // line per ship class ("One combat satellite", "Many small ships", ...). The class -> size mapping and the One/Several/Many
 // thresholds are from the native FUN_004a1a40; the class -> size category mapping is still a guess (where the native counters are filled is not located).
 // the owner is the game's Russian race name (or a demo name); the sentence takes the adjective of the race
@@ -102,6 +102,16 @@ const OwnCard = ({
   onStar?: (name: string) => void;
 }) => {
   const t = useT();
+  let health = 1;
+  if (maxHp != null) {
+    health = maxHp > 0 ? Math.min(1, Math.max(0, hp / maxHp)) : 0;
+  }
+  let barClass = "fleetp__bar";
+  if (health < 0.3) {
+    barClass += " fleetp__bar--critical";
+  } else if (health <= 0.7) {
+    barClass += " fleetp__bar--damaged";
+  }
   const idle = arrival && !f.moving ? idleText(f, t) : undefined;
   // the star the idle reason names is a link to it, split around "{star}"
   const [before, after] = idle && f.idleStar && onStar ? t(f.idleReason!).split("{star}") : [];
@@ -114,8 +124,8 @@ const OwnCard = ({
           {maxHp != null && <> / {maxHp}</>}
         </Text>
       </div>
-      <div className="fleetp__bar">
-        <i />
+      <div className={barClass}>
+        <i style={{ width: `${health * 100}%` }} />
       </div>
       {(model ?? f.model) != null && (
         <Text size={16}>

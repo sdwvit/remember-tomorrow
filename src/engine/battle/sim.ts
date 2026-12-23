@@ -163,18 +163,26 @@ export const nativeFieldWidth = (
   let reach = 0;
   for (const r of records) {
     const w = widthOf(r.typeNo);
-    if (r.typeNo < 4) sum += Math.trunc((w * 3) / 2);
-    else {
+    if (r.typeNo < 4) {
+      sum += Math.trunc((w * 3) / 2);
+    } else {
       sum += Math.trunc((w * 5) / 2);
       big++;
     }
-    for (const m of r.mounts) reach = Math.max(reach, m.range + m.range2);
+    for (const m of r.mounts) {
+      reach = Math.max(reach, m.range + m.range2);
+    }
   }
   sum = Math.max(sum, 4 * reach);
-  if (sum < 0xc00) sum = 0xc00;
-  else if (sum > 0x9000) return 0xc000;
+  if (sum < 0xc00) {
+    sum = 0xc00;
+  } else if (sum > 0x9000) {
+    return 0xc000;
+  }
   let k = Math.trunc((sum >> 10) / 3);
-  if (k <= 1) k = big > 2 ? 2 : 1;
+  if (k <= 1) {
+    k = big > 2 ? 2 : 1;
+  }
   return k * 0x1000;
 };
 /** Arena units per native unit for a battle of these ship records: our arena shows the whole native field. */
@@ -829,7 +837,10 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         // 00453490 -> 0047dc50: a bolt with a second stage (Range2, not homing) ends its first one at the target's distance (a volley of several, /1.3;
         // at a big hull 3/4 of that), then plays Sound1 and carries Damage2
         const flight1 = d / ((mount.warheads ?? 1) > 1 ? 1.3 : 1);
-        const stage1 = kind === "bolt" && range2 > 0 && mount.damage2 > 0 && flight1 < range ? (big ? flight1 * 0.75 : flight1) : undefined;
+        let stage1: number | undefined;
+        if (kind === "bolt" && range2 > 0 && mount.damage2 > 0 && flight1 < range) {
+          stage1 = big ? flight1 * 0.75 : flight1;
+        }
         flights.push({
           id: nextProjectile++,
           sim: s,
@@ -1105,21 +1116,27 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   };
   const projectiles = (): BattleProjectile[] => [
     ...beams.map((b) => ({ ...b })),
-    ...flights.map((f) => ({
-      id: f.id,
-      side: f.sim.ship.side,
-      kind: f.kind,
-      pos: { ...f.pos },
-      facing: f.dir
-        ? Math.atan2(f.dir.y, f.dir.x)
-        : f.target && !f.coast
-          ? facingTo(f.pos, f.target.ship.pos)
-          : Math.atan2(f.vel?.y ?? 0, f.vel?.x ?? 1),
-      to: null,
-      weapon: f.weapon,
-      age: (tick - f.born) * NATIVE_FRAMES_PER_TICK,
-      ...(f.kind === "rocket" ? { trail: f.trail.map((p) => ({ ...p })) } : {}),
-    })),
+    ...flights.map((f) => {
+      let facing: number;
+      if (f.dir) {
+        facing = Math.atan2(f.dir.y, f.dir.x);
+      } else if (f.target && !f.coast) {
+        facing = facingTo(f.pos, f.target.ship.pos);
+      } else {
+        facing = Math.atan2(f.vel?.y ?? 0, f.vel?.x ?? 1);
+      }
+      return {
+        id: f.id,
+        side: f.sim.ship.side,
+        kind: f.kind,
+        pos: { ...f.pos },
+        facing,
+        to: null,
+        weapon: f.weapon,
+        age: (tick - f.born) * NATIVE_FRAMES_PER_TICK,
+        ...(f.kind === "rocket" ? { trail: f.trail.map((p) => ({ ...p })) } : {}),
+      };
+    }),
   ];
   const effectsView = (): BattleEffect[] => effects.map((e) => ({ ...e, pos: { ...e.pos } }));
   const sideAlive = (side: "player" | "enemy"): number => ships.filter((s) => s.ship.side === side && present(s)).length;

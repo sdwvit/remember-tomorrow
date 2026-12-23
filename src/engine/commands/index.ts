@@ -3,7 +3,7 @@ import type { EngineCtx } from "../context";
 import { advance, answerDialog, checkContacts, setClock, talkTo } from "./clock";
 import { diplomacyCommand } from "./diplomacy";
 import { researchCommand } from "./research";
-import { fleetOrder, splitFleet, transferShips } from "./fleet";
+import { destroyShips, fleetOrder, splitFleet, transferShips } from "./fleet";
 import {
   buildingActionCommand,
   cancelProjectCommand,
@@ -30,6 +30,7 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       cmd.type === "advanceStep" ||
       cmd.type === "fleetOrder" ||
       cmd.type === "splitFleet" ||
+      cmd.type === "destroyShips" ||
       cmd.type === "transferShips")
   ) {
     return fail(ctx, "refused", "a conversation is open: answer it first");
@@ -40,6 +41,7 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       cmd.type === "advanceStep" ||
       cmd.type === "fleetOrder" ||
       cmd.type === "splitFleet" ||
+      cmd.type === "destroyShips" ||
       cmd.type === "transferShips")
   ) {
     return fail(ctx, "refused", `the game is over: ${ctx.gameOver}`);
@@ -50,6 +52,7 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       cmd.type === "advanceStep" ||
       cmd.type === "fleetOrder" ||
       cmd.type === "splitFleet" ||
+      cmd.type === "destroyShips" ||
       cmd.type === "transferShips")
   ) {
     return fail(ctx, "refused", "a battle is waiting: play it first");
@@ -97,6 +100,8 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       return fleetOrder(ctx, cmd);
     case "splitFleet":
       return splitFleet(ctx, cmd);
+    case "destroyShips":
+      return destroyShips(ctx, cmd);
     case "transferShips":
       return transferShips(ctx, cmd);
     case "projectChoose":

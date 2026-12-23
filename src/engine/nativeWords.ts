@@ -64,6 +64,7 @@ export const BUILDING_TEXT: Record<number, string> = {
   7: "AGRARIAN COMPLEXES\nHighly productive systems needed to produce food. They can only be built on Earth-type planets.",
   8: "PLANETARY FACTORIES\nFactories for building and servicing small spacecraft, light orbital platforms, combat satellites, short-range detection and warning stations, as well as planetary energy shields and ground defence forces.",
   9: "ORBITAL FACTORIES\nStations for building, repairing and servicing large spacecraft, heavy orbital platforms and long-range warning and detection stations.",
+  10: "ACADEMY\nTrains landing, science vessel and colonist specialists. Allows fleets to take troops and colonists aboard.",
 };
 
 export const COLONY_COMPLEX_TEXT = "COLONY COMPLEX\nProvides the initial development of the colony.";

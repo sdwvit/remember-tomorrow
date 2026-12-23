@@ -278,11 +278,15 @@ export const createPlayer = (deps: PlayerDeps) => {
       const v: SfxVoice = {
         setGain: (x) => {
           gain = x;
-          if (g) g.gain.value = clampG(x);
+          if (g) {
+            g.gain.value = clampG(x);
+          }
         },
         setPan: (x) => {
           pan = x;
-          if (p) p.pan.value = clampP(x);
+          if (p) {
+            p.pan.value = clampP(x);
+          }
         },
         stop: () => {
           on = false;

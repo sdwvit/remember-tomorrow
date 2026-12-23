@@ -67,7 +67,10 @@ export function sortPlanetList(rows: readonly PlanetListRow[], sort: PlanetListS
 /** The "Building" cell: the first order still in progress (the top row of planetQueue), "-" when none. Built buildings (type < 0x6f) come first in the item list and are skipped. */
 export function taskName(planet: EconPlanet): string {
   const head = planet.items.find((it) => it.type >= PROJECT_ORDER_TYPE);
-  const name = !head ? "" : isShipOrderType(head.type) ? (head.shipName ?? "") : (PROJECT_KINDS[head.type - PROJECT_ORDER_TYPE] ?? "");
+  if (!head) {
+    return "-";
+  }
+  const name = isShipOrderType(head.type) ? (head.shipName ?? "") : (PROJECT_KINDS[head.type - PROJECT_ORDER_TYPE] ?? "");
   return name === "" ? "-" : name;
 }
 

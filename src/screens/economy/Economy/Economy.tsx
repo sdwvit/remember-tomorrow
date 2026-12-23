@@ -14,6 +14,7 @@ import { mapState } from "../../starmap/mapState";
 import { BUILDING_SPRITES, HUB_VIEW, HUB_VIEW_TOP } from "../../starmap/buildingSprites";
 import type { PlanetListColumn, PlanetListSort, ProjectItem } from "../../../engine";
 import { PLANET_TYPE } from "../../../engine/nativeWords";
+import { ACADEMY_KIND } from "../../../engine/economy/itemTypes";
 
 // Economy screen of one planet. Responsive CSS grid (no absolute positioning, no transform), frames drawn in CSS and inline SVG (no bitmap frame
 // art): left panel (planet name, date, resource table with gem icons), right column (four stats, three section buttons), the planet-type
@@ -154,8 +155,14 @@ const BuildingStats = ({ kind, info }: { kind: number; info: NonNullable<ReturnT
     <div className="shipprev__stats">
       {/* the ship preview's longest label sets its first column: the same width here, so the values line up as there */}
       <Cells rows={stats} stat ruler={t("Colony modules")} />
-      <span className="shipprev__costhead">{t("Production")}</span>
-      <Cells rows={yields} />
+      {kind === ACADEMY_KIND ? (
+        <span className="shipprev__costhead">{t("Enables boarding troops and colonists")}</span>
+      ) : (
+        <>
+          <span className="shipprev__costhead">{t("Production")}</span>
+          <Cells rows={yields} />
+        </>
+      )}
       <span className="shipprev__costhead">{t("Cost")}</span>
       <Cells rows={costs} />
     </div>
@@ -170,7 +177,7 @@ const Cells = ({ rows, stat, ruler }: { rows: Row[]; stat?: boolean; ruler?: str
     {rows.map((r, i) => [
       <span
         key={`${r.label}l`}
-        className={`${stat ? "shipprev__l " : i % 2 === 0 ? "is-indent " : ""}${r.missing ? "is-missing" : ""}`}
+        className={`${stat ? "shipprev__l " : ""}${!stat && i % 2 === 0 ? "is-indent " : ""}${r.missing ? "is-missing" : ""}`}
       >
         {r.label}
         {i === 0 && ruler && <i className="shipprev__ruler">{ruler}</i>}
@@ -473,10 +480,9 @@ export const Economy = () => {
       : "With a scientific agreement, a quarter of your best partner's research points is added to yours.",
   );
   const allyBonus = st?.partnerScience ?? 0;
-  const globalValue: ReactNode =
-    globalResearch === undefined ? (
-      "–"
-    ) : globalResearch > 0 ? (
+  let globalValue: ReactNode = globalResearch ?? "–";
+  if (globalResearch !== undefined && globalResearch > 0) {
+    globalValue = (
       <>
         {globalResearch} ({globalResearch - allyBonus}{" "}
         <span title={bonusTip}>
@@ -484,9 +490,8 @@ export const Economy = () => {
         </span>
         )
       </>
-    ) : (
-      globalResearch
     );
+  }
   // the whole empire: population and its yearly growth summed over the owned planets
   const globalPop = (() => {
     void rev;
@@ -731,23 +736,27 @@ export const Economy = () => {
           {/* TEMP: the item lists come from the engine's native menus (rt-w2 projectMenu, rt-w1 planet list / spaceport); until then only the project window has its three native rows */}
           {(Object.keys(WIN_TITLE) as Win[])
             .filter((w) => open.includes(w))
-            .map((w) => (
-              <ListWindow
-                key={w}
-                id={`economy.${w}`}
-                title={t(WIN_TITLE[w])}
-                closeLabel={t("Close")}
-                items={items(w)}
-                head={headFor(w)} // the header is drawn even when there are no rows
-                onHead={(k) => w === "planets" && setSort(game.nextPlanetSort(sort, k as PlanetListColumn))}
-                initial={WIN_START[w]}
-                onFocus={() => raise(w)}
-                onPick={(k) => pick(w, k)}
-                selected={w === "projects" ? projSel : w === "planets" && pid !== null ? String(pid) : undefined} // the planet list opens with the current planet selected
-                onSelect={w === "projects" ? (k) => (k.startsWith("kind:") ? setProjSel(k) : pick(w, k)) : undefined}
-                onClose={() => close(w)}
-              />
-            ))}
+            .map((w) => {
+              // the planet list opens with the current planet selected
+              const selectedPlanet = w === "planets" && pid !== null ? String(pid) : undefined;
+              return (
+                <ListWindow
+                  key={w}
+                  id={`economy.${w}`}
+                  title={t(WIN_TITLE[w])}
+                  closeLabel={t("Close")}
+                  items={items(w)}
+                  head={headFor(w)} // the header is drawn even when there are no rows
+                  onHead={(k) => w === "planets" && setSort(game.nextPlanetSort(sort, k as PlanetListColumn))}
+                  initial={WIN_START[w]}
+                  onFocus={() => raise(w)}
+                  onPick={(k) => pick(w, k)}
+                  selected={w === "projects" ? projSel : selectedPlanet}
+                  onSelect={w === "projects" ? (k) => (k.startsWith("kind:") ? setProjSel(k) : pick(w, k)) : undefined}
+                  onClose={() => close(w)}
+                />
+              );
+            })}
           {open.includes("projects") && projInfo && projSlug && (
             <ListWindow
               key="bldprev"

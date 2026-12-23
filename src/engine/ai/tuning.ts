@@ -124,7 +124,12 @@ export const nativePayMultiplier = (skill: number): number => {
 };
 
 /** Not native: the research rate (percent) of a difficulty: 80 easy, 100 normal, 125 hard. */
-export const nativeResearchRate = (skill: number): number => (skill === 0 ? 80 : skill === 2 ? 125 : 100);
+export const nativeResearchRate = (skill: number): number => {
+  if (skill === 0) {
+    return 80;
+  }
+  return skill === 2 ? 125 : 100;
+};
 
 /** The value a parameter takes under a difficulty when the form leaves it alone (the native behaviour of that difficulty). */
 const nativeValue = (key: AiTuningKey, skill: number): number => {

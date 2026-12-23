@@ -198,8 +198,8 @@ export const orderForClick = (
   sx: number,
   sy: number,
   shift: boolean,
+  s = shipAt(view, pr, sx, sy),
 ): BattleCommand | null => {
-  const s = shipAt(view, pr, sx, sy);
   if (s) {
     return orderForShip(view, s, shift);
   }
@@ -214,12 +214,12 @@ export const rightClick = (
   pr: Proj,
   sx: number,
   sy: number,
+  s = shipAt(view, pr, sx, sy),
 ): { panel: true } | BattleCommand | null => {
   const own = ownSelected(view);
   if (!own.length) {
     return null;
   }
-  const s = shipAt(view, pr, sx, sy);
   if (s) {
     if (own.includes(s.id)) {
       return { panel: true };
@@ -238,9 +238,9 @@ export const orderForArmedClick = (
   sx: number,
   sy: number,
   mode: Exclude<Armed, null>,
+  s = shipAt(view, pr, sx, sy),
 ): BattleCommand | null => {
   if (mode === "add") {
-    const s = shipAt(view, pr, sx, sy);
     return s && s.side === "player" && !view.selected.includes(s.id)
       ? { type: "select", ships: [...view.selected, s.id] }
       : null;
@@ -250,11 +250,9 @@ export const orderForArmedClick = (
     return null;
   }
   if (mode === "attack") {
-    const s = shipAt(view, pr, sx, sy);
     return s && s.side === "enemy" ? { type: "attack", ships: own, target: s.id } : null;
   }
   if (mode === "escort") {
-    const s = shipAt(view, pr, sx, sy);
     return s && s.side === "player" && !own.includes(s.id) ? { type: "escort", ships: own, target: s.id } : null;
   }
   const to = toWorld(pr, sx, sy);
@@ -368,7 +366,10 @@ export const drawField = (
         if (s?.side !== "player") {
           continue;
         }
-        const to = attack ? (s.attackId != null ? byId.get(s.attackId)?.pos : undefined) : s.destination;
+        let to: Vec2 | null | undefined = s.destination;
+        if (attack) {
+          to = s.attackId != null ? byId.get(s.attackId)?.pos : undefined;
+        }
         if (to) {
           // the short way round, as the ship flies
           const v = delta(s.pos, to),
@@ -594,7 +595,13 @@ export const drawField = (
         if (h < 1) {
           continue;
         }
-        bars.push({ x: bx, y: by, w: bw, n, h, f, color: f > 0.5 ? "#5fd35f" : f > 0.25 ? "#e8c840" : "#e04838" });
+        let color = "#e04838";
+        if (f > 0.5) {
+          color = "#5fd35f";
+        } else if (f > 0.25) {
+          color = "#e8c840";
+        }
+        bars.push({ x: bx, y: by, w: bw, n, h, f, color });
         if (s.maxShield > 0) {
           bars.push({ x: bx, y: by + h + 1, w: bw, n, h, f: Math.max(0, s.shield) / s.maxShield, color: "#8cd0ff" });
         }

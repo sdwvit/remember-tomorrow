@@ -9,7 +9,7 @@ import { setFleetRoute } from "./fleetops";
 import { trimRoute } from "./ordercancel";
 import { boardTroops, canScout, hostileStar, landOnSlot, playerRoute } from "./playerorders";
 import { atWarWith, hostileTo } from "./playercolony";
-import { canPayDescent } from "./arrival";
+import { canPayDescent, hasAcademyAt } from "./arrival";
 import { shortest } from "./playerscout";
 
 const troopsAboard = (f: Fleet): number => f.groups.reduce((n, grp) => n + (grp.descent ?? 0), 0);
@@ -109,19 +109,19 @@ function orderTroopFleet(
     return true;
   };
   if (troopsAboard(fleet) === 0) {
-    const own = (s: Star): boolean => s.slots.some((sl) => sl.owner === g.player);
-    if (own(star) && canPayDescent(g, star, g.player)) {
+    const academy = (s: Star): boolean => hasAcademyAt(g, s, g.player);
+    if (canPayDescent(g, star, g.player)) {
       boardTroops(g, fleet);
       idle.delete(fleet);
       fleet.idle = undefined;
       return; // goes for a target next step
     }
-    if (go(nearestRoute(g, fleet, (s) => own(s) && canPayDescent(g, s, g.player), avoid))) {
+    if (go(nearestRoute(g, fleet, (s) => canPayDescent(g, s, g.player), avoid))) {
       return;
     }
-    if (own(star)) {
+    if (academy(star)) {
       sleep({ reason: "waitTroops", star });
-    } else if (!go(nearestRoute(g, fleet, own, avoid))) {
+    } else if (!go(nearestRoute(g, fleet, academy, avoid))) {
       sleep({ reason: "noTroopStar" });
     }
     return;

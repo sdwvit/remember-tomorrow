@@ -67,7 +67,9 @@ export function walkLine(p1, p2, cb) {
     const y = Math.round(p1.y + (p2.y - p1.y) * t);
     const x = Math.round(p1.x + (p2.x - p1.x) * t);
     // diagonal step: add a corner pixel so the line is 4-connected
-    if (y !== py && x !== px) cb(py, x);
+    if (y !== py && x !== px) {
+      cb(py, x);
+    }
     cb(y, x);
     py = y;
     px = x;

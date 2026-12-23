@@ -83,6 +83,7 @@ export type Command =
         | "cancelAutoTroops"
         | "boardColonists"
         | "boardTroops"
+        | "breakDownFleet"
         | "attack"
         | "colonize"
         | "landColonists"
@@ -94,6 +95,8 @@ export type Command =
     }
   // "Fleet formation" > "Split fleet" (native 004a6b30): the ships of the named designs leave the player's fleet for a new fleet at the same star; the rest stays. Both parts must be non-empty.
   | { type: "splitFleet"; fleetId: number; designs: string[]; counts?: Record<string, number> }
+  // "Fleet formation" > "Destroy" (native 004a5f70): destroy the selected ships and their attached fighters; retire an emptied fleet.
+  | { type: "destroyShips"; fleetId: number; designs: string[]; counts?: Record<string, number> }
   // "Fleet formation" > "Transfer to another fleet": the ships of the named designs join another player fleet at the same star; an emptied fleet is retired.
   | {
       type: "transferShips";

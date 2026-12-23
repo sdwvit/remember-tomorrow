@@ -252,8 +252,10 @@ export const RESEARCH_EXPONENT = 0.6;
 
 /** The research efficiency of an empire with `total` scientists (1 up to RESEARCH_SOFT_CAP, then (cap / total)^(1 - exponent)), times `rate`
  *  (the AI difficulty's research rate, 1 for the player). Every tech's growth is floor(scientists * efficiency * ramp). */
-export const researchEfficiency = (total: number, rate = 1): number =>
-  rate * (total > RESEARCH_SOFT_CAP ? (RESEARCH_SOFT_CAP / total) ** (1 - RESEARCH_EXPONENT) : 1);
+export const researchEfficiency = (total: number, rate = 1): number => {
+  const factor = total > RESEARCH_SOFT_CAP ? (RESEARCH_SOFT_CAP / total) ** (1 - RESEARCH_EXPONENT) : 1;
+  return rate * factor;
+};
 
 /** The points `scientists` add in one run at `efficiency` with `rampLeft` ramp runs to go. Exact (no rounding) at efficiency 1 and no ramp. */
 export const researchGain = (scientists: number, efficiency: number, rampLeft?: number): number => {

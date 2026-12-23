@@ -12,6 +12,7 @@ import type { MsvcRng } from "../rng";
 import { GroupKind as K, GroupState as S } from "./model";
 import { intersects, isOnly } from "./empireSet";
 import { firstPlanetIndex } from "./planetindex";
+import { ACADEMY_KIND } from "../economy/itemTypes";
 
 /** What the native arrival handlers call outside the AI: the economy (planet takeover), the script event queue (war), the idle-hold reset and the UI. */
 export interface OrderHost {
@@ -83,6 +84,10 @@ export const planetRun = (g: Galaxy, star: Star): PlanetMods[] => {
   return run;
 };
 
+/** A fleet may board specialists at a star with a completed academy of its own empire. */
+export const hasAcademyAt = (g: Galaxy, star: Star, owner: Empire): boolean =>
+  planetRun(g, star).some((p) => p.owner === owner && p.queue.includes(ACADEMY_KIND));
+
 export const stocks = (p: PlanetMods): { owner: number; s48: number; s50: number; s5c: number } => {
   if (p.owner === undefined || p.stock48 === undefined || p.stock50 === undefined || p.stock5c === undefined) {
     throw new Error("planet record without owner / stocks (+0xc, +0x48, +0x50, +0x5c); the engine fills them");
@@ -93,6 +98,9 @@ export const stocks = (p: PlanetMods): { owner: number; s48: number; s50: number
 /** 004aa520(fleet, race): for every group that has fewer colony modules than its design asks (+0x34) take the price from the planets of the star: 1000 off one planet's +0x50 / +0x5c
  *  (a planet counts above 1000 / 2000), and for the player also 10000 of +0x48 above 6000. A group whose price cannot be paid stays as it is. True when a module was loaded. */
 export const loadColonyModules = (g: Galaxy, fleet: Fleet, race: Empire): boolean => {
+  if (!hasAcademyAt(g, fleet.star!, race)) {
+    return false;
+  }
   let loaded = false;
   const run = planetRun(g, fleet.star!);
   for (const grp of fleet.groups) {
@@ -147,6 +155,9 @@ export const loadColonyModules = (g: Galaxy, fleet: Fleet, race: Empire): boolea
 
 /** 0042fc00(star, e, out, 1) in its check-only form: true when the planets of the star can pay one colony module (1000 of the +0x50 stocks of e's planets above 2000 total, and for the player 10000 of the +0x48 stocks above 6000). */
 export const canPayColony = (g: Galaxy, star: Star, e: Empire): boolean => {
+  if (!hasAcademyAt(g, star, e)) {
+    return false;
+  }
   let rest = 1000;
   let cash = e === g.player ? 10000 : 0;
   for (const p of planetRun(g, star)) {
@@ -165,6 +176,9 @@ export const canPayColony = (g: Galaxy, star: Star, e: Empire): boolean => {
 
 /** 0042fe50(star, e, 1) in its check-only form: true when e's planets at the star hold enough (+0x50 above 1000 each) to pay one descent module (1000). */
 export const canPayDescent = (g: Galaxy, star: Star, e: Empire): boolean => {
+  if (!hasAcademyAt(g, star, e)) {
+    return false;
+  }
   let rest = 1000;
   for (const p of planetRun(g, star)) {
     const s = stocks(p);
@@ -177,6 +191,9 @@ export const canPayDescent = (g: Galaxy, star: Star, e: Empire): boolean => {
 
 /** 004aa380(fleet, race): the same for descent modules (design +0x35): 1000 of the +0x50 / +0x5c of planets of race above 1000; no +0x48 part. True when a module was loaded. */
 export const loadDescentModules = (g: Galaxy, fleet: Fleet, race: Empire): boolean => {
+  if (!hasAcademyAt(g, fleet.star!, race)) {
+    return false;
+  }
   let loaded = false;
   const run = planetRun(g, fleet.star!);
   for (const grp of fleet.groups) {

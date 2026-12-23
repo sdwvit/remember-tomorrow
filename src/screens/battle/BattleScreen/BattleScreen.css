@@ -83,7 +83,8 @@
   grid-area: foot;
   min-height: 56px;
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 0 10px;
   justify-content: center;
   align-items: center;
 }
@@ -99,7 +100,7 @@
   color: #ffd27a;
   pointer-events: none;
 }
-/* the speed and zoom sliders, the settings' native range input: a label, the slider, its value */
+/* the footer sliders: a label, the settings' native range input, its value */
 /* the whole label (padded to the footer's height) takes the wheel; the input is a tall box, so a press near the thin track still grabs it */
 .battle__slider {
   display: flex;
@@ -110,7 +111,7 @@
   cursor: pointer;
 }
 .battle__slider input {
-  width: 180px;
+  width: clamp(80px, 10vw, 180px);
   height: 36px;
   margin: 0;
   cursor: pointer;
