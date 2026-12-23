@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { loadTech } from "../../../game/tech/tech";
-import { journalText } from "../journalText";
+import { journalText } from "./journalText";
 import "./Journal.css";
 import { Text } from "../../../components/Text/Text";
 import { useT } from "../../../i18n/i18n";

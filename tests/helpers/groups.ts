@@ -24,7 +24,6 @@ export const TEST_GROUPS: Record<string, readonly string[]> = {
   constructor: ["tests/screens/constructor"],
   diplomacy: ["tests/screens/diplomacy"],
   economy: ["tests/screens/economy"],
-  journal: ["tests/screens/journal"],
   menu: ["tests/screens/menu"],
   starmap: ["tests/screens/starmap"],
   // Everything that is not a screen

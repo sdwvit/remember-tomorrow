@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createEngine, restoreEngine } from "../../../src/game/engine/index";
 import type { Command } from "../../../src/game/engine/types";
-import { kingEconomy } from "../../../tools/native-save/fixtures/king/kingEconomy";
+import { kingEconomy } from "../../helpers/kingEconomy";
 
 const king = readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"));
 

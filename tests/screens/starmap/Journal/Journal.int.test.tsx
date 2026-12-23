@@ -5,7 +5,7 @@ vi.hoisted(() => {
   globalThis.fetch = (async () => new Response("[]")) as typeof fetch;
 });
 import { render, screen, fireEvent, act } from "@testing-library/react";
-import { Journal } from "../../../../src/screens/journal/Journal/Journal";
+import { Journal } from "../../../../src/screens/starmap/Journal/Journal";
 import { game, useGame } from "../../../../src/app/state/store";
 import { host } from "../../../../src/host/host";
 import { mapState } from "../../../../src/screens/starmap/mapState";

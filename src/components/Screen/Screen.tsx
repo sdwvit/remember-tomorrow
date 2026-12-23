@@ -6,7 +6,7 @@ import { Tech } from "../../screens/economy/Tech/Tech";
 import { Diplomacy } from "../../screens/diplomacy/Diplomacy/Diplomacy";
 import { Economy } from "../../screens/economy/Economy/Economy";
 import { Constructor } from "../../screens/constructor/Constructor/Constructor";
-import { Journal } from "../../screens/journal/Journal/Journal";
+import { Journal } from "../../screens/starmap/Journal/Journal";
 import { GameOver } from "../../screens/menu/GameOver/GameOver";
 import { ScriptDialog } from "../../screens/diplomacy/ScriptDialog/ScriptDialog";
 import { BattleScreen } from "../../screens/battle/BattleScreen/BattleScreen";

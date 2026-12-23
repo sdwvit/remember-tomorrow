@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { loadPlanet, loadTables, type EconSnapshot } from "../../../../src/game/engine/economy/state";
-import { kingEconomy } from "../../../../tools/native-save/fixtures/king/kingEconomy";
+import { kingEconomy } from "../../../helpers/kingEconomy";
 import { tickEconomy } from "../../../../src/game/engine/economy/tick";
 import { PROJECT_ORDER_TYPE, SHIP_ORDER_TYPE } from "../../../../src/game/engine/economy/itemTypes";
 import { planetQueue } from "../../../../src/game/engine/economy/projects";

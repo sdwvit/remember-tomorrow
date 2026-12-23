@@ -1,0 +1,1 @@
+This folder is for custom ship designs. One file here serves as an example and can be consumed through import design button on constructor page / project view.

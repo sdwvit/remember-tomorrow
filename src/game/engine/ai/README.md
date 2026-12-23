@@ -5,7 +5,6 @@ Files: `createDesign.ts` (00406240), `designList.ts` (design list nodes, pickers
 
 ## State
 
-- `createDesign` replays 54 native trace calls (`native-save/fixtures/king/king_design_trace.json`); call 23 is a known difference (`it.fails`, see below).
 - `designs.ts`: `designFor` / `createDesignDirect` call `createDesign` through `designContext` (rng, body world, CreateEnv hooks, `scienceRace` = DAT_005b4517).
   The host must set `designContext.current` before the AI step; without it a missing design throws. `toShipDesign` maps the record (speed = +0x30 = `f30`).
 - `lazyDesignArgs` is the (type, sub) table of 00494df0. Type 0 sub >= 6 and type 5 sub >= 6 store past the 6 slots of the type (native layout, kept: sub comes from plan nodes / loops over 0..5 in all callers I checked, none can be shown to pass >= 6; revisit when plans.ts bounds `sub`).
@@ -17,7 +16,7 @@ Files: `createDesign.ts` (00406240), `designList.ts` (design list nodes, pickers
 - Percent rolls in the exe use the integer rand value; the C port feeds float BITS (RT_I bug). `CreateEnv.portFloatBitsQuirk` reproduces the port (tests only).
 - Node cost = -powerCons (generators +3000 supply, consumers negative); turret budget = generator potential at free cells + (-sum of list costs), per slot budget + turret powerCons.
 - Call 23 (type 4, race 3, trace taken from the C-port ELF): my 00404be0 in/out sequence equals native (822:33000, 543:12000, 507:9000) and the exe asm of the budget code matches, yet native allows one more
-  generator's worth (3000) of turret budget. Not in 00404be0. Likely port/trace-build difference; rand parity is no longer a goal (user decision 2026-12-13), so the test stays `it.fails`.
+  generator's worth (3000) of turret budget. Not in 00404be0. Likely port/trace-build difference.
 - Design id counter (DAT_005b4050), generation counter (DAT_00501328), build time (431620) and race name (422350) are CreateEnv hooks; the engine wires build time and race name (`engine/index.ts` designHooks).
 
 ## Open
@@ -72,7 +71,6 @@ New or touched code follows: names say what they do (address in one comment line
 - Seams: done = colonize 0042f850 (`economy/colonize.ts`), economy-built AI ships (`economy/shiporders.ts`: 004230e0 / 004234c0 / 004ae5b0), `killRace` 00434930 (`killrace.ts`; the diplomacy-screen re-seat is `seatedRace` in Diplomacy.tsx). `interactiveBattle` parks the player's fight in a slot (`../battle/pending.ts`): `engine.pendingBattle()` gives the session, the `battleResult` command applies the losses; AI-vs-AI fights stay the brief battle. Still open: script VM answers (rt-w1 binds them), `g.science.scientists` is not written by the economy, a new game fills no `g.designs` / `g.science`.
 - Oracle harness: `build/oracle/science_dump.py` runs the native Linux build, loads a save and dumps the science state at chosen steps (`science_save8.json`, `science_save8_runs.json`).
 - New game science: `newGameScienceModel()` (core sciences open for all empires, rest closed, no scientists) is installed by `engine/aiSetup.ts` for a new game; every economy month `setScientists` feeds `tables.prov[e].total` into `g.science.scientists`. The research queue `researchQueue` (0048bf50, every 0x30 ticks via wiring) grows points by the scientists, opens techs (0048a150; not native since 2026-12-21: no 7-run pause unless a race's `sciencePause` knob is set, a new tech ramps up over 6 runs instead, research efficiency falls above 500 scientists and the `researchRate` knob, 80/100/125% by skill, scales it — see engine/research.ts), counts new techs for design renewal and respreads scientists (0048bea0). Oracle: points grow by the scientist count at each run; scientist counts change when the economy rewrites them (checked on save8 dumps).
-- Science oracle: `science.oracle.test.ts` checks the model against build/oracle/science_save8.json (native Linux build, 6 dumps over 200 ticks; compact copy in tools/native-save/fixtures/king/science_oracle_save8.json): spread sums = effective counts, a consistent state stays unchanged, a rescale ends in the native totals, no unlock/pause in the window. Points (+0xb4) are not compared (element type undecoded).
 
 ## Fleet movement and the script world
 

@@ -78,7 +78,7 @@ const CORE_TECHS = ["MATHEMATICS", "PHYSICS", "BIOLOGY", "CHEMISTRY"];
 
 /**
  * The science state of a new game: every tech of the tree closed, no points, no scientists, except the four core sciences that are open for all empires
- * (checked against the native tick 0 dump, native-save/fixtures/king/king_techflags.json). The scientists come with the first economy tick (`setScientists`).
+ * (checked against the native tick 0 dump, king_techflags.json). The scientists come with the first economy tick (`setScientists`).
  */
 export function newGameScienceModel(tree: TreeJson = TECH_TREE): ScienceModel {
   const blank: ScienceState = {

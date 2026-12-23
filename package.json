@@ -14,7 +14,7 @@
     "test:constructor": "RT_TESTS=constructor vitest run",
     "test:diplomacy": "RT_TESTS=diplomacy vitest run",
     "test:economy": "RT_TESTS=economy vitest run",
-    "test:journal": "RT_TESTS=journal vitest run",
+    "test:journal": "vitest run tests/screens/starmap/Journal",
     "test:menu": "RT_TESTS=menu vitest run",
     "test:starmap": "RT_TESTS=starmap vitest run",
     "test:fast": "RT_TESTS=-engine,-host vitest run"

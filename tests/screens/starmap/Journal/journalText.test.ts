@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { journalText } from "../../../src/screens/journal/journalText";
-import { raceLabel } from "../../../src/i18n/raceLabel";
-import { tr } from "../../../src/i18n/i18n";
+import { journalText } from "../../../../src/screens/starmap/Journal/journalText";
+import { raceLabel } from "../../../../src/i18n/raceLabel";
+import { tr } from "../../../../src/i18n/i18n";
 
 const tt = (lang: "en" | "uk") => (s: string) => tr(lang, s);
 const row = (kind: number, args: string[], text = "РУССКИЙ ТЕКСТ") => ({

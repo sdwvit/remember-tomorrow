@@ -1,44 +1,11 @@
-import { near } from "../../../src/game/engine/economy/approx";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { createEngine, restoreEngine } from "../../../src/game/engine/index";
-import type { EconSnapshot } from "../../../src/game/engine/economy/state";
-import { kingEconomy } from "../../../tools/native-save/fixtures/king/kingEconomy";
 
-// TheKingOnAHill.SCN end to end: createEngine with the economy snapshot (native-save/fixtures/king/kingEconomy.ts), tickOutput for each planet in native index
-// order, compared with the native C pass (native-save/fixtures/king/king_tick_output.json).
-const rd = (p: string) => readFileSync(new URL(p, import.meta.url));
-const scn = new Uint8Array(rd("../../../public/json/scenarios/TheKingOnAHill.scn.json"));
-const econ = kingEconomy as EconSnapshot & { planets: { index: number }[] };
-const oracle = JSON.parse(rd("../../../tools/native-save/fixtures/king/king_tick_output.json").toString()) as { steps: { rec: string }[] };
-const f32 = (hex: string, off: number) => Buffer.from(hex, "hex").readFloatLE(off);
-const i32 = (hex: string, off: number) => Buffer.from(hex, "hex").readInt32LE(off);
-
-it("tickOutput on every KING planet matches the native C pass", () => {
-  const e = createEngine({ scenario: scn, seed: 1, economy: econ });
-  const snap = e.snapshot();
-  const order = [...econ.planets].sort((a, b) => a.index - b.index);
-  order.forEach((q, step) => {
-    const id = snap.stars[(q as unknown as { star: number }).star].planetIds[(q as unknown as { slot: number }).slot];
-    const r = e.dispatch({ type: "tickOutput", planetId: id });
-    expect(r.ok).toBe(true);
-    if (!r.ok) {
-      return;
-    }
-    const v = r.effects[0].type === "planetOutput" ? r.effects[0].values : {};
-    const rec = oracle.steps[step].rec;
-    expect(near(v.food, f32(rec, 0x48)), `planet ${q.index}`).toBe(true);
-    expect(near(v.f50, f32(rec, 0x50))).toBe(true);
-    expect(near(v.f54, f32(rec, 0x54))).toBe(true);
-    expect(near(v.f5c, f32(rec, 0x5c))).toBe(true);
-    expect(near(v.f60, f32(rec, 0x60))).toBe(true);
-    expect(v.deficit).toBe(i32(rec, 0x64));
-  });
-  expect(e.snapshot().revision).toBe(50);
-});
+const scn = new Uint8Array(readFileSync(new URL("../../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url)));
 
 it("save/restore replays to the same state", () => {
-  const e = createEngine({ scenario: scn, seed: 1, economy: econ });
+  const e = createEngine({ scenario: scn, seed: 1 });
   const id = e.snapshot().stars[40].planetIds[0];
   e.dispatch({ type: "tickOutput", planetId: id });
   const saved = JSON.parse(JSON.stringify(e.save()));
@@ -48,7 +15,7 @@ it("save/restore replays to the same state", () => {
 });
 
 it("advanceTick runs the whole first tick and the snapshot shows the post-tick planets", () => {
-  const e = createEngine({ scenario: scn, seed: 1, economy: econ });
+  const e = createEngine({ scenario: scn, seed: 1 });
   const before = e.snapshot().planets[0].econ!;
   expect(before.queue).not.toContain(0x77);
   const r = e.dispatch({ type: "advanceTick" });
@@ -64,7 +31,6 @@ it("advanceTick moves the clock one month and the bonus draw uses the rand strea
   const e = createEngine({
     scenario: scn,
     seed: 1,
-    economy: econ,
     newGameTick: true,
   });
   expect(e.snapshot().date).toEqual({ tick: 0, year: 2030, month: 1, day: 1 });

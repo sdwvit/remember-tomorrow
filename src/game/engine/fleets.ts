@@ -1,6 +1,6 @@
 import type { FleetInit } from "./types";
 
-// Later-game initial fleets from rt-w2's native dump (native-save/fixtures/king/king_fleets.json). New game has no fleets; use
+// Later-game initial fleets from rt-w2's native dump (king_fleets.json). New game has no fleets; use
 // fleetsFromDump(dump, "end") as createEngine({ fleets }) for dev/tests. Dump order is native (reverse creation), ids = array order.
 // Moving fleets: the dump has no destination, so they are in transit (starId null) from the star they were last at.
 type DumpShip = { design: number };
