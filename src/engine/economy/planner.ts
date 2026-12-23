@@ -379,12 +379,15 @@ export function planetIdle(p: EconPlanet, n: NeedTables, all: EconPlanet[], d: P
   } else {
     needed = needKind(n, all, d, e);
     if (
+      p.type !== 1 &&
       (needed !== 7 || count[7] >= p.kindCap(7)) &&
       underCap(p, ACADEMY_KIND) &&
       p.freeStock - 10 >= trunc(loVal(m, ACADEMY_KIND, e))
     ) {
-      // Training facilities come before further development and ship orders, after food needs.
-      kind = ACADEMY_KIND;
+      // Poor planets skip academies; rich and normal planets build up industry first (5 and 2 factories, respectively).
+      const factoryCap = p.kindCap(8);
+      const factoryTarget = Math.min(factoryCap, Math.max(1, factoryCap - 1));
+      return startKind(p, d, count[8] < factoryTarget ? 8 : ACADEMY_KIND);
     } else if (needed === -1 || I(0x7c + needed * 4) <= count[needed]) {
       if (I(0x98) <= count[7] || limit <= yields[5]) {
         if (0 < count[8] && e !== d.localEmpire && d.aiShipToBuild?.(p)) {

@@ -182,7 +182,12 @@ describe("planet buildings and the info panel", () => {
     }
     const academy = `kind:${ACADEMY_KIND}`;
     const lab = e.projectInfo!(id, `kind:${LABORATORY_KIND}`)!;
-    expect(e.projectInfo!(id, academy)).toMatchObject({ costs: lab.costs, months: lab.months });
+    expect(lab.output).toEqual({ heading: "Production", rates: [{ label: "Research", amount: expect.any(String) }] });
+    expect(e.projectInfo!(id, academy)).toMatchObject({
+      costs: lab.costs,
+      months: lab.months,
+      output: { heading: "Enables boarding troops and colonists", rates: [] },
+    });
     const workers = planet.freeStock;
     expect(e.dispatch({ type: "projectChoose", planetId: id, item: academy }).ok).toBe(true);
     expect(planet.freeStock).toBe(workers - lab.costs.find((c) => c.label === "Workers")!.amount);
@@ -203,17 +208,44 @@ describe("planet buildings and the info panel", () => {
     expect(saved.dispatch({ type: "buildingAction", planetId: id, kind: ACADEMY_KIND, action: "destroy" }).ok).toBe(true);
     expect(saved.projectMenu!(id).some((r) => r.id === academy)).toBe(true);
   });
-  it("automatically queues an academy after essential food and factory development", () => {
+  it.each([
+    { name: "rich", type: 0, factoryCap: 6, target: 5 },
+    { name: "normal", type: 2, factoryCap: 3, target: 2 },
+  ])("automatically queues an academy after $target factories on a $name planet", ({ type, factoryCap, target }) => {
     const { e, id, planet } = start(true);
     for (const row of e.planetQueue!(id)!.slice().reverse()) {
       expect(e.dispatch({ type: "cancelProject", planetId: id, index: row.index }).ok).toBe(true);
     }
-    for (const kind of [7, 8]) {
-      planet.setKindCap(kind, planet.items.filter((it) => it.type === kind).length);
-    }
+    planet.type = type;
+    planet.setKindCap(7, planet.items.filter((it) => it.type === 7).length);
+    planet.setKindCap(8, factoryCap);
+    const factory = planet.items.find((it) => it.type === 8)!;
+    planet.items = planet.items.filter((it) => it.type !== 8);
+    planet.items.push(...Array.from({ length: target - 1 }, () => ({ ...factory })));
+    planet.freeStock = 3000;
     expect(e.dispatch({ type: "projectChoose", planetId: id, item: "automate", choice: "automaton:1" }).ok).toBe(true);
     expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
+    const order = planet.items.find((it) => it.type === PROJECT_ORDER_TYPE + 8);
+    expect(order).toBeDefined();
+    expect(planet.items.some((it) => it.type === PROJECT_ORDER_TYPE + ACADEMY_KIND)).toBe(false);
+    order!.sub = []; // The factory has been fully paid; the next tick completes it.
+    expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
+    expect(planet.items.filter((it) => it.type === 8)).toHaveLength(target);
     expect(planet.items.some((it) => it.type === PROJECT_ORDER_TYPE + ACADEMY_KIND)).toBe(true);
+  });
+  it("skips automatic academy construction on poor planets", () => {
+    const { e, id, planet } = start(true);
+    for (const row of e.planetQueue!(id)!.slice().reverse()) {
+      expect(e.dispatch({ type: "cancelProject", planetId: id, index: row.index }).ok).toBe(true);
+    }
+    planet.type = 1;
+    planet.setKindCap(7, planet.items.filter((it) => it.type === 7).length);
+    planet.setKindCap(8, 1);
+    planet.freeStock = 3000;
+    expect(e.dispatch({ type: "projectChoose", planetId: id, item: "automate", choice: "automaton:1" }).ok).toBe(true);
+    expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
+    expect(planet.items.some((it) => it.type === PROJECT_ORDER_TYPE + ACADEMY_KIND)).toBe(false);
+    expect(e.planetQueue!(id)!.length).toBeGreaterThan(0);
   });
   it("lists built kinds and queued orders; a paid project shows up as a queued order", () => {
     const { e, id, planet } = start(true);

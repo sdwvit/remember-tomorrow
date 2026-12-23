@@ -11,10 +11,9 @@ import { assetUrl } from "../../../lib/assetUrl";
 import { shipSpinOf, shipSpinsReady } from "../../../lib/shipSpins";
 import { queueText } from "../../../lib/queueText";
 import { mapState } from "../../starmap/mapState";
-import { BUILDING_SPRITES, HUB_VIEW, HUB_VIEW_TOP } from "../../starmap/buildingSprites";
+import { BUILDING_SPRITES, HUB_VIEW_TOP } from "../../starmap/buildingSprites";
 import type { PlanetListColumn, PlanetListSort, ProjectItem } from "../../../engine";
 import { PLANET_TYPE } from "../../../engine/nativeWords";
-import { ACADEMY_KIND } from "../../../engine/economy/itemTypes";
 
 // Economy screen of one planet. Responsive CSS grid (no absolute positioning, no transform), frames drawn in CSS and inline SVG (no bitmap frame
 // art): left panel (planet name, date, resource table with gem icons), right column (four stats, three section buttons), the planet-type
@@ -133,20 +132,10 @@ const BuildingSpin = ({ slug }: { slug: string }) => {
     />
   );
 };
-// what the "Output:" number of a building kind is: a resource name (RES), or a word for the other kinds
-const PRODUCES: Record<number, string> = {
-  0: "Riidium",
-  1: "Plutonium",
-  2: "Metal",
-  3: "Organics",
-  6: "Research",
-  7: "Provisions",
-  8: "Production",
-};
-const BuildingStats = ({ kind, info }: { kind: number; info: NonNullable<ReturnType<typeof game.projectInfo>> }) => {
+const BuildingStats = ({ info }: { info: NonNullable<ReturnType<typeof game.projectInfo>> }) => {
   const t = useT();
   const stats: Row[] = [{ label: t("Time"), value: info.months ?? "–" }];
-  const yields: Row[] = [{ label: t(PRODUCES[kind] ?? "Output"), value: `+${info.production} ${t("/ month")}` }];
+  const yields: Row[] = info.output.rates.map((r) => ({ label: t(r.label), value: `+${r.amount} ${t("/ month")}` }));
   const costs: Row[] = info.costs.map((c) => ({
     label: t(c.label),
     value: c.amount,
@@ -155,14 +144,8 @@ const BuildingStats = ({ kind, info }: { kind: number; info: NonNullable<ReturnT
     <div className="shipprev__stats">
       {/* the ship preview's longest label sets its first column: the same width here, so the values line up as there */}
       <Cells rows={stats} stat ruler={t("Colony modules")} />
-      {kind === ACADEMY_KIND ? (
-        <span className="shipprev__costhead">{t("Enables boarding troops and colonists")}</span>
-      ) : (
-        <>
-          <span className="shipprev__costhead">{t("Production")}</span>
-          <Cells rows={yields} />
-        </>
-      )}
+      <span className="shipprev__costhead">{t(info.output.heading)}</span>
+      <Cells rows={yields} />
       <span className="shipprev__costhead">{t("Cost")}</span>
       <Cells rows={costs} />
     </div>
@@ -387,10 +370,9 @@ export const Economy = () => {
       ],
     }));
   };
-  const projInfo = pid !== null && projSel ? (void rev, game.projectInfo(pid, projSel)) : null;
+  const projInfo = pid !== null && projSel ? game.projectInfo(pid, projSel) : null;
   const projSprite = BUILDING_SPRITES.find((s) => `kind:${s.kind}` === projSel);
   const projSlug = projSprite?.slug;
-  const projKind = projSprite?.kind ?? -1;
   const buildings = useMemo(() => (pid === null ? null : game.planetBuildings(pid)), [pid, rev, systems]);
   const built = (kind: number) => buildings?.buildings.find((b) => b.kind === kind);
   const hasBuilt = (kind: number) => (built(kind)?.built ?? 0) > 0; // a sprite is drawn only for a finished building (native 00428290); a queued order has none
@@ -770,7 +752,7 @@ export const Economy = () => {
               footer={
                 <div className="shipprev__view">
                   <BuildingSpin slug={projSlug} />
-                  <BuildingStats kind={projKind} info={projInfo} />
+                  <BuildingStats info={projInfo} />
                 </div>
               }
             />

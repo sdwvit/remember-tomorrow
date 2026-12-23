@@ -23,7 +23,7 @@ import {
   PROJECT_KINDS,
   SHIP,
 } from "../nativeWords";
-import { isShipOrderType, LABORATORY_KIND, PROJECT_ORDER_TYPE } from "./itemTypes";
+import { ACADEMY_KIND, isShipOrderType, LABORATORY_KIND, PROJECT_ORDER_TYPE } from "./itemTypes";
 
 export type ProjectItem = {
   id: string;
@@ -198,10 +198,20 @@ export const BUILDING_NAMES = [...PROJECT_KINDS, COLONY_COMPLEX] as const;
 const workOf = (p: EconPlanet, kind: number, d: PlannerData): number =>
   d.tables.work[d.tables.loIdx[kind + p.empire * PER_EMPIRE] * PER_LI + kind];
 
+const PRODUCES: Record<number, string> = {
+  0: "Riidium",
+  1: "Plutonium",
+  2: "Metal",
+  3: "Organics",
+  6: "Research",
+  7: "Provisions",
+  8: "Production",
+};
+
 export type ProjectInfo = {
   name: string;
-  /** "Output:": what the finished building yields (the laboratory shows a decimal number, 004291a0). */
-  production: string;
+  /** The finished building's benefit and any monthly output (the laboratory shows a decimal number, 004291a0). */
+  output: { heading: string; rates: { label: string; amount: string }[] };
   /** "Time:": months the planet needs for it (00427c10); null while the planet produces nothing. */
   months: number | null;
   /** "Construction cost:": the non-zero resource lines in table order. */
@@ -234,7 +244,10 @@ export const projectInfo = (p: EconPlanet, d: PlannerData, item: string): Projec
   }
   return {
     name: BUILDING_NAMES[k],
-    production,
+    output:
+      k === ACADEMY_KIND
+        ? { heading: "Enables boarding troops and colonists", rates: [] }
+        : { heading: "Production", rates: [{ label: PRODUCES[k] ?? "Output", amount: production }] },
     months: f54 > 0 ? Math.trunc((unpaidProduction(p) + Math.trunc(workOf(p, k, d))) / f54 + 1) : null,
     costs,
   };

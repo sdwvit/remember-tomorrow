@@ -188,19 +188,18 @@ describe("Economy screen", () => {
     await u.click(row);
     expect(cancel).toHaveBeenCalledWith(7, 0);
   });
-  it("shows the completed academy above the laboratory", () => {
+  it("shows the completed academy at its specified grid position", () => {
     vi.spyOn(game, "planetBuildings").mockReturnValue({
       buildings: [
-        { kind: 6, label: "Laboratory", built: 1, queued: [] },
         { kind: 10, label: "Academy", built: 1, queued: [] },
       ],
       shipOrders: [],
     });
     render(<Economy />);
     const academy = screen.getByRole("button", { name: "Academy" });
-    const lab = screen.getByRole("button", { name: "Laboratory" });
     expect(academy.style.backgroundImage).toContain("academy.png");
-    expect(parseInt(academy.style.gridRow) + 86).toBeLessThan(parseInt(lab.style.gridRow));
+    expect(academy.style.gridRow).toBe("200 / span 84");
+    expect(academy.style.gridColumn).toBe("405 / span 118");
   });
   it("a building sprite opens its window with the engine's rows; Information shows the text, Destroy runs the action", async () => {
     vi.spyOn(game, "planetBuildings").mockReturnValue({
