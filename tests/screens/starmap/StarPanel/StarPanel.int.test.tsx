@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StarPanel, leaderSrc } from "../../../../src/screens/starmap/StarPanel/StarPanel";
-import { useGame, type StarSystem } from "../../../../src/app/store";
-import type { PlanetEconView } from "../../../../src/engine";
+import { useGame, type StarSystem } from "../../../../src/app/state/store";
+import type { PlanetEconView } from "../../../../src/game/engine";
 
 const econ = (o: Partial<PlanetEconView>): PlanetEconView => ({
   empire: 6,
@@ -118,6 +118,19 @@ describe("StarPanel", () => {
       e.style.getPropertyValue("--frames"),
     );
     expect(f).toEqual(["32", "31"]);
+  });
+  it("cycles through all five normal planet sprites by planet id", () => {
+    render(
+      <StarPanel
+        system={{
+          ...enemy,
+          planetList: Array.from({ length: 6 }, (_, id) => ({ type: "Normal", id, n: 1, owner: "Urgans", home: false })),
+        }}
+        playerRace="Земляне"
+      />,
+    );
+    const movies = [...document.querySelectorAll<HTMLElement>(".starpanel__sphere")].map((el) => el.dataset.movie);
+    expect(movies).toEqual(["4", "1", "0", "2", "6", "4"]);
   });
 });
 

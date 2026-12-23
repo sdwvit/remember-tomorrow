@@ -1,4 +1,4 @@
-import { GroupKind, GroupState, type ShipDesign, type ShipGroup } from "../../src/engine/ai/model";
+import { GroupKind, GroupState, type ShipDesign, type ShipGroup } from "../../src/game/engine/ai/model";
 
 /** A complete synthetic design. Override the fields that matter to the test; optional stats are left unset. */
 export const makeShipDesign = (overrides: Partial<ShipDesign> = {}): ShipDesign => ({

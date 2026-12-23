@@ -1,4 +1,4 @@
-import { assetUrl } from "../lib/assetUrl";
+import { assetUrl } from "./assetUrl";
 // Startup probe: are the resources reachable? The manifest of a prepared folder, or a key asset served by the dev server (public/).
 const KEY_ASSET = assetUrl("/ui/common/plates/normal.png");
 

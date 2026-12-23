@@ -2,18 +2,18 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, ty
 import "./Economy.css";
 import { ListWindow } from "../../../components/ListWindow/ListWindow";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { useT } from "../../../lib/i18n";
-import { game, useGame } from "../../../app/store";
+import { useT } from "../../../i18n/i18n";
+import { game, useGame } from "../../../app/state/store";
 import { GameClock } from "../../../components/GameClock/GameClock";
-import { listDesigns } from "../../../game/designStore";
-import { loadDesignData, type DesignData } from "../../../game/designData";
-import { assetUrl } from "../../../lib/assetUrl";
-import { shipSpinOf, shipSpinsReady } from "../../../lib/shipSpins";
-import { queueText } from "../../../lib/queueText";
+import { listDesigns } from "../../../game/ships/designStore";
+import { loadDesignData, type DesignData } from "../../../game/ships/designData";
+import { assetUrl } from "../../../resources/assetUrl";
+import { shipSpinOf, shipSpinsReady } from "../shipSpins";
+import { queueText } from "../../../i18n/queueText";
 import { mapState } from "../../starmap/mapState";
 import { BUILDING_SPRITES, HUB_VIEW_TOP } from "../../starmap/buildingSprites";
-import type { PlanetListColumn, PlanetListSort, ProjectItem } from "../../../engine";
-import { PLANET_TYPE } from "../../../engine/nativeWords";
+import type { PlanetListColumn, PlanetListSort, ProjectItem } from "../../../game/engine";
+import { PLANET_TYPE } from "../../../game/engine/nativeWords";
 
 // Economy screen of one planet. Responsive CSS grid (no absolute positioning, no transform), frames drawn in CSS and inline SVG (no bitmap frame
 // art): left panel (planet name, date, resource table with gem icons), right column (four stats, three section buttons), the planet-type

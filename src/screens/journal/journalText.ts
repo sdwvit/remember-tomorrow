@@ -1,5 +1,5 @@
-import { tr } from "../../lib/i18n";
-import { raceLabel } from "../../lib/raceLabel";
+import { tr } from "../../i18n/i18n";
+import { raceLabel } from "../../i18n/raceLabel";
 
 // The text of a journal row in the UI language. The engine posts the finished English line plus its arguments (star / building / race names, tech id);
 // the line is rebuilt here from the kind and the arguments. Templates are ui.* entries of json/lang/uk.json keyed by the English line, {0} / {1} = the arguments.

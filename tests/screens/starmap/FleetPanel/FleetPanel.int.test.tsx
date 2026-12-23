@@ -1,0 +1,40 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { FleetPanel, compositionKey } from "../../../../src/screens/starmap/FleetPanel/FleetPanel";
+
+describe("FleetPanel", () => {
+  const f = {
+    id: 1,
+    owner: "Gavaks",
+    starId: 1,
+    destStarId: null,
+    name: "Earth Interceptor",
+    shipCount: 49,
+    ships: [
+      { class: 0, count: 1 },
+      { class: 2, count: 7 },
+    ],
+    x: 0,
+    y: 0,
+    z: 0,
+  };
+  it("own fleet", () => {
+    render(<FleetPanel f={f} own model="Small2" speed={24} />);
+    expect(screen.getByText("Fleet Earth Interceptor")).toBeTruthy();
+    expect(screen.getByText("49")).toBeTruthy();
+    expect(screen.getByText('Model "Small2" x49')).toBeTruthy();
+    expect(screen.getByText("Speed 24")).toBeTruthy();
+  });
+  it("enemy fleet is vague", () => {
+    render(<FleetPanel f={f} own={false} />);
+    expect(screen.getByText("Gavak fleet.")).toBeTruthy();
+    expect(
+      screen.getByText("The fleet does not respond to the request"),
+    ).toBeTruthy();
+    expect(screen.getByText("One combat satellite")).toBeTruthy();
+    expect(screen.getByText("Several small ships")).toBeTruthy();
+    expect(compositionKey(3, 16)).toBe("A great many large ships");
+    expect(compositionKey(2, 15)).toBe("Many small ships");
+    expect(compositionKey(0, 5)).toBe("Many combat satellites");
+  });
+});

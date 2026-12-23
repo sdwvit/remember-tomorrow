@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import "./CustomDifficulty.css";
-import { Checkbox } from "../../../ui/Checkbox";
-import { Text } from "../../../ui/Text";
+import { Checkbox } from "../../../components/Checkbox/Checkbox";
+import { Text } from "../../../components/Text/Text";
 import { Constructor, type DesignEdit } from "../../constructor/Constructor/Constructor";
-import { designStats } from "../../../engine/ai/designeditor";
-import type { AiDesigns } from "../../../engine";
-import type { RaceDesignRow } from "../../../engine";
+import { designStats } from "../../../game/engine/ai/designeditor";
+import type { AiDesigns } from "../../../game/engine";
+import type { RaceDesignRow } from "../../../game/engine";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { useT } from "../../../lib/i18n";
-import { game } from "../../../app/store";
-import type { AiSetupPreview } from "../../../engine/preview";
-import type { AiTuning } from "../../../engine";
-import type { AiTuningKey, AiTuningValues } from "../../../engine";
+import { useT } from "../../../i18n/i18n";
+import { game } from "../../../app/state/store";
+import type { AiSetupPreview } from "../../../game/engine/preview";
+import type { AiTuning } from "../../../game/engine";
+import type { AiTuningKey, AiTuningValues } from "../../../game/engine";
 
 // Custom difficulty (Shift+click on a difficulty in the main menu): the AI parameters of each race and the designs the races start with, edited before the new game.
 // The values start from the chosen difficulty; only the ones the player changed are sent to the engine (aiTuning), so the rest keep the native defaults.

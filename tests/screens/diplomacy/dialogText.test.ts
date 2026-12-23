@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tr } from "../../../src/lib/i18n";
+import { tr } from "../../../src/i18n/i18n";
 import EN from "../../../public/json/lang/en.json";
 import UK from "../../../public/json/lang/uk.json";
 

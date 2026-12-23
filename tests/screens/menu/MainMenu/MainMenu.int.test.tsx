@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MainMenu, menuScale } from "../../../../src/screens/menu/MainMenu/MainMenu";
-import { game, useGame } from "../../../../src/app/store";
+import { game, useGame } from "../../../../src/app/state/store";
 import { host } from "../../../../src/host/host";
 
 // The rows the dev server returns for game/SCENARIO (shape: file, ru, en, races).

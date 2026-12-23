@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import "./GameClock.css";
-import { useT } from "../../lib/i18n";
-import { dateParts } from "../TimeWidget/TimeWidget";
-import { game, useGame } from "../../app/store";
-import { stepsPerSecond } from "../../engine/types";
+import { useT } from "../../i18n/i18n";
+import { dateParts } from "../../i18n/dateParts";
+import { game, useGame } from "../../app/state/store";
+import { stepsPerSecond } from "../../game/engine/types";
 
 // The game date as a readout; a click pauses and resumes the clock. One component for every in-game screen: the Economy screen puts it in its
-// own time plate, Screen.tsx floats it in the corner of the screens without a clock of their own (the star map has the full TimeWidget).
+// own time plate, Screen.tsx floats it in the corner of the screens without a clock of their own (the star map has its own StarMapClock).
 export const GameClock = ({ spaceToggles = false }: { spaceToggles?: boolean }) => {
   const t = useT();
   const date = useGame((g) => g.date);

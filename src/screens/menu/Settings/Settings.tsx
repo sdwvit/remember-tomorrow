@@ -1,12 +1,12 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import "./Settings.css";
-import { Text } from "../../../ui/Text";
+import { Text } from "../../../components/Text/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { useT } from "../../../lib/i18n";
+import { useT } from "../../../i18n/i18n";
 import { MapPreview } from "../../starmap/MapPreview/MapPreview";
 import { BattlePreview } from "../../battle/BattlePreview/BattlePreview";
-import { NOTIFICATIONS } from "../../../engine/ai/messages";
-import { useGame, game, BG_COUNT, type Settings as S } from "../../../app/store";
+import { NOTIFICATIONS } from "../../../game/engine/ai/messages";
+import { useGame, game, BG_COUNT, type Settings as S } from "../../../app/state/store";
 
 // Every F10 setting of the game, same four categories and rows as modules/options/options.c.
 type Opt = { v: number | boolean; label: string };

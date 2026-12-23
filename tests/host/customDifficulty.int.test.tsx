@@ -23,8 +23,8 @@ import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
 import { createHost } from "../../src/host/host";
 import { MainMenu } from "../../src/screens/menu/MainMenu/MainMenu";
-import { game, useGame } from "../../src/app/store";
-import * as realPersist from "../../src/app/persist";
+import { game, useGame } from "../../src/app/state/store";
+import * as realPersist from "../../src/app/state/persist";
 
 const bytes = readFileSync(
   resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"),

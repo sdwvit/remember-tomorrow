@@ -25,8 +25,8 @@ import { IDBFactory } from "fake-indexeddb";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Screen } from "../../../src/components/Screen/Screen";
 import { createHost } from "../../../src/host/host";
-import { useGame } from "../../../src/app/store";
-import * as realPersist from "../../../src/app/persist";
+import { useGame } from "../../../src/app/state/store";
+import * as realPersist from "../../../src/app/state/persist";
 import { mapScene, rightClickStar } from "../../helpers/starMap";
 
 // A game where the player owns no planet at all (a new game with 0 owned planets): the real TheKingOnAHill.SCN stars, the player race is one nobody has.

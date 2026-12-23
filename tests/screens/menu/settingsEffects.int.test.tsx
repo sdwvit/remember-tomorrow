@@ -21,7 +21,7 @@ vi.hoisted(() => {
 });
 import { act, render } from "@testing-library/react";
 import { Screen } from "../../../src/components/Screen/Screen";
-import { useGame, game } from "../../../src/app/store";
+import { useGame, game } from "../../../src/app/state/store";
 import { mapScene, mapStar } from "../../helpers/starMap";
 import { bgDim, depthIndex, dimFactor, laneWidth, liftColor, shadeColor } from "../../../src/screens/starmap/mapStyle";
 

@@ -1,5 +1,5 @@
 import { hpBarLayout, livePings, pingOf, PING_MS, strength, strengthBars } from "../../../src/screens/battle/battleField";
-import { bodyOf, radiusOf, setFor } from "../../../src/lib/hullSprites";
+import { bodyOf, radiusOf, setFor } from "../../../src/screens/battle/hullSprites";
 import { describe, expect, it } from "vitest";
 import {
   drawField,
@@ -22,7 +22,7 @@ import {
   SPRITE_S_MAX,
 } from "../../../src/screens/battle/battleField";
 import { stubBattle } from "../../helpers/stubBattle";
-import type { BattleView } from "../../../src/engine/battle/types";
+import type { BattleView } from "../../../src/game/engine/battle/types";
 
 const view = (): BattleView => stubBattle().view();
 const pr = (v: BattleView, w = 1000, h = 600) => projection(homeCam(v.arena), w, h, v.arena);

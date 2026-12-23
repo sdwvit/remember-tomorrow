@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { BattleShip, BattleView } from "../../../src/engine/battle/types";
-import { tr, ukOf } from "../../../src/lib/i18n";
+import type { BattleShip, BattleView } from "../../../src/game/engine/battle/types";
+import { tr, ukOf } from "../../../src/i18n/i18n";
 import { stubBattle } from "../../helpers/stubBattle";
 import { cardTooltip, commandCard, RETREAT_CONFIRM_MSG, type CardPage } from "../../../src/screens/battle/commandCard";
 

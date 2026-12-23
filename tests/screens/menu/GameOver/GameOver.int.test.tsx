@@ -26,7 +26,7 @@ vi.mock("../../../../src/audio", async (orig) => ({
 }));
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { Screen } from "../../../../src/components/Screen/Screen";
-import { useGame } from "../../../../src/app/store";
+import { useGame } from "../../../../src/app/state/store";
 import { host } from "../../../../src/host/host";
 import { setGameOverMusic } from "../../../../src/audio";
 

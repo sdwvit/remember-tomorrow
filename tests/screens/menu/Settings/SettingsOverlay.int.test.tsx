@@ -23,7 +23,7 @@ import { readFileSync } from "node:fs";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Screen } from "../../../../src/components/Screen/Screen";
-import { useGame, game } from "../../../../src/app/store";
+import { useGame, game } from "../../../../src/app/state/store";
 import { mapScene } from "../../../helpers/starMap";
 
 const S = (id: number) => ({

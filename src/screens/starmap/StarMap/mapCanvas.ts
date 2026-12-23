@@ -1,5 +1,5 @@
-import { stars as skyStars } from "../../../ui/starmap_stars";
-import { assetUrl } from "../../../lib/assetUrl";
+import { stars as skyStars } from "../../../components/Starfield/starmap_stars";
+import { assetUrl } from "../../../resources/assetUrl";
 
 // The star map is drawn on one canvas: backdrop picture, vanilla starfield, tunnels, stars with their owner marks and names, fleets,
 // the rubber band and the transfer icon. StarMap builds a Scene (plain data, viewport pixels) on every render; drawScene paints it and hitAt picks from it.

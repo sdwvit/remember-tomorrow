@@ -1,8 +1,8 @@
 import "./ScriptDialog.css";
-import { Text } from "../../../ui/Text";
+import { Text } from "../../../components/Text/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { useT } from "../../../lib/i18n";
-import { useGame, game } from "../../../app/store";
+import { useT } from "../../../i18n/i18n";
+import { useGame, game } from "../../../app/state/store";
 
 const optionHeight = (label: string) => 44 + 20 * (Math.ceil(label.length / 46) - 1); // the label wraps (ScriptDialog.css), about 42 characters a line
 

@@ -1,6 +1,6 @@
-import { assetUrl } from "../../lib/assetUrl";
-import type { BattleEffect, BattleProjectile, Vec2 } from "../../engine/battle/types";
-import { NATIVE_FRAMES_PER_TICK } from "../../engine/battle/sim";
+import { assetUrl } from "../../resources/assetUrl";
+import type { BattleEffect, BattleProjectile, Vec2 } from "../../game/engine/battle/types";
+import { NATIVE_FRAMES_PER_TICK } from "../../game/engine/battle/sim";
 
 // Projectiles, explosions and shield flashes drawn the way the original draws them (Allegro primitives; only explosions are sprites).
 // The numbers come from public/json/battle/shots/manifest.json (tools/assets/web_battle_shots.py in the RE project), which also documents each routine:

@@ -7,8 +7,8 @@ vi.hoisted(() => {
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHost, RACE_NAME } from "../../src/host/host";
-import { parseScenarioFull } from "../../src/game/scenarioFull";
-import { useGame } from "../../src/app/store";
+import { parseScenarioFull } from "../../src/game/scenarios/scenarioFull";
+import { useGame } from "../../src/app/state/store";
 
 const DIR = resolve(__dirname, "../../public/json/scenarios");
 const FILES = readdirSync(DIR)
@@ -158,7 +158,7 @@ describe("all shipped scenarios", () => {
 
 describe("explored by the player's faction", () => {
   it("KING: explored stars are exactly those whose visited list holds the player's race; the race names match", async () => {
-    const { parseScenarioFull } = await import("../../src/game/scenarioFull");
+    const { parseScenarioFull } = await import("../../src/game/scenarios/scenarioFull");
     const { readFileSync } = await import("node:fs");
     const { toSystems } = await import("../../src/host/host");
     const bytes = new Uint8Array(

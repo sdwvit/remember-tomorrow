@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import "./Diplomacy.css";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { Text } from "../../../ui/Text";
-import { ProgressSlider } from "../../../ui/ProgressSlider";
-import { Starfield } from "../../../ui/Starfield";
-import { ScrollBox } from "../../../ui/ScrollBox";
-import { useT } from "../../../lib/i18n";
-import { game, useGame } from "../../../app/store";
-import { tr } from "../../../lib/i18n";
+import { Text } from "../../../components/Text/Text";
+import { ProgressSlider } from "../../../components/ProgressSlider/ProgressSlider";
+import { Starfield } from "../../../components/Starfield/Starfield";
+import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
+import { useT } from "../../../i18n/i18n";
+import { game, useGame } from "../../../app/state/store";
+import { tr } from "../../../i18n/i18n";
 import { useMusic } from "../../../audio";
 import { raceTrack } from "../../../audio/tracks";
-import { slotOfName, RACES } from "../../../engine/races";
-import type { DialogView } from "../../../engine";
+import { slotOfName, RACES } from "../../../game/engine/races";
+import type { DialogView } from "../../../game/engine";
 import {
   BAND_LABEL,
   STATUS_LABEL,
@@ -21,9 +21,9 @@ import {
   raceDescription,
   paragraphs,
   type RaceTexts,
-} from "../../../game/diplomacy";
-import type { DiplomacyEntry } from "../../../engine/diplomacy";
-import { assetUrl } from "../../../lib/assetUrl";
+} from "../../../game/diplomacy/diplomacy";
+import type { DiplomacyEntry } from "../../../game/engine/diplomacy";
+import { assetUrl } from "../../../resources/assetUrl";
 
 // What the partnership level gives, in the words of the treaty dialog (rtq rule #104): 1 early-warning data, 2 refuelling (004aadd0), 3 and up repair as well.
 const AGREEMENT_LABEL = ["None", "Early-warning data", "Refuels your ships", "Repairs and refuels your ships"];

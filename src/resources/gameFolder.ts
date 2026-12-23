@@ -1,6 +1,6 @@
-import { scenarioRow } from "../game/scenario";
-import { assetUrl } from "../lib/assetUrl";
-import { parseLang, parseTech } from "../game/tech";
+import { scenarioRow } from "../game/scenarios/scenario";
+import { assetUrl } from "./assetUrl";
+import { parseLang, parseTech } from "../game/tech/tech";
 import type { ResourceSource } from "./source";
 
 const ci = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();

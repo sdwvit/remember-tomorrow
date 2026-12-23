@@ -9,19 +9,19 @@ import {
 import { AgGridReact } from "ag-grid-react";
 import { GRID_MODULES, gridTheme, ROW_H, tableOptions } from "../../../components/ListWindow/gridConfig";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { Text } from "../../../ui/Text";
-import { useT } from "../../../lib/i18n";
-import { useGame } from "../../../app/store";
-import { RACES } from "../../../engine/races";
-import { BODY_TYPE_NAMES } from "../../../game/hulls";
-import { NATIVE_FPS, widthOf } from "../../../engine/battle/sim";
+import { Text } from "../../../components/Text/Text";
+import { useT } from "../../../i18n/i18n";
+import { useGame } from "../../../app/state/store";
+import { RACES } from "../../../game/engine/races";
+import { BODY_TYPE_NAMES } from "../../../game/ships/hulls";
+import { NATIVE_FPS, widthOf } from "../../../game/engine/battle/sim";
 import type {
   BattleProjectile,
   BattleResult,
   BattleShip,
   BattleShipStats,
   BattleView,
-} from "../../../engine/battle/types";
+} from "../../../game/engine/battle/types";
 import { Thumb } from "../BattlePanel/BattlePanel";
 import { leaderSrc } from "../../starmap/StarPanel/StarPanel";
 import "./BattleReport.css";

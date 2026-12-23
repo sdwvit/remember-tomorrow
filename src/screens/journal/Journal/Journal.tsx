@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { loadTech } from "../../../game/tech";
+import { loadTech } from "../../../game/tech/tech";
 import { journalText } from "../journalText";
 import "./Journal.css";
-import { Text } from "../../../ui/Text";
-import { useT } from "../../../lib/i18n";
-import { useGame, game } from "../../../app/store";
+import { Text } from "../../../components/Text/Text";
+import { useT } from "../../../i18n/i18n";
+import { useGame, game } from "../../../app/state/store";
 
 // The message journal (native EventsMonitor): every event the game posted, oldest first, new ones at the bottom, the list scrolls (about 10 rows visible); a click on an entry with a star or a fleet goes to it on the star map.
 // Plain placeholder layout. Key J toggles it on the star map.

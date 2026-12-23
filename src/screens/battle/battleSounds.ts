@@ -7,9 +7,9 @@
 //    stopped and started again), else the slot sounding farthest away if farther than the new one; else it is not played. A slot that ended keeps its
 //    place and distance (only a slot dropped by the follow is free again).
 //  - follow (0046a5f0, every frame): a slot still sounding is placed again from the camera; below gain 3 or panned outside 2..249 it is stopped and freed.
-import { assetUrl } from "../../lib/assetUrl";
-import { delta } from "../../engine/battle/ship";
-import type { BattleSound } from "../../engine/battle/types";
+import { assetUrl } from "../../resources/assetUrl";
+import { delta } from "../../game/engine/battle/ship";
+import type { BattleSound } from "../../game/engine/battle/types";
 import type { SfxVoice } from "../../audio/player";
 import { toScreen, type Proj } from "./battleField";
 

@@ -1,0 +1,281 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { createEngine } from "../../../src/game/engine/index";
+import { fleetMenuItems } from "../../../src/game/engine/ai/playerorders";
+import { createFleet, moveToTransit } from "../../../src/game/engine/ai/fleetops";
+import type { ShipGroup } from "../../../src/game/engine/ai/model";
+
+const scenario = () =>
+  new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")));
+
+const ship = (owner: number, sizeIndex: number): ShipGroup => ({
+  kind: 1,
+  state: 0,
+  target: null,
+  owner,
+  design: {
+    id: sizeIndex,
+    name: `Test hull ${sizeIndex}`,
+    sizeIndex,
+    shipClass: sizeIndex >= 4 ? 2 : 1,
+    health: 50,
+    attack: 1,
+    defence: 1,
+    invasionModules: 2,
+    colonyModules: 2,
+    capacity: 0,
+    costs: [0, 0, 0, 0, 0],
+    speed: 3,
+    range: 100,
+    refs: 1,
+  },
+  count: 30,
+  modules: 1,
+  descent: 1,
+  range: 42,
+  loaded: 0,
+  children: [],
+});
+
+describe("break down fleet", () => {
+  it.each([{ sizes: [4, 4, 8] }, { sizes: [0, 3, 4, 8] }, { sizes: [3, 4] }])(
+    "separates eligible ships in $sizes",
+    ({ sizes }) => {
+      const e = createEngine({ scenario: scenario(), seed: 3, ai: true, playerRace: "Humans" });
+      const g = e.debugGalaxy!()!;
+      const star = g.stars[0];
+      const groups = sizes.map((size) => ship(g.player, size));
+      const carrier = groups.find((group) => group.design.sizeIndex >= 4)!;
+      carrier.children.push(ship(g.player, 0));
+      const f = createFleet(g, groups, star);
+      const before = new Set(g.fleets.filter((fleet) => fleet !== f));
+      const expectedRemaining = groups.filter((group) => group.design.sizeIndex < 4);
+      if (expectedRemaining.length === 0) {
+        expectedRemaining.push(groups[0]);
+      }
+
+      expect(e.fleetMenu!(f.id)).toContain("breakDownFleet");
+      expect(e.dispatch({ type: "fleetOrder", fleetId: f.id, order: "breakDownFleet" }).ok).toBe(true);
+      expect(f.groups).toEqual(expectedRemaining);
+      const separated = g.fleets.filter((fleet) => !before.has(fleet) && fleet !== f);
+      expect(separated).toHaveLength(groups.length - expectedRemaining.length);
+      for (const group of groups) {
+        const member = [f, ...separated].find((fleet) => fleet.groups.includes(group))!;
+        expect(member.star).toBe(star);
+        expect(star.fleets).toContain(member);
+        expect(member.owners).toEqual(new Set([g.player]));
+        expect(group.range).toBe(42);
+        expect(group.count).toBe(30);
+        expect(group.modules).toBe(1);
+        expect(group.descent).toBe(1);
+        expect(group.design.refs).toBe(1);
+        if (group.design.sizeIndex >= 4) {
+          expect(member.groups).toEqual([group]);
+        }
+        expect(e.fleetMenu!(member.id)).not.toContain("breakDownFleet");
+        expect(e.snapshot().fleets.find((fleet) => fleet.id === member.id)?.shipCount).toBe(member.groups.length);
+      }
+      expect(carrier.children).toHaveLength(1);
+      expect(new Set([f, ...separated].map((fleet) => fleet.id)).size).toBe(separated.length + 1);
+    },
+  );
+
+  it("refuses single ships, small craft, foreign fleets and fleets in transit", () => {
+    const e = createEngine({ scenario: scenario(), seed: 3, ai: true, playerRace: "Humans" });
+    const g = e.debugGalaxy!()!;
+    const star = g.stars[0];
+    const foe = (g.player + 1) % 9;
+    const single = createFleet(g, [ship(g.player, 4)], star);
+    const small = createFleet(g, [ship(g.player, 0), ship(g.player, 3)], star);
+    const foreign = createFleet(g, [ship(foe, 4), ship(foe, 8)], star);
+    const moving = createFleet(g, [ship(g.player, 4), ship(g.player, 8)], star);
+    moveToTransit(moving);
+    moving.route = [star.links[0].star];
+    const transit = createFleet(g, [ship(g.player, 4), ship(g.player, 8)], star);
+    moveToTransit(transit);
+    const before = g.fleets.slice();
+    for (const f of [single, small, foreign, moving, transit]) {
+      const groups = f.groups.slice();
+      expect(e.fleetMenu!(f.id)).not.toContain("breakDownFleet");
+      expect(e.dispatch({ type: "fleetOrder", fleetId: f.id, order: "breakDownFleet" }).ok).toBe(false);
+      expect(f.groups).toEqual(groups);
+    }
+    expect(g.fleets).toEqual(before);
+  });
+});
+
+describe("fleetOrder command", () => {
+  it("is refused without the AI galaxy", () => {
+    const e = createEngine({ scenario: scenario(), seed: 1 });
+    const r = e.dispatch({
+      type: "fleetOrder",
+      fleetId: 0,
+      order: "cancelRoute",
+    });
+    expect(r.ok).toBe(false);
+  });
+  it("routes a player fleet, shows it moving, and cancels it", () => {
+    const e = createEngine({ scenario: scenario(), seed: 1, ai: true });
+    const g = e.debugGalaxy!()!;
+    const fleet = g.fleets.find((f) => f.owner === g.player && f.route.length === 0 && f.star);
+    if (!fleet) {
+      return;
+    } // KING starts without a player fleet
+    const target = fleet.star!.links[0].star;
+    expect(fleetMenuItems(g, fleet)).toContain("route");
+    const r = e.dispatch({
+      type: "fleetOrder",
+      fleetId: fleet.id,
+      order: "route",
+      starId: target.id,
+    });
+    if (!r.ok) {
+      return;
+    } // out of range of this fleet
+    expect(fleet.route.length).toBeGreaterThan(0);
+    expect(e.snapshot().fleets.find((f) => f.id === fleet.id)?.destStarId).toBe(fleet.route[0].id);
+    expect(
+      e.dispatch({
+        type: "fleetOrder",
+        fleetId: fleet.id,
+        order: "cancelRoute",
+      }).ok,
+    ).toBe(true);
+  });
+  it("a new game as the host creates it (ai, new game tick) ticks a month", () => {
+    const e = createEngine({
+      scenario: scenario(),
+      seed: 3,
+      newGameTick: true,
+      ai: true,
+      playerRace: "Humans",
+    });
+    expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
+    expect(e.fleetMenu?.(-1)).toEqual([]);
+  });
+  it("answerDialog is refused when no conversation is open, and AI-only ticks open none", () => {
+    const e = createEngine({
+      scenario: scenario(),
+      seed: 3,
+      newGameTick: true,
+      ai: true,
+      playerRace: "Humans",
+    });
+    expect(e.snapshot().dialog).toBeNull();
+    expect(e.dispatch({ type: "answerDialog", choice: 1 }).ok).toBe(false);
+    for (let i = 0; i < 3; i++) {
+      expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
+    }
+    expect(e.snapshot().dialog).toBeNull();
+  });
+
+  it("splitFleet moves the picked designs into one new fleet and keeps the rest in the old one", () => {
+    const e = createEngine({ scenario: scenario(), seed: 3, newGameTick: true, ai: true, playerRace: "Humans" });
+    const g = e.debugGalaxy!()!;
+    const fleet = g.fleets.find((f) => f.owner === g.player && f.route.length === 0 && f.star && f.groups.length > 0);
+    if (!fleet) {
+      return;
+    }
+    const a = fleet.groups[0];
+    fleet.groups.push({ ...a, children: [], design: { ...a.design, name: "Split test design" } });
+    const before = g.fleets.length;
+    expect(e.dispatch({ type: "splitFleet", fleetId: fleet.id, designs: [] }).ok).toBe(false);
+    expect(
+      e.dispatch({ type: "splitFleet", fleetId: fleet.id, designs: [a.design.name, "Split test design"] }).ok,
+    ).toBe(false);
+    expect(e.dispatch({ type: "splitFleet", fleetId: fleet.id, designs: ["Split test design"] }).ok).toBe(true);
+    expect(g.fleets.length).toBe(before + 1);
+    const created = g.fleets[0];
+    expect(created.id).not.toBe(fleet.id);
+    expect(created.star).toBe(fleet.star);
+    expect(created.groups.map((x) => x.design.name)).toEqual(["Split test design"]);
+    expect(fleet.groups.some((x) => x.design.name === "Split test design")).toBe(false);
+    expect(fleet.star!.fleets).toContain(created);
+  });
+
+  it("transferShips moves the picked designs into another fleet at the same star and retires an emptied one", () => {
+    const e = createEngine({ scenario: scenario(), seed: 3, newGameTick: true, ai: true, playerRace: "Humans" });
+    const g = e.debugGalaxy!()!;
+    const fleet = g.fleets.find((f) => f.owner === g.player && f.route.length === 0 && f.star && f.groups.length > 0);
+    if (!fleet) {
+      return;
+    }
+    const a = fleet.groups[0];
+    fleet.groups.push({ ...a, children: [], design: { ...a.design, name: "Transfer test design" } });
+    expect(e.dispatch({ type: "splitFleet", fleetId: fleet.id, designs: ["Transfer test design"] }).ok).toBe(true);
+    const other = g.fleets[0];
+    expect(e.dispatch({ type: "transferShips", fromFleetId: other.id, toFleetId: other.id, designs: [] }).ok).toBe(
+      false,
+    );
+    expect(
+      e.dispatch({ type: "transferShips", fromFleetId: other.id, toFleetId: fleet.id, designs: ["nope"] }).ok,
+    ).toBe(false);
+    expect(
+      e.dispatch({
+        type: "transferShips",
+        fromFleetId: other.id,
+        toFleetId: fleet.id,
+        designs: ["Transfer test design"],
+      }).ok,
+    ).toBe(true);
+    expect(fleet.groups.some((x) => x.design.name === "Transfer test design")).toBe(true);
+    expect(other.groups).toEqual([]); // emptied: retired
+    expect(fleet.star!.fleets).not.toContain(other);
+    expect(g.fleets).not.toContain(other);
+  });
+
+  it("destroyShips removes the selected number of ships and their fighters, then retires an emptied fleet", () => {
+    const e = createEngine({ scenario: scenario(), seed: 3, ai: true, playerRace: "Humans" });
+    const g = e.debugGalaxy!()!;
+    const star = g.stars[0];
+    const carrier = ship(g.player, 8);
+    const fighter = ship(g.player, 0);
+    carrier.children = [fighter];
+    const other = { ...carrier, children: [], count: 12 };
+    carrier.design.refs = 2;
+    const escort = ship(g.player, 4);
+    const fleet = createFleet(g, [carrier, other, escort], star);
+    const destroy = (designs: string[], counts?: Record<string, number>) =>
+      e.dispatch({ type: "destroyShips", fleetId: fleet.id, designs, counts });
+
+    expect(destroy([]).ok).toBe(false);
+    expect(destroy([carrier.design.name], { [carrier.design.name]: 0 }).ok).toBe(false);
+    expect(fleet.groups).toEqual([carrier, other, escort]);
+    expect(destroy([carrier.design.name], { [carrier.design.name]: 1 }).ok).toBe(true);
+    expect(fleet.groups).toEqual([other, escort]);
+    expect(carrier.design.refs).toBe(1);
+    expect(fighter.design.refs).toBe(0);
+    expect(escort.design.refs).toBe(1);
+    expect(other.count).toBe(12);
+    expect(e.snapshot().fleets.find((f) => f.id === fleet.id)?.shipCount).toBe(2);
+
+    expect(destroy([other.design.name, escort.design.name]).ok).toBe(true);
+    expect(other.design.refs).toBe(0);
+    expect(escort.design.refs).toBe(0);
+    expect(fleet.groups).toEqual([]);
+    expect(fleet.owners.size).toBe(0);
+    expect(star.fleets).not.toContain(fleet);
+    expect(g.fleets).not.toContain(fleet);
+    expect(e.snapshot().fleets.some((f) => f.id === fleet.id)).toBe(false);
+    expect(destroy([escort.design.name]).ok).toBe(false);
+  });
+
+  it("destroyShips refuses foreign fleets and fleets underway", () => {
+    const e = createEngine({ scenario: scenario(), seed: 3, ai: true, playerRace: "Humans" });
+    const g = e.debugGalaxy!()!;
+    const star = g.stars[0];
+    const foreign = createFleet(g, [ship((g.player + 1) % 9, 4)], star);
+    const moving = createFleet(g, [ship(g.player, 8)], star);
+    moveToTransit(moving);
+    moving.route = [star.links[0].star];
+    const transit = createFleet(g, [ship(g.player, 8)], star);
+    moveToTransit(transit);
+    for (const fleet of [foreign, moving, transit]) {
+      const group = fleet.groups[0];
+      expect(e.dispatch({ type: "destroyShips", fleetId: fleet.id, designs: [group.design.name] }).ok).toBe(false);
+      expect(fleet.groups).toEqual([group]);
+      expect(group.design.refs).toBe(1);
+    }
+  });
+});

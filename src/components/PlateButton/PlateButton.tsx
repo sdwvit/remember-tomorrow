@@ -1,6 +1,6 @@
-import { Button } from "../../ui/Button";
-import { Text } from "../../ui/Text";
-import "../../app/plate.css";
+import { Button } from "../Button/Button";
+import { Text } from "../Text/Text";
+import "./PlateButton.css";
 
 // New art: the three plates of buttons-3states (normal grey, hover gold, pressed dark), nine-sliced (plate.css).
 export const PlateButton = ({

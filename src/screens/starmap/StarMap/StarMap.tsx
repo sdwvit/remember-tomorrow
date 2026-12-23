@@ -1,18 +1,18 @@
-import { RACES } from "../../../engine/races";
+import { RACES } from "../../../game/engine/races";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { raceLabel } from "../../../lib/raceLabel";
-import { Text } from "../../../ui/Text";
-import { ScrollBox } from "../../../ui/ScrollBox";
-import { TimeWidget } from "../../../components/TimeWidget/TimeWidget";
+import { raceLabel } from "../../../i18n/raceLabel";
+import { Text } from "../../../components/Text/Text";
+import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
+import { StarMapClock } from "../StarMapClock/StarMapClock";
 import { FleetSummary, SelectionSummary } from "./SelectionSummary";
 import { FleetPanel } from "../FleetPanel/FleetPanel";
 import { StarPanel, numeral } from "../StarPanel/StarPanel";
-import { game, useGame } from "../../../app/store";
-import type { FleetMark, ScreenName, StarSystem, Tunnel } from "../../../app/store";
-import type { Command, FleetMenuItem, RoutePreview } from "../../../engine";
-import type { SlotOrder } from "../../../engine/ai/playerorders";
-import { useT } from "../../../lib/i18n";
+import { game, useGame } from "../../../app/state/store";
+import type { FleetMark, ScreenName, StarSystem, Tunnel } from "../../../app/state/store";
+import type { Command, FleetMenuItem, RoutePreview } from "../../../game/engine";
+import type { SlotOrder } from "../../../game/engine/ai/playerorders";
+import { useT } from "../../../i18n/i18n";
 import { bgDim, depthIndex, dimFactor, laneWidth, shadeColor } from "../mapStyle";
 import { Settings } from "../../menu/Settings/Settings";
 import { mapState } from "../mapState";
@@ -34,8 +34,8 @@ import {
 // Star map screen. Skins are the game's own art (assets/starmap/skins), nine-sliced in StarMap.css with the insets from rtui/skins_starmap.ui.
 import "./StarMap.css";
 import "../FleetPanel/FleetPanel.css";
-import { assetUrl } from "../../../lib/assetUrl";
-import { NEUTRAL_OWNER } from "../../../engine/nativeWords";
+import { assetUrl } from "../../../resources/assetUrl";
+import { NEUTRAL_OWNER } from "../../../game/engine/nativeWords";
 import {
   drawScene,
   hitAt,
@@ -1830,7 +1830,7 @@ export const StarMap = ({
         className="starmap__col starmap__col--side"
         style={{ "--side-k": sideScale(winW / uiZoom) } as CSSProperties}
       >
-        <TimeWidget paused={paused} date={date} onPause={setPaused} />
+        <StarMapClock paused={paused} date={date} onPause={setPaused} />
         <div className="starmap__side">
           {selFleets.length === 0 && selIds.length === 1 && s ? (
             <StarPanel system={s} playerRace={playerRace} />

@@ -1,9 +1,9 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync, symlinkSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import type { ServerResponse } from "node:http";
-import { scenarioRow } from "./src/game/scenario";
+import { scenarioRow } from "./src/game/scenarios/scenario";
 
 // The game folder may be absent (the browser then asks for it, see src/screens/menu/ResourceGate/ResourceGate.tsx): answer 404 instead of crashing the middleware.
 const notFound = (res: ServerResponse) => {
@@ -13,7 +13,7 @@ const notFound = (res: ServerResponse) => {
 
 // The game folder: public/game (git-ignored copy of SCENARIO and lang).
 
-// Scenario list: lists public/json/scenarios/*.scn.json (ids are <NAME>.SCN) and hands each file's bytes to the TS parser (src/game/scenario.ts).
+// Scenario list: lists public/json/scenarios/*.scn.json (ids are <NAME>.SCN) and hands each file's bytes to the TS parser (src/game/scenarios/scenario.ts).
 const SCENARIO_DIR = resolve(__dirname, "public/json/scenarios");
 const scenarios = (): Plugin => ({
   name: "rt-scenarios",
@@ -77,13 +77,47 @@ const assetUrlBase = (base: string): Plugin => {
 };
 
 const base = process.env.VITE_BASE ?? "/";
+const publicDir = process.env.VITE_PUBLIC_DIR ?? "public";
+const linkPublic = process.env.VITE_PUBLIC_DIR === undefined;
+
+// Link public assets after the generated bundle is written, so generated files take precedence.
+const linkPublicEntries = (source: string, out: string) => {
+  for (const name of readdirSync(source)) {
+    const from = resolve(source, name);
+    const to = resolve(out, name);
+    const directory = statSync(from).isDirectory();
+    const existing = lstatSync(to, { throwIfNoEntry: false });
+    if (!existing) {
+      symlinkSync(relative(out, from), to, directory ? "junction" : "file");
+    } else if (directory && existing.isDirectory()) {
+      linkPublicEntries(from, to);
+    }
+  }
+};
+
+const publicAssets = (): Plugin => ({
+  name: "rt-public-assets",
+  apply: "build",
+  writeBundle: {
+    order: "post",
+    handler({ dir }) {
+      const config = this.environment.config;
+      const source = config.publicDir;
+      if (dir && source && existsSync(source)) {
+        linkPublicEntries(source, resolve(config.root, dir));
+      }
+    },
+  },
+});
 
 export default defineConfig({
   base,
-  publicDir: process.env.VITE_PUBLIC_DIR ?? "public", // the Pages build (tools/build_pages.sh) points it at the git-tracked files only
+  publicDir, // the Pages build (tools/build_pages.sh) points it at the git-tracked files only
+  build: { copyPublicDir: !linkPublic },
   plugins: [
     react(),
     assetUrlBase(base),
     scenarios(),
+    ...(linkPublic ? [publicAssets()] : []),
   ],
 });

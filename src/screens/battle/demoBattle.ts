@@ -1,15 +1,15 @@
-import { createDesign, type CreateEnv } from "../../engine/ai/createDesign";
-import { designTraits, type DesignTraits } from "../../engine/ai/designFlags";
-import { toShipDesign } from "../../engine/ai/designs";
-import { EQUIPMENT } from "../../engine/ai/equip";
-import { fitValue } from "../../engine/ai/fitmap";
-import type { Fleet, ShipDesign, ShipGroup } from "../../engine/ai/model";
-import { createBattleSession } from "../../engine/battle/session";
-import { ARENA } from "../../engine/battle/ship";
-import { fieldScaleOf, radiusOf } from "../../engine/battle/sim";
-import type { BattleSides } from "../../engine/battle/sides";
-import type { BattleCommand, BattleSession, Vec2 } from "../../engine/battle/types";
-import { RACES } from "../../engine/races";
+import { createDesign, type CreateEnv } from "../../game/engine/ai/createDesign";
+import { designTraits, type DesignTraits } from "../../game/engine/ai/designFlags";
+import { toShipDesign } from "../../game/engine/ai/designs";
+import { EQUIPMENT } from "../../game/engine/ai/equip";
+import { fitValue } from "../../game/engine/ai/fitmap";
+import type { Fleet, ShipDesign, ShipGroup } from "../../game/engine/ai/model";
+import { createBattleSession } from "../../game/engine/battle/session";
+import { ARENA } from "../../game/engine/battle/ship";
+import { fieldScaleOf, radiusOf } from "../../game/engine/battle/sim";
+import type { BattleSides } from "../../game/engine/battle/sides";
+import type { BattleCommand, BattleSession, Vec2 } from "../../game/engine/battle/types";
+import { RACES } from "../../game/engine/races";
 
 // A deterministic demo fight for the Battle settings preview, no game state: the AI designer (createDesign, 00406240) draws real designs for two races with every
 // item available, and the real battle session plays them, so hulls, sprites, sizes, weapons and the field scale (0045d970) are those of a real battle.

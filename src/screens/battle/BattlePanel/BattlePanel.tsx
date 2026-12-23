@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Text } from "../../../ui/Text";
-import { useT } from "../../../lib/i18n";
-import { useGame } from "../../../app/store";
-import { raceByName } from "../../../engine/races";
-import type { BattleCommand, BattleView, ShipId } from "../../../engine/battle/types";
+import { Text } from "../../../components/Text/Text";
+import { useT } from "../../../i18n/i18n";
+import { useGame } from "../../../app/state/store";
+import { raceByName } from "../../../game/engine/races";
+import type { BattleCommand, BattleView, ShipId } from "../../../game/engine/battle/types";
 import { frameFor, ownSelected } from "../battleField";
 import { CARD_ROWS, cardTooltip, type Card } from "../commandCard";
-import { nativeWidthOf, spriteOf } from "../../../lib/hullSprites";
-import type { BattleShip } from "../../../engine/battle/types";
+import { nativeWidthOf, spriteOf } from "../hullSprites";
+import type { BattleShip } from "../../../game/engine/battle/types";
 import {
   CellStyleModule,
   ClientSideRowModelModule,

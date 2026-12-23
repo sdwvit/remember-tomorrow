@@ -1,9 +1,9 @@
 // Browser host: owns the single engine instance, loads scenario bytes, feeds it commands, publishes its snapshot to the store and
-// keeps the autosave. The engine core (src/engine) knows nothing of fetch, IndexedDB or React; everything that does lives here.
-import { EMPIRE_RACES, RACES } from "../engine/races";
+// keeps the autosave. The engine core (src/game/engine) knows nothing of fetch, IndexedDB or React; everything that does lives here.
+import { EMPIRE_RACES, RACES } from "../game/engine/races";
 import type { Cam } from "../screens/battle/camera";
 import { mapState, resetMapState } from "../screens/starmap/mapState";
-import * as realEngine from "../engine";
+import * as realEngine from "../game/engine";
 import type {
   Command,
   CommandResult,
@@ -25,17 +25,17 @@ import type {
   RoutePreview,
   Snapshot,
   EventView,
-} from "../engine";
-import * as realPersist from "../app/persist";
-import { parseScenarioFull, type ScnFull } from "../game/scenarioFull";
-import { applyExtraPlanets } from "../game/overlay";
-import { loadScriptData } from "../game/scriptData";
-import type { AiSkill, AiDesigns, WinCondition } from "../engine";
-import type { AiTuning } from "../engine";
-import { previewAiSetup, type AiSetupPreview } from "../engine/preview";
-import { game, useGame, type FleetMark, type StarSystem, type Tunnel } from "../app/store";
-import { assetUrl } from "../lib/assetUrl";
-import { NEUTRAL_OWNER, STAR_COLOUR, STAR_SIZE_WORDS } from "../engine/nativeWords";
+} from "../game/engine";
+import * as realPersist from "../app/state/persist";
+import { parseScenarioFull, type ScnFull } from "../game/scenarios/scenarioFull";
+import { applyExtraPlanets } from "../game/scenarios/overlay";
+import { loadScriptData } from "./scriptData";
+import type { AiSkill, AiDesigns, WinCondition } from "../game/engine";
+import type { AiTuning } from "../game/engine";
+import { previewAiSetup, type AiSetupPreview } from "../game/engine/preview";
+import { game, useGame, type FleetMark, type StarSystem, type Tunnel } from "../app/state/store";
+import { assetUrl } from "../resources/assetUrl";
+import { NEUTRAL_OWNER, STAR_COLOUR, STAR_SIZE_WORDS } from "../game/engine/nativeWords";
 
 export type EngineFactory = {
   createEngine(i: EngineInit): Engine;
@@ -99,7 +99,7 @@ const SIZE_WORDS: readonly string[] = STAR_SIZE_WORDS; // size class 0..2 of the
 const SIZE = [0.7, 1, 1.35];
 
 // Star coordinates of a scenario are in its own units; the map wants 0..1: one uniform scale so the shape is kept (margin 5%).
-// The engine snapshot gives ids, names and positions; `scn` (the same bytes read by game/scenarioFull.ts, same file-order ids) adds type, visited, planets and owners.
+// The engine snapshot gives ids, names and positions; `scn` (the same bytes read by game/scenarios/scenarioFull.ts, same file-order ids) adds type, visited, planets and owners.
 const baseStars = (snap: Snapshot, scn?: ScnFull | null) =>
   snap.stars.length
     ? snap.stars.map((s) => ({

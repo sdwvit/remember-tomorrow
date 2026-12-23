@@ -16,14 +16,14 @@ import { resolve } from "node:path";
 import { IDBFactory } from "fake-indexeddb";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { createHost, toSystems, NO_ECONOMY, type Persistence } from "../../src/host/host";
-import { tr } from "../../src/lib/i18n";
+import { tr } from "../../src/i18n/i18n";
 import { Screen } from "../../src/components/Screen/Screen";
-import { useGame, game } from "../../src/app/store";
-import * as realPersist from "../../src/app/persist";
+import { useGame, game } from "../../src/app/state/store";
+import * as realPersist from "../../src/app/state/persist";
 import { clickStar, mapLabels } from "../helpers/starMap";
-import type { Command, CommandResult, Engine, EngineInit, SavedState, Snapshot } from "../../src/engine";
+import type { Command, CommandResult, Engine, EngineInit, SavedState, Snapshot } from "../../src/game/engine";
 
-// A small engine with real-looking data, so the host is tested against the API shape (src/engine/types.ts), not against the stub.
+// A small engine with real-looking data, so the host is tested against the API shape (src/game/engine/types.ts), not against the stub.
 const STARS = [
   { id: 0, name: "Alpha", x: 100, y: 100, z: 0, planetIds: [0, 1] },
   { id: 1, name: "Beta", x: 300, y: 200, z: 40, planetIds: [2] },

@@ -26,7 +26,7 @@ import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Screen } from "../../../../src/components/Screen/Screen";
 import { bgIndex, bgSrc, sideScale, StarMap } from "../../../../src/screens/starmap/StarMap/StarMap";
-import { useGame, game } from "../../../../src/app/store";
+import { useGame, game } from "../../../../src/app/state/store";
 import { mapState } from "../../../../src/screens/starmap/mapState";
 import { image } from "../../../../src/screens/starmap/StarMap/mapCanvas";
 import {

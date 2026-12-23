@@ -22,10 +22,10 @@ vi.hoisted(() => {
   } as never;
 });
 import { render } from "@testing-library/react";
-import { createEngine } from "../../src/engine";
-import type { FleetInit } from "../../src/engine";
-import { parseScenarioFull } from "../../src/game/scenarioFull";
-import { useGame } from "../../src/app/store";
+import { createEngine } from "../../src/game/engine";
+import type { FleetInit } from "../../src/game/engine";
+import { parseScenarioFull } from "../../src/game/scenarios/scenarioFull";
+import { useGame } from "../../src/app/state/store";
 import { Screen } from "../../src/components/Screen/Screen";
 import { toFleets, toSystems } from "../../src/host/host";
 import { mapScene } from "../helpers/starMap";

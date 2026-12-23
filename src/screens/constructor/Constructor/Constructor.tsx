@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./Constructor.css";
-import { ukOf, useT } from "../../../lib/i18n";
-import { Starfield } from "../../../ui/Starfield";
-import { ScrollBox } from "../../../ui/ScrollBox";
+import { ukOf, useT } from "../../../i18n/i18n";
+import { Starfield } from "../../../components/Starfield/Starfield";
+import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { GameClock } from "../../../components/GameClock/GameClock";
-import { game, useGame } from "../../../app/store";
-import { BODY_TYPE_NAMES } from "../../../game/hulls";
-import { HANGAR_DIVISOR } from "../../../engine/ai/model";
-import { NATIVE_FPS } from "../../../engine/battle/sim";
-import { slotOfName } from "../../../engine/races";
-import { BODY_TYPE_TECH } from "../../../engine/ai/bodies";
-import { EQUIP_ENGINE, EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, WEAPON_TURRET } from "../../../engine/ai/equip";
-import type { EquipItem } from "../../../engine/ai/equip";
+import { game, useGame } from "../../../app/state/store";
+import { BODY_TYPE_NAMES } from "../../../game/ships/hulls";
+import { HANGAR_DIVISOR } from "../../../game/engine/ai/model";
+import { NATIVE_FPS } from "../../../game/engine/battle/sim";
+import { slotOfName } from "../../../game/engine/races";
+import { BODY_TYPE_TECH } from "../../../game/engine/ai/bodies";
+import { EQUIP_ENGINE, EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, WEAPON_TURRET } from "../../../game/engine/ai/equip";
+import type { EquipItem } from "../../../game/engine/ai/equip";
 import {
   designStats,
   footprint,
@@ -24,14 +24,14 @@ import {
   validateDecks,
   type PlaceFailure,
   hullById,
-} from "../../../engine/ai/designeditor";
-import { designFileName, designToFile, parseDesignFile } from "../../../game/designFile";
-import { loadDesignData, loadCells, emptyDraft, itemOf, withArmour, type DesignData, type Draft } from "../../../game/designData";
-import { listDesigns, saveDesign, deleteDesign, listHiddenDesigns, hideStockDesign, stockKey } from "../../../game/designStore";
-import type { CellInfo } from "../../../game/cellinfo";
-import type { EquipKind } from "../../../game/equip";
-import { picOf, type TechPics } from "../../../game/techPics";
-import { assetUrl } from "../../../lib/assetUrl";
+} from "../../../game/engine/ai/designeditor";
+import { designFileName, designToFile, parseDesignFile } from "../../../game/ships/designFile";
+import { loadDesignData, loadCells, emptyDraft, itemOf, withArmour, type DesignData, type Draft } from "../../../game/ships/designData";
+import { listDesigns, saveDesign, deleteDesign, listHiddenDesigns, hideStockDesign, stockKey } from "../../../game/ships/designStore";
+import type { CellInfo } from "../../../game/ships/cellinfo";
+import type { EquipKind } from "../../../game/ships/equip";
+import { picOf, type TechPics } from "../../../game/tech/techPics";
+import { assetUrl } from "../../../resources/assetUrl";
 
 const CELL = 10; // native grid scale: 10 px per cell, 1:1
 const KIND_LABEL: Record<EquipKind, string> = {

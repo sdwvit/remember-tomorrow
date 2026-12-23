@@ -4,7 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ResourceGate } from "../../../../src/screens/menu/ResourceGate/ResourceGate";
 import { PreparedFolderSource } from "../../../../src/resources/source";
-import { useGame } from "../../../../src/app/store";
+import { useGame } from "../../../../src/app/state/store";
 
 const picked = vi.hoisted(() => ({ source: null as unknown }));
 vi.mock("../../../../src/resources/pick", () => ({ pickFolder: async () => picked.source }));

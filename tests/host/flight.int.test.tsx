@@ -9,9 +9,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { IDBFactory } from "fake-indexeddb";
 import { createHost } from "../../src/host/host";
-import { useGame } from "../../src/app/store";
-import { BODY_TABLE } from "../../src/engine/ai/bodyTable";
-import { autoLayout } from "../../src/engine/ai/designeditor";
+import { useGame } from "../../src/app/state/store";
+import { BODY_TABLE } from "../../src/game/engine/ai/bodyTable";
+import { autoLayout } from "../../src/game/engine/ai/designeditor";
 
 /** Five Fuel cell I on the hull: 5000 of range. */
 const tanks = (bodyId: number, cls: number) =>
@@ -19,7 +19,7 @@ const tanks = (bodyId: number, cls: number) =>
     bodyId,
     Array.from({ length: 5 }, () => ({ tech: "SCCL0", forClass: cls })),
   )!;
-import * as realPersist from "../../src/app/persist";
+import * as realPersist from "../../src/app/state/persist";
 
 const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
 

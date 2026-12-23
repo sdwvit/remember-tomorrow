@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import "./GameOver.css";
-import { Text } from "../../../ui/Text";
-import { useGame, game } from "../../../app/store";
-import { keyText, useT } from "../../../lib/i18n";
+import { Text } from "../../../components/Text/Text";
+import { useGame, game } from "../../../app/state/store";
+import { keyText, useT } from "../../../i18n/i18n";
 import { setGameOverMusic } from "../../../audio";
-import { assetUrl } from "../../../lib/assetUrl";
+import { assetUrl } from "../../../resources/assetUrl";
 
 // The end of the game (native loop 004bf510): victory = backdrop COL4NEW + story WIN.RUS + music "victory", failure = PERNEW + LOSE.RUS + "failure".
 // The music loops until a click; the click terminates the game and opens the main menu.

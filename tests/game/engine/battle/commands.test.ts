@@ -1,0 +1,369 @@
+import { describe, expect, it } from "vitest";
+import { formationOffsets } from "../../../../src/game/engine/battle/formation";
+import { createBattleSession } from "../../../../src/game/engine/battle/session";
+import { TURN_RADIUS } from "../../../../src/game/engine/battle/sim";
+import type { BattleSides, SideEntry } from "../../../../src/game/engine/battle/sides";
+import type { BattleFormation, BattleSession } from "../../../../src/game/engine/battle/types";
+import type { Fleet, ShipDesign, ShipGroup } from "../../../../src/game/engine/ai/model";
+import type { WeaponMount } from "../../../../src/game/engine/battle/combat";
+import { makeShipDesign, makeShipGroup } from "../../../helpers/ships";
+
+const rocket: WeaponMount = {
+  hullSlot: 0,
+  damage: 30,
+  damage2: 0,
+  range: 4000,
+  range2: 0,
+  speed: 20,
+  reload: 8,
+  count: 1,
+  arcA: 0,
+  arcB: 0x40,
+  weaponKind: 100,
+};
+const design = (name: string, speed: number, mounts: WeaponMount[] = []): ShipDesign =>
+  makeShipDesign({
+    health: 200,
+    sizeIndex: name === "Fighter" ? 0 : 2,
+    name,
+    capacity: 1,
+    range: 5,
+    combat: {
+      hullPoints: speed * 10,
+      armour: 5,
+      shield: 0,
+      shieldInterval: 4,
+      shieldReload: 1,
+      shieldPass: 1,
+      speed: 3,
+      mounts,
+    },
+  });
+const entry = (
+  owner: number,
+  name: string,
+  count: number,
+  speed = 40,
+  mounts: WeaponMount[] = [],
+  carrier: ShipGroup | null = null,
+  children: ShipGroup[] = [],
+): SideEntry => {
+  const group = makeShipGroup(design(name, speed, mounts), { count, children });
+  return {
+    group,
+    fleet: { owner } as Fleet,
+    design: group.design,
+    count,
+    carrier,
+    canRetreat: false,
+  };
+};
+const seeded = () => {
+  let s = 11;
+  return () => {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s & 0x7fff;
+  };
+};
+
+const make = (deployment: boolean, mounts: WeaponMount[] = []): BattleSession => {
+  const carrier = entry(6, "Carrier", 1);
+  carrier.group.children = [makeShipGroup(design("Fighter", 80), { count: 2 })];
+  const sides: BattleSides = {
+    player: [
+      carrier,
+      entry(6, "Fighter", 2, 80, [], carrier.group),
+      entry(6, "Cruiser", 1, 20, mounts),
+      entry(6, "Cruiser", 1, 60),
+    ],
+    enemy: [entry(2, "Raider", 1, 30, mounts)],
+  };
+  return createBattleSession({
+    starName: "Sol",
+    sides,
+    rng: seeded(),
+    canRetreat: true,
+    deployment,
+    attacker: deployment ? "enemy" : "player", // the player deploys when attacked: it defends the right half
+  });
+};
+const idOf = (s: BattleSession, name: string, nth = 0): number => s.view().ships.filter((x) => x.name === name)[nth].id;
+
+describe("deployment phase", () => {
+  it("starts paused, does not run the clock, and ends with start", () => {
+    const s = make(true);
+    expect(s.view().deployment).toBe(true);
+    expect(s.view().paused).toBe(true);
+    s.step(50);
+    expect(s.view().tick).toBe(0);
+    s.command({ type: "start" });
+    expect(s.view().deployment).toBe(false);
+    s.step(5);
+    expect(s.view().tick).toBe(5);
+  });
+  it("a move places the ship at once, wrapped into the arena", () => {
+    const s = make(true);
+    const cruiser = idOf(s, "Cruiser");
+    s.command({ type: "move", ships: [cruiser], to: { x: 700, y: 9999 } });
+    const ship = s.view().ships.find((x) => x.id === cruiser)!;
+    expect(ship.pos).toEqual({ x: 700, y: 9999 % s.view().arena.height });
+  });
+  it("the defender's ships go only into its half of the field, which the view names until start", () => {
+    const s = make(true);
+    const w = s.view().arena.width;
+    expect(s.view().deployZone).toEqual({ x0: w / 2, x1: w });
+    const cruiser = idOf(s, "Cruiser");
+    s.command({ type: "move", ships: [cruiser], to: { x: 100, y: 200 } });
+    expect(s.view().ships.find((x) => x.id === cruiser)!.pos.x).toBe(w / 2);
+    s.command({ type: "start" });
+    expect(s.view().deployZone).toBeNull();
+  });
+  it("ships placed on one spot are pushed apart, but may overlap once the fight runs", () => {
+    const s = make(true);
+    const ids = [idOf(s, "Cruiser", 0), idOf(s, "Cruiser", 1), idOf(s, "Carrier")];
+    const to = { x: 600, y: 300 };
+    s.command({ type: "move", ships: ids, to });
+    const placed = s.view().ships.filter((x) => ids.includes(x.id));
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const d = Math.hypot(placed[i].pos.x - placed[j].pos.x, placed[i].pos.y - placed[j].pos.y);
+        expect(d).toBeGreaterThanOrEqual(placed[i].radius! + placed[j].radius! - 1e-6);
+      }
+    }
+    // docked fighters stay in their carrier
+    const carrier = placed.find((x) => x.name === "Carrier")!;
+    for (const f of s.view().ships.filter((x) => x.docked)) {
+      expect(f.pos).toEqual(carrier.pos);
+    }
+    s.command({ type: "start" });
+    s.command({ type: "hold", ships: ids });
+    s.command({ type: "move", ships: ids, to });
+    for (let i = 0; i < 800; i++) {
+      s.step(1); // the ships turn on their turn radius (sim TURN_RADIUS) before they head for the point
+    }
+    const near = s
+      .view()
+      .ships.filter((x) => ids.includes(x.id))
+      .every((x) => Math.hypot(x.pos.x - to.x, x.pos.y - to.y) <= 3);
+    expect(near).toBe(true);
+  });
+  it("the field wraps: a move across the edge goes the short way round and comes in at the other side", () => {
+    const s = make(true);
+    const cruiser = idOf(s, "Cruiser");
+    const w = s.view().arena.width;
+    s.command({ type: "move", ships: [cruiser], to: { x: w - 2, y: 100 } });
+    s.command({ type: "start" });
+    s.command({ type: "hold", ships: [cruiser] });
+    s.command({ type: "move", ships: [cruiser], to: { x: 30, y: 100 } });
+    for (let i = 0; i < 400; i++) {
+      s.step(1);
+      const x = s.view().ships.find((v) => v.id === cruiser)!.pos.x;
+      const loop = 2 * TURN_RADIUS * s.view().fieldScale!; // turning round on its turn radius takes it up to one turning circle past either end
+      expect(x >= w - 2 - loop || x <= 30 + loop).toBe(true); // never back across the middle
+    }
+    expect(Math.abs(s.view().ships.find((v) => v.id === cruiser)!.pos.x - 30)).toBeLessThanOrEqual(2); // a move stops 2 units short
+  });
+  it("hangar fighters start docked and launch on command at the carrier", () => {
+    const s = make(true);
+    const fighters = s.view().ships.filter((x) => x.name === "Fighter");
+    expect(fighters.every((f) => f.docked)).toBe(true);
+    s.command({ type: "launchFighters", ships: [idOf(s, "Carrier")] });
+    expect(
+      s
+        .view()
+        .ships.filter((x) => x.name === "Fighter")
+        .every((f) => !f.docked),
+    ).toBe(true);
+  });
+  it("a fighter can be put into another carrier's hangar slot only while deploying", () => {
+    const s = make(true);
+    const fighter = idOf(s, "Fighter");
+    const carrier = idOf(s, "Carrier");
+    s.command({ type: "assignHangar", fighter, carrier });
+    expect(s.view().ships.find((x) => x.id === fighter)!.carrierId).toBe(carrier);
+  });
+});
+
+describe("selection and groups", () => {
+  it("selects by kind, adds, and recalls control groups", () => {
+    const s = make(false);
+    s.command({ type: "launchFighters", ships: [] });
+    s.command({ type: "selectKind", kind: "fighters" });
+    expect(s.view().selected).toHaveLength(1); // one stack of fighters
+    s.command({ type: "selectKind", kind: "large", add: true });
+    expect(s.view().selected).toHaveLength(4);
+    s.command({ type: "createGroup", slot: 3, ships: [idOf(s, "Cruiser")] });
+    s.command({ type: "select", ships: [] });
+    s.command({ type: "selectGroup", slot: 3 });
+    expect(s.view().selected).toEqual([idOf(s, "Cruiser")]);
+    expect(s.view().groups![2]).toEqual([idOf(s, "Cruiser")]);
+  });
+
+  it("enemy ships can be selected, but a selection mixing the sides keeps only the player's ships", () => {
+    const s = make(false);
+    const side = (k: "player" | "enemy") =>
+      s
+        .view()
+        .ships.filter((x) => x.side === k && x.action !== "destroyed")
+        .map((x) => x.id);
+    const [p1] = side("player"),
+      [e1] = side("enemy");
+    s.command({ type: "select", ships: [e1] });
+    expect(s.view().selected).toEqual([e1]);
+    s.command({ type: "select", ships: [e1, p1] });
+    expect(s.view().selected).toEqual([p1]);
+  });
+});
+
+describe("orders", () => {
+  it("formations line the selected ships up around their centre", () => {
+    const s = make(true);
+    const ids = [idOf(s, "Cruiser", 0), idOf(s, "Cruiser", 1), idOf(s, "Carrier")];
+    s.command({ type: "formation", ships: ids, formation: "front" });
+    const ys = s
+      .view()
+      .ships.filter((x) => ids.includes(x.id))
+      .map((x) => x.pos.y)
+      .sort((a, b) => a - b);
+    expect(new Set(ys.map((y) => y.toFixed(3))).size).toBe(3); // three distinct lateral slots
+  });
+  it("match speed limits every ship to the slowest, normal speed frees them", () => {
+    const s = make(false);
+    const slow = idOf(s, "Cruiser", 0);
+    const fast = idOf(s, "Cruiser", 1);
+    s.command({ type: "move", ships: [slow, fast], to: { x: 700, y: 300 } });
+    s.command({ type: "matchSpeed", ships: [slow, fast] });
+    s.step(1);
+    const speeds = s
+      .view()
+      .ships.filter((x) => x.id === slow || x.id === fast)
+      .map((x) => x.speed);
+    expect(speeds[0]).toBeCloseTo(speeds[1], 5);
+    s.command({ type: "normalSpeed", ships: [slow, fast] });
+    s.step(1);
+    const after = s
+      .view()
+      .ships.filter((x) => x.id === slow || x.id === fast)
+      .map((x) => x.speed);
+    expect(after[1]).toBeGreaterThan(after[0]);
+  });
+  it("wait holds position and switches to on-command; forbidden missiles are not launched", () => {
+    const s = make(false, [rocket]);
+    const waiting = idOf(s, "Cruiser", 0);
+    s.command({ type: "wait", ships: [waiting] });
+    const start = s.view().ships.find((x) => x.id === waiting)!.pos;
+    s.step(30);
+    expect(s.view().ships.find((x) => x.id === waiting)!.pos).toEqual(start);
+    expect(s.view().ships.find((x) => x.id === waiting)!.autonomy).toBe("on-command");
+    const t = make(false, [rocket]);
+    t.command({
+      type: "missiles",
+      ships: [idOf(t, "Cruiser", 0)],
+      mode: "forbid",
+    });
+    t.step(200);
+    expect(t.view().projectiles.every((p) => p.kind !== "rocket" || p.side === "enemy")).toBe(true);
+  });
+  it("allow one missile becomes forbid after the first shot", () => {
+    const s = make(false, [rocket]);
+    const c = idOf(s, "Cruiser", 0);
+    s.command({ type: "missiles", ships: [c], mode: "allow-one" });
+    s.step(1600);
+    expect(s.view().ships.find((x) => x.id === c)!.missiles).toBe("forbid");
+  });
+  it("to hangars sends a launched fighter back into its carrier", () => {
+    const s = make(false);
+    s.command({ type: "launchFighters", ships: [] });
+    const f = idOf(s, "Fighter");
+    s.command({ type: "toHangars", ships: [f] });
+    s.step(400);
+    expect(s.view().ships.find((x) => x.id === f)!.docked).toBe(true);
+  });
+  it("escort follows a friendly ship", () => {
+    const s = make(true);
+    const guard = idOf(s, "Fighter");
+    const charge = idOf(s, "Cruiser", 0);
+    s.command({ type: "launchFighters", ships: [] });
+    s.command({ type: "move", ships: [guard], to: { x: 50, y: 50 } });
+    s.command({ type: "move", ships: [charge], to: { x: 600, y: 500 } });
+    s.command({ type: "start" });
+    s.command({ type: "escort", ships: [guard], target: charge });
+    const d0 = Math.hypot(
+      ...(["x", "y"] as const).map(
+        (k) => s.view().ships.find((x) => x.id === guard)!.pos[k] - s.view().ships.find((x) => x.id === charge)!.pos[k],
+      ),
+    );
+    s.step(300);
+    const v = s.view();
+    const d1 = Math.hypot(
+      ...(["x", "y"] as const).map(
+        (k) => v.ships.find((x) => x.id === guard)!.pos[k] - v.ships.find((x) => x.id === charge)!.pos[k],
+      ),
+    );
+    expect(d1).toBeLessThan(d0);
+  });
+});
+
+describe("order queue", () => {
+  const posOf = (s: BattleSession, id: number) => s.view().ships.find((x) => x.id === id)!;
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < 3;
+  it("a pushed move goes first, then the ship resumes the order it had", () => {
+    const s = make(false);
+    const c = idOf(s, "Cruiser", 1);
+    s.command({ type: "move", ships: [c], to: { x: 700, y: 300 } });
+    s.command({ type: "move", ships: [c], to: { x: 300, y: 500 }, push: true });
+    let reached = false;
+    for (let i = 0; i < 400 && !reached; i++) {
+      s.step(1);
+      reached = near(posOf(s, c).pos, { x: 300, y: 500 });
+    }
+    expect(reached).toBe(true);
+    expect(posOf(s, c).order).toBe("move"); // back on the first move
+    reached = false; // then it gets to the first move's point (after which it may go off to fight by itself)
+    for (let i = 0; i < 400 && !reached; i++) {
+      s.step(1);
+      reached = near(posOf(s, c).pos, { x: 700, y: 300 });
+    }
+    expect(reached).toBe(true);
+  });
+  it("a pushed attack takes the place of the current order, which waits behind it", () => {
+    const s = make(false);
+    const c = idOf(s, "Cruiser", 1);
+    s.command({ type: "move", ships: [c], to: { x: 700, y: 300 } });
+    s.command({ type: "attack", ships: [c], target: idOf(s, "Raider"), push: true });
+    s.step(1);
+    expect(posOf(s, c).order).toBe("attack");
+  });
+  it("a plain order drops the queued ones", () => {
+    const s = make(false);
+    const c = idOf(s, "Cruiser", 1);
+    s.command({ type: "move", ships: [c], to: { x: 700, y: 300 } });
+    s.command({ type: "move", ships: [c], to: { x: 300, y: 500 }, push: true });
+    s.command({ type: "move", ships: [c], to: { x: 400, y: 400 } });
+    s.step(600);
+    expect(near(posOf(s, c).pos, { x: 400, y: 400 })).toBe(true);
+    expect(posOf(s, c).order).toBe("none");
+  });
+});
+
+describe("formation shapes (004773f0)", () => {
+  it("front alternates left and right with growing offsets", () => {
+    expect(formationOffsets("front", 4, 10).map((o) => o.y)).toEqual([10, -15, 20, -25]);
+  });
+  it("hammer ranks grow, wedge ranks shrink, phalanx is rectangular", () => {
+    const rankSizes = (f: BattleFormation, n: number) => {
+      const counts = new Map<number, number>();
+      for (const o of formationOffsets(f, n, 10)) {
+        counts.set(o.x, (counts.get(o.x) ?? 0) + 1);
+      }
+      return [...counts.entries()].sort((a, b) => b[0] - a[0]).map(([, c]) => c);
+    };
+    const hammer = rankSizes("hammer", 12);
+    expect(hammer[0]).toBeLessThan(hammer[1]);
+    const wedge = rankSizes("wedge", 12);
+    expect(wedge[0]).toBeGreaterThan(wedge[wedge.length - 1]);
+    for (const f of ["phalanx", "reinforcedPhalanx", "tripleHammer", "scatter"] as const) {
+      expect(formationOffsets(f, 9, 10)).toHaveLength(9);
+    }
+  });
+});

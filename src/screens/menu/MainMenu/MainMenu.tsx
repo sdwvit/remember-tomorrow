@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
-import { Row } from "../../../ui/Row";
-import { Col } from "../../../ui/Box";
-import { Text } from "../../../ui/Text";
-import { Button } from "../../../ui/Button";
-import { ScrollBox } from "../../../ui/ScrollBox";
-import { Frame } from "../../../ui/Frame";
+import { Row } from "../../../components/Row/Row";
+import { Col } from "../../../components/Box/Box";
+import { Text } from "../../../components/Text/Text";
+import { Button } from "../../../components/Button/Button";
+import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
+import { Frame } from "../../../components/Frame/Frame";
 import { ArtButton, LevelButton, SlotButton } from "../../../components/ArtButton/ArtButton";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { useT } from "../../../lib/i18n";
+import { useT } from "../../../i18n/i18n";
 import { CustomDifficulty } from "../CustomDifficulty/CustomDifficulty";
 import { Settings } from "../Settings/Settings";
 import "./MainMenu.css";
-import { useGame, game, canContinue as canContinueSel, canSave, canStart } from "../../../app/store";
-import { assetUrl } from "../../../lib/assetUrl";
+import { useGame, game, canContinue as canContinueSel, canSave, canStart } from "../../../app/state/store";
+import { assetUrl } from "../../../resources/assetUrl";
 
 // The difficulty row is DIFF_ROW_H tall at full size and scales down with the window; its buttons are shares of it.
 const newGameLabel = (mode: string | null, ok: boolean) => {

@@ -1,12 +1,13 @@
 # Tests
 
 The `tests/` directory mirrors the implementation directories in `src/`. Shared test utilities and setup live in
-`helpers/`, and engine benchmarks and their saved-game fixtures live in `engine/bench/`.
+`helpers/`, and engine benchmarks and their saved-game fixtures live in `game/engine/bench/`.
 
 ## Test groups
 
 The suite is split into groups: one per screen (`battle`, `constructor`, `diplomacy`, `economy`, `journal`, `menu`,
 `starmap`) and one per non-screen area (`engine`, `game`, `host`, `app`, `components`, `lib`, `tools`).
+The `lib` group covers `i18n`, `resources`, `audio`, and `helpers` for compatibility with existing test commands.
 The group list lives in [`groups.ts`](./helpers/groups.ts), and `vitest.config.ts` reads it.
 
 ## Run a subset

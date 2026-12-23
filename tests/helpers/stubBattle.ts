@@ -1,4 +1,4 @@
-import type { BattleCommand, BattleShip, BattleSession, BattleView } from "../../src/engine/battle/types";
+import type { BattleCommand, BattleShip, BattleSession, BattleView } from "../../src/game/engine/battle/types";
 
 // A tiny stand-in for the engine battle session: two player ships against two enemies; a move order walks the ship, an attack order kills its target in 3 steps, retreat ends the fight.
 export const stubBattle = (opts: { canRetreat?: boolean; deployment?: boolean } = {}): BattleSession => {

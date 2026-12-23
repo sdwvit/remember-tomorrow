@@ -18,7 +18,7 @@ import userEvent from "@testing-library/user-event";
 import { Settings } from "../../../../src/screens/menu/Settings/Settings";
 import { resetMapPreviewCache } from "../../../../src/screens/starmap/MapPreview/MapPreview";
 import { host } from "../../../../src/host/host";
-import { useGame, game } from "../../../../src/app/store";
+import { useGame, game } from "../../../../src/app/state/store";
 import { mapState } from "../../../../src/screens/starmap/mapState";
 import { HOME } from "../../../../src/screens/battle/camera";
 import { clickStar, mapScene, sceneStar } from "../../../helpers/starMap";

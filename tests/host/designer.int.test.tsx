@@ -17,11 +17,11 @@ import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
 import { createHost } from "../../src/host/host";
 import { Constructor } from "../../src/screens/constructor/Constructor/Constructor";
-import { game, useGame } from "../../src/app/store";
-import * as realPersist from "../../src/app/persist";
-import { closeDesignDb } from "../../src/game/designStore";
-import { loadDesignData } from "../../src/game/designData";
-import { ownHulls, placeableItems, placeCheck } from "../../src/engine/ai/designeditor";
+import { game, useGame } from "../../src/app/state/store";
+import * as realPersist from "../../src/app/state/persist";
+import { closeDesignDb } from "../../src/game/ships/designStore";
+import { loadDesignData } from "../../src/game/ships/designData";
+import { ownHulls, placeableItems, placeCheck } from "../../src/game/engine/ai/designeditor";
 
 const HUMANS = 6;
 const TAB = ["", "Weapons", "Engines", "Generators", "Armour", "Shields", "Special equipment"]; // by item class

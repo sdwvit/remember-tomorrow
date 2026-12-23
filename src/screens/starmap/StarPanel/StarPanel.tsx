@@ -1,19 +1,19 @@
-import { RACES } from "../../../engine/races";
+import { RACES } from "../../../game/engine/races";
 import "./StarPanel.css";
 import "../FleetPanel/FleetPanel.css";
-import { ScrollBox } from "../../../ui/ScrollBox";
-import { Text } from "../../../ui/Text";
-import { game, useGame, type StarSystem } from "../../../app/store";
-import { useT } from "../../../lib/i18n";
-import { queueText } from "../../../lib/queueText";
-import { assetUrl } from "../../../lib/assetUrl";
-import { NEUTRAL_OWNER, PLANET_TYPE } from "../../../engine/nativeWords";
+import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
+import { Text } from "../../../components/Text/Text";
+import { game, useGame, type StarSystem } from "../../../app/state/store";
+import { useT } from "../../../i18n/i18n";
+import { queueText } from "../../../i18n/queueText";
+import { assetUrl } from "../../../resources/assetUrl";
+import { NEUTRAL_OWNER, PLANET_TYPE } from "../../../game/engine/nativeWords";
 
 // Star details of the star map's right panel (native FUN_004a1130, one block per planet). Own planets: blue-violet text with Pop/Free numbers;
 // other races' planets of an explored star: tan text without those numbers; a star the player has not explored: an empty (black) panel.
 // Art: web/public/ui/planets/ (tools/assets/web_planets.py). A planet sphere turns (its 31 frames, 32 for the rich planet's Earth) only while hovered.
 // sphere size and layout are in StarPanel.css, in units of the panel width (cqw), so the panel scales with the window
-const MOVIE_NORMAL = [4, 1, 0, 2]; // PLANTYPE.INI: the four "Normal" variants (which one a planet gets is not in the scenario file: by planet id)
+const MOVIE_NORMAL = [4, 1, 0, 2, 6]; // Normal planet art variant, selected by planet id
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]; // native shows I..III then "IV" (cap 4 planets per star); the web goes on
 export const numeral = (i: number) => ROMAN[i] ?? String(i + 1);
 
@@ -44,10 +44,10 @@ export const movieOf = (type: string, planetId: number): number => {
   if (type === PLANET_TYPE.poor) {
     return 5;
   }
-  return MOVIE_NORMAL[planetId % 4];
+  return MOVIE_NORMAL[planetId % MOVIE_NORMAL.length];
 };
 
-// frames of each movie strip (web_planets.py): the 8 PLANTYPE movies have 31, the rich planet's Earth has 32 (cut from the gif)
+// frames of each movie strip (web_planets.py): most movies have 31, the rich planet's Earth has 32 (cut from the gif)
 export const FRAMES: Record<number, number> = { 3: 32 };
 const Sphere = ({ movie }: { movie: number }) => (
   <div

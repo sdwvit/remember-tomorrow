@@ -2,7 +2,7 @@ import { render, screen, act, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Economy } from "../../../../src/screens/economy/Economy/Economy";
-import { game, useGame } from "../../../../src/app/store";
+import { game, useGame } from "../../../../src/app/state/store";
 
 const econ = (over = {}) => ({
   empire: 3,

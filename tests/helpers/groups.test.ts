@@ -40,6 +40,12 @@ describe("test groups", () => {
   });
 
   it("groupGlobs expands every directory of a group", () => {
-    expect(groupGlobs(["components"], ["*.test.ts"])).toEqual(["tests/components/**/*.test.ts", "tests/ui/**/*.test.ts"]);
+    expect(groupGlobs(["components"], ["*.test.ts"])).toEqual(["tests/components/**/*.test.ts"]);
+    expect(groupGlobs(["lib"], ["*.test.ts"])).toEqual([
+      "tests/i18n/**/*.test.ts",
+      "tests/resources/**/*.test.ts",
+      "tests/audio/**/*.test.ts",
+      "tests/helpers/**/*.test.ts",
+    ]);
   });
 });

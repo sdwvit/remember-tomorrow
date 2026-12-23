@@ -1,5 +1,5 @@
 // AI script of Remember Tomorrow (replaces rtq.gen and rtq.pht). C-like pseudo-code in a plain-text .rtq file (associate it with C or Rust highlighting in your IDE); it is read by engine/ai/vm/rtqtext.ts, never run as JS.
-// Syntax overview: see the header of src/engine/ai/vm/rtqtext.ts. `#12 rule Name(...)` = phrase 12 (rtq.pht), `@kind` = a node kind without a readable form.
+// Syntax overview: see the header of src/game/engine/ai/vm/rtqtext.ts. `#12 rule Name(...)` = phrase 12 (rtq.pht), `@kind` = a node kind without a readable form.
 header 86 8 11 39 31;
 
 // ---- top-level tree 0 ----

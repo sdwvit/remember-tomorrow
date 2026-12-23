@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BATTLE_KEYS } from "../../../src/screens/battle/battleKeys";
-import { ukOf } from "../../../src/lib/i18n";
+import { ukOf } from "../../../src/i18n/i18n";
 
 describe("battle key help table", () => {
   it("lists every hotkey once, each with an action that has a uk translation", () => {

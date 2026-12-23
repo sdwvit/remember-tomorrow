@@ -2,7 +2,7 @@ import { act, render, screen, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BattleScreen } from "../../../../src/screens/battle/BattleScreen/BattleScreen";
 import { Screen } from "../../../../src/components/Screen/Screen";
-import { game, useGame } from "../../../../src/app/store";
+import { game, useGame } from "../../../../src/app/state/store";
 import { stubBattle } from "../../../helpers/stubBattle";
 import { homeCam, projection, toScreen } from "../../../../src/screens/battle/battleField";
 

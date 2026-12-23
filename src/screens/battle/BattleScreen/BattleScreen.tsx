@@ -1,12 +1,12 @@
 import { useEffect, useReducer, useRef, useState, type WheelEvent as ReactWheelEvent } from "react";
 import "./BattleScreen.css";
-import { Text } from "../../../ui/Text";
+import { Text } from "../../../components/Text/Text";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { useT } from "../../../lib/i18n";
-import { game, useGame } from "../../../app/store";
-import { raceByName } from "../../../engine/races";
-import type { BattleResult, BattleSession, BattleShip, BattleView, ShipId } from "../../../engine/battle/types";
-import { NATIVE_FPS } from "../../../engine/battle/sim";
+import { useT } from "../../../i18n/i18n";
+import { game, useGame } from "../../../app/state/store";
+import { raceByName } from "../../../game/engine/races";
+import type { BattleResult, BattleSession, BattleShip, BattleView, ShipId } from "../../../game/engine/battle/types";
+import { NATIVE_FPS } from "../../../game/engine/battle/sim";
 import { pan, ZMIN, type Cam } from "../camera";
 import {
   drawField,
@@ -31,13 +31,13 @@ import {
   zoomLimit,
   type SelBox,
 } from "../battleField";
-import { spriteOf } from "../../../lib/hullSprites";
+import { spriteOf } from "../hullSprites";
 import { player, playPress, useBattleMusic } from "../../../audio";
 import { createBattleMixer } from "../battleSounds";
 import { BattlePanel } from "../BattlePanel/BattlePanel";
 import { cardKey, commandCard, RETREAT_CONFIRM_MSG, type CardPage } from "../commandCard";
 import { BattleReport } from "../BattleReport/BattleReport";
-import { Starfield } from "../../../ui/Starfield";
+import { Starfield } from "../../../components/Starfield/Starfield";
 
 // The tactical battle screen (RT-190). Native HUD (0046b3b0 loads images/bt/*): a top bar, the playfield in the middle,
 // a footer with speed (0x is paused) / zoom (Hold and Retreat are on the command card, Q and Y). It only reads a BattleView and sends BattleCommands (engine/battle/types.ts); the session runs the sim.

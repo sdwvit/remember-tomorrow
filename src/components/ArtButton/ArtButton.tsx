@@ -1,12 +1,12 @@
 import type { CSSProperties } from "react";
-import { Button } from "../../ui/Button";
-import { Stack } from "../../ui/Stack";
-import { Layer } from "../../ui/Layer";
-import { Text } from "../../ui/Text";
-import { useGame, game, canPickSlot } from "../../app/store";
-import { useT } from "../../lib/i18n";
-import "../../app/art.css";
-import { assetUrl } from "../../lib/assetUrl";
+import { Button } from "../Button/Button";
+import { Stack } from "../Stack/Stack";
+import { Layer } from "../Layer/Layer";
+import { Text } from "../Text/Text";
+import { useGame, game, canPickSlot } from "../../app/state/store";
+import { useT } from "../../i18n/i18n";
+import "./ArtButton.css";
+import { assetUrl } from "../../resources/assetUrl";
 
 const photoState = (inert: boolean, active: boolean) => {
   if (inert) {

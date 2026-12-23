@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { StarMap } from "../StarMap/StarMap";
-import { useGame, type Tunnel } from "../../../app/store";
+import { useGame, type Tunnel } from "../../../app/state/store";
 import { toSystems } from "../../../host/host";
-import { parseScenarioFull } from "../../../game/scenarioFull";
-import type { Snapshot } from "../../../engine";
-import { assetUrl } from "../../../lib/assetUrl";
+import { parseScenarioFull } from "../../../game/scenarios/scenarioFull";
+import type { Snapshot } from "../../../game/engine";
+import { assetUrl } from "../../../resources/assetUrl";
 
 // Backdrop of the Settings dialog on its Map category, so depthShade / mapContrast / background / star names show at once.
 // A loaded game: that game's real map (store data). No game: a sample scenario read straight from its bytes, no engine, no host, no store writes.

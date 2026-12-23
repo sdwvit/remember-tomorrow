@@ -1,4 +1,4 @@
-import type { BattleCommand, BattleFormation, BattleView } from "../../engine/battle/types";
+import type { BattleCommand, BattleFormation, BattleView } from "../../game/engine/battle/types";
 import { ownSelected, type Armed } from "./battleField";
 
 // The battle command card (modern RTS grid hotkeys): four keyboard rows, each cell's key is its hotkey. The panel draws it; BattleScreen runs a

@@ -1,4 +1,4 @@
-import { assetUrl } from "../lib/assetUrl";
+import { assetUrl } from "./assetUrl";
 import { mimeOf, type ResourceSource } from "./source";
 
 // The installed resources live in Cache Storage; the service worker (public/sw.js) answers requests from it.

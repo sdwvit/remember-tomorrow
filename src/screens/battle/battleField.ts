@@ -1,8 +1,8 @@
 import { HOME, project, unproject, zoomAround, ZMIN, type Cam } from "./camera";
-import { nativeWidthOf, radiusOf, type Sprite } from "../../lib/hullSprites";
-import { radiusOf as simRadiusOf } from "../../engine/battle/sim";
-import { delta } from "../../engine/battle/ship";
-import type { BattleCommand, BattleShip, BattleView, ShipId, Vec2 } from "../../engine/battle/types";
+import { nativeWidthOf, radiusOf, type Sprite } from "./hullSprites";
+import { radiusOf as simRadiusOf } from "../../game/engine/battle/sim";
+import { delta } from "../../game/engine/battle/ship";
+import type { BattleCommand, BattleShip, BattleView, ShipId, Vec2 } from "../../game/engine/battle/types";
 import { drawEffects, drawShots, dyingShips, type ShotsProj } from "./shots";
 
 // The battle playfield, split from the React screen so the projection, picking and order logic are testable without a canvas.
@@ -296,7 +296,7 @@ const hull = (ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number) 
 };
 
 /** Which of `count` heading frames shows a ship heading `facing` (native 0044f790: frame 0 faces +y, a quarter turn is count / 4 frames, going through +x first). */
-import { frameFor } from "../../engine/battle/hullMask";
+import { frameFor } from "../../game/engine/battle/hullMask";
 export { frameFor };
 
 // An isometric frame, drawn as is (no rotation) and scaled so the ship is 2 * radius field units across, whatever zoom column the sheet is from; the frame keeps its aspect.

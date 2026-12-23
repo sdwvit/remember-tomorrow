@@ -1,10 +1,10 @@
-import { RACES } from "../../../engine/races";
+import { RACES } from "../../../game/engine/races";
 import "./FleetPanel.css";
-import { Text } from "../../../ui/Text";
-import { useT } from "../../../lib/i18n";
-import { SHIP_CLASSES, type ShipClass } from "../../../game/hulls";
-import type { FleetMark } from "../../../app/store";
-import type { FleetCard } from "../../../engine";
+import { Text } from "../../../components/Text/Text";
+import { useT } from "../../../i18n/i18n";
+import { SHIP_CLASSES, type ShipClass } from "../../../game/ships/hulls";
+import type { FleetMark } from "../../../app/state/store";
+import type { FleetCard } from "../../../game/engine";
 
 // Fleet details of the star map's right panel, worded as the original (json/lang/en.json entries "{s} fleet." .. "Speed {n}").
 // Own fleet: hull class + hit points, a health bar, Model "..", Speed n. Other races' fleets are vague: a greeting, a refusal and one

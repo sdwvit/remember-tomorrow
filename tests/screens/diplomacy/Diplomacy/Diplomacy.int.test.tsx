@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Diplomacy } from "../../../../src/screens/diplomacy/Diplomacy/Diplomacy";
-import { useGame } from "../../../../src/app/store";
+import { useGame } from "../../../../src/app/state/store";
 import { host } from "../../../../src/host/host";
-import { Diplomacy as DiplomacyEngine } from "../../../../src/engine/diplomacy";
+import { Diplomacy as DiplomacyEngine } from "../../../../src/game/engine/diplomacy";
 import { AudioHost, resetPlayer } from "../../../../src/audio";
 import { trackUrl } from "../../../../src/audio/tracks";
 
@@ -246,8 +246,8 @@ describe("Diplomacy screen", () => {
   });
 
   it("every empire has a native description in both languages", async () => {
-    const { loadRaceTexts, raceDescription } = await import("../../../../src/game/diplomacy");
-    const { RACES: EMPIRES } = await import("../../../../src/engine/races");
+    const { loadRaceTexts, raceDescription } = await import("../../../../src/game/diplomacy/diplomacy");
+    const { RACES: EMPIRES } = await import("../../../../src/game/engine/races");
     const tx = await loadRaceTexts();
     for (const e of EMPIRES) {
       for (const l of ["en", "uk"] as const) {

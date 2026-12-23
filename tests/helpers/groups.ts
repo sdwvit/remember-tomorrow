@@ -28,12 +28,12 @@ export const TEST_GROUPS: Record<string, readonly string[]> = {
   menu: ["tests/screens/menu"],
   starmap: ["tests/screens/starmap"],
   // Everything that is not a screen
-  engine: ["tests/engine"], // simulation, AI, script VM, economy, battle sim (the slow group)
-  game: ["tests/game"], // static game data and rules
+  engine: ["tests/game/engine"], // simulation, AI, script VM, economy, battle sim (the slow group)
+  game: ["tests/game/diplomacy", "tests/game/scenarios", "tests/game/ships", "tests/game/tech"], // static game data and rules
   host: ["tests/host"], // engine + store + persistence glue, integration tests that drive a whole game
   app: ["tests/app"],
-  components: ["tests/components", "tests/ui"], // shared UI pieces
-  lib: ["tests/lib", "tests/resources", "tests/audio", "tests/helpers"], // small helpers, asset loaders, the test setup itself
+  components: ["tests/components"], // shared UI pieces
+  lib: ["tests/i18n", "tests/resources", "tests/audio", "tests/helpers"], // small helpers, asset loaders, the test setup itself
   tools: ["tools"], // scenario tooling
 };
 

@@ -8,7 +8,7 @@ vi.hoisted(() => {
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Screen } from "../../src/components/Screen/Screen";
-import { useGame } from "../../src/app/store";
+import { useGame } from "../../src/app/state/store";
 import { host } from "../../src/host/host";
 
 const scenarios = [

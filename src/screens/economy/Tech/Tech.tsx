@@ -1,16 +1,16 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import "./Tech.css";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
-import { Text } from "../../../ui/Text";
-import { ProgressSlider } from "../../../ui/ProgressSlider";
-import { Checkbox } from "../../../ui/Checkbox";
-import { Starfield } from "../../../ui/Starfield";
-import { ScrollBox } from "../../../ui/ScrollBox";
-import { useT } from "../../../lib/i18n";
-import { game, useGame } from "../../../app/store";
-import { loadTech, requires, unlocks, type Tech as TechEntry } from "../../../game/tech";
-import type { Discipline, ResearchView } from "../../../engine";
-import { rampFactor, RESEARCH_SOFT_CAP } from "../../../engine/research";
+import { Text } from "../../../components/Text/Text";
+import { ProgressSlider } from "../../../components/ProgressSlider/ProgressSlider";
+import { Checkbox } from "../../../components/Checkbox/Checkbox";
+import { Starfield } from "../../../components/Starfield/Starfield";
+import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
+import { useT } from "../../../i18n/i18n";
+import { game, useGame } from "../../../app/state/store";
+import { loadTech, requires, unlocks, type Tech as TechEntry } from "../../../game/tech/tech";
+import type { Discipline, ResearchView } from "../../../game/engine";
+import { rampFactor, RESEARCH_SOFT_CAP } from "../../../game/engine/research";
 
 type Data = Awaited<ReturnType<typeof loadTech>>;
 // the native order of the four disciplines in the left window (row pitch 60)
@@ -22,8 +22,8 @@ const DISC: { id: Discipline; name: string }[] = [
 ];
 
 // One applied-tech row: lamp, name, scientists and knowledge boxes. Memoized on primitives, so a slider move (which changes the research object but no row) re-renders none of them.
-import { picOf } from "../../../game/techPics";
-import { assetUrl } from "../../../lib/assetUrl";
+import { picOf } from "../../../game/tech/techPics";
+import { assetUrl } from "../../../resources/assetUrl";
 
 const AppRow = memo(
   ({

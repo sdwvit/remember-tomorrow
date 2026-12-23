@@ -25,8 +25,8 @@ import { IDBFactory } from "fake-indexeddb";
 import { createHost } from "../../src/host/host";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Screen } from "../../src/components/Screen/Screen";
-import { useGame, game } from "../../src/app/store";
-import * as realPersist from "../../src/app/persist";
+import { useGame, game } from "../../src/app/state/store";
+import * as realPersist from "../../src/app/state/persist";
 import { mapScene, rightClickStar } from "../helpers/starMap";
 
 const bytes = readFileSync(resolve(__dirname, "../../public/json/scenarios/TheKingOnAHill.scn.json"));
@@ -138,7 +138,7 @@ describe("the game clock with the real engine", () => {
   it("new game: paused; unpause via the store; the date moves; stays running through load/continue and screen changes", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     try {
-      const { game } = await import("../../src/app/store");
+      const { game } = await import("../../src/app/state/store");
       const h = createHost({ fetchScenario: async () => bytes });
       await h.newGame({ scenario: "TheKingOnAHill.SCN", race: "HUMAN", level: "NORM" });
       const d0 = useGame.getState().date;

@@ -12,8 +12,8 @@ import {
   type GameOver,
   type TrackKey,
 } from "./tracks";
-import { useGame } from "../app/store";
-import { assetUrl } from "../lib/assetUrl";
+import { useGame } from "../app/state/store";
+import { assetUrl } from "../resources/assetUrl";
 
 const browserDeps = (): PlayerDeps => ({
   createContext: () =>

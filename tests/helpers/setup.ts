@@ -31,13 +31,13 @@ beforeEach(() => {
 const { readFileSync } = await import("node:fs");
 const { resolve } = await import("node:path");
 const lang = (l: string) => JSON.parse(readFileSync(resolve(__dirname, `../../public/json/lang/${l}.json`), "utf8"));
-(await import("../../src/lib/i18n")).setLang(lang("en"), lang("uk"));
+(await import("../../src/i18n/i18n")).setLang(lang("en"), lang("uk"));
 // The engine's tables (main.tsx fetches them in the app).
-await (await import("../../src/engine/data")).loadEngineData(async (path) =>
+await (await import("../../src/game/engine/data")).loadEngineData(async (path) =>
   JSON.parse(readFileSync(resolve(__dirname, `../../public${path}`), "utf8")),
 );
 
 // Fresh zustand state for every test (store.ts is imported lazily so pure tests that don't need it stay light).
-const { useGame } = await import("../../src/app/store");
+const { useGame } = await import("../../src/app/state/store");
 const initial = useGame.getState();
 beforeEach(() => useGame.setState(initial, true));

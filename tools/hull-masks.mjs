@@ -1,4 +1,4 @@
-// Builds src/engine/battle/hullMasks.json: for each battle body, a coarse silhouette of its sprite at each of the 64 headings, so shots hit the drawn hull
+// Builds src/game/engine/battle/hullMasks.json: for each battle body, a coarse silhouette of its sprite at each of the 64 headings, so shots hit the drawn hull
 // and not its selection box. Reads the lowest-res sheet of each body at least MIN_W pixels wide (public/json/battle/ships/manifest.json), at most
 // MAX_W cells across (a big sheet is shrunk): a cell is solid when a quarter of its pixels are opaque. Run: cd tools && node hull-masks.mjs
 import sharp from "sharp";
@@ -48,5 +48,5 @@ for (const [body, cols] of Object.entries(manifest.bodies)) {
   }
   out[body] = { w: gw, h: gh, frames: set.frames, aspect: set.h / set.w, bits: Buffer.from(bits).toString("base64") };
 }
-writeFileSync(`${root}src/engine/battle/hullMasks.json`, JSON.stringify(out));
+writeFileSync(`${root}src/game/engine/battle/hullMasks.json`, JSON.stringify(out));
 console.log(Object.keys(out).length, "bodies");

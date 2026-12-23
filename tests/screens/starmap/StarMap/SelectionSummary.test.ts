@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { summarize, summarizeFleets } from "../../../../src/screens/starmap/StarMap/SelectionSummary";
-import type { FleetMark, StarSystem } from "../../../../src/app/store";
+import type { FleetMark, StarSystem } from "../../../../src/app/state/store";
 
 const fleet = (id: number, over: Partial<FleetMark>): FleetMark => ({
   id,

@@ -25,8 +25,8 @@ import { IDBFactory } from "fake-indexeddb";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Screen } from "../../../src/components/Screen/Screen";
 import { createHost, RACE_NAME } from "../../../src/host/host";
-import { useGame } from "../../../src/app/store";
-import * as realPersist from "../../../src/app/persist";
+import { useGame } from "../../../src/app/state/store";
+import * as realPersist from "../../../src/app/state/persist";
 import { mapScene, rightClickStar } from "../../helpers/starMap";
 
 // PEPTIDE for every race the menu offers: what the player sees must show exactly one own planet (the race's home), end to end through the real host.

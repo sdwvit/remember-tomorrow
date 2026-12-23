@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Tech } from "../../../../src/screens/economy/Tech/Tech";
-import { game, useGame } from "../../../../src/app/store";
+import { game, useGame } from "../../../../src/app/state/store";
 import { host } from "../../../../src/host/host";
 
 const techJson = readFileSync(resolve(__dirname, "../../../../public/json/TECH.json"), "utf8");

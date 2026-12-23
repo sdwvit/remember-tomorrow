@@ -11,8 +11,8 @@
 // Note: natively rif06..rif21 of BATTLE_TRACKS are the main menu's shuffle (table 0x4defd4, rand among those not yet played, 0x00469c60) and there is no battle music;
 // the user calls them the battle list, so that is what they are here.
 // The rng is injectable (Math.random by default) so tests are deterministic.
-import { RACES } from "../engine/races";
-import { assetUrl } from "../lib/assetUrl";
+import { RACES } from "../game/engine/races";
+import { assetUrl } from "../resources/assetUrl";
 export const TRACK_KEYS = [
   "intro2",
   "earth",

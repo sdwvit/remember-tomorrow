@@ -6,11 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { Constructor } from "../../../../src/screens/constructor/Constructor/Constructor";
 import { fireEvent } from "@testing-library/react";
-import { itemRoles, ownHulls, placeableItems, placeCheck } from "../../../../src/engine/ai/designeditor";
-import { loadDesignData } from "../../../../src/game/designData";
-import { game, useGame } from "../../../../src/app/store";
-import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../../../../src/engine/ai/equip";
-import { closeDesignDb, listDesigns } from "../../../../src/game/designStore";
+import { itemRoles, ownHulls, placeableItems, placeCheck } from "../../../../src/game/engine/ai/designeditor";
+import { loadDesignData } from "../../../../src/game/ships/designData";
+import { game, useGame } from "../../../../src/app/state/store";
+import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../../../../src/game/engine/ai/equip";
+import { closeDesignDb, listDesigns } from "../../../../src/game/ships/designStore";
 
 const pub = (p: string) => readFileSync(resolve(__dirname, "../../../../public/json/design", p));
 const ab = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
@@ -192,7 +192,7 @@ describe("Constructor", () => {
     expect(all.length).toBeGreaterThan(1);
     unmount();
     // a research model that lists nothing open closes every tech it knows about; the last item's tech is closed (the stock Fighter does not use it)
-    const { EQUIPMENT } = await import("../../../../src/engine/ai/equip");
+    const { EQUIPMENT } = await import("../../../../src/game/engine/ai/equip");
     const first = EQUIPMENT.find((e) => e.name === all[all.length - 1])!;
     const open = { open: false, scientists: 0, points: 0, weight: 0 };
     useGame.setState({
@@ -335,7 +335,7 @@ describe("Constructor", () => {
       const before = parts();
       const file = await exported(user);
       const closed = before[0].tech;
-      const { EQUIPMENT } = await import("../../../../src/engine/ai/equip");
+      const { EQUIPMENT } = await import("../../../../src/game/engine/ai/equip");
       const techs = Object.fromEntries(EQUIPMENT.map((e) => [e.tech, { open: e.tech !== closed, scientists: 0, points: 0, weight: 0 }]));
       useGame.setState({ research: { techs, disciplines: {}, share: 0, locks: [] } as never });
       try {

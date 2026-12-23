@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FloatingGameClock } from "../../../src/components/GameClock/GameClock";
-import { game, useGame } from "../../../src/app/store";
+import { game, useGame } from "../../../src/app/state/store";
 
 beforeEach(() =>
   useGame.setState({

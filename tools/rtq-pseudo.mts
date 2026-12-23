@@ -3,12 +3,12 @@
 //   npx esbuild tools/rtq-pseudo.mts --bundle --platform=node --format=esm --outfile=tools/.rtq-pseudo.mjs && node tools/.rtq-pseudo.mjs <rtq.gen> <rtq.pht> [out = public/script/rtq.rtq]
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseRtqGen } from "../src/engine/ai/vm/rtqgen";
+import { parseRtqGen } from "../src/game/engine/ai/vm/rtqgen";
 import {
   parseRtqText,
   printRtqText,
   sameNode,
-} from "../src/engine/ai/vm/rtqtext";
+} from "../src/game/engine/ai/vm/rtqtext";
 
 const dir = resolve(import.meta.dirname, "../public/script");
 const [

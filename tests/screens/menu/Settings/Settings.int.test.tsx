@@ -9,9 +9,9 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { Settings } from "../../../../src/screens/menu/Settings/Settings";
 import { stubBattle } from "../../../helpers/stubBattle";
-import { useGame, game } from "../../../../src/app/store";
+import { useGame, game } from "../../../../src/app/state/store";
 import { host } from "../../../../src/host/host";
-import { loadSettings, saveSettings } from "../../../../src/app/persist";
+import { loadSettings, saveSettings } from "../../../../src/app/state/persist";
 
 const defaults = () => useGame.getState().settings;
 const base = { ...defaults() };
@@ -191,7 +191,7 @@ describe("persistence", () => {
     );
 
     vi.resetModules();
-    const fresh = await import("../../../../src/app/store");
+    const fresh = await import("../../../../src/app/state/store");
     expect(fresh.useGame).not.toBe(useGame);
     await waitFor(() =>
       expect(fresh.useGame.getState().settings).toMatchObject({
@@ -214,7 +214,7 @@ describe("persistence", () => {
       oldGraphics: true,
     });
     vi.resetModules();
-    const fresh = await import("../../../../src/app/store");
+    const fresh = await import("../../../../src/app/state/store");
     await waitFor(() => expect(fresh.useGame.getState().settings.depthShade).toBe(40));
     const s = fresh.useGame.getState().settings;
     expect(s).not.toHaveProperty("scaling");
@@ -228,7 +228,7 @@ describe("persistence", () => {
   it("an old persisted Russian language becomes Ukrainian on hydrate", async () => {
     await saveSettings({ language: "ru", depthShade: 20 });
     vi.resetModules();
-    const fresh = await import("../../../../src/app/store");
+    const fresh = await import("../../../../src/app/state/store");
     await waitFor(() => expect(fresh.useGame.getState().settings.depthShade).toBe(20));
     expect(fresh.useGame.getState().settings.language).toBe("uk");
   });
@@ -236,7 +236,7 @@ describe("persistence", () => {
   it("old saves with the native 0..128 volumes become percent on hydrate", async () => {
     await saveSettings({ musicVolume: 64, soundVolume: 128, depthShade: 25 });
     vi.resetModules();
-    const fresh = await import("../../../../src/app/store");
+    const fresh = await import("../../../../src/app/state/store");
     await waitFor(() => expect(fresh.useGame.getState().settings.depthShade).toBe(25));
     const st = fresh.useGame.getState().settings;
     expect(st.musicPercent).toBe(50);

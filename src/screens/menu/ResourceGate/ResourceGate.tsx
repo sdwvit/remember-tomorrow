@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./ResourceGate.css";
-import { useT } from "../../../lib/i18n";
+import { useT } from "../../../i18n/i18n";
 import { resourcesPresent } from "../../../resources/probe";
 import { pickFolder } from "../../../resources/pick";
 import { installResources, registerWorker } from "../../../resources/cache";

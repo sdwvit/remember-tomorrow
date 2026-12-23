@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { ARENA } from "../../../src/engine/battle/ship";
-import { BATTLE_MS } from "../../../src/engine/battle/session";
+import { ARENA } from "../../../src/game/engine/battle/ship";
+import { BATTLE_MS } from "../../../src/game/engine/battle/session";
 import { createDemoBattle, DEMO_COUNTS } from "../../../src/screens/battle/demoBattle";
 
 it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of each hull, spread out", () => {

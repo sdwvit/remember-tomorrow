@@ -12,10 +12,10 @@ import {
   TRACK_KEYS,
   trackUrl,
 } from "../../src/audio/tracks";
-import { useGame } from "../../src/app/store";
+import { useGame } from "../../src/app/state/store";
 import { useState } from "react";
 import { PlateButton } from "../../src/components/PlateButton/PlateButton";
-import { Checkbox } from "../../src/ui/Checkbox";
+import { Checkbox } from "../../src/components/Checkbox/Checkbox";
 
 // A fake AudioContext that records what is started and stopped.
 const makeFake = () => {
