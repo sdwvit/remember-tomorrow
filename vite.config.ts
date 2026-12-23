@@ -14,23 +14,38 @@ const notFound = (res: ServerResponse) => {
 // The game folder: public/game (git-ignored copy of SCENARIO and lang).
 
 // Scenario list: lists public/json/scenarios/*.scn.json (ids are <NAME>.SCN) and hands each file's bytes to the TS parser (src/game/scenarios/scenario.ts).
-const SCENARIO_DIR = resolve(__dirname, "public/json/scenarios");
+const publicDir = process.env.VITE_PUBLIC_DIR ?? "public";
+const SCENARIO_DIR = resolve(__dirname, publicDir, "json/scenarios");
+const scenarioList = (emit?: (file: string, bytes: Buffer) => void) =>
+  readdirSync(SCENARIO_DIR)
+    .filter((f) => /\.scn\.json$/i.test(f))
+    .sort()
+    .map((f) => {
+      const file = f.replace(/\.scn\.json$/i, ".SCN");
+      const bytes = readFileSync(resolve(SCENARIO_DIR, f));
+      emit?.(file, bytes);
+      return scenarioRow(file, bytes);
+    });
 const scenarios = (): Plugin => ({
   name: "rt-scenarios",
+  generateBundle() {
+    if (!existsSync(SCENARIO_DIR)) return;
+    // Static hosts have no dev middleware. Serve the same URLs from the bundle.
+    const list = scenarioList((file, source) => {
+      this.emitFile({ type: "asset", fileName: `api/scenario/${file}`, source });
+    });
+    this.emitFile({
+      type: "asset",
+      fileName: "api/scenarios",
+      source: JSON.stringify(list),
+    });
+  },
   configureServer(server) {
     server.middlewares.use("/api/scenarios", (_req, res) => {
       if (!existsSync(SCENARIO_DIR)) {
         return notFound(res);
       }
-      const list = readdirSync(SCENARIO_DIR)
-        .filter((f) => /\.scn\.json$/i.test(f))
-        .sort()
-        .map((f) =>
-          scenarioRow(
-            f.replace(/\.scn\.json$/i, ".SCN"),
-            readFileSync(resolve(SCENARIO_DIR, f)),
-          ),
-        );
+      const list = scenarioList();
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify(list));
     });
@@ -56,28 +71,7 @@ const scenarios = (): Plugin => ({
   },
 });
 
-// GitHub Pages serves the site from a sub-path (https://<user>.github.io/<repo>/): the workflow sets VITE_BASE=/<repo>/. Vite moves the CSS / HTML
-// urls by itself; the asset urls written as string literals in the source ("/planets/x.png", fetch("/api/scenarios")) are moved here at build time.
-// Only a root directory followed by a slash is touched, so the route paths ("/starmap", "/economy/7") stay as they are.
-const ASSET_ROOTS = "ui|audio|videos|design|fonts|script|api";
-const assetUrlBase = (base: string): Plugin => {
-  const prefix = base.replace(/\/$/, "");
-  const literal = new RegExp(`(["'\`(])/(${ASSET_ROOTS})/`, "g");
-  return {
-    name: "rt-asset-url-base",
-    apply: "build",
-    enforce: "pre",
-    transform(code, id) {
-      if (!prefix || !/\/src\/.*\.tsx?$/.test(id)) {
-        return null;
-      }
-      return { code: code.replace(literal, `$1${prefix}/$2/`), map: null };
-    },
-  };
-};
-
 const base = process.env.VITE_BASE ?? "/";
-const publicDir = process.env.VITE_PUBLIC_DIR ?? "public";
 const linkPublic = process.env.VITE_PUBLIC_DIR === undefined;
 
 // Link public assets after the generated bundle is written, so generated files take precedence.
@@ -112,11 +106,10 @@ const publicAssets = (): Plugin => ({
 
 export default defineConfig({
   base,
-  publicDir, // the Pages build (tools/build_pages.sh) points it at the git-tracked files only
+  publicDir,
   build: { copyPublicDir: !linkPublic },
   plugins: [
     react(),
-    assetUrlBase(base),
     scenarios(),
     ...(linkPublic ? [publicAssets()] : []),
   ],
