@@ -560,7 +560,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     view?: Cam,
   ) => {
     engine = e;
-    exposeDebug(e);
+    if (import.meta.env.DEV) exposeDebug(e);
     sinceContactCheck = 0;
     syncRules();
     resetMapState(); // a new / loaded game starts with a fresh map view

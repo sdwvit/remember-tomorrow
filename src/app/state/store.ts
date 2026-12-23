@@ -302,7 +302,7 @@ export const game = {
   chooseNewGameSlot: (a: NewGameArgs) => useGame.setState({ slotsMode: "new", pendingNewGame: a }),
   // New game goes to the star map at once; the host loads the scenario bytes into the engine and the map fills when it is ready.
   newGame: (a: NewGameArgs) => {
-    console.log("newGame", a);
+    if (import.meta.env.DEV) console.log("newGame", a);
     useGame.setState({ screen: "starmap", inGame: true });
     useGame.setState({ diplomacy: null, diplomacyReply: null });
     void Promise.resolve(
@@ -328,7 +328,7 @@ export const game = {
     void host.terminate();
   },
   continueGame: () => {
-    console.log("continue");
+    if (import.meta.env.DEV) console.log("continue");
     if (host.hasEngine()) {
       useGame.setState({ screen: "starmap", inGame: true });
       return;
@@ -527,7 +527,7 @@ export const game = {
     done?.(result);
   },
   loadSlot: (n: number) => {
-    console.log("loadSlot", n);
+    if (import.meta.env.DEV) console.log("loadSlot", n);
     useGame.setState({
       slotsMode: null,
       engineError: null,
@@ -541,7 +541,9 @@ export const game = {
       }
     }); // the map opens only on a game that was really loaded
   },
-  exit: () => console.log("exit"),
+  exit: () => {
+    if (import.meta.env.DEV) console.log("exit");
+  },
   // Save game (in a game) makes all 8 slots active with their labels; pressing a slot saves into it. Load game activates the filled slots.
   saveGame: () => useGame.setState((g) => (g.inGame ? { slotsMode: g.slotsMode === "save" ? null : "save" } : {})),
   loadGame: () =>
@@ -569,7 +571,7 @@ export const game = {
   closeOptions: () => useGame.setState({ settingsOpen: false }),
   setSetting: <K extends keyof Settings>(k: K, v: Settings[K]) => {
     useGame.setState((g) => ({ settings: { ...g.settings, [k]: v } }));
-    console.log("setSetting", k, v);
+    if (import.meta.env.DEV) console.log("setSetting", k, v);
     if (k === "fullscreen") {
       applyFullscreen(v as boolean);
     }

@@ -213,7 +213,7 @@ export const startInteractiveBattle = (
     deployment: ctx.playerAttacked,
     attacker: ctx.playerAttacked ? "enemy" : "player",
   });
-  installBattleDump(g, ctx, sides, session);
+  if (import.meta.env?.DEV) installBattleDump(g, ctx, sides, session);
   if (announce) {
     logMessage(g, MESSAGE_KIND.battle, ctx.star, `Battle at ${ctx.star.name}`, [ctx.star.name]);
   }

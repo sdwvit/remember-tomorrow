@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
+          NODE_ENV: production
           VITE_BASE: /${{ github.event.repository.name }}/
           VITE_PUBLIC_DIR: public
       - name: Support direct links to app routes
