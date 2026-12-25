@@ -69,7 +69,10 @@ describe("battle command card", () => {
 
   it("localizes both the current and next modes in toggle tooltips", () => {
     const view = withFighter({ autonomy: "on-command", missiles: "allow-one" }, [5]);
-    const { card } = makeCard(view);
+    const { card, send } = makeCard(view);
+    expect(card.A?.label).toBe("Act independently");
+    card.A?.run(false);
+    expect(send).toHaveBeenCalledWith({ type: "autonomy", ships: [5], mode: "independent" });
     expect(cardTooltip(card.A, t)).toBe("Діяти за наказом. Натисніть, щоб перемкнути на: Діяти самостійно");
     expect(cardTooltip(card.D, t)).toBe("Дозволено одну ракету. Натисніть, щоб перемкнути на: Ракети заборонено");
     expect(cardTooltip(card.D, (text) => tr("en", text))).toBe(

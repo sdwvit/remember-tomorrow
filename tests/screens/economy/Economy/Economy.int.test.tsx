@@ -1,6 +1,7 @@
-import { render, screen, act, within } from "@testing-library/react";
+import { render, screen, act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mapState } from "../../../../src/screens/starmap/mapState";
 import { Economy } from "../../../../src/screens/economy/Economy/Economy";
 import { game, useGame } from "../../../../src/app/state/store";
 
@@ -76,6 +77,34 @@ describe("Economy screen", () => {
         partnerScience: 0,
       })),
   );
+  it("sorts spaceport fleets by monthly upkeep and opens the chosen fleet", async ({ onTestFinished }) => {
+    const u = userEvent.setup();
+    const fleets = vi.spyOn(game, "spaceportFleets").mockReturnValue([
+      { fleetId: 8, name: "Alpha", ships: 10, model: "A", speed: 5, range: 12, upkeep: [0.05, 1, 1, 1, 1, 10] },
+      { fleetId: 9, name: "Beta", ships: 2, model: "B", speed: null, range: null, upkeep: [0.125, 1, 1, 1, 1, 2] },
+    ]);
+    const open = vi.spyOn(game, "toStarMap").mockImplementation(() => {});
+    onTestFinished(() => {
+      fleets.mockRestore();
+      open.mockRestore();
+    });
+    render(<Economy />);
+    await u.click(nav("Spaceport"));
+    const grid = within(screen.getByRole("dialog", { name: "Spaceport" }));
+    const first = () => grid.getByText("Beta").closest(".ag-row")?.getAttribute("row-index");
+    expect(await grid.findByText("0.125")).toBeTruthy();
+    await u.click(grid.getByText("Provisions"));
+    await waitFor(() => expect(first()).toBe("0"));
+    await u.click(grid.getByText("Provisions"));
+    await waitFor(() => expect(first()).toBe("1"));
+    await u.click(grid.getByText("Ships"));
+    await waitFor(() => expect(first()).toBe("0"));
+    const previous = mapState.focusFleet;
+    await u.click(grid.getByText("Beta"));
+    expect(open).toHaveBeenCalled();
+    expect(mapState.focusFleet).toBe(9);
+    mapState.focusFleet = previous;
+  });
   it("shows the chosen planet: name, date, stock, research and production plates", () => {
     render(<Economy />);
     expect(screen.getByText("Sirius-1")).toBeTruthy();
@@ -188,18 +217,22 @@ describe("Economy screen", () => {
     await u.click(row);
     expect(cancel).toHaveBeenCalledWith(7, 0);
   });
-  it("shows the completed academy at its specified grid position", () => {
+  it("keeps the colony camera spacing and moves completed buildings down half a row", () => {
     vi.spyOn(game, "planetBuildings").mockReturnValue({
       buildings: [
         { kind: 10, label: "Academy", built: 1, queued: [] },
+        { kind: 3, label: "Organics Mine", built: 1, queued: [] },
       ],
       shipOrders: [],
     });
     render(<Economy />);
     const academy = screen.getByRole("button", { name: "Academy" });
     expect(academy.style.backgroundImage).toContain("academy.png");
-    expect(academy.style.gridRow).toBe("200 / span 84");
+    expect(academy.style.gridRow).toBe("225 / span 84");
     expect(academy.style.gridColumn).toBe("405 / span 118");
+    const organic = screen.getByRole("button", { name: "Organics Mine" });
+    expect(organic.style.gridColumn).toBe("193 / span 137");
+    expect(organic.style.gridRow).toBe("233 / span 123");
   });
   it("a building sprite opens its window with the engine's rows; Information shows the text, Destroy runs the action", async () => {
     vi.spyOn(game, "planetBuildings").mockReturnValue({
@@ -221,7 +254,10 @@ describe("Economy screen", () => {
     await u.click(screen.getByRole("button", { name: "Planetary Factory" }));
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Information", "Destroy one"]);
     await u.click(screen.getByText("Information"));
-    expect(screen.getByRole("dialog", { name: "PLANETARY FACTORIES" })).toBeTruthy();
+    const info = screen.getByRole("dialog", { name: "PLANETARY FACTORIES" });
+    expect(within(info).getByText("Factories for building")).toBeTruthy();
+    const spin = info.querySelector<HTMLElement>(".shipprev__spin--strip");
+    expect(spin?.style.backgroundImage).toContain("/ui/economy/buildings/factory_spin.png");
     await u.click(screen.getByText("Destroy one"));
     expect(act2).toHaveBeenCalledWith(7, 8, "destroyOne");
     expect(menu).toHaveBeenCalled();

@@ -131,6 +131,20 @@ const hullsOf = (f: Fleet): { cls: number; count: number }[] => {
   return [...n].sort((a, b) => a[0] - b[0]).map(([cls, count]) => ({ cls, count }));
 };
 
+const hangarOf = (groups: Fleet["groups"]): FleetCard["hangar"] => {
+  const counts = new Map<number, number>();
+  for (const group of groups) {
+    for (const child of group.children) {
+      const type = child.design.sizeIndex;
+      counts.set(type, (counts.get(type) ?? 0) + 1);
+    }
+  }
+  if (!counts.size && !groups.some((g) => (g.design.hangarLimit ?? 0) > 0)) {
+    return undefined;
+  }
+  return [...counts].sort(([a], [b]) => a - b).map(([type, count]) => ({ hullClass: HULL_CLASS_NAMES[type], count }));
+};
+
 /** One card per project (design) name and owner: the ships of that pair only, with the same details as the whole fleet. */
 const cardsOf = (f: Fleet, details: ReturnType<typeof detailsOf>): FleetCard[] => {
   const byKey = new Map<string, Fleet["groups"]>();
@@ -145,6 +159,7 @@ const cardsOf = (f: Fleet, details: ReturnType<typeof detailsOf>): FleetCard[] =
   }
   return [...byKey.values()].map((groups) => ({
     shipCount: groups.length,
+    hangar: hangarOf(groups),
     hp: groups.reduce((n, g) => n + g.count, 0),
     maxHp: groups.reduce((n, g) => n + g.design.health, 0),
     ...(byKey.size === 1 ? details : detailsOf({ groups })), // one card holds the whole fleet: its details are the fleet's

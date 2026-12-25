@@ -1,3 +1,5 @@
+import { makeShipDesign, makeShipGroup } from "../../../helpers/ships";
+import { makeGalaxyScriptState } from "../../../../src/game/engine/ai/scriptbind";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -114,4 +116,17 @@ describe("fleet ops", () => {
     logMessage(g, 8, null, "k8");
     expect(g.messages.newFlag).toBe(true);
   });
+});
+
+it("a reassigned fleet discovers its next star for the new empire", () => {
+  const g = g0();
+  const [start, next] = g.stars;
+  const fleet = createFleet(g, [makeShipGroup(makeShipDesign(), { owner: 4 })], start);
+  next.knownBy.clear();
+  makeGalaxyScriptState(g).reassignRace(4, g.player);
+  expect(start.fleetOwners.has(g.player)).toBe(true);
+  expect(start.fleetOwners.has(4)).toBe(false);
+  moveToTransit(fleet);
+  addFleetToStar(next, fleet);
+  expect(next.knownBy).toEqual(new Set([g.player]));
 });

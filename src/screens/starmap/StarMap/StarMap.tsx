@@ -471,7 +471,6 @@ export const StarMap = ({
   const [formationOpen, setFormationOpen] = useState(false); // the "Fleet formation" submenu of the fleet menu
   const [landOpen, setLandOpen] = useState(false); // the "Land colonists" submenu of the fleet menu: the planets of the star
   const [formationRows, setFormationRows] = useState<Map<number, number>>(new Map()); // its selected ships per design row (index into the fleet's cards -> how many; absent = none)
-  const [formationTouched, setFormationTouched] = useState<Set<number>>(new Set()); // the rows clicked since the submenu opened (an untouched full row goes to 1 on its first click)
   // "Shortest route" / "Safe route" picked: the next star click gives the selected fleets their route (native DAT_005b451a; the safe route avoids hostile stars, not native)
   const [routeArmed, setRouteArmed] = useState<false | "shortest" | "safe">(false);
   const [transfer, setTransfer] = useState<{
@@ -797,8 +796,8 @@ export const StarMap = ({
     } // no browser autoscroll on a middle press
     const hit = e.target === canvasRef.current ? hitFrom(e) : null;
     downHit.current = hit;
-    if (e.button === 0 && hit) {
-      return; // a left press on a star or fleet is a click on it, not a rubber band
+    if (e.button === 0 && hit?.kind === "fleet") {
+      return;
     }
     drag.current = {
       button: e.button,
@@ -808,7 +807,9 @@ export const StarMap = ({
       moved: false,
       sys: hit?.kind === "star" ? hit.id : null,
     };
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    // Keep the canvas as the click target when a star press stays below the drag threshold.
+    const capture = e.button === 0 && hit && canvasRef.current ? canvasRef.current : e.currentTarget;
+    capture.setPointerCapture?.(e.pointerId);
   };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -827,6 +828,7 @@ export const StarMap = ({
       } else if (d.button === 1) {
         mode = "pan";
       }
+      downHit.current = null;
       setDragging(mode);
       setMenu(null);
     }
@@ -929,7 +931,7 @@ export const StarMap = ({
       }
     } else if (d.button === 2) {
       openContext(d.sys, e.clientX, e.clientY);
-    } else if (d.button === 0 && (e.target === e.currentTarget || e.target === canvasRef.current)) {
+    } else if (d.button === 0 && !downHit.current && (e.target === e.currentTarget || e.target === canvasRef.current)) {
       if (tappedTwice(e)) {
         openContext(null, e.clientX, e.clientY);
       } else {
@@ -1614,7 +1616,6 @@ export const StarMap = ({
                             setLandOpen(false);
                             if (!formationOpen) {
                               setFormationRows(new Map(formationCards.map((c, i) => [i, c.shipCount ?? 1]))); // every ship starts selected
-                              setFormationTouched(new Set());
                             }
                             setFormationOpen((o) => !o);
                           }}
@@ -1633,14 +1634,10 @@ export const StarMap = ({
                                   role="menuitemcheckbox"
                                   aria-checked={picked > 0}
                                   className={`starmap__menu-item starmap__menu-row${picked > 0 ? " starmap__menu-row--on" : ""}`}
-                                  onClick={() => {
-                                    setFormationTouched((t) => new Set(t).add(i));
-                                    // an untouched full row goes to 1; otherwise count up, and past the total back to 0
-                                    if (picked >= total) {
-                                      setPicked(formationTouched.has(i) || total === 1 ? 0 : 1);
-                                    } else {
-                                      setPicked(picked + 1);
-                                    }
+                                  onClick={() => setPicked(picked >= total ? 0 : picked + 1)}
+                                  onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    setPicked(picked === 0 ? total : picked - 1);
                                   }}
                                   onWheel={(e) =>
                                     setPicked(Math.min(total, Math.max(0, picked + (e.deltaY < 0 ? 1 : -1))))
@@ -1680,7 +1677,6 @@ export const StarMap = ({
                                         ]),
                                       ),
                                     );
-                                    setFormationTouched(new Set(formationCards.map((_, i) => i)));
                                   } else if (label === "Split fleet" && formationFleet) {
                                     // the selected designs leave for a new fleet, the rest keeps this fleet
                                     game.runCommand({

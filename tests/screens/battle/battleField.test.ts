@@ -88,7 +88,7 @@ describe("battle field camera and picking (the star map camera)", () => {
     expect(spriteScale(p, fs, dpr)).toBeCloseTo(SPRITE_S_MAX - 1, 9);
   });
 
-  it("clicks: an own ship selects (shift adds), an enemy is attacked, empty space clears the selection (shift keeps it), nothing without a selection", () => {
+  it("clicks: ships on either side are selected (shift toggles), empty space clears the selection (shift keeps it), nothing without a selection", () => {
     const v = view(),
       p = pr(v);
     const at = (x: number, y: number) => {
@@ -100,21 +100,22 @@ describe("battle field camera and picking (the star map camera)", () => {
       ships: [1],
     });
     expect(orderForClick({ ...v, selected: [2] }, p, ...at(100, 200), true)).toEqual({ type: "select", ships: [2, 1] });
+    expect(orderForClick({ ...v, selected: [2, 1] }, p, ...at(100, 200), true)).toEqual({ type: "select", ships: [2] });
+    expect(orderForClick({ ...v, selected: [1] }, p, ...at(100, 200), true)).toEqual({ type: "select", ships: [] });
     expect(orderForClick({ ...v, selected: [1] }, p, ...at(900, 400), false)).toEqual({
-      type: "attack",
-      ships: [1],
-      target: 4,
+      type: "select",
+      ships: [4],
     });
     expect(orderForClick({ ...v, selected: [1] }, p, ...at(500, 100), false)).toEqual({ type: "select", ships: [] });
     expect(orderForClick({ ...v, selected: [1] }, p, ...at(500, 100), true)).toBeNull();
     expect(orderForClick(v, p, ...at(500, 100), false)).toBeNull();
-    expect(orderForClick({ ...v, selected: [1] }, p, ...at(900, 200), false)).toMatchObject({
-      type: "attack",
-      target: 3,
+    expect(orderForClick({ ...v, selected: [1] }, p, ...at(900, 200), true)).toEqual({
+      type: "select",
+      ships: [1, 3],
     });
   });
 
-  it("enemy ships can be selected: a click with no own ship selected selects the enemy (shift adds), and an enemy-only selection gives no orders", () => {
+  it("selects enemies from an empty, enemy-only or mixed selection", () => {
     const v = view(),
       p = pr(v);
     const at = (x: number, y: number) => {
@@ -125,10 +126,9 @@ describe("battle field camera and picking (the star map camera)", () => {
     expect(orderForClick({ ...v, selected: [3] }, p, ...at(900, 400), true)).toEqual({ type: "select", ships: [3, 4] });
     expect(orderForClick({ ...v, selected: [3] }, p, ...at(500, 100), false)).toEqual({ type: "select", ships: [] });
     expect(orderForClick({ ...v, selected: [1, 3] }, p, ...at(900, 400), false)).toEqual({
-      type: "attack",
-      ships: [1],
-      target: 4,
-    }); // orders go to the own ships only
+      type: "select",
+      ships: [4],
+    });
   });
 
   it("picking follows the zoom and tiny far ships are still hit; destroyed ships are not", () => {
@@ -171,6 +171,31 @@ describe("battle field camera and picking (the star map camera)", () => {
     const c = toScreen(p, 50, 150),
       d = toScreen(p, 150, 250);
     expect(shipsInBox(v, p, c.sx, c.sy, d.sx, d.sy)).toEqual([1]);
+  });
+
+  it("samples selected names across the field consistently and skips distant range rings", () => {
+    const v = view();
+    const ships = Array.from({ length: 200 }, (_, id) => ({
+      ...v.ships[0], id, name: String(id), ranges: [5],
+      pos: { x: 100 + (id % 20) * 40, y: 100 + Math.floor(id / 20) * 40 },
+    }));
+    const render = (list: typeof ships) => {
+      const names: string[] = [];
+      let rings = 0, drawingRanges = false;
+      const ctx = new Proxy({
+        fillText: (name: string) => names.push(name),
+        setLineDash: (dash: number[]) => { drawingRanges = dash[0] === 1 && dash[1] === 4; },
+        moveTo: () => { if (drawingRanges) { rings++; } },
+      }, { get: (target, key) => Reflect.get(target, key) ?? (() => {}) }) as unknown as CanvasRenderingContext2D;
+      drawField(ctx, { ...v, ships: list, selected: list.map(s => s.id) }, pr(v), 1);
+      expect(rings).toBe(Math.min(list.length, 32));
+      return names;
+    };
+    const names = render(ships);
+    expect(names).toHaveLength(64);
+    expect(names.some(name => Number(name) >= 150)).toBe(true);
+    expect(render([...ships].reverse())).toEqual(names);
+    expect(render(ships.slice(0, 3))).toEqual(["0", "1", "2"]);
   });
 
   it("draws only ships inside the viewport (a thousand ships, zoomed into a corner)", () => {
@@ -341,8 +366,8 @@ describe("rightClick", () => {
     const q = toScreen(p, x, y);
     return [q.sx, q.sy] as const;
   };
-  it("on one of the selected own ships opens the panel", () => {
-    expect(rightClick({ ...v, selected: [1, 2] }, p, ...at(100, 200))).toEqual({ panel: true });
+  it("on one of the selected own ships does nothing", () => {
+    expect(rightClick({ ...v, selected: [1, 2] }, p, ...at(100, 200))).toBeNull();
   });
   it("on an enemy ship puts an attack on top of the selected ships' orders", () => {
     expect(rightClick({ ...v, selected: [1] }, p, ...at(900, 400))).toEqual({

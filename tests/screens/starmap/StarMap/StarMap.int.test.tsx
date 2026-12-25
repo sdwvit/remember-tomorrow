@@ -418,6 +418,28 @@ describe("fleets", () => {
       menu.mockRestore();
     }
   });
+  it("wraps formation counts in both directions with left and right clicks", () => {
+    useGame.setState({
+      playerRace: "Humans",
+      fleets: [{ ...F(1, 1, 3, 0.4), cards: [{ model: "Cruiser", shipCount: 3, hp: 150, maxHp: 150 }] }],
+    });
+    render(<Screen />);
+    clickFleet(1);
+    clickAt(5, 5, 2);
+    fireEvent.click(screen.getByRole("menuitem", { name: /Fleet formation/ }));
+    const row = screen.getByRole("menuitemcheckbox", { name: "Cruiser 3/3" });
+    fireEvent.click(row);
+    expect(row).toHaveTextContent("0/3");
+    fireEvent.click(row);
+    fireEvent.click(row);
+    fireEvent.contextMenu(row);
+    expect(row).toHaveTextContent("1/3");
+    fireEvent.contextMenu(row);
+    expect(row).toHaveTextContent("0/3");
+    fireEvent.contextMenu(row);
+    expect(row).toHaveTextContent("3/3");
+  });
+
   it.each(["Cruiser", "__proto__"])("Fleet formation enables Destroy and dispatches the selected count of %s", (model) => {
     const dispatch = vi.spyOn(game, "runCommand").mockReturnValue(null);
     try {
@@ -766,6 +788,18 @@ describe("star names toggle", () => {
 });
 
 describe("camera drags", () => {
+  it("starts a selection box on a star", () => {
+    render(<Screen />);
+    const canvas = viewport().querySelector(".starmap__canvas")!;
+    const [x, y] = pos("Sol");
+    const [tx, ty] = pos("Tau Ceti");
+    press(canvas, 0, x, y);
+    move(canvas, tx + 6, ty + 6);
+    expect(mapScene().box).not.toBeNull();
+    release(canvas, 0, tx + 6, ty + 6);
+    expect(selected("Tau Ceti")).toBe(true);
+  });
+
   it("right drag rotates and does not open the menu or change the selection", () => {
     render(<Screen />);
     const before = pos("Vega");

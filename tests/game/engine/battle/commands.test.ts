@@ -24,7 +24,7 @@ const rocket: WeaponMount = {
 const design = (name: string, speed: number, mounts: WeaponMount[] = []): ShipDesign =>
   makeShipDesign({
     health: 200,
-    sizeIndex: name === "Fighter" ? 0 : 2,
+    sizeIndex: name === "Fighter" ? 0 : 5,
     name,
     capacity: 1,
     range: 5,
@@ -163,6 +163,29 @@ describe("deployment phase", () => {
     }
     expect(Math.abs(s.view().ships.find((v) => v.id === cruiser)!.pos.x - 30)).toBeLessThanOrEqual(2); // a move stops 2 units short
   });
+  it("keeps interceptors docked even with a nearby enemy until ordered to launch", () => {
+    const carrier = entry(6, "Carrier", 1);
+    const interceptor = entry(6, "Interceptor", 1, 80, [], carrier.group);
+    interceptor.design.sizeIndex = 1;
+    carrier.group.children = [interceptor.group];
+    carrier.pos = { x: 200, y: 200 };
+    const enemy = entry(2, "Raider", 1);
+    enemy.pos = { x: 240, y: 200 };
+    const s = createBattleSession({
+      starName: "Sol",
+      sides: { player: [carrier, interceptor], enemy: [enemy] },
+      rng: seeded(),
+      canRetreat: true,
+      deployment: false,
+      attacker: "player",
+    });
+    const docked = () => s.view().ships.find((ship) => ship.name === "Interceptor")!.docked;
+    s.step(400);
+    expect(docked()).toBe(true);
+    s.command({ type: "launchFighters", ships: [idOf(s, "Carrier")] });
+    expect(docked()).toBe(false);
+  });
+
   it("hangar fighters start docked and launch on command at the carrier", () => {
     const s = make(true);
     const fighters = s.view().ships.filter((x) => x.name === "Fighter");
@@ -185,6 +208,44 @@ describe("deployment phase", () => {
 });
 
 describe("selection and groups", () => {
+  it("selects small craft through shuttles and large ships from corvettes up", () => {
+    const player = ["Fighter", "Interceptor", "Heavy fighter", "Shuttle", "Corvette", "Cruiser"].map((name, type) => {
+      const ship = entry(6, name, 1);
+      ship.design.sizeIndex = type;
+      return ship;
+    });
+    const s = createBattleSession({
+      starName: "Sol",
+      sides: { player, enemy: [entry(2, "Raider", 1)] },
+      rng: seeded(),
+      canRetreat: true,
+      deployment: false,
+      attacker: "player",
+    });
+    s.command({ type: "selectKind", kind: "fighters" });
+    expect(s.view().selected).toEqual(["Fighter", "Interceptor", "Heavy fighter", "Shuttle"].map((name) => idOf(s, name)));
+    s.command({ type: "selectKind", kind: "large" });
+    expect(s.view().selected).toEqual([idOf(s, "Corvette"), idOf(s, "Cruiser")]);
+  });
+
+  it("toggles a whole group while preserving other selected ships", () => {
+    const s = make(false);
+    s.command({ type: "selectKind", kind: "large" });
+    const [a, b, other] = s.view().selected;
+    s.command({ type: "createGroup", slot: 4, ships: [a, b] });
+    s.command({ type: "select", ships: [other, a] });
+    const toggle = () => s.command({ type: "selectGroup", slot: 4, toggle: true });
+    toggle();
+    expect(s.view().selected).toEqual([other, a, b]);
+    toggle();
+    expect(s.view().selected).toEqual([other]);
+    toggle();
+    expect(s.view().selected).toEqual([other, a, b]);
+    s.command({ type: "selectGroup", slot: 4 });
+    toggle();
+    expect(s.view().selected).toEqual([]);
+  });
+
   it("selects by kind, adds, and recalls control groups", () => {
     const s = make(false);
     s.command({ type: "launchFighters", ships: [] });
@@ -246,6 +307,17 @@ describe("orders", () => {
       .ships.filter((x) => x.id === slow || x.id === fast)
       .map((x) => x.speed);
     expect(after[1]).toBeGreaterThan(after[0]);
+  });
+  it.each(["wait", "hold"] as const)("independent ships pursue distant enemies after %s", (type) => {
+    const s = make(false, [{ ...rocket, range: 10 }]);
+    const id = idOf(s, "Cruiser");
+    s.command({ type, ships: [id] });
+    s.command({ type: "autonomy", ships: [id], mode: "independent" });
+    s.step(1);
+    const ship = s.view().ships.find((x) => x.id === id)!;
+    expect(ship.targetId).toBe(idOf(s, "Raider"));
+    expect(ship.action).toBe("attacking");
+    expect(ship.speed).toBeGreaterThan(0);
   });
   it("wait holds position and switches to on-command; forbidden missiles are not launched", () => {
     const s = make(false, [rocket]);

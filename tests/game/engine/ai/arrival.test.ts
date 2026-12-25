@@ -255,7 +255,7 @@ describe("004aad70", () => {
     applyPartnerRange(g, s, f);
     expect(f.groups[0].range).toBe(9);
   });
-  it("level 3 toward a race at the star repairs the groups and their children; level 2 only refuels; the own race (level 3) repairs", () => {
+  it("refuels without repairing ships or escorts even at level 3 and own stars", () => {
     const g = g0();
     const s = g.stars[0];
     const damaged = () => grp(1, 0, null, { range: 1, count: 3, children: [grp(1, 0, null, { count: 2 })] });
@@ -270,11 +270,11 @@ describe("004aad70", () => {
     expect(f.groups[0]).toMatchObject({ range: 9, count: 3 });
     g.races[owner].partners[other] = 3;
     applyPartnerRange(g, s, f);
-    expect(f.groups[0].count).toBe(10);
-    expect(f.groups[0].children[0].count).toBe(10);
+    expect(f.groups[0].count).toBe(3);
+    expect(f.groups[0].children[0].count).toBe(2);
     const own: Fleet = createFleet(g, [damaged()], s);
     s.presence = new Set([owner]);
     applyPartnerRange(g, s, own);
-    expect(own.groups[0].count).toBe(10);
+    expect(own.groups[0]).toMatchObject({ range: 9, count: 3 });
   });
 });

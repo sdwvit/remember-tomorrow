@@ -5,7 +5,8 @@ import { BODY_TABLE, type BodyData } from "./bodyTable";
 import { buildRecord } from "./createDesign";
 import { insertItem, type DesignList } from "./designList";
 import { EQUIPMENT, type EquipItem } from "./equip";
-import { toShipDesign } from "./designs";
+import { EMPIRE_RACES } from "../races";
+import { DESIGNS_PER_RACE, toShipDesign } from "./designs";
 import type { Galaxy, ShipDesign } from "./model";
 import { autoLayout, availabilityOf, recordOfDecks, validateDecks, withArmour, type PlacedItem } from "./designeditor";
 import { isShipOrderType } from "../economy/itemTypes";
@@ -109,7 +110,7 @@ export const playerDesignFromDraft = (g: Galaxy, draft: DesignDraft): DraftResul
     return { ok: false, message: "the design has no name" };
   }
   const body = BODY_TABLE.find((b): b is BodyData => b !== null && b.id === draft.bodyId);
-  if (!body || body.race !== g.player) {
+  if (!body || (body.race !== g.player && !g.mergedRaces?.includes(body.race))) {
     return { ok: false, message: `no hull ${draft.bodyId} for the race` };
   }
   const checked = validateDecks(body.id, draft.layers, availabilityOf(g, g.player));
@@ -208,12 +209,19 @@ export const setStockDesigns = (
   STOCK_DRAFTS.splice(0, STOCK_DRAFTS.length, ...designs.map((d) => withArmour(draftOfNative(d.name, d.bodyId, d.layers))));
 };
 
+// Stock names repeat across races, while player projects are keyed by name.
+export const stockForPlayer = (stock: DesignDraft[], player: number): DesignDraft[] =>
+  stock.map((d) => {
+    const race = BODY_TABLE.find((b) => b?.id === d.bodyId)?.race;
+    return race === undefined || race === player ? d : { ...d, name: `${d.name} (${EMPIRE_RACES[race]})` };
+  });
+
 /** A new game: the player's race's stock designs become player designs, so the project window's ship picker lists them as the Constructor does.
  * A stock design the player cannot build yet (an item not researched) is left out; the Constructor still shows it and saving it there adds it. */
-export const seedStockDesigns = (g: Galaxy): void => {
-  for (const draft of STOCK_DRAFTS) {
+export const seedStockDesigns = (g: Galaxy, race = g.player): void => {
+  for (const draft of stockForPlayer(STOCK_DRAFTS, g.player)) {
     const body = BODY_TABLE.find((b) => b !== null && b.id === draft.bodyId);
-    if (body?.race === g.player && !(g.playerDesigns ?? []).some((d) => d.name === draft.name)) {
+    if (body?.race === race && !(g.playerDesigns ?? []).some((d) => d.name === draft.name)) {
       addPlayerDesign(g, structuredClone(draft) as DesignDraft);
     }
   }
@@ -227,4 +235,35 @@ export const draftOf = (d: ShipDesign): DesignDraft | null => {
   }
   const layers = d.layout ? structuredClone(d.layout) : autoLayout(body.id, d.items);
   return layers === null ? null : { name: d.name, bodyId: body.id, layers };
+};
+
+export const inheritDesigns = (g: Galaxy, race: number): void => {
+  const merged = (g.mergedRaces ??= []);
+  if (merged.includes(race)) {
+    return;
+  }
+  merged.push(race);
+  seedStockDesigns(g, race);
+  const list = (g.playerDesigns ??= []);
+  const names = new Set(list.map((d) => d.name));
+  const start = race * DESIGNS_PER_RACE;
+  for (const design of new Set(g.designs.slice(start, start + DESIGNS_PER_RACE))) {
+    if (!design || design.bodyId === undefined) {
+      continue;
+    }
+    const base = design.name || EMPIRE_RACES[race];
+    let name = base;
+    for (let i = 2; names.has(name); i++) {
+      name = `${base} ${i}`;
+    }
+    names.add(name);
+    list.push({
+      ...design,
+      id: g.nextDesignId++,
+      refs: 0,
+      name,
+      // Zero decks marks a buildable project whose equipment could not be laid out for editing.
+      layout: design.layout ?? draftOf(design)?.layers ?? [],
+    });
+  }
 };

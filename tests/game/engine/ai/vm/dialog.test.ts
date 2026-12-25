@@ -42,6 +42,33 @@ const vmOf = (body: ScriptNode[]) => {
 };
 
 describe("a script run that waits for the player's choice", () => {
+  it("waits for a conversation in a comparison block and uses the returned choice", () => {
+    const operand = node(Kind.block, [...question, node(Kind.returnValue, [menu()])]);
+    const vm = vmOf([node(Kind.ifThenElse, [node(Kind.equal, [operand, int(2)]), set(5, 20), set(5, 10)])]);
+    vm.ask("HELLO");
+    expect(vm.pendingDialog?.text).toBe("Pick");
+    vm.answerDialog(2);
+    expect(vm.intVars.get(5)).toBe(20);
+  });
+
+  it("expires a repeating post-battle peace check restored from an older save", () => {
+    const vm = vmOf([]);
+    vm.triggers.push({
+      id: -16,
+      patterns: [],
+      cancelPatterns: [],
+      body: node(Kind.inlineCall, [], { value: 11 }),
+      remaining: null,
+      savedThis: 0,
+      savedObjRefs: new Map(),
+      timer: 1,
+      timerStart: 1,
+    });
+    const restored = vmOf([]);
+    restored.importState(vm.exportState());
+    expect(restored.triggers.find((t) => t.id === -16)?.remaining).toBe(1);
+  });
+
   it("parks on the menu, continues down the picked branch of a condition", () => {
     const vm = vmOf([
       ...question,

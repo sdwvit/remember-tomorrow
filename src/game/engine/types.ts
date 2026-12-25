@@ -217,7 +217,11 @@ export type FleetInit = {
 /** The mark of a fleet on the star map (native glyph 4 / 3 / 5 of 004aac00): only small ships; at least one ship of a hull class above 1; such a ship of body type 9 or 10 (the largest hulls). */
 export type FleetIcon = "small" | "warship" | "capital";
 /** One card of the own-fleet panel: the ships of one project (design) name, with the details of the whole-fleet fields below. */
-export type FleetCard = { hp: number; maxHp: number } & Pick<
+export type FleetCard = {
+  hp: number;
+  maxHp: number;
+  hangar?: { hullClass: string; count: number }[];
+} & Pick<
   FleetView,
   "shipCount" | "hullClass" | "model" | "designSpeed" | "fuelReserve" | "fuelTank" | "colony" | "troops"
 >;
@@ -353,6 +357,7 @@ export type Snapshot = {
   /** The game ended: the player's race is gone (failure) or is the last one standing (victory). Native: the end screens of 004bf510; time stops, the screen shows the story text and the player's click ends the game. */
   gameOver?: GameOutcome | null;
   hiddenStockDesigns?: string[]; // stock designs ("<bodyId>/<name>") the player deleted: the Constructor leaves them out
+  mergedRaces?: number[];
   playerDesigns: PlayerDesignView[]; // the local player's Constructor designs in creation order (saveDesign adds / replaces by name, deleteDesign removes); empty without an AI galaxy
   events: EventView[]; // the message journal, oldest first (at most 1024)
   notifications: Record<number, boolean>; // per message kind (NOTIFICATIONS): true = a posted message of the kind pauses the game (setNotification, default on); every message is logged anyway

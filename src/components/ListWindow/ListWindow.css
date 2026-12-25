@@ -75,7 +75,7 @@
 }
 /* table windows can be resized from the bottom-right corner; the grid fills what the title bar leaves */
 .listwin--table {
-  width: clamp(360px, 52vw, 620px);
+  width: var(--table-width, clamp(360px, 52vw, 620px));
   height: calc((var(--rows) + 1) * 26px + 40px);
   min-width: 240px;
   min-height: 120px;

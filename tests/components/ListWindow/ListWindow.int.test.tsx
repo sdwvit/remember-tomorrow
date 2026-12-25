@@ -106,6 +106,21 @@ describe("ListWindow", () => {
     expect(win.style.top).toBe("0px");
     expect(localStorage.getItem("rt.listwin.t")).toBeNull();
   });
+  it("scrolls to the current planet even with a saved scroll position", async () => {
+    localStorage.setItem("rt.liststate.planets", JSON.stringify({ scroll: { top: 26, left: 0 } }));
+    const { container } = render(
+      <ListWindow
+        id="planets"
+        title="Planets"
+        head={[{ key: "name", label: "Planet" }]}
+        items={Array.from({ length: 100 }, (_, i) => ({ key: String(i), label: String(i) }))}
+        selected="80"
+        onPick={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector(".ag-grid-viewport")?.scrollTop).toBeGreaterThan(1000));
+  });
   it("a table window is an AG Grid: a header click asks to sort, a row click picks", async () => {
     const pick = vi.fn(),
       head = vi.fn();

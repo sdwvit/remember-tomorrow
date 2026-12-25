@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { Constructor } from "../../../../src/screens/constructor/Constructor/Constructor";
 import { fireEvent } from "@testing-library/react";
-import { itemRoles, ownHulls, placeableItems, placeCheck } from "../../../../src/game/engine/ai/designeditor";
-import { loadDesignData } from "../../../../src/game/ships/designData";
+import { designStats, itemRoles, ownHulls, placeableItems, placeCheck } from "../../../../src/game/engine/ai/designeditor";
+import { emptyDraft, loadDesignData } from "../../../../src/game/ships/designData";
 import { game, useGame } from "../../../../src/app/state/store";
 import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../../../../src/game/engine/ai/equip";
 import { closeDesignDb, listDesigns } from "../../../../src/game/ships/designStore";
@@ -256,10 +256,12 @@ describe("Constructor", () => {
     expect(spot, "a mount that fits the empty hull").toBeTruthy();
     await user.click(screen.getByText("Reset")); // the first press only asks
     await user.click(screen.getByText("Reset?")); // the Weapons tab is open already: it lists the mounts
+    expect(screen.getByRole("combobox", { name: "Hull" })).toBeTruthy();
     const ship = stubLayout();
     const at = { clientX: spot!.x * 10 + 5, clientY: spot!.y * 10 + 5 };
     await user.click(screen.getByLabelText(spot!.m.name));
     fireEvent.click(ship, at);
+    expect(screen.queryByRole("combobox", { name: "Hull" })).toBeNull();
     expect(parts().filter((p) => p.mount).length).toBe(1); // a mount is never empty: it comes with a default Blaster
     await user.click(screen.getByText("Weapons")); // pressing the open tab again switches the list to the weapons for the mounts
     // a mount takes capacity / whole-number weight weapons: pick one that fits twice
@@ -349,4 +351,57 @@ describe("Constructor", () => {
       }
     });
   });
+});
+
+it("offers merged stock and switches an empty prototype to another race's hull", async () => {
+  const prev = useGame.getState();
+  const run = vi.spyOn(game, "runCommand").mockReturnValue(null);
+  try {
+    useGame.setState({ inGame: true, playerRace: "Humans", mergedRaces: [1], playerDesigns: [] });
+    render(<Constructor />);
+    const user = userEvent.setup();
+    await user.dblClick(await screen.findByRole("option", { name: "Fighter" }));
+    expect(await screen.findByRole("option", { name: "Fighter (Erians)" })).toBeTruthy();
+    await user.click(screen.getByText("Prototype"));
+    const selector = await screen.findByRole("combobox", { name: "Hull" });
+    const next = ownHulls(1).find((h) => h.typeNo === 0)!;
+    expect(Array.from(selector.querySelectorAll("option"), (option) => option.textContent)).toEqual([
+      "Humans — Fighter", "Erians — Fighter",
+    ]);
+    await user.selectOptions(selector, String(next.id));
+    await user.click(screen.getByText("Save"));
+    expect(run).toHaveBeenLastCalledWith(expect.objectContaining({
+      type: "saveDesign", draft: expect.objectContaining({ bodyId: next.id, name: "New design" }),
+    }));
+  } finally {
+    run.mockRestore();
+    useGame.setState(prev);
+  }
+});
+
+it("selects a project without a layout and creates an empty copy on its original hull", async () => {
+  const prev = useGame.getState();
+  const run = vi.spyOn(game, "runCommand").mockReturnValue(null);
+  try {
+    const hull = ownHulls(1).find((h) => h.typeNo === 0)!;
+    const layers = Array.from({ length: hull.layers }, () => []);
+    useGame.setState({
+      inGame: true, playerRace: "Humans", mergedRaces: [1],
+      playerDesigns: [{ name: "Inherited", bodyId: hull.id, layers: [], instances: 1, stats: designStats(hull.id, layers)! }],
+    });
+    render(<Constructor />);
+    const user = userEvent.setup();
+    await user.dblClick(await screen.findByRole("option", { name: "Fighter" }));
+    const row = await screen.findByRole("option", { name: /Inherited/ });
+    expect(row.title).toContain("No deck layout");
+    await user.click(row);
+    expect(row).toHaveAttribute("aria-selected", "true");
+    await user.click(row);
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({
+      type: "saveDesign", draft: emptyDraft((await loadDesignData()).hulls.find((h) => h.id === hull.id)!, "Inherited copy"),
+    }));
+  } finally {
+    run.mockRestore();
+    useGame.setState(prev);
+  }
 });

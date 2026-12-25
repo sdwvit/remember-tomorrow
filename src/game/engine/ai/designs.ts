@@ -64,6 +64,7 @@ export const toShipDesign = (r: DesignRecord): ShipDesign => ({
   defence: r.defence,
   name: r.name,
   capacity: r.capacity,
+  productionCost: r.costs[5],
   costs: [r.costs[0], r.costs[1], r.costs[2], r.costs[3], r.costs[4]],
   sizeIndex: r.body.typeNo,
   items: r.items.map((i) => ({ tech: i.tech, forClass: i.forClass })),

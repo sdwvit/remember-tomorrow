@@ -63,6 +63,15 @@ export const addFleetUpkeep = (rows: Float64Array, fleets: readonly Fleet[]): vo
   }
 };
 
+/** Monthly demand for one fleet, in resource order, including carried groups. */
+export const fleetMonthlyUpkeep = (fleet: Fleet): number[] => {
+  const row = new Float64Array(KINDS);
+  for (const group of fleet.groups) {
+    addGroupUpkeep(row, 0, group);
+  }
+  return Array.from(row.subarray(0, 6));
+};
+
 /** What the empire's fleets cost per month of each resource kind 0..5 (the demand addFleetUpkeep loads for it). */
 export const localFleetUpkeep = (galaxy: Galaxy, empire: number): number[] => {
   const rows = new Float64Array(81);

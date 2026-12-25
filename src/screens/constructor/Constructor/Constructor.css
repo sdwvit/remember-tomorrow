@@ -414,6 +414,13 @@
   color: #bfeee0;
   padding: 0;
 }
+.constructor__hull {
+  max-width: 45%;
+  background: #122a25;
+  color: #bfeee0;
+  border: 1px solid #4a7a6a;
+  font: inherit;
+}
 .constructor__stats {
   flex: 1;
   text-align: right;

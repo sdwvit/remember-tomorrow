@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cellInfoFromJson } from "../../../src/game/ships/cellinfo";
 import { parseEquip } from "../../../src/game/ships/equip";
@@ -18,6 +18,16 @@ const cli = (h: { cells: string }) =>
   );
 
 describe("hull table (exported from the exe)", () => {
+  it("has a designer picture for every layer of every hull", () => {
+    for (const hull of hulls) {
+      expect(hull.pictures, hull.cells).toHaveLength(hull.layers);
+      for (const name of hull.pictures) {
+        const path = R(`public/ui/design/pic/${name}.png`);
+        expect(existsSync(path), path).toBe(true);
+      }
+    }
+  });
+
   it("94 hulls with unique body ids and a CELLINFO file each", () => {
     expect(hulls).toHaveLength(94);
     expect(new Set(hulls.map((h) => h.id)).size).toBe(94);

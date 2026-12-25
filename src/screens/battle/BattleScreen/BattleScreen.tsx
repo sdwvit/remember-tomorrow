@@ -41,7 +41,8 @@ import { Starfield } from "../../../components/Starfield/Starfield";
 
 // The tactical battle screen (RT-190). Native HUD (0046b3b0 loads images/bt/*): a top bar, the playfield in the middle,
 // a footer with speed (0x is paused) / zoom (Hold and Retreat are on the command card, Q and Y). It only reads a BattleView and sends BattleCommands (engine/battle/types.ts); the session runs the sim.
-// The playfield is a <canvas> drawn every animation frame (battleField.ts: draw, hit-testing and the click -> order rule). Orders: click an own ship to select it (shift adds), click an enemy ship with own ships selected to attack it (with none, the click selects the enemy ship; a drag box over both sides keeps only the player's), click or drag-box empty space to clear the selection (shift keeps it). Right click with own ships selected: on one of them opens the command panel, on an enemy ship or empty space puts that attack / move on top of their orders (they resume the old ones after).
+// Left-click selects ships on either side. Shift toggles individual ships. Mixed drag boxes prefer friendly ships.
+// Right click with own ships selected: on an enemy ship or empty space puts that attack / move on top of their orders (they resume the old ones after).
 
 const TICK_MS = 1000 / NATIVE_FPS; // real time a sim tick (one native frame) takes at speed 1; the animation frame loop steps the sim as many ticks as are due
 const MAX_FRAME_MS = 250; // a longer gap between animation frames (a hidden tab, a stall) counts as this much: the fight does not race to catch up
@@ -335,10 +336,10 @@ export const BattleScreen = ({
       } else if (/^F([1-9]|10)$/.test(e.key)) {
         e.preventDefault();
         const n = Number(e.key.slice(1));
-        if (latest.current.groups?.[n - 1]?.length) {
-          send({ type: "selectGroup", slot: n, add: e.shiftKey });
+        if (!e.repeat && latest.current.groups?.[n - 1]?.length) {
+          send({ type: "selectGroup", slot: n, toggle: e.shiftKey });
         }
-      } // native: F1-F10 select a group, Shift adds it
+      } // native: F1-F10 select a group, Shift toggles it
       // (1 / 2 / 3 speeds and 4..0 groups: the card's number row, above)
       else if (e.ctrlKey && /^[04-9]$/.test(cardKey(e))) {
         const k = cardKey(e),
@@ -538,9 +539,7 @@ export const BattleScreen = ({
     }
     if (d.button === 2) {
       const c = rightClick(view, p, sx, sy, hit);
-      if (c && "panel" in c) {
-        setPanel(true);
-      } else if (c) {
+      if (c) {
         send(c);
         const ping = pingOf(c, performance.now());
         if (ping) {
@@ -730,6 +729,13 @@ export const BattleScreen = ({
           }}
           onPointerMove={(e) => e.buttons & 1 && miniTo(e)}
         />
+      )}
+      {!preview && !panel && !done && (
+        <div className="battle__orders">
+          <PlateButton w={96} h={32} ariaLabel={t("Orders")} onPress={() => setPanel(true)}>
+            {t("Orders")}
+          </PlateButton>
+        </div>
       )}
       {!preview && panel && (
         <BattlePanel view={view} send={send} card={card} held={held} onClose={() => setPanel(false)} />

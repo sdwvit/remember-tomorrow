@@ -12,8 +12,9 @@ import { wireAi } from "./ai/wiring";
 import { newGameScienceModel, openStartingTechs } from "./ai/science";
 import { RACES } from "./races";
 import { DEFAULT_WIN_CONDITIONS, validateWinConditions } from "./winConditions";
+import { BODY_TABLE } from "./ai/bodyTable";
 import { applyAiDesigns } from "./ai/racedesigns";
-import { seedStockDesigns } from "./ai/playerdesign";
+import { inheritDesigns, seedStockDesigns } from "./ai/playerdesign";
 import { applyAiTuning, freePaymentOf, skillOf, validateAiTuning } from "./ai/tuning";
 
 /** Builds the AI galaxy and registers the AI in the step table. Returns the economy's ship-finish hook, which needs the AI. */
@@ -28,6 +29,28 @@ export function startAi(
   },
 ): TickEconomyOpts["finishShip"] {
   ctx.aiGalaxy = g;
+  if (!g.mergedRaces) {
+    g.mergedRaces = [];
+    // Older saves only retain the transferred groups. Active empires can also gift ships.
+    if (restored) {
+      const transferredHulls = new Set<number>();
+      for (const fleet of g.fleets) {
+        if (fleet.owner !== g.player) continue;
+        for (const group of fleet.groups) {
+          if (group.kind !== 0x6f || group.owner !== g.player || group.design.bodyId === undefined) continue;
+          transferredHulls.add(group.design.bodyId);
+        }
+      }
+      const races = new Set<number>();
+      for (const id of transferredHulls) {
+        const race = BODY_TABLE.find((body) => body?.id === id)?.race;
+        if (race !== undefined && race !== g.player && g.races[race]?.present === false) {
+          races.add(race);
+        }
+      }
+      for (const race of races) inheritDesigns(g, race);
+    }
+  }
   g.playerResearch = ctx.research ?? null; // one record of the player's research (a restored save already has it, the same object)
   const { init, diplomacy, plannerData, tables, rng, steps } = ctx;
   let finishShip: TickEconomyOpts["finishShip"];

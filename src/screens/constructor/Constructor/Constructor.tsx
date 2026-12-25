@@ -9,7 +9,8 @@ import { game, useGame } from "../../../app/state/store";
 import { BODY_TYPE_NAMES } from "../../../game/ships/hulls";
 import { HANGAR_DIVISOR } from "../../../game/engine/ai/model";
 import { NATIVE_FPS } from "../../../game/engine/battle/sim";
-import { slotOfName } from "../../../game/engine/races";
+import { stockForPlayer } from "../../../game/engine/ai/playerdesign";
+import { EMPIRE_RACES, slotOfName } from "../../../game/engine/races";
 import { BODY_TYPE_TECH } from "../../../game/engine/ai/bodies";
 import { EQUIP_ENGINE, EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, WEAPON_TURRET } from "../../../game/engine/ai/equip";
 import type { EquipItem } from "../../../game/engine/ai/equip";
@@ -229,7 +230,10 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const slot = slotOfName(playerRace);
   const race = slot >= 0 ? slot : DEFAULT_RACE;
   useEffect(() => setProblem(undefined), [draft]);
-  const hullIds = useMemo(() => new Set(ownHulls(race).map((h) => h.id)), [race]);
+  const merged = useGame((g) => g.mergedRaces);
+  const hulls = useMemo(() => [race, ...(inGame ? merged : [])].flatMap(ownHulls), [race, inGame, merged]);
+  const hullIds = useMemo(() => new Set(hulls.map((h) => h.id)), [hulls]);
+  const stock = useMemo(() => stockForPlayer(data?.stock ?? [], race), [data, race]);
 
   useEffect(() => {
     let live = true;
@@ -272,7 +276,6 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const cls = q.get("class");
     const hullName = q.get("hull")?.toLowerCase().replace(/\.json$/, ""); // optional: the cellinfo file (public/json/design/cellinfo/<id>.json) of the hull to open
     const byHull = hullName ? data.hulls.find((h) => h.cells.replace(/\.json$/, "") === hullName) : undefined;
-    const hulls = ownHulls(race);
     let typeNo: number | undefined;
     if (cls !== null && /^\d+$/.test(cls)) {
       typeNo = Number(cls);
@@ -286,15 +289,15 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     setFolder(typeNo);
     const name = q.get("design");
     const own = inGame ? playerDesigns : mine;
-    const d = name === null ? undefined : [...data.stock, ...own].find((x) => x.name === name && mineHere(x) && (!byHull || x.bodyId === byHull.id));
-    if (d && !(inGame && playerDesigns.some((p) => p.name === d.name && p.instances > 0))) {
+    const d = name === null ? undefined : [...own, ...stock].find((x) => x.name === name && mineHere(x) && (!byHull || x.bodyId === byHull.id));
+    if (d && d.layers.length > 0 && !(inGame && playerDesigns.some((p) => p.name === d.name && p.instances > 0))) {
       setDraft(structuredClone({ name: d.name, bodyId: d.bodyId, layers: d.layers }));
       setSavedAs(own.some((m) => m.name === d.name && m.bodyId === d.bodyId) ? d.name : undefined);
     } else if (byHull) {
       setSavedAs(undefined);
       setDraft({ name: name ?? "", bodyId: byHull.id, layers: Array.from({ length: byHull.layers }, () => []) });
     }
-  }, [urlRead, data, mineLoaded, race, inGame, playerDesigns, mine]);
+  }, [urlRead, data, mineLoaded, hulls, stock, inGame, playerDesigns, mine]);
   useEffect(() => {
     if (edit || !urlRead) {
       return;
@@ -588,7 +591,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       </div>
     );
   }
-  const hullOf = (d: Draft) => ownHulls(race).find((h) => h.id === d.bodyId);
+  const hullOf = (d: Draft) => hulls.find((h) => h.id === d.bodyId);
   // in a game the designs live in the engine (saved with the game); outside one they stay in the browser
   const stored: Draft[] = inGame
     ? playerDesigns.map((d) => ({
@@ -599,9 +602,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     : mine;
   // a saved design replaces the stock one of the same name and hull; a deleted stock design is left out
   const hidden = new Set(inGame ? hiddenInGame : hiddenMine);
-  const isStock = (d: Draft) => data.stock.some((s) => s.name === d.name && s.bodyId === d.bodyId);
+  const isStock = (d: Draft) => stock.some((s) => s.name === d.name && s.bodyId === d.bodyId);
   const all = [
-    ...data.stock.filter((s) => !hidden.has(stockKey(s)) && !stored.some((m) => s.name === m.name && s.bodyId === m.bodyId)),
+    ...stock.filter((s) => !hidden.has(stockKey(s)) && !stored.some((m) => s.name === m.name && s.bodyId === m.bodyId)),
     ...stored,
   ].filter((d) => hullIds.has(d.bodyId));
   const cur = (d: Draft) => d.bodyId === draft?.bodyId && d.name === draft?.name;
@@ -610,17 +613,13 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     inGame ? (playerDesigns.find((p) => p.name === d.name && p.bodyId === d.bodyId)?.instances ?? 0) : 0;
   // a prototype: a saved copy of `src` named "<name> copy", or an empty design of the open class without one; it opens in the editor
   const copyDesign = async (src?: Draft) => {
-    const h = src ? undefined : data.hulls.find((x) => x.id === ownHulls(race).find((o) => o.typeNo === folder)?.id);
-    let base: Draft | undefined;
-    if (src) {
-      base = { ...src };
-    } else if (h) {
-      base = emptyDraft(h);
-    }
+    const bodyId = src?.bodyId ?? hulls.find((o) => o.typeNo === folder)?.id;
+    const h = data.hulls.find((x) => x.id === bodyId);
+    const base = src?.layers.length ? src : h && emptyDraft(h);
     if (!base) {
       return;
     }
-    const taken = new Set(all.filter((d) => d.bodyId === base.bodyId).map((d) => d.name));
+    const taken = new Set(all.map((d) => d.name));
     const stem = src ? `${src.name} copy` : t("New design");
     let name = stem;
     for (let n = 2; taken.has(name); n++) {
@@ -658,12 +657,13 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     <ScrollBox className="constructor__scroll">
       <div>
         {folder === undefined
-          ? ownHulls(race)
+          ? hulls
               .filter((h, i, l) => l.findIndex((x) => x.typeNo === h.typeNo) === i)
               .filter((h) => {
                 // in a game a class is offered once its tech is researched; classes without a tech are always open
                 const tech = BODY_TYPE_TECH[h.typeNo];
-                return !research || tech === undefined || research.techs[tech]?.open !== false;
+                return !research || tech === undefined || research.techs[tech]?.open !== false ||
+                  stored.some((d) => hullOf(d)?.typeNo === h.typeNo && hullOf(d)?.race !== race);
               })
               .map((h) => (
                 <button
@@ -700,8 +700,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                       role="option"
                       aria-selected={listSel === `d${d.bodyId}/${d.name}` || cur(d)}
                       className={`constructor__design${listSel === `d${d.bodyId}/${d.name}` || cur(d) ? " is-on" : ""}${n > 0 ? " is-used" : ""}`}
-                      title={n > 0 ? t("Ships of this design exist: it cannot be changed. Open it again to make a prototype copy") : undefined}
-                      onClick={pickEntry(`d${d.bodyId}/${d.name}`, () => (n > 0 ? copyDesign(d) : openDesign(d)))}
+                      title={d.layers.length === 0 ? t("No deck layout available. Double-click to create an empty design on this hull.") : n > 0 ? t("Ships of this design exist: it cannot be changed. Open it again to make a prototype copy") : undefined}
+                      onClick={pickEntry(`d${d.bodyId}/${d.name}`, () => (n > 0 || !d.layers.length ? copyDesign(d) : openDesign(d)))}
                     >
                       {t(d.name)}
                       {n > 0 ? ` (${n})` : ""}
@@ -1186,7 +1186,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     if (!known) {
       return fail(t("Unknown hull"));
     }
-    const own = ownHulls(race).find((x) => x.id === d.bodyId);
+    const own = hulls.find((x) => x.id === d.bodyId);
     if (edit ? d.bodyId !== draft.bodyId : !own) {
       return fail(t(edit ? "the design is for another hull" : "the hull belongs to another race"));
     }
@@ -1542,6 +1542,32 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           placeholder={t("Design name")}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
+        {!edit && draft.layers.every((deck) => deck.every((it) => engineItem(it)?.class === 4)) && (
+          <select
+            className="constructor__hull"
+            aria-label={t("Hull")}
+            value={draft.bodyId}
+            onChange={(event) => {
+              const next = data.hulls.find((h) => h.id === Number(event.target.value));
+              if (next) {
+                setFolder(hulls.find((h) => h.id === next.id)?.typeNo);
+                setPick(undefined);
+                setResetArmed(false);
+                reload(emptyDraft(next, draft.name));
+              }
+            }}
+          >
+            {hulls.filter((h) => {
+              if (h.typeNo !== hullOf(draft)?.typeNo) return false;
+              const tech = BODY_TYPE_TECH[h.typeNo];
+              return h.id === draft.bodyId || !tech || research?.techs[tech]?.open !== false;
+            }).map((h) => (
+              <option key={h.id} value={h.id}>
+                {t(EMPIRE_RACES[h.race])} — {t(BODY_TYPE_NAMES[h.typeNo] ?? `Class ${h.typeNo}`)}
+              </option>
+            ))}
+          </select>
+        )}
         <span className="constructor__stats">{resetArmed ? t("Confirm?") : problem || (importNote?.draft === draft ? importNote.text : "") || hint || statusText || ""}</span>
       </div>
     ),

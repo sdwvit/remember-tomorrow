@@ -3,7 +3,7 @@ import { Text } from "../../../components/Text/Text";
 import { game, type FleetMark, type StarSystem } from "../../../app/state/store";
 import { BODY_TYPE_NAMES } from "../../../game/ships/hulls";
 import { queueText } from "../../../i18n/queueText";
-import { idleText } from "../FleetPanel/FleetPanel";
+import { compositionLines, idleText } from "../FleetPanel/FleetPanel";
 
 export type PlanetRow = {
   id: number;
@@ -204,14 +204,24 @@ export const FleetSummary = ({
       <Text size={16} className="starmap__hint">
         {fleets.length} {t("fleets selected")}
       </Text>
-      {line("Own fleets", sum.own)}
+      {sum.own > 0 && line("Own fleets", sum.own)}
       {sum.enemy > 0 && line("Enemy fleets", sum.enemy, true)}
-      {line("Ships", sum.ships)}
-      {line("Colony ships", sum.colonyShips)}
-      {line("Troop ships", sum.troopShips)}
-      {sum.classes.map((c) => line(c.label, c.count))}
-      {line("Fleets moving", sum.moving)}
-      {line("Fleets idle", sum.idle.length, sum.idle.length > 0)}
+      {sum.own === 0 ? (
+        compositionLines(fleets.flatMap((f) => f.ships)).map((key) => (
+          <Text key={key} size={16} className="starmap__sum-row">
+            {t(key)}
+          </Text>
+        ))
+      ) : (
+        <>
+          {line("Ships", sum.ships)}
+          {line("Colony ships", sum.colonyShips)}
+          {line("Troop ships", sum.troopShips)}
+          {sum.classes.map((c) => line(c.label, c.count))}
+          {line("Fleets moving", sum.moving)}
+          {line("Fleets idle", sum.idle.length, sum.idle.length > 0)}
+        </>
+      )}
       {sum.idle.length > 0 && (
         <div className="starmap__sum-list starmap__sum-fleets" style={{ gridTemplateColumns: columns }}>
           <div className={`${rowClass} starmap__sum-head`}>

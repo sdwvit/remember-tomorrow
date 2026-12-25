@@ -105,7 +105,7 @@ header 86 8 11 39 31;
 
   #12 rule(i14, i15, i16) {
     if (hasPresenceAt(i16, i15) == TRUE) {
-      on#-16 ((pattern "T"() + 1), 0) phrase11(i11 = i14, i12 = i15, i13 = i16);
+      on#-16 ((pattern "T"() + 1), 1) phrase11(i11 = i14, i12 = i15, i13 = i16);
     } else { }
   }
 
@@ -1805,7 +1805,7 @@ header 86 8 11 39 31;
   }
 
   #135 rule CheckIfAskPeace[512]() {
-    if ((this.Relations > 0) && (this.Exists == TRUE)) {
+    if (((this.Relations > 0) && (this.Exists == TRUE)) && (isAtWar(this.raceID, o1.raceID) == TRUE)) {
       iT = block(pushThis(this), call EstimateChanceToWin(o1), popThis());
       if (iT < this.AskForPeaceBarrier) {
         if (iT > (this.AskForPeaceBarrier / 2)) {

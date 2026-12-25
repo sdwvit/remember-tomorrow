@@ -1,5 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { summarize, summarizeFleets } from "../../../../src/screens/starmap/StarMap/SelectionSummary";
+import { FleetSummary, summarize, summarizeFleets } from "../../../../src/screens/starmap/StarMap/SelectionSummary";
 import type { FleetMark, StarSystem } from "../../../../src/app/state/store";
 
 const fleet = (id: number, over: Partial<FleetMark>): FleetMark => ({
@@ -14,6 +16,16 @@ const fleet = (id: number, over: Partial<FleetMark>): FleetMark => ({
   y: 0,
   z: 0,
   ...over,
+});
+
+it("combines enemy ship counts before describing their size and hides player totals", () => {
+  const fleets = [1, 2].map((id) => fleet(id, { owner: "Gavaks", ships: [{ class: 3, count: 8 }] }));
+  const html = renderToStaticMarkup(
+    createElement(FleetSummary, { fleets, playerRace: "Humans", onPick: () => {}, t: (key) => key }),
+  );
+  expect(html).toContain("Enemy fleets: 2");
+  expect(html).toContain("A great many large ships");
+  expect(html).not.toMatch(/Own fleets|Ships:|Colony ships|Troop ships|Fleets moving|Fleets idle/);
 });
 
 it("the fleet summary counts the player's ships per class, the colony and troop ships, and lists the idle fleets", () => {

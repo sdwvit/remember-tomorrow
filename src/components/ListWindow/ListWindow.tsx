@@ -103,7 +103,7 @@ export const ListWindow = ({
   id?: string; // when set, the last dragged position is remembered under this id (localStorage) and used the next time the window opens
   title: string;
   items: { key: string; label: string; cells?: string[] }[]; // `cells` (a table row) replaces the single label
-  head?: { key: string; label: string }[]; // column headers of a table: each is a button
+  head?: { key: string; label: string; sort?: "text" | "number"; tooltip?: string }[]; // column headers of a table: each is a button
   onHead?: (key: string) => void;
   footer?: ReactNode; // below the list (an input and an OK button)
   onPick: (key: string) => void;
@@ -263,20 +263,33 @@ export const ListWindow = ({
     }
     setPos({ x, y });
   };
-  const [gridState] = useState(() => (head ? savedState(id) : undefined));
+  const [gridState] = useState(() => {
+    const state = head ? savedState(id) : undefined;
+    // A selected row takes precedence over the last viewport when reopening the list.
+    if (state && selected !== undefined) {
+      delete state.scroll;
+    }
+    return state;
+  });
   // the columns whose width the user dragged (saved ones included): only their widths are saved
-  const userSized = useRef<Set<string>>(
-    new Set(gridState?.columnSizing?.columnSizingModel.map((c) => c.colId) ?? []),
-  );
+  const userSized = useRef<Set<string>>(new Set(gridState?.columnSizing?.columnSizingModel.map((c) => c.colId) ?? []));
   const cols = useMemo<ColDef<Row>[]>(
     () =>
       (head ?? []).map((h, i): ColDef<Row> => ({
         colId: h.key,
         headerName: h.label,
+        headerTooltip: h.tooltip,
+        sortable: !!h.sort,
+        sortingOrder: ["asc", "desc"],
+        minWidth: h.sort ? 105 : 40,
+        comparator:
+          h.sort === "number"
+            ? (a: string, b: string) => (a === "–" ? -1 : Number(a)) - (b === "–" ? -1 : Number(b))
+            : undefined,
         valueGetter: (p) => p.data?.cells[i] ?? "",
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `head` is rebuilt on every render; its keys and labels are what matter
-    [head?.map((h) => `${h.key}:${h.label}`).join("|")],
+    [head?.map((h) => `${h.key}:${h.label}:${h.sort}:${h.tooltip}`).join("|")],
   );
   const up = () => {
     if (drag.current && id) {
@@ -298,6 +311,7 @@ export const ListWindow = ({
         {
           "--rows": rows,
           "--cols": head?.length ?? items[0]?.cells?.length ?? 1,
+          "--table-width": head?.some((h) => h.sort) ? `${head.length * 115}px` : undefined,
           left: pos.x,
           top: pos.y,
           zIndex: z,
@@ -320,6 +334,7 @@ export const ListWindow = ({
         <div className="listwin__grid">
           <AgGridReact<Row>
             modules={GRID_MODULES}
+            enableBrowserTooltips
             gridOptions={TABLE_OPTIONS}
             theme={gridTheme} // a prop of its own: given through gridOptions the grid is drawn unstyled
             columnDefs={cols}
@@ -327,10 +342,7 @@ export const ListWindow = ({
             rowClassRules={{ "is-selected": (p) => p.data?.key === lit }}
             initialState={gridState}
             onFirstDataRendered={(e) => {
-              const row = e.api.getRowNode(lit); // the selected row is scrolled to the middle of the list when the window opens
-              if (row) {
-                e.api.ensureNodeVisible(row, "middle"); // centred, so the rows around it show too
-              }
+              e.api.ensureNodeVisible((node) => node.data?.key === lit, "middle");
             }}
             onStateUpdated={(e) => id && saveState(id, e.state, userSized.current)}
             onColumnResized={(e) => {

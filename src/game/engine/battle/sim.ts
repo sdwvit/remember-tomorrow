@@ -614,14 +614,14 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     place(s);
   };
 
-  /** A docked fighter of an independent carrier launches when an enemy closes in; fighters of a destroyed carrier launch at once. */
+  /** Only AI craft launch on proximity. Both sides evacuate a destroyed carrier. */
   const autoLaunch = (s: SimShip): void => {
     if (!s.ship.docked || !present(s)) {
       return;
     }
     const carrier = s.ship.carrierId === null ? undefined : byId.get(s.ship.carrierId);
     const threatened =
-      carrier && alive(carrier) && opponentsOf(s).anyWithin(carrier.ship.pos, AUTO_LAUNCH_RANGE, onFieldNo);
+      s.ship.side === "enemy" && carrier && alive(carrier) && opponentsOf(s).anyWithin(carrier.ship.pos, AUTO_LAUNCH_RANGE, onFieldNo);
     if (!carrier || !alive(carrier) || (threatened && s.ship.autonomy !== "on-command")) {
       launch(s);
     }

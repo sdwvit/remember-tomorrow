@@ -28,6 +28,7 @@ describe("fleetTable (SPACEPORT window)", () => {
       model: "Scout x2, Tank x1",
       speed: 4,
       range: 7,
+      upkeep: [1.5, 1.5, 1.5, 1.5, 1.5, 150],
     });
   });
   it("speed is at least 3 and unknown while a design has none", () => {

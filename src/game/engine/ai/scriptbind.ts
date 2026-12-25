@@ -4,8 +4,9 @@
 // Row masks: enemies = war, allies = alliance, knownBy = contact, scientific = proposal pending / joint research (the mask 0048dcf0 reads), partners[] = partnership level bytes.
 import { setScientific } from "../scientificExchange";
 import { buildTimeRange } from "../economy/buildtime";
+import { inheritDesigns } from "./playerdesign";
 import { designFor, designIndex } from "./designs";
-import { releaseGroupRefs, removeFleet } from "./fleetops";
+import { refreshFleetOwnership, releaseGroupRefs, removeFleet } from "./fleetops";
 import { deleteInvasion } from "./invasionlist";
 import { addPlan } from "./plans";
 import { isTechResearched } from "./designworld";
@@ -239,6 +240,9 @@ const starFleetBindings = ({ g, env, handles, starIdx, wanted }: ScriptContext):
     }
   },
   reassignRace: (from, to) => {
+    if (to === g.player && from !== to && from >= 0 && from < EMPIRE_COUNT) {
+      inheritDesigns(g, from);
+    }
     for (const star of g.stars) {
       star.slots.forEach((slot, k) => {
         if (slot.owner !== from) {
@@ -268,6 +272,7 @@ const starFleetBindings = ({ g, env, handles, starIdx, wanted }: ScriptContext):
           c.owner = to;
         }
       }
+      refreshFleetOwnership(fleet);
     }
   },
 });

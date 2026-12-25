@@ -25,6 +25,15 @@ describe("FleetPanel", () => {
     expect(screen.getByText('Model "Small2" x49')).toBeTruthy();
     expect(screen.getByText("Speed 24")).toBeTruthy();
   });
+  it("shows docked craft on their carrier card only", () => {
+    const cards = [
+      { model: "Carrier", shipCount: 1, hp: 50, maxHp: 50, hangar: [{ hullClass: "Interceptor", count: 6 }] },
+      { model: "Cruiser", shipCount: 1, hp: 50, maxHp: 50 },
+    ];
+    render(<FleetPanel f={{ ...f, cards }} own />);
+    expect(screen.getByText("Hangar 6")).toBeTruthy();
+    expect(screen.getByText("· Interceptor x6")).toBeTruthy();
+  });
   it("enemy fleet is vague", () => {
     render(<FleetPanel f={f} own={false} />);
     expect(screen.getByText("Gavak fleet.")).toBeTruthy();

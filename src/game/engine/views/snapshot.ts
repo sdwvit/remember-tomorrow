@@ -132,6 +132,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
     }),
     fleets: liveFleets(ctx),
     ...(ctx.gameOver ? { gameOver: ctx.gameOver } : {}),
+    mergedRaces: [...(ctx.aiGalaxy?.mergedRaces ?? [])],
     playerDesigns: playerDesignViews(ctx),
     hiddenStockDesigns: [...(ctx.aiGalaxy?.hiddenStockDesigns ?? [])],
     events: eventViews(ctx),

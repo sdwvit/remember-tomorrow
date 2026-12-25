@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { EQUIP_KINDS, byKind, forHullClass, type Equip } from "../../../src/game/ships/equip";
+import { picOf, type TechPics } from "../../../src/game/tech/techPics";
+import { checkStrip, pngSize } from "../../helpers/png";
 
 const file = (p: string) => readFileSync(resolve(__dirname, "../../../", p));
 const all = JSON.parse(file("public/json/design/equip.json").toString("utf8")) as Equip[];
@@ -17,6 +19,17 @@ describe("equip.json (from equip.all)", () => {
       ARMOUR: 33,
       SPECIAL: 25,
     });
+  });
+  it("resolves module pictures, list icons and tech previews", () => {
+    const previews: TechPics = JSON.parse(file("public/json/research/techpics.json").toString("utf8"));
+    for (const item of all) {
+      pngSize(`design/pic/${item.picture}.png`);
+      pngSize(`design/pic/${item.listPicture}.png`);
+    }
+    for (const id of new Set(all.map((item) => picOf(item.tech)))) {
+      expect(previews).toHaveProperty(id);
+      checkStrip(`research/tech/${id}.png`, previews[id]);
+    }
   });
   it("every item has its header fields and six research numbers", () => {
     for (const e of all) {

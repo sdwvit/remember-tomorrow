@@ -171,6 +171,7 @@ export const useGame = create<{
   events: EventView[]; // snapshot.events: the message journal, oldest first
   pausedByEvent: number | null; // snapshot.pausedByEvent: id of the journal event that stopped the clock (its kind has the pause setting on); the journal opens on it
   hiddenStockDesigns: string[]; // snapshot.hiddenStockDesigns: stock designs ("<bodyId>/<name>") deleted in the running game
+  mergedRaces: number[];
   playerDesigns: PlayerDesignView[]; // snapshot.playerDesigns: the Constructor designs stored in the running game
   journalOpen: boolean;
   techFocus?: string; // a tech id the journal sends the Tech screen to: its applied science opens with the tech selected; the screen clears it
@@ -230,6 +231,7 @@ export const useGame = create<{
   notifications: {} as Record<number, boolean>,
   events: [] as EventView[],
   pausedByEvent: null as number | null,
+  mergedRaces: [] as number[],
   playerDesigns: [] as PlayerDesignView[],
   hiddenStockDesigns: [] as string[],
   journalOpen: false,
@@ -302,7 +304,9 @@ export const game = {
   chooseNewGameSlot: (a: NewGameArgs) => useGame.setState({ slotsMode: "new", pendingNewGame: a }),
   // New game goes to the star map at once; the host loads the scenario bytes into the engine and the map fills when it is ready.
   newGame: (a: NewGameArgs) => {
-    if (import.meta.env.DEV) console.log("newGame", a);
+    if (import.meta.env.DEV) {
+      console.log("newGame", a);
+    }
     useGame.setState({ screen: "starmap", inGame: true });
     useGame.setState({ diplomacy: null, diplomacyReply: null });
     void Promise.resolve(
@@ -328,7 +332,9 @@ export const game = {
     void host.terminate();
   },
   continueGame: () => {
-    if (import.meta.env.DEV) console.log("continue");
+    if (import.meta.env.DEV) {
+      console.log("continue");
+    }
     if (host.hasEngine()) {
       useGame.setState({ screen: "starmap", inGame: true });
       return;
@@ -527,7 +533,9 @@ export const game = {
     done?.(result);
   },
   loadSlot: (n: number) => {
-    if (import.meta.env.DEV) console.log("loadSlot", n);
+    if (import.meta.env.DEV) {
+      console.log("loadSlot", n);
+    }
     useGame.setState({
       slotsMode: null,
       engineError: null,
@@ -542,7 +550,9 @@ export const game = {
     }); // the map opens only on a game that was really loaded
   },
   exit: () => {
-    if (import.meta.env.DEV) console.log("exit");
+    if (import.meta.env.DEV) {
+      console.log("exit");
+    }
   },
   // Save game (in a game) makes all 8 slots active with their labels; pressing a slot saves into it. Load game activates the filled slots.
   saveGame: () => useGame.setState((g) => (g.inGame ? { slotsMode: g.slotsMode === "save" ? null : "save" } : {})),
@@ -571,7 +581,9 @@ export const game = {
   closeOptions: () => useGame.setState({ settingsOpen: false }),
   setSetting: <K extends keyof Settings>(k: K, v: Settings[K]) => {
     useGame.setState((g) => ({ settings: { ...g.settings, [k]: v } }));
-    if (import.meta.env.DEV) console.log("setSetting", k, v);
+    if (import.meta.env.DEV) {
+      console.log("setSetting", k, v);
+    }
     if (k === "fullscreen") {
       applyFullscreen(v as boolean);
     }

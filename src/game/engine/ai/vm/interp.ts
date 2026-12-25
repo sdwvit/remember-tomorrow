@@ -240,6 +240,17 @@ export class Interpreter {
   /** Replaces the world with an exported one (on a VM made by `new Interpreter` over the same script, before it runs anything). */
   importState(state: Record<string, unknown>): void {
     Object.assign(this, state);
+    // Older saves registered the post-battle peace check as a repeating timer.
+    for (const trigger of this.triggers) {
+      if (
+        trigger.id === -16 &&
+        trigger.body?.type === Kind.inlineCall &&
+        trigger.body.value === 11 &&
+        trigger.remaining === null
+      ) {
+        trigger.remaining = 1;
+      }
+    }
   }
 
   // ---- world setup -------------------------------------------------------------------------------------------------
@@ -535,7 +546,42 @@ export class Interpreter {
     this.converseCache.set(id, result);
     return result;
   }
+  /** A method call wrapped in a block can show a dialog before returning its comparison value. */
+  private *operandG(node: ScriptNode): Run<Value> {
+    if (node.type === Kind.block) {
+      yield* this.execG(node);
+      return this.ret;
+    }
+    yield* this.menusIn(node);
+    try {
+      return this.calc(node);
+    } finally {
+      this.menuAnswers.clear();
+    }
+  }
+
   private *truthG(cond: ScriptNode | undefined): Run<boolean> {
+    switch (cond?.type) {
+      case Kind.and:
+        return (yield* this.truthG(cond.children[0])) && (yield* this.truthG(cond.children[1]));
+      case Kind.or:
+        return (yield* this.truthG(cond.children[0])) || (yield* this.truthG(cond.children[1]));
+      case Kind.not:
+        return !(yield* this.truthG(cond.children[0]));
+      case Kind.block:
+        for (const child of cond.children) {
+          if (!(yield* this.truthG(child))) return false;
+        }
+        return true;
+      case Kind.equal:
+      case Kind.greaterThan:
+      case Kind.lessThan: {
+        const x = yield* this.operandG(cond.children[0]);
+        const y = yield* this.operandG(cond.children[1]);
+        if (cond.type === Kind.equal) return this.equalValues(x, y);
+        return cond.type === Kind.greaterThan ? toNumber(x) > toNumber(y) : toNumber(x) < toNumber(y);
+      }
+    }
     if (cond) {
       yield* this.menusIn(cond);
     }
@@ -1375,8 +1421,10 @@ export class Interpreter {
 
   private equal(a: ScriptNode, b: ScriptNode): boolean {
     // 00449b90, plain value form (object-reference forms not ported)
-    const x = this.calc(a);
-    const y = this.calc(b);
+    return this.equalValues(this.calc(a), this.calc(b));
+  }
+
+  private equalValues(x: Value, y: Value): boolean {
     return typeof x === "string" || typeof y === "string" ? toText(x) === toText(y) : x === y;
   }
 

@@ -176,6 +176,7 @@ export type ShipDesign = {
   defence: number; // +0xb8 double
   name: string; // +0x04 design name (logs only)
   capacity: number; // +0xac int, half of it is the capacity read by 004976f0
+  productionCost?: number; // +0xe8, absent in older saves
   costs: [number, number, number, number, number]; // +0xc0, +0xc8, +0xd0, +0xd8, +0xe0 double resource costs (004976f0)
   bodyId?: number; // *(+0x74)+0x158 body record id; a ship order's item type is bodyId + 1000 (004234c0)
   layout?: import("./designeditor").PlacedItem[][]; // a Constructor design: the placed items per deck (the editor's draft; `items` is the flat list)
@@ -274,6 +275,7 @@ export type Galaxy = {
   loading: boolean; // DAT_005b4522 true only while a saved game is loaded
   designs: (ShipDesign | null)[]; // DAT_005e13a0 race design table, DESIGNS_PER_RACE (0x2a) entries per race, index = race*0x2a + type*6 + sub; entries are created lazily by 00494df0
   hiddenStockDesigns?: string[]; // stock designs ("<bodyId>/<name>") the player deleted in the Constructor: it lists them no more (deleteDesign with bodyId hides, saveDesign of the same name and hull shows again)
+  mergedRaces?: number[]; // races whose hulls the player acquired through diplomacy
   playerDesigns?: ShipDesign[]; // the local player's own designs made in the Constructor (not in the race table; the project window's ship picker lists them), see playerdesign.ts
   valueTick: number; // DAT_004ddc30 the tick of the last 004965f0 slot-value refresh (starts at -1, so the first call refreshes)
   rel: { stamp: number[]; value: number[] }; // DAT_005b4b38 / DAT_005b4b3c per empire: tick of the cached "GET RELATIONS VALUE" and the value (stamp starts at -1)

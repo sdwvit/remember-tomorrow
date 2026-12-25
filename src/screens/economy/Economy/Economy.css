@@ -245,6 +245,7 @@
   box-shadow: inset 0 2px 0 #6b5d54;
 }
 .eco__view {
+  container-type: size;
   grid-column: 1 / -1;
   grid-row: 2 / 4;
   min-width: 0;
@@ -308,12 +309,11 @@
   z-index: 0;
   grid-area: 1 / 1 / 4 / 3;
   place-self: end center;
-  height: 100%;
-  max-width: 100%;
+  width: min(100cqw, 100cqh * 800 / 418);
   aspect-ratio: 800 / 418;
   display: grid;
-  grid-template-columns: repeat(800, 1fr);
-  grid-template-rows: repeat(418, 1fr);
+  grid-template-columns: repeat(800, minmax(0, 1fr));
+  grid-template-rows: repeat(418, minmax(0, 1fr));
   min-height: 0;
   pointer-events: none;
 } /* the backdrop and the sprites share one 800x418 grid, so a sprite always sits on the same spot of the picture; the view behind it only fills what the scaled picture leaves free */

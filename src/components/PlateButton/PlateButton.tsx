@@ -5,6 +5,7 @@ import "./PlateButton.css";
 // New art: the three plates of buttons-3states (normal grey, hover gold, pressed dark), nine-sliced (plate.css).
 export const PlateButton = ({
   onPress,
+  ariaLabel,
   children,
   selected,
   disabled,
@@ -15,6 +16,7 @@ export const PlateButton = ({
   hint,
 }: {
   onPress: () => void;
+  ariaLabel?: string;
   children: string;
   selected?: boolean;
   disabled?: boolean;
@@ -27,6 +29,7 @@ export const PlateButton = ({
   <Button
     className={className}
     onPress={onPress}
+    ariaLabel={ariaLabel}
     disabled={disabled}
     opacity={disabled ? 0.45 : undefined}
     grow={grow}

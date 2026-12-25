@@ -1,5 +1,6 @@
 // The fleet table of the economy screen's SPACEPORT window: every fleet of the player, wherever it is.
 // (No native fleet-table window is known; the columns are what the native fleet panel and fleet menu already show: name, ship count, model, speed, fuel range.)
+import { fleetMonthlyUpkeep } from "../economy/fleetUpkeep";
 import type { Fleet, ShipDesign } from "./model";
 
 export const FLEET_TABLE_COLUMNS = ["name", "ships", "model", "speed", "range"] as const;
@@ -8,6 +9,7 @@ export type FleetTableRow = {
   fleetId: number;
   name: string;
   ships: number;
+  upkeep: number[];
   /** The design names with their ship counts, "Name x3, Other x1" (as the fleet panel's Model line). */
   model: string;
   /** The slowest group's design speed (004aa780: at least 3); null while a design has no speed. */
@@ -37,6 +39,7 @@ export function fleetTable(fleets: readonly Fleet[], owner: number): FleetTableR
         name: f.name,
         ships: f.groups.length,
         model: summary(f),
+        upkeep: fleetMonthlyUpkeep(f),
         speed:
           speeds.length === 0 || speeds.some((s) => s === undefined)
             ? null

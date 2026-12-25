@@ -4,12 +4,14 @@ import { ui, type Common } from "../common/common";
 export type BtnState = { hover: boolean; down: boolean };
 export const Button = ({
   onPress,
+  ariaLabel,
   onShiftPress,
   children,
   disabled,
   ...p
 }: Common & {
   onPress?: () => void;
+  ariaLabel?: string;
   onShiftPress?: () => void; // Shift+click: runs instead of onPress, also when the button is disabled
   disabled?: boolean; // greyed by the caller; no press, hover or down state
   children?: ReactNode | ((s: BtnState) => ReactNode);
@@ -20,6 +22,17 @@ export const Button = ({
   return (
     <div
       {...u}
+      role={ariaLabel ? "button" : undefined}
+      aria-label={ariaLabel}
+      title={ariaLabel}
+      tabIndex={ariaLabel && !disabled ? 0 : undefined}
+      onKeyDown={(e) => {
+        if (ariaLabel && !disabled && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) onPress?.();
+        }
+      }}
       onClick={(e) =>
         e.shiftKey && onShiftPress ? onShiftPress() : !disabled && onPress?.()
       }

@@ -9,6 +9,7 @@ import { tickEconomy, type TickEconomyOpts } from "./economy/tick";
 import { dumpPlanet, loadPlanet, loadPlannerData, loadTables } from "./economy/state";
 import { configureAcademy } from "./economy/planner";
 import { INCOME_WINDOW_MONTHS, type EconPlanet, type TickOutTables } from "./economy/tickOutput";
+import { repairShips } from "./economy/repairs";
 import { localFleetUpkeep } from "./economy/fleetUpkeep";
 import { StepTable } from "./ai/step";
 import { applyBars, barsFromScientists, DEFAULT_WEIGHT, DISCIPLINES, isApplied } from "./research";
@@ -20,6 +21,7 @@ import { PLANET_TYPE } from "./nativeWords";
 import type { AiSkill, EconSnapshot, Command, CommandResult, Engine, EngineInit, SavedState } from "./types";
 import type { EngineCtx } from "./context";
 import { startAi } from "./aiSetup";
+import { refreshFleetOwnership } from "./ai/fleetops";
 import { buildGalaxy } from "./ai/galaxy";
 import type { Galaxy } from "./ai/model";
 import { dispatchCommand } from "./commands";
@@ -140,6 +142,14 @@ export function createEngine(init: EngineInit): Engine {
   const localEmpire = econ?.localEmpire ?? localEmpireOf(scn, init.playerRace, 6);
   // The one native-layout galaxy of this engine: stars, links, fleets and (below) the planet array exist whether or not the AI runs (RT-188).
   const galaxy = R ? R.galaxy : buildGalaxy(scn, init.fleets ?? [], localEmpire);
+  if (R) {
+    // Older saves kept the previous empire in the owner set after a scripted transfer.
+    for (const fleet of galaxy.fleets) {
+      if (fleet.groups.length && (!(fleet.owners instanceof Set) || !fleet.owners.has(fleet.owner))) {
+        refreshFleetOwnership(fleet);
+      }
+    }
+  }
   const diplomacy = new Diplomacy(scn.races, localEmpire, galaxy.races); // a view of the galaxy's race table (DAT_00608c80): one set of rows
   diplomacy.now = () => galaxy.messages.tick; // a joint-research agreement is stamped with the tick it is signed
   const { baseCount, extraOf } = R
@@ -353,6 +363,7 @@ export function createEngine(init: EngineInit): Engine {
       }
     }
     runTick();
+    repairShips(galaxy);
   });
   // Oracle replay for engines without the AI (KING economy tests): the rand() draws of 0048bb80 (the AI empires' science model, 0048b310) and the AI driver
   // 0049ffa0 are replayed by count from the native dump: 48 per step (measured on KING), plus the month's residual of EconSnapshot.rngPlan (AI plans)

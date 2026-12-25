@@ -16,7 +16,7 @@ import type { BattleSide, ShipId } from "./types";
 
 const TRIES = 30;
 /** Body type from which a hull is big (the native `< 4` test on the body type: fighters, interceptors, heavy fighters and shuttles are small). */
-const BIG = 4;
+export const FIRST_LARGE_TYPE = 4;
 
 type Box = { s: SimShip; x: number; y: number; w: number };
 
@@ -85,7 +85,7 @@ export const placeShips = (
           // 0045c2f0, a group of one stack: centred on the anchor
           box.x = ax - Math.trunc(w / 2);
           box.y = ay - Math.trunc(w / 2);
-        } else if ((s.typeNo ?? 0) < BIG) {
+        } else if ((s.typeNo ?? 0) < FIRST_LARGE_TYPE) {
           // 0045c770: small craft scattered -128..+127 around the anchor
           box.x = ax - (rng() % 256) + 128;
           box.y = ay - (rng() % 256) + 128;
@@ -108,7 +108,7 @@ export const placeShips = (
     const start = bandOf(side);
     let throws = TRIES;
     for (const box of boxes) {
-      if (box.s.ship.side !== side || (box.s.typeNo ?? 0) < BIG) {
+      if (box.s.ship.side !== side || (box.s.typeNo ?? 0) < FIRST_LARGE_TYPE) {
         continue;
       }
       while (throws > 0 && boxes.some((o) => o !== box && overlaps(box, o))) {

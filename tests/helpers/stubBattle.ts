@@ -8,6 +8,7 @@ export const stubBattle = (opts: { canRetreat?: boolean; deployment?: boolean } 
     race: 0,
     name: `${side}-${id}`,
     hullClass: "frigate",
+    typeNo: 4,
     pos: { x, y },
     facing: side === "player" ? 0 : Math.PI,
     speed: 5,
@@ -74,7 +75,7 @@ export const stubBattle = (opts: { canRetreat?: boolean; deployment?: boolean } 
           selected: v.ships
             .filter(
               (x) =>
-                x.side === "player" && (c.kind === "all" || (c.kind === "fighters") === (x.hullClass === "fighter")),
+                x.side === "player" && (c.kind === "all" || (c.kind === "fighters") === ((x.typeNo ?? 0) < 4)),
             )
             .map((x) => x.id),
         };
@@ -83,7 +84,14 @@ export const stubBattle = (opts: { canRetreat?: boolean; deployment?: boolean } 
         g[c.slot - 1] = c.ships;
         v = { ...v, groups: g };
       } else if (c.type === "selectGroup") {
-        v = { ...v, selected: v.groups?.[c.slot - 1] ?? [] };
+        const group = v.groups?.[c.slot - 1] ?? [];
+        const selected = new Set(c.toggle ? v.selected : []);
+        const remove = group.every((id) => selected.has(id));
+        for (const id of group) {
+          if (remove) selected.delete(id);
+          else selected.add(id);
+        }
+        v = { ...v, selected: [...selected] };
       } else if (c.type === "start") {
         v = { ...v, deployment: false, paused: false };
       } else if (c.type === "wait") {

@@ -2,7 +2,7 @@
 import type { BattleSides, SideEntry } from "./sides";
 import { shipStrength, winProbability, type Strength } from "../ai/strength";
 import { formationOffsets } from "./formation";
-import { placeShips } from "./placement";
+import { FIRST_LARGE_TYPE, placeShips } from "./placement";
 import { ARENA, createShip, delta, wrapPos, type BattleRng } from "./ship";
 import { createSim, fieldScaleOf, radiusOf, shipSpeedOf, type ShipOrder, type ShipTally, type SimShip } from "./sim";
 import type {
@@ -122,13 +122,13 @@ const survivorsOf = (ships: BattleShip[], side: BattleSide): BattleResult["playe
 const healthOf = (ships: BattleShip[], side: BattleSide): number[] =>
   ships.filter((s) => s.side === side).map((s) => (s.action === "destroyed" ? 0 : Math.ceil(s.hp)));
 
+const shipsIn = (hp: number, health?: number) => Math.ceil(Math.max(0, hp) / Math.max(1, health ?? 1));
+
 /** The after-battle report: each ship's fate and what the sim counted for it. */
 const statsOf = (sims: SimShip[], tallies: Map<ShipId, ShipTally>): BattleShipStats[] =>
   sims.map(({ ship, health, typeNo }) => {
     const t = tallies.get(ship.id)!;
     const destroyed = ship.action === "destroyed";
-    const per = Math.max(1, health ?? 1);
-    const shipsIn = (hp: number): number => (hp > 0 ? Math.max(1, Math.ceil(hp / per)) : 0);
     let fate: BattleShipStats["fate"] = "intact";
     if (destroyed) {
       fate = "destroyed";
@@ -144,8 +144,8 @@ const statsOf = (sims: SimShip[], tallies: Map<ShipId, ShipTally>): BattleShipSt
       name: ship.name,
       hullClass: ship.hullClass,
       typeNo: typeNo ?? 0,
-      start: shipsIn(ship.maxHp),
-      left: destroyed ? 0 : shipsIn(ship.hp),
+      start: shipsIn(ship.maxHp, health),
+      left: destroyed ? 0 : shipsIn(ship.hp, health),
       hull: { start: ship.maxHp, left: destroyed ? 0 : ship.hp },
       fate,
       ...(t.fielded ? {} : { neverLaunched: true }),
@@ -283,7 +283,12 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     tick,
     arena: { ...ARENA },
     starName: setup.starName,
-    ships: ships.map((s) => ({ ...s, pos: { ...s.pos } })),
+    ships: simShips.map(({ ship, health, typeNo }) => ({
+      ...ship,
+      pos: { ...ship.pos },
+      typeNo,
+      shipCount: ship.action === "destroyed" ? 0 : shipsIn(ship.hp, health),
+    })),
     projectiles: sim.projectiles(),
     effects: sim.effects(),
     fieldScale: scale,
@@ -325,7 +330,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   const selectKind = (kind: "fighters" | "large" | "all", add: boolean): void =>
     select(
       playerIds(
-        (s) => !s.ship.docked && (kind === "all" || (kind === "fighters") === (s.ship.hullClass === "fighter")),
+        (s) => !s.ship.docked && (kind === "all" || (kind === "fighters") === ((s.typeNo ?? 0) < FIRST_LARGE_TYPE)),
       ),
       add,
     );
@@ -458,7 +463,13 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         return;
       case "selectGroup":
         if (cmd.slot >= 1 && cmd.slot <= GROUP_SLOTS) {
-          select(groups[cmd.slot - 1], cmd.add === true);
+          const group = mine(groups[cmd.slot - 1]).map((s) => s.ship.id);
+          if (cmd.toggle && group.every((id) => selected.includes(id))) {
+            const members = new Set(group);
+            select(selected.filter((id) => !members.has(id)), false);
+          } else {
+            select(group, cmd.toggle === true);
+          }
         }
         return;
       case "pause":
@@ -511,6 +522,12 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       case "autonomy":
         for (const s of mine(cmd.ships)) {
           s.ship.autonomy = cmd.mode;
+          if (cmd.mode === "independent") {
+            s.queue = s.queue?.filter((o) => o.kind !== "wait" && o.kind !== "hold");
+            if (s.order?.kind === "wait" || s.order?.kind === "hold") {
+              s.order = s.queue?.shift() ?? null;
+            }
+          }
         }
         return;
       case "missiles":

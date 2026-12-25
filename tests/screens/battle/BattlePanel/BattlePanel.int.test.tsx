@@ -31,6 +31,15 @@ beforeEach(() => {
 });
 
 describe("battle command panel", () => {
+  it("opens and closes the panel with the plate buttons", () => {
+    render(<BattleScreen session={stubBattle()} onFinish={() => {}} />);
+    fireEvent.click(btn("Orders"));
+    expect(screen.getByTestId("battle-panel")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("battle-panel")).toBeNull();
+    expect(btn("Orders")).toBeTruthy();
+  });
+
   it("Escape opens it; select all, a right-click move and a group work through the session", () => {
     const s = stubBattle();
     render(<BattleScreen session={s} onFinish={() => {}} />);
@@ -45,7 +54,7 @@ describe("battle command panel", () => {
       .map((x) => x.id);
     expect(s.view().selected).toEqual(own);
     expect((key("4") as HTMLButtonElement).disabled).toBe(true); // no groups yet: the group keys are off
-    fireEvent.click(key("C")); // Create group
+    fireEvent.click(key("G")); // Create group
     expect((key("5") as HTMLButtonElement).disabled).toBe(false); // creating opens every slot (4..10: 1-3 are speed keys)
     fireEvent.click(key("4"));
     expect(s.view().groups![3]).toEqual(own);
@@ -98,14 +107,14 @@ describe("battle command panel", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.keyUp(window, { key: "Escape" });
     expect(screen.queryByText("Wedge")).toBeNull();
-    fireEvent.click(key("Z")); // Select all small: the stub has no fighters
+    fireEvent.click(key("X")); // Select all small: the stub has no small craft
     expect(s.view().selected).toEqual([]);
     expect((key("W") as HTMLButtonElement).disabled).toBe(true); // orders need a selection
-    fireEvent.click(key("X")); // Select all large
+    fireEvent.click(key("C")); // Select all large
     fireEvent.click(key("W")); // Wait
     expect(seen).toContain("wait");
     expect(s.view().ships.find((x) => x.id === 1)!.order).toBe("wait");
-    fireEvent.click(key("V")); // Group orders (two ships selected)
+    fireEvent.click(key("H")); // Group orders (two ships selected)
     expect(screen.getByText("Wedge")).toBeTruthy();
   });
   it("the panel is one flat list: no tab or header buttons, everything visible at once", async () => {
@@ -113,12 +122,77 @@ describe("battle command panel", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.keyUp(window, { key: "Escape" });
     expect(screen.getByText("Select all large")).toBeTruthy();
-    expect((await screen.findAllByText(/Armor:/)).length).toBe(2); // the fleet cards' grid draws its rows a tick later
+    const panel = screen.getByTestId("battle-panel");
+    expect(panel.querySelector(".battlepanel__cards")).toBeNull();
+    fireEvent.keyDown(window, { key: "z", code: "KeyZ" });
+    fireEvent.keyUp(window, { key: "z", code: "KeyZ" });
+    expect(await screen.findAllByText(/Armor:/)).toHaveLength(2);
+    fireEvent.click(key("X")); // no small craft in this battle
+    expect(panel.querySelector(".battlepanel__cards")).toBeNull();
+    expect(panel.querySelector(".battlepanel__summary")).toBeNull();
     expect(screen.queryByText("Control keys")).toBeNull();
     expect(screen.queryByText("Fleet info")).toBeNull();
   });
+  it("totals selected stacks by hull type in class order", () => {
+    const s = stubBattle();
+    const base = s.view.bind(s);
+    s.view = () => ({
+      ...base(),
+      selected: [1, 2, 5, 6],
+      ships: [
+        ...base().ships.map((x) => ({ ...x, typeNo: 4, shipCount: 25 })),
+        { ...base().ships[0], id: 5, typeNo: 5, shipCount: 10 },
+        { ...base().ships[0], id: 6, typeNo: 0, shipCount: 100 },
+        { ...base().ships[0], id: 7, typeNo: 0, shipCount: 50 },
+      ],
+    });
+    render(<BattleScreen session={s} onFinish={() => {}} />);
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyUp(window, { key: "Escape" });
+    expect(screen.getByText("100x Fighters, 50x Corvettes, 10x Light Cruisers")).toBeTruthy();
+  });
+  it("virtualizes a large selection while counting every ship", async () => {
+    const s = stubBattle();
+    const view = s.view();
+    const ships = Array.from({ length: 1500 }, (_, i) => ({ ...view.ships[0], id: i + 1, typeNo: 4, shipCount: 1 }));
+    s.view = () => ({ ...view, ships, selected: ships.map((ship) => ship.id) });
+    render(<BattleScreen session={s} onFinish={() => {}} />);
+    fireEvent.click(btn("Orders"));
+    expect(screen.getByText("1500x Corvettes")).toBeTruthy();
+    const cards = await screen.findAllByText(/Armor:/);
+    expect(document.querySelectorAll(".battlepanel__cards .ag-layout-auto-height").length).toBe(0);
+    expect(cards.length).toBeLessThan(50);
+    s.view = () => ({
+      ...view,
+      ships: ships.map((ship) => ({ ...ship, hp: ship.id === 1 ? 42 : 100 })),
+      selected: ships.map((ship) => ship.id),
+    });
+    fireEvent.click(key("Z"));
+    expect(await screen.findByText("Armor: 42 / 100")).toBeTruthy();
+  });
+  it("shows only selected enemies and hides their weapons", async () => {
+    const s = stubBattle();
+    const base = s.view.bind(s);
+    s.view = () => ({
+      ...base(),
+      selected: [3],
+      ships: base().ships.map((x) =>
+        x.id === 3 ? { ...x, typeNo: 4, shipCount: 1, hp: 42, weapons: [{ name: "Enemy laser", count: 2 }] } : x,
+      ),
+    });
+    render(<BattleScreen session={s} onFinish={() => {}} />);
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyUp(window, { key: "Escape" });
+    expect(screen.getByText("Selected Ships")).toBeTruthy();
+    expect(screen.getByText("1x Corvette")).toBeTruthy();
+    expect(await screen.findByText("Armor: 42 / 100")).toBeTruthy();
+    const panel = screen.getByTestId("battle-panel");
+    expect(panel.textContent).toContain("enemy-3");
+    expect(panel.textContent).not.toMatch(/Enemy laser|enemy-4|player-1/);
+  });
   it("fleet cards list weapons as name xcount", async () => {
     const s = stubBattle();
+    s.command({ type: "select", ships: [1] });
     const v = s.view();
     const base = s.view.bind(s);
     s.view = () => ({
@@ -131,6 +205,7 @@ describe("battle command panel", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.keyUp(window, { key: "Escape" });
     expect(await screen.findByText("Ion cannon x20")).toBeTruthy();
+    expect(screen.getAllByText(/Armor:/)).toHaveLength(1);
   });
   it("native hotkeys: Ctrl+A selects all, Ctrl+4 creates a group, F4 recalls it", () => {
     const s = stubBattle();

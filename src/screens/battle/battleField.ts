@@ -173,22 +173,15 @@ export const ownSelected = (view: BattleView): ShipId[] => {
   return view.ships.filter((s) => s.side === "player" && sel.has(s.id)).map((s) => s.id);
 };
 
-/** What a click on a ship does: own ship = select (shift adds), enemy with own ships selected = attack it, else select the enemy (shift adds). */
+/** Left-click selects a ship on either side. Shift toggles its selection. */
 export const orderForShip = (view: BattleView, s: BattleShip, shift: boolean): BattleCommand | null => {
   if (s.action === "destroyed" || (s.docked || s.retreated)) {
     return null;
   }
-  if (s.side === "player") {
-    return {
-      type: "select",
-      ships: shift ? [...new Set([...view.selected, s.id])] : [s.id],
-    };
+  if (shift && view.selected.includes(s.id)) {
+    return { type: "select", ships: view.selected.filter((id) => id !== s.id) };
   }
-  const own = ownSelected(view);
-  if (own.length) {
-    return { type: "attack", ships: own, target: s.id };
-  }
-  return { type: "select", ships: shift ? [...new Set([...view.selected, s.id])] : [s.id] };
+  return { type: "select", ships: shift ? [...view.selected, s.id] : [s.id] };
 };
 
 /** What a plain click at a canvas pixel does: a ship under it as above; empty space clears the selection (shift keeps it; moves are right clicks). */
@@ -206,8 +199,7 @@ export const orderForClick = (
   return view.selected.length && !shift ? { type: "select", ships: [] } : null;
 };
 
-/** What a right click at a canvas pixel does, with own ships selected (otherwise nothing): on one of them it opens the command panel;
- * on an enemy ship it puts an attack on it on top of their orders; on empty space it puts a move there on top of their orders
+/** Right-click queues an attack on an enemy or a move to empty space for selected friendly ships
  * (they do it first, then resume what they were doing). Any other ship: nothing. */
 export const rightClick = (
   view: BattleView,
@@ -215,15 +207,12 @@ export const rightClick = (
   sx: number,
   sy: number,
   s = shipAt(view, pr, sx, sy),
-): { panel: true } | BattleCommand | null => {
+): BattleCommand | null => {
   const own = ownSelected(view);
   if (!own.length) {
     return null;
   }
   if (s) {
-    if (own.includes(s.id)) {
-      return { panel: true };
-    }
     return s.side === "enemy" ? { type: "attack", ships: own, target: s.id, push: true } : null;
   }
   const to = toWorld(pr, sx, sy);
@@ -510,32 +499,46 @@ export const drawField = (
   }
   // Each selected ship's weapon reach, friend or foe: a dotted ring in its side's colour per distinct weapon range, in the field plane at the ship's height.
   if (sel.size) {
+    const rings: { rank: number; ship: BattleView["ships"][number]; r: number; copy: Copy }[] = [];
+    for (const ship of view.ships) {
+      if (!sel.has(ship.id) || ship.docked || ship.retreated || ship.action === "destroyed" || !ship.ranges?.length) {
+        continue;
+      }
+      const p = toScreen(pr, ship.pos.x, ship.pos.y, zOf(ship.pos));
+      for (const copy of copies) {
+        const x = p.sx + copy.dsx, y = p.sy + copy.dsy;
+        // Orthographic projection can only shrink the radius. Cull before building any segments.
+        for (const r of ship.ranges) {
+          const reach = r * k + 1;
+          if (x + reach < 0 || x - reach > w || y + reach < 0 || y - reach > h) {
+            continue;
+          }
+          rings.push({ rank: overlayRank(ship.id, copy), ship, r, copy });
+        }
+      }
+    }
+    limitOverlays(rings, MAX_RANGE_RINGS);
     ctx.setLineDash([1, 4]);
     ctx.lineWidth = 1;
     for (const side of SIDES) {
       ctx.strokeStyle = COLORS[side].stroke;
       ctx.globalAlpha = 0.6;
       ctx.beginPath();
-      for (const s of view.ships) {
-        if (s.side !== side || !sel.has(s.id) || s.docked || s.retreated || s.action === "destroyed" || !s.ranges?.length) {
+      for (const { ship, r, copy } of rings) {
+        if (ship.side !== side) {
           continue;
         }
-        const z = zOf(s.pos);
-        for (const r of s.ranges) {
-          const n = Math.min(128, Math.max(24, Math.round(r * k * 0.5))); // segments enough for a smooth ring at this zoom
-          const pts: { sx: number; sy: number }[] = [];
-          for (let i = 0; i < n; i++) {
-            const a = (i / n) * Math.PI * 2;
-            pts.push(toScreen(pr, s.pos.x + Math.cos(a) * r, s.pos.y + Math.sin(a) * r, z));
-          }
-          for (const c of copies) {
-            ctx.moveTo(pts[0].sx + c.dsx, pts[0].sy + c.dsy);
-            for (let i = 1; i < n; i++) {
-              ctx.lineTo(pts[i].sx + c.dsx, pts[i].sy + c.dsy);
-            }
-            ctx.closePath();
-          }
+        const { x, y } = ship.pos, z = zOf(ship.pos);
+        const n = Math.min(128, Math.max(24, Math.round(r * k * 0.5)));
+        const start = toScreen(pr, x + r, y, z);
+        ctx.moveTo(start.sx + copy.dsx, start.sy + copy.dsy);
+        for (let i = 1; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          const p = toScreen(pr, x + Math.cos(a) * r, y + Math.sin(a) * r, z);
+          ctx.lineTo(p.sx + copy.dsx, p.sy + copy.dsy);
         }
+        // Explicitly finish the dashed ring to avoid closePath on large compound paths.
+        ctx.lineTo(start.sx + copy.dsx, start.sy + copy.dsy);
       }
       ctx.stroke();
     }
@@ -549,7 +552,7 @@ export const drawField = (
   const allBars = spriteScale(pr, view.fieldScale ?? 1 / 16, dpr) >= HP_ALL_S - 1e-6;
   if (sel.size || allBars) {
     const bars: HpBar[] = [];
-    const names: { x: number; y: number; text: string }[] = [];
+    const names: { rank: number; x: number; y: number; text: string }[] = [];
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -584,7 +587,10 @@ export const drawField = (
           ctx.moveTo(x1 - c, y1);
           ctx.lineTo(x1, y1);
           ctx.lineTo(x1, y1 - c);
-          names.push({ x: x0 + 1.5, y: y1 - 1.5, text: s.name });
+          if (x0 < w && y1 > 0 && y1 <= pr.h + 13 && x1 >= 0) {
+            const rank = overlayRank(s.id, cp);
+            names.push({ rank, x: x0 + 1.5, y: y1 - 1.5, text: s.name });
+          }
         }
         // inside the brackets along the top, 2 px in from them: the hp, the shield (if any) just under it
         const f = s.maxHp > 0 ? Math.max(0, s.hp) / s.maxHp : 0,
@@ -615,6 +621,7 @@ export const drawField = (
       ctx.textAlign = "left";
       ctx.textBaseline = "bottom";
       ctx.fillStyle = "#fff";
+      limitOverlays(names, MAX_SHIP_NAMES);
       for (const l of names) {
         ctx.fillText(l.text, l.x, l.y);
       }
@@ -712,6 +719,22 @@ const HP_DASH = 15,
   HP_MIN_DASHES = 10,
   HP_ALL_S = 1 / 8; // the zoom (S, spriteScale) from which every ship shows its hp bars, not only the selected
 /** The font of a selected ship's name under its brackets (the star map's LABEL_FONT), inside its brackets at the bottom left. */
+const MAX_SHIP_NAMES = 64;
+const MAX_RANGE_RINGS = 32;
+const limitOverlays = (items: { rank: number }[], limit: number) => {
+  if (items.length > limit) {
+    items.sort((a, b) => a.rank - b.rank);
+    items.length = limit;
+  }
+};
+// MurmurHash3 finalizer gives each ship copy a stable pseudorandom priority across frames.
+const overlayRank = (shipId: ShipId, copy: Copy) => {
+  const id = shipId ^ Math.imul(copy.ox, 73856093) ^ Math.imul(copy.oy, 19349663);
+  let x = Math.imul(id ^ (id >>> 16), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return (x ^ (x >>> 16)) >>> 0;
+};
+
 const SHIP_NAME_FONT = "13px PTN77F, sans-serif";
 /** The dashes of a bar w px wide and its height: the whole number nearest to HP_DASH wide each, stretched to fit; a bar too narrow for
  * HP_MIN_DASHES full dashes keeps HP_MIN_DASHES (fewer only when they would be under 1 px) and its dashes and height shrink in proportion; a height under half a pixel gives 0, and then the bars are not drawn. */

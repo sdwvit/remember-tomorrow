@@ -22,15 +22,15 @@ const pr = () =>
     width: 1000,
     height: 600,
   });
-const clickWorld = (x: number, y: number, shift = false) => {
+const clickWorld = (x: number, y: number, shift = false, button = 0) => {
   const c = screen.getByTestId("battle-field");
   c.getBoundingClientRect = () => BOX as DOMRect;
   const q = toScreen(pr(), x, y);
-  fireEvent.pointerDown(c, { clientX: q.sx, clientY: q.sy, button: 0 });
+  fireEvent.pointerDown(c, { clientX: q.sx, clientY: q.sy, button });
   fireEvent.pointerUp(c, {
     clientX: q.sx,
     clientY: q.sy,
-    button: 0,
+    button,
     shiftKey: shift,
   });
 };
@@ -47,7 +47,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("battle screen", () => {
-  it("selects own ships, orders an attack, a click on empty space clears the selection", () => {
+  it("left-click selects an enemy without attacking and empty space clears the selection", () => {
     const s = stubBattle();
     const cmds: string[] = [];
     const orig = s.command.bind(s);
@@ -60,9 +60,9 @@ describe("battle screen", () => {
     expect(s.view().selected).toEqual([1]);
     clickWorld(100, 400, true); // shift adds
     expect(s.view().selected).toEqual([1, 2]);
-    clickWorld(900, 200); // an enemy: attack
-    expect(cmds).toContain("attack");
-    expect(s.view().ships.find((x) => x.id === 1)!.targetId).toBe(3);
+    clickWorld(900, 200);
+    expect(cmds).not.toContain("attack");
+    expect(s.view().selected).toEqual([3]);
     clickWorld(500, 300); // empty space: the selection clears, no move
     expect(cmds).not.toContain("move");
     expect(s.view().selected).toEqual([]);
@@ -102,8 +102,7 @@ describe("battle screen", () => {
     fireEvent.pointerDown(c, { clientX: enemy.sx, clientY: enemy.sy, button: 0 });
     s.view().ships[2].pos = { x: 800, y: 200 };
     fireEvent.pointerUp(c, { clientX: enemy.sx, clientY: enemy.sy, button: 0 });
-    expect(s.view().ships[0].targetId).toBe(3);
-    expect(s.view().selected).toEqual([1]);
+    expect(s.view().selected).toEqual([3]);
   });
 
   it("left-drag from empty space still box-selects ships; an armed escort click keeps its target", () => {
@@ -237,9 +236,9 @@ describe("battle screen", () => {
     render(<Screen />);
     expect(document.querySelector(".starmap")).toBeNull(); // the star map is not drawn under the battle
     clickWorld(100, 200);
-    clickWorld(900, 200); // select 1, attack 3
+    clickWorld(900, 200, false, 2); // select 1, attack 3
     clickWorld(100, 400);
-    clickWorld(900, 400); // select 2, attack 4
+    clickWorld(900, 400, false, 2); // select 2, attack 4
     fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "1" } }); // x1 plays
     act(() => {
       vi.advanceTimersByTime(1000);

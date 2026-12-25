@@ -39,6 +39,14 @@
   flex-direction: column;
 }
 
+.starmap__side > .scrollbox {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.starmap__side > .scrollbox > .fleetp {
+  flex: none;
+}
+
 .starmap {
   position: relative;
   isolation: isolate; /* its buttons and menus (z-index 600, 1000) stay under what covers the map: the battle screen */
@@ -176,6 +184,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+.starmap__menu-row > span {
+  overflow-wrap: anywhere;
+}
+.starmap__menu-row > .starmap__fleet-icon {
+  flex: none;
 }
 .starmap__menu-row--on {
   background: #1c3a1c;

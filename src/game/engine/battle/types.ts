@@ -22,6 +22,9 @@ export type BattleShip = {
   race: number; // index into RACES
   name: string; // design name
   hullClass: BattleHullClass;
+  /** Native hull type and surviving ships in this battle group. */
+  typeNo?: number;
+  shipCount?: number;
   /** The design's body record id (race * 16 + type number, ShipDesign.bodyId): picks the isometric sprite set on the screen. */
   bodyId?: number;
   /** The ship's radius in field units (native 2 + width / 64 by body type); the screen draws the sprite 2 * radius across. Absent: the screen derives it from bodyId. */
@@ -215,11 +218,11 @@ export type BattleCommand =
   /** The ships (absent or empty = every ship of the player's side) that may retreat (canRetreat, not a carrier's fighter) turn to the farthest field corner and fly off
    * it gaining speed (native Retreat, 00472e00 case 2); when the player's side has no ship left on the field and some retreated, the battle ends with "retreated". */
   | { type: "retreat"; ships?: ShipId[] }
-  /** Select by kind: fighters, large ships (everything that is not a fighter) or all; `add` keeps the current selection (native "Add to selection"). */
+  /** Select by size. "fighters" includes small craft through assault shuttles, "large" starts at corvettes. `add` keeps the current selection (native "Add to selection"). */
   | { type: "selectKind"; kind: "fighters" | "large" | "all"; add?: boolean }
   /** Control groups, slot 1..10 (native Create group Alt+F1..F10 / Group n F1..F10). */
   | { type: "createGroup"; slot: number; ships: ShipId[] }
-  | { type: "selectGroup"; slot: number; add?: boolean }
+  | { type: "selectGroup"; slot: number; toggle?: boolean }
   /** Follow and protect a friendly ship (native Escort). */
   | { type: "escort"; ships: ShipId[]; target: ShipId }
   /** Stop, drop the target and act on command from now on: the ship stays put after later orders too (native Wait, 00472e00 case 6). */

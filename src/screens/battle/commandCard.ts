@@ -132,6 +132,7 @@ export const commandCard = (o: {
 }): Card => {
   const { view, send, armed } = o;
   const sel = ownSelected(view), // orders go to the player's selected ships
+    selectedIds = new Set(sel),
     none = !sel.length,
     groups = view.groups ?? [];
   const cmd = (label: string, c: BattleCommand, needsSel = true, about?: string): CardCell => ({
@@ -145,7 +146,7 @@ export const commandCard = (o: {
     return cmd(label, { type: "formation", ships: sel, formation: f });
   };
   const card: Card = {};
-  // number row: the speeds, then groups 4..10 (0 = 10); Create group (C) arms them to store the selection
+  // number row: the speeds, then groups 4..10 (0 = 10); Create group (G) arms them to store the selection
   SPEED_KEYS.forEach((f, i) => {
     card[`${i + 1}`] = { label: `x${f}`, run: () => o.setSpeed(f), selected: o.speed === f };
   });
@@ -158,7 +159,7 @@ export const commandCard = (o: {
           send({ type: "createGroup", slot: n, ships: sel });
           o.setCreating(false);
         } else if (made) {
-          send({ type: "selectGroup", slot: n, add: shift });
+          send({ type: "selectGroup", slot: n, toggle: shift });
         }
       },
       selected: made,
@@ -190,7 +191,7 @@ export const commandCard = (o: {
     label: "Escort", // fighters only (rt-w1)
     run: () => o.setArmed(armed === "escort" ? null : "escort"),
     selected: armed === "escort",
-    disabled: !view.ships.some((x) => sel.includes(x.id) && x.hullClass === "fighter"),
+    disabled: !view.ships.some((x) => selectedIds.has(x.id) && x.hullClass === "fighter"),
   };
   Object.assign(card, hangarCards(view, sel, send));
   let retreatHint: string | undefined;
@@ -214,11 +215,11 @@ export const commandCard = (o: {
     disabled: none || !view.canRetreat || view.result !== null,
     hint: retreatHint,
   };
-  // one key each toggles the autonomy and cycles the missile policy; the label shows the first selected ship's mode
+  // one key each toggles the autonomy and cycles the missile policy
   // (a ship on "one missile" turns to "forbidden" once it has fired it, sim)
-  const first = view.ships.find((x) => sel.includes(x.id));
+  const first = view.ships.find((x) => selectedIds.has(x.id));
   const toggle = (label: string, nextLabel: string, c: BattleCommand, hint: string): CardCell => ({
-    label,
+    label: c.type === "autonomy" ? nextLabel : label,
     about: (t) => t("{0}. Press to switch to: {1}").replace("{0}", t(label)).replace("{1}", t(nextLabel)),
     run: () => send(c),
     disabled: none,
@@ -238,9 +239,10 @@ export const commandCard = (o: {
     { type: "missiles", ships: sel, mode: mNext },
     "Select your ships to set their missile use",
   );
-  card.Z = cmd("Select all small", { type: "selectKind", kind: "fighters" }, false);
-  card.X = cmd("Select all large", { type: "selectKind", kind: "large" }, false);
-  card.C = { label: "Create group", run: () => o.setCreating(!o.creating), selected: o.creating, disabled: none };
-  card.V = { label: "Group orders", run: () => o.setPage("group"), disabled: sel.length < 2 };
+  card.Z = cmd("Select all", { type: "selectKind", kind: "all" }, false);
+  card.X = cmd("Select all small", { type: "selectKind", kind: "fighters" }, false);
+  card.C = cmd("Select all large", { type: "selectKind", kind: "large" }, false);
+  card.G = { label: "Create group", run: () => o.setCreating(!o.creating), selected: o.creating, disabled: none };
+  card.H = { label: "Group orders", run: () => o.setPage("group"), disabled: sel.length < 2 };
   return card;
 };

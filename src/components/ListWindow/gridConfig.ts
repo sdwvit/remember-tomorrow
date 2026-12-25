@@ -3,13 +3,22 @@ import {
   ColumnAutoSizeModule,
   GridStateModule,
   RowStyleModule,
+  ScrollApiModule,
+  TooltipModule,
   themeQuartz,
   type AutoSizeStrategy,
   type GridOptions,
 } from "ag-grid-community";
 
 // The AG Grid setup every table of the game shares (the economy's planet list and spaceport, the after-battle report).
-export const GRID_MODULES = [ClientSideRowModelModule, RowStyleModule, ColumnAutoSizeModule, GridStateModule];
+export const GRID_MODULES = [
+  ClientSideRowModelModule,
+  RowStyleModule,
+  ColumnAutoSizeModule,
+  GridStateModule,
+  ScrollApiModule,
+  TooltipModule,
+];
 // no horizontal scroll: the columns share the window's width (like the battle report's); redone when the window size changes
 export const AUTO_SIZE: AutoSizeStrategy = { type: "fitGridWidth", defaultMinWidth: 56 };
 export const ROW_H = 26; // px, one table row

@@ -1,6 +1,6 @@
 import type { Command, CommandResult } from "../types";
 import type { EngineCtx } from "../context";
-import { addPlayerDesign, STOCK_DRAFTS } from "../ai/playerdesign";
+import { addPlayerDesign, STOCK_DRAFTS, stockForPlayer } from "../ai/playerdesign";
 import { accepted, fail } from "./result";
 
 export function saveDesign(ctx: EngineCtx, cmd: Extract<Command, { type: "saveDesign" }>): CommandResult {
@@ -27,7 +27,7 @@ export function deleteDesign(ctx: EngineCtx, cmd: Extract<Command, { type: "dele
   const list = ctx.aiGalaxy?.playerDesigns ?? [];
   const at = list.findIndex((d) => d.name === cmd.name);
   const stock =
-    ctx.aiGalaxy && cmd.bodyId !== undefined && STOCK_DRAFTS.some((d) => d.name === cmd.name && d.bodyId === cmd.bodyId);
+    ctx.aiGalaxy && cmd.bodyId !== undefined && stockForPlayer(STOCK_DRAFTS, ctx.aiGalaxy.player).some((d) => d.name === cmd.name && d.bodyId === cmd.bodyId);
   if (at < 0 && !stock) {
     return fail(ctx, "unknown-entity", `design ${cmd.name}`);
   }

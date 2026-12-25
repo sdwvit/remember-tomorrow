@@ -226,7 +226,7 @@ export const Economy = () => {
   };
   const raise = (w: Win) => setOpen((o) => (o[o.length - 1] === w ? o : [...o.filter((x) => x !== w), w]));
   const [sub, setSub] = useState<Sub | null>(null);
-  const [info, setInfo] = useState<{ title: string; text: string } | null>(null); // a building's description: its own window, so it closes no other
+  const [info, setInfo] = useState<{ title: string; text: string; slug?: string } | null>(null);
   const [subSel, setSubSel] = useState(""); // the ship picker's selected row: its preview window is open while it is
   const [projSel, setProjSel] = useState(""); // the construction window's selected building row: its preview window is open while it is
   const [count, setCount] = useState(1); // ships to queue: the number box on the preview, also turned by the wheel
@@ -326,10 +326,19 @@ export const Economy = () => {
       return PLANET_COLS.map(([k, l]) => ({ key: k, label: t(l) }));
     }
     if (w === "spaceport") {
-      return game.fleetTableColumns.map((c) => ({
-        key: c,
-        label: t(c[0].toUpperCase() + c.slice(1)),
-      }));
+      return [
+        ...game.fleetTableColumns.map((c) => ({
+          key: c,
+          label: t(c[0].toUpperCase() + c.slice(1)),
+          sort: c === "name" || c === "model" ? ("text" as const) : ("number" as const),
+        })),
+        ...RES.map(({ name, i }) => ({
+          key: `upkeep-${i}`,
+          label: t(name),
+          tooltip: `${t(name)} ${t("/ month")}`,
+          sort: "number" as const,
+        })),
+      ];
     }
     return undefined;
   };
@@ -353,6 +362,7 @@ export const Economy = () => {
           f.model,
           f.speed === null ? "–" : String(f.speed),
           f.range === null ? "–" : String(f.range),
+          ...f.upkeep.map((cost) => String(Number(cost.toFixed(3)))),
         ],
       }));
     }
@@ -391,7 +401,8 @@ export const Economy = () => {
     if (action === "info") {
       const b = game.buildingInfo(kind);
       if (b) {
-        setInfo({ title: b.title, text: t(b.text) });
+        const slug = BUILDING_SPRITES.find((sprite) => sprite.kind === kind)?.slug;
+        setInfo({ title: b.title, text: t(b.text), slug });
       }
       return;
     }
@@ -797,7 +808,16 @@ export const Economy = () => {
               initial={{ x: 40, y: 60 }}
               onPick={() => {}}
               onClose={() => setInfo(null)}
-              footer={<p className="listwin__text">{info.text}</p>}
+              footer={
+                <>
+                  {info.slug && (
+                    <div className="shipprev__view">
+                      <BuildingSpin slug={info.slug} />
+                    </div>
+                  )}
+                  <p className="listwin__text">{info.text}</p>
+                </>
+              }
             />
           )}
           {sub && (

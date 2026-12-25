@@ -15,6 +15,18 @@ export function recomputeFleetOwners(star: Star): void {
   star.fleetOwners = new Set(star.fleets.map((f) => f.owner));
 }
 
+/** Refresh discovery after a transfer. A travelling fleet has no resident orbit. */
+export function refreshFleetOwnership(fleet: Fleet): void {
+  fleet.owners = new Set(fleet.groups.map((group) => group.owner ?? fleet.owner));
+  const star = fleet.star;
+  if (star?.fleets.includes(fleet)) {
+    recomputeFleetOwners(star);
+    for (const owner of fleet.owners) {
+      star.knownBy.add(owner);
+    }
+  }
+}
+
 /** 004929f0(star, fleet): append at the TAIL of the resident list (a fleet that is already the head is the native fatal_error("!")). */
 export function addFleetToStar(star: Star, fleet: Fleet): void {
   if (star.fleets[0] === fleet) {

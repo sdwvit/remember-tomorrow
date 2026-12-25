@@ -230,3 +230,12 @@
 .battle__bar--enemy .battle__bar-sel {
   background: #e8c830;
 }
+
+.battle__orders {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 1;
+  zoom: var(--ui, 1);
+  transform: translate(50%, -50%) rotate(-90deg) translateY(-50%);
+}

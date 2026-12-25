@@ -337,6 +337,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       gameOver: snap.gameOver ?? null,
       notifications: snap.notifications ?? {},
       events: sameEvents(useGame.getState().events, snap.events ?? []) ? useGame.getState().events : (snap.events ?? []),
+      mergedRaces: snap.mergedRaces ?? [],
       playerDesigns: snap.playerDesigns ?? [],
       hiddenStockDesigns: snap.hiddenStockDesigns ?? [],
       pausedByEvent: snap.pausedByEvent ?? null,
@@ -560,7 +561,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
     view?: Cam,
   ) => {
     engine = e;
-    if (import.meta.env.DEV) exposeDebug(e);
+    if (import.meta.env.DEV) {
+      exposeDebug(e);
+    }
     sinceContactCheck = 0;
     syncRules();
     resetMapState(); // a new / loaded game starts with a fresh map view
@@ -823,6 +826,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         scenarioFile: "",
         startStarId: null,
         mapUnit: 0,
+        mergedRaces: [],
         playerDesigns: [],
         hiddenStockDesigns: [],
         playerRace: "",

@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { Text } from "../../../components/Text/Text";
 import { useT } from "../../../i18n/i18n";
 import { useGame } from "../../../app/state/store";
 import { raceByName } from "../../../game/engine/races";
 import type { BattleCommand, BattleView, ShipId } from "../../../game/engine/battle/types";
-import { frameFor, ownSelected } from "../battleField";
+import { frameFor } from "../battleField";
 import { CARD_ROWS, cardTooltip, type Card } from "../commandCard";
-import { nativeWidthOf, spriteOf } from "../hullSprites";
+import { BODY_TYPE_NAMES } from "../../../game/ships/hulls";
+import { bodyOf, nativeWidthOf, spriteOf } from "../hullSprites";
 import type { BattleShip } from "../../../game/engine/battle/types";
 import {
   CellStyleModule,
@@ -15,9 +17,7 @@ import {
   RowSelectionModule,
   themeQuartz,
   type ColDef,
-  type GridApi,
   type GridOptions,
-  type IRowNode,
 } from "ag-grid-community";
 import { AgGridReact, type CustomCellRendererProps } from "ag-grid-react";
 import "./BattlePanel.css";
@@ -87,13 +87,46 @@ export const Thumb = ({
 
 type CardRow = { ship: BattleShip; lit: boolean };
 
+// Battle snapshots copy every ship on every tick. Only invalidate grid rows when card content changes.
+const createCardRows = () => {
+  let previous: CardRow[] = [];
+  return (view: BattleView, fighter: ShipId | null) => {
+    const selected = new Set(view.selected);
+    const rows: CardRow[] = [];
+    let changed = false;
+    for (const ship of view.ships) {
+      if (!selected.has(ship.id) || ship.action === "destroyed") {
+        continue;
+      }
+      const lit = fighter === null || fighter === ship.id;
+      const row = previous[rows.length];
+      const old = row?.ship;
+      if (
+        old && old.id === ship.id && row.lit === lit && old.name === ship.name && old.side === ship.side &&
+        old.docked === ship.docked && Math.ceil(old.hp) === Math.ceil(ship.hp) && old.maxHp === ship.maxHp &&
+        old.weapons === ship.weapons && old.bodyId === ship.bodyId && old.race === ship.race &&
+        old.hullClass === ship.hullClass && old.typeNo === ship.typeNo && old.shipCount === ship.shipCount
+      ) {
+        rows.push(row);
+      } else {
+        changed = true;
+        rows.push({ ship, lit });
+      }
+    }
+    if (changed || rows.length !== previous.length) {
+      previous = rows;
+    }
+    return previous;
+  };
+};
+
 // a fleet card: the ship's picture, name, armour and weapons; lit when selected (or the fighter waiting for a carrier)
-const ShipCard = ({ data, context }: CustomCellRendererProps<CardRow, unknown, { t: (s: string) => string }>) => {
+const ShipCard = ({ data }: CustomCellRendererProps<CardRow>) => {
+  const t = useT();
   if (!data) {
     return null;
   }
-  const { ship: s, lit } = data,
-    { t } = context;
+  const { ship: s, lit } = data;
   return (
     <div className={`battlepanel__card${lit ? " is-selected" : ""}`}>
       <Thumb ship={s} />
@@ -104,7 +137,7 @@ const ShipCard = ({ data, context }: CustomCellRendererProps<CardRow, unknown, {
         </Text>
         <Text size={12}>{`${t("Armor")}: ${Math.ceil(s.hp)} / ${s.maxHp}`}</Text>
         {/* Weapon names are shown as the engine gives them (native Russian names); no i18n lookup for equipment names exists yet, translation can come later. */}
-        {s.weapons?.map((w) => (
+        {s.side === "player" && s.weapons?.map((w) => (
           <Text key={w.name} size={12}>{`${w.name} x${w.count}`}</Text>
         ))}
       </div>
@@ -130,7 +163,9 @@ const CARDS_THEME = themeQuartz.withParams({
 });
 const COLUMNS: ColDef<CardRow>[] = [{ colId: "card", flex: 1, autoHeight: true, cellRenderer: ShipCard, cellClass: "battlepanel__cell" }];
 const OPTIONS: GridOptions<CardRow> = {
-  domLayout: "autoHeight", // the panel body scrolls, not the grid
+  rowHeight: 88, // estimate until visible cards have measured their weapon lists
+  rowBuffer: 3,
+  animateRows: false,
   getRowId: (p) => String(p.data.ship.id),
   suppressCellFocus: true,
   suppressRowHoverHighlight: true,
@@ -153,25 +188,22 @@ export const BattlePanel = ({
   const t = useT();
   const raceColor = useGame((g) => raceByName(g.playerRace)?.color); // the selected cards are lit in the player's race colour
   const [fighter, setFighter] = useState<ShipId | null>(null); // deployment: the fighter waiting for a carrier card
-  const sel = ownSelected(view); // the cards of the selected ships are lit
-  const mine = view.ships.filter((s) => s.side === "player" && s.action !== "destroyed");
-  const rows: CardRow[] = mine.map((ship) => ({ ship, lit: sel.includes(ship.id) || fighter === ship.id }));
-  const apiRef = useRef<GridApi<CardRow> | null>(null);
-  // the grid's selection follows the engine's (keys, field clicks and groups select too); "api" so it is not sent back
-  const syncSelection = (api: GridApi<CardRow>) => {
-    apiRef.current = api;
-    const on: IRowNode<CardRow>[] = [],
-      off: IRowNode<CardRow>[] = [];
-    api.forEachNode((n) => (n.data && sel.includes(n.data.ship.id) ? on : off).push(n));
-    api.setNodesSelected({ nodes: on, newValue: true, source: "api" });
-    api.setNodesSelected({ nodes: off, newValue: false, source: "api" });
-  };
-  const selKey = sel.join(",");
-  useEffect(() => {
-    if (apiRef.current) {
-      syncSelection(apiRef.current);
-    }
-  }, [selKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cardRows = useMemo(createCardRows, []);
+  const rows = cardRows(view, fighter);
+  const enableClickSelection = !view.deployment && !rows.some(({ ship }) => ship.side === "enemy");
+  const rowSelection = useMemo<GridOptions<CardRow>["rowSelection"]>(
+    () => ({ mode: "multiRow", checkboxes: false, headerCheckbox: false, enableClickSelection }),
+    [enableClickSelection],
+  );
+  const counts = BODY_TYPE_NAMES.map(() => 0);
+  for (const { ship } of rows) {
+    const type = ship.typeNo ?? (ship.bodyId ?? bodyOf(ship)) % 16;
+    counts[type] += ship.shipCount ?? 1;
+  }
+  const summary = BODY_TYPE_NAMES.flatMap((name, type) => {
+    const count = counts[type];
+    return count ? [`${count}x ${t(count === 1 ? name : name + "s")}`] : [];
+  }).join(", ");
   const cardClick = (id: ShipId, cls: string) => {
     if (view.deployment && fighter !== null && cls === "carrier") {
       send({ type: "assignHangar", fighter, carrier: id });
@@ -188,34 +220,40 @@ export const BattlePanel = ({
     <div className="battlepanel" data-testid="battle-panel" style={raceColor ? ({ "--race": raceColor } as React.CSSProperties) : undefined}>
       <div className="battlepanel__body">
         <div className="battlepanel__title">
-          <Text bold>{t("Your ships")}</Text>
+          <Text bold>{t("Selected Ships")}</Text>
           {onClose && (
-            <button type="button" className="battlepanel__close" aria-label={t("Close")} title={t("Close")} onClick={onClose}>
+            <PlateButton className="battlepanel__close" w={28} h={28} onPress={onClose} ariaLabel={t("Close")}>
               ✕
-            </button>
+            </PlateButton>
           )}
         </div>
-        <div className="battlepanel__cards">
-          <AgGridReact<CardRow>
-            modules={MODULES}
-            theme={CARDS_THEME}
-            gridOptions={OPTIONS}
-            columnDefs={COLUMNS}
-            rowData={rows}
-            context={{ t }}
-            // deployment: a click picks a fighter or gives it a carrier, so the grid does not select; otherwise click selects one ship,
-            // Ctrl+click toggles one and Shift+click selects the range from the last clicked card
-            rowSelection={{ mode: "multiRow", checkboxes: false, headerCheckbox: false, enableClickSelection: !view.deployment }}
-            onGridReady={(e) => syncSelection(e.api)}
-            onRowDataUpdated={(e) => syncSelection(e.api)}
-            onRowClicked={(e) => view.deployment && e.data && cardClick(e.data.ship.id, e.data.ship.hullClass)}
-            onSelectionChanged={(e) => {
-              if (e.source === "rowClicked") {
-                send({ type: "select", ships: e.api.getSelectedRows().map((r) => r.ship.id) });
-              }
-            }}
-          />
-        </div>
+        {summary && <Text className="battlepanel__summary" size={12}>{summary}</Text>}
+        {rows.length > 0 && (
+          <div className="battlepanel__cards">
+            <AgGridReact<CardRow>
+              modules={MODULES}
+              theme={CARDS_THEME}
+              gridOptions={OPTIONS}
+              columnDefs={COLUMNS}
+              rowData={rows}
+              // deployment: a click picks a fighter or gives it a carrier, so the grid does not select; otherwise click selects one ship,
+              // Ctrl+click toggles one and Shift+click selects the range from the last clicked card
+              rowSelection={rowSelection}
+              onRowDataUpdated={({ api }) => {
+                // Rows keep their selection across armour updates.
+                if (api.getSelectedNodes().length !== rows.length) {
+                  api.selectAll();
+                }
+              }}
+              onRowClicked={(e) => view.deployment && e.data?.ship.side === "player" && cardClick(e.data.ship.id, e.data.ship.hullClass)}
+              onSelectionChanged={(e) => {
+                if (e.source === "rowClicked") {
+                  send({ type: "select", ships: e.api.getSelectedRows().map((r) => r.ship.id) });
+                }
+              }}
+            />
+          </div>
+        )}
       </div>
       {/* the command card (commandCard.ts): four keyboard rows, staggered like the keys; each cell shows its key, its hotkey */}
       <div className="battlepanel__card-grid">

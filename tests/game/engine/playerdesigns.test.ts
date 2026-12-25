@@ -1,3 +1,6 @@
+import { makeShipDesign, makeShipGroup } from "../../helpers/ships";
+import { makeGalaxyScriptState } from "../../../src/game/engine/ai/scriptbind";
+import { designIndex } from "../../../src/game/engine/ai/designs";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -278,4 +281,41 @@ describe("the player's Constructor designs in the engine", () => {
     expect(e.dispatch({ type: "saveDesign", draft }).ok).toBe(true);
     expect(e.snapshot().hiddenStockDesigns).toEqual([]);
   });
+});
+
+it("a merger preserves same-name designs and unlocks the acquired hulls across saves", () => {
+  const { e, g } = start();
+  const hull = ownHulls(1)[0];
+  const draft = { name: "Acquired hull", bodyId: hull.id, layers: Array.from({ length: hull.layers }, () => []) };
+  expect(e.dispatch({ type: "saveDesign", draft }).ok).toBe(false);
+  g.designs[designIndex(1, 0, 0)] = makeShipDesign({ name: "Fighter", bodyId: hull.id, items: [] });
+  const script = makeGalaxyScriptState(g);
+  script.reassignRace(1, g.player);
+  script.reassignRace(1, g.player);
+  const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));
+  expect(back.snapshot().mergedRaces).toEqual([1]);
+  const designs = back.snapshot().playerDesigns;
+  expect(designs.map((d) => d.name)).toEqual(expect.arrayContaining(["Fighter", "Fighter (Erians)", "Fighter 2"]));
+  expect(designs.filter((d) => d.name === "Fighter 2")).toHaveLength(1);
+  expect(back.dispatch({ type: "saveDesign", draft }).ok).toBe(true);
+});
+
+it("recovers transferred hulls from legacy saves only for departed races", () => {
+  const { e, g } = start();
+  delete g.mergedRaces;
+  g.races[1].present = false;
+  g.races[2].present = true;
+  const groups = [1, 1, 2].map((race) =>
+    makeShipGroup(makeShipDesign({ bodyId: ownHulls(race)[0].id }), { kind: 0x6f, owner: g.player }),
+  );
+  g.fleets.push({
+    id: -1, name: "", groups, star: null, dest: null, route: [], progress: 0, hopLength: 0,
+    owner: g.player, owners: new Set([g.player]),
+  });
+  const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));
+  expect(back.snapshot().mergedRaces).toEqual([1]);
+  expect(back.snapshot().playerDesigns.some((d) => d.bodyId === groups[0].design.bodyId)).toBe(true);
+  back.debugGalaxy!()!.races[2].present = false;
+  const reloaded = restoreEngine(JSON.parse(JSON.stringify(back.save())));
+  expect(reloaded.snapshot().mergedRaces).toEqual([1]);
 });
