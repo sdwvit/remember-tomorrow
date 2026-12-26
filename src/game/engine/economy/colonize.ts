@@ -1,5 +1,6 @@
 // A planet changes hands: colonised by a colony ship or conquered by an invasion (native 0042f850).
 // What the previous owner had queued on it is cleaned up, an invaded planet is reset to a poor start, and an AI owner lets the planner look at it (00423800).
+import { recordTransfer } from "../mergerHistory";
 import type { MsvcRng } from "../rng";
 import { logMessage, MESSAGE_KIND } from "../ai/messages";
 import { takePlanBySerial } from "../ai/plans";
@@ -96,6 +97,10 @@ export const changePlanetOwner = (
   }
   if (previous === g.player && newOwner !== g.player) {
     logMessage(g, KIND_PLANET_NEWS, star, MSG_PLANET_CAPTURED + star.name, [star.name]);
+  }
+  if (previous !== newOwner) {
+    delete planet.integration;
+    recordTransfer(g, planet.planetId, previous, newOwner);
   }
   planet.owner = newOwner;
   if (newOwner !== g.player) {

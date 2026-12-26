@@ -1,3 +1,4 @@
+import { recordAid } from "../mergerHistory";
 // The interactive battle between the AI turn and the player: 004aae30 + 0044c470 build the fight and block in the battle screen, 004ab510 then applies the losses.
 // The web cannot block inside the turn, so the turn only parks the session here (BattleSlot) and the player's `battleResult` command applies the result later.
 // A retreat sends the player's surviving fleets to the star of the retreat link (004ab510: route search, 004ad960); a fleet without a route is lost.
@@ -63,7 +64,9 @@ const applySurvivors = (
 ): void => {
   const budget = new Map(survivors.map((s) => [s.name, s.count]));
   for (const [i, entry] of entries.entries()) {
-    const kept = health ? Math.min(entry.count, health[i] ?? 0) : Math.min(entry.count, budget.get(entry.design.name) ?? 0);
+    const kept = health
+      ? Math.min(entry.count, health[i] ?? 0)
+      : Math.min(entry.count, budget.get(entry.design.name) ?? 0);
     budget.set(entry.design.name, (budget.get(entry.design.name) ?? 0) - kept);
     if (kept > 0) {
       entry.group.count = kept;
@@ -231,6 +234,12 @@ export const startInteractiveBattle = (
       }
       if (result.outcome === "won" && ctx.opponentRetreat) {
         retreatFleets(g, host, ctx.star, sides.enemy, ctx.opponentRetreat); // the opponent's survivors left the field by retreating
+      }
+      if (result.outcome === "won") {
+        recordAid(g, g.player, ctx.opponent);
+      }
+      if (result.outcome === "lost") {
+        recordAid(g, ctx.opponent, g.player);
       }
       announceBattle(g, host, ctx.star, ctx.opponent, result);
       unlinkKilledFleets(g); // the fight ran outside the fleet step, whose sweep would leave the dead fleets listed until the next step

@@ -20,15 +20,15 @@ By default, the runner installs finished files and updates the game catalogs. Us
 | --- | --- |
 | Numbered decks, e.g. L7_0.png | public/ui/design/pic/ |
 | CELLINFO, e.g. l7.json | public/json/design/cellinfo/ |
-| Battle sheets, e.g. L744.png and L788.png | public/ui/battle/ships/ |
+| Battle sheets, e.g. L701.png, L744.png and L788.png | public/ui/battle/ships/ |
 | Economy strips, e.g. E46ES.png | public/ui/economy/ships/ |
 | Normalized hull and balanced.json | tools/renders/output/<hull>/ |
 
 Deck exports update `public/json/design/hulls.json`. New entries inherit the class, cost and multipliers of a same-type hull. Battle exports update `public/json/battle/ships/manifest.json` and rebuild the affected entries in `src/game/engine/battle/hullMasks.json`. Generated masks stay in memory. The [deck renderer](deck/README.md) also accepts hand-drawn SVGs.
 
 - **Decks** start with a transparent 2160 px orthographic render. The runner derives a 10 px grid from the visible area and aspect ratio. Filenames ending in 7, 8 and 9 select heavy cruisers, battlecruisers and dreadnoughts. Same-class medians determine capacity, mounts and deck count. Inner deck weights decrease by 40% per step. The runner retries larger grids when necessary. The runner derives its settings from the model and game data. The engine uses turret slots for muzzle positions. The legacy firing-arc arrays remain empty.
-- **Battle** generates 64 transparent views at 30° elevation and packs two sheets per hull. For L7 these are L744.png and L788.png. Frames 0, 16, 32 and 48 face down, right, up and left. Individual frames are temporary.
-- **Economy** uses all 64 headings from the larger battle sheet, with a shared crop across frames. Full and battle runs refresh the strip and its entry in `public/json/economy/ships.json`. For L7–L9, `--only economy` reuses the installed sheets. L6 has its own Blender model for the economy preview. Run `python3 tools/renders/ships.py L6 --only economy` to refresh E45ES. Full runs also render this preview. L6 keeps its original battle sheets and constructor decks.
+- **Battle** generates 64 transparent views at 30° elevation and packs three sheets per hull. For L7 these are L701.png, L744.png and L788.png. Frames 0, 16, 32 and 48 face down, right, up and left. Individual frames are temporary.
+- **Economy** uses all 64 headings from the 400 × 300 battle sheet, with a shared crop across frames. Full and battle runs refresh the strip and its entry in `public/json/economy/ships.json`. For L7–L9, `--only economy` reuses the installed sheets. L6 has its own Blender model for the economy preview. Run `python3 tools/renders/ships.py L6 --only economy` to refresh E45ES. Full runs also render this preview. L6 keeps its original battle sheets and constructor decks.
 - **Scene setup** assumes the bow points along +Y with +Z up. Keep the renderable geometry limited to the ship and keep its lights in the scene. The worker creates a temporary camera and uses Cycles. Defaults are 8 samples and 16 threads. Override with `--samples` and `--threads`.
 
 ## Economy building renders
@@ -72,7 +72,7 @@ python3 tools/renders/render.py --rebuild orbital spaceport
 ## How it works
 
 - [build.py](build.py) runs inside Blender. It creates the geometry, collections and procedural materials. Iron and Plutonium share a configurable reactor. Agrarian has its own existing scene.
-- [colony.py](colony.py) reads the hub positions from [buildingSprites.json](../../src/screens/starmap/buildingSprites.json). The browser applies the shared 25-pixel vertical offset after cropping. It positions the lots side by side on a level plane and places Orbital along the distant sight line. The fixed perspective camera is 200 m above the deck. The map pass adjusts lot widths and vertical relief at assembly time to match the original silhouettes. Academy occupies a 118×84 slot with a 126×86 source canvas. Orbital uses 960×960 spin frames and fourfold map resolution per axis before Lanczos downsampling.
+- [colony.py](colony.py) reads the hub positions from [buildingSprites.json](../../src/screens/starmap/buildingSprites.json). Optional `crop` pairs retain the Blender border’s x coordinate and width when the browser grid changes. The browser applies the shared 25-pixel vertical offset after cropping. It positions the lots side by side on a level plane and places Orbital along the distant sight line. The fixed perspective camera is 200 m above the deck. The map pass adjusts lot widths and vertical relief at assembly time to match the original silhouettes. Academy occupies a 119×84 slot with a 126×86 source canvas. Orbital uses 960×960 spin frames and fourfold map resolution per axis before Lanczos downsampling.
 - [camera.py](camera.py) sets up the standalone cameras and renders the individual Cycles turntables. Frame 65 closes the orbit and only frames 1 through 64 are exported.
 - [layout.json](layout.json) records each slug's original map size, visible bounds (left, top, exclusive right and bottom), spin cell size and clockwise map azimuth.
 - [footprints.json](footprints.json) holds reference measurements for the separate study cameras in the individual files. The colony uses one camera for every map PNG.
@@ -114,7 +114,8 @@ Supply a directory containing exactly 64 same-size transparent PNGs, numbered in
 
 | Reference | Frame | Sheet | Example output |
 | --- | --- | --- | --- |
+| Close zoom (input at least 800 × 600) | 800 × 600 | 6400 × 4800 | L701.png |
 | S9844 | 400 × 300 | 3200 × 2400 | L744.png |
 | S9888 | 200 × 150 | 1600 × 1200 | L788.png |
 
-The packer reads dimensions from the battle manifest. It replaces matching PNGs in the output directory. Use ships.py for automatic rendering and registration.
+For the two smaller sheets the packer reads dimensions from the battle manifest. It replaces matching PNGs in the output directory. Use ships.py for automatic rendering and registration.

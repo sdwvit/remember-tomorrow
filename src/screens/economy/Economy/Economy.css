@@ -318,6 +318,7 @@
   pointer-events: none;
 } /* the backdrop and the sprites share one 800x418 grid, so a sprite always sits on the same spot of the picture; the view behind it only fills what the scaled picture leaves free */
 .eco__building {
+  position: relative;
   display: grid;
   place-items: center;
   padding: 0;
@@ -327,10 +328,18 @@
   pointer-events: auto;
   image-rendering: auto;
 }
+.eco__building img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .eco__building:focus {
   outline: none;
 }
 .eco__count {
+  position: relative;
   color: #fff;
   font-weight: bold;
   font-size: 0.8em;

@@ -15,6 +15,10 @@ const makeCard = (view: BattleView, page: CardPage = "main", retreatAsk = false)
     setArmed: vi.fn(),
     page,
     setPage: vi.fn(),
+    pinned: false,
+    togglePin: vi.fn(),
+    healthBars: true,
+    toggleHealthBars: vi.fn(),
     creating: false,
     setCreating: vi.fn(),
     speed: 1,
@@ -39,6 +43,22 @@ const withFighter = (fighter: Partial<BattleShip> = {}, selected = [1]): BattleV
 };
 
 describe("battle command card", () => {
+  it("enables V only for one ship on the field", () => {
+    expect(makeCard(withFighter({}, [])).card.V?.disabled).toBe(true);
+    expect(makeCard(withFighter({}, [1, 5])).card.V?.disabled).toBe(true);
+    expect(makeCard(withFighter({ docked: true }, [5])).card.V?.disabled).toBe(true);
+    expect(makeCard(withFighter()).card.V?.disabled).toBe(false);
+  });
+
+  it("allows S before a move and shows its state after other orders", () => {
+    expect(makeCard(withFighter({}, [])).card.S?.disabled).toBe(true);
+    expect(makeCard(withFighter({ order: "hold", continueStraight: true }, [5])).card.S?.selected).toBe(true);
+    const { card, send } = makeCard(withFighter({ order: "move" }, [1, 5]));
+    expect(card.S?.disabled).toBe(false);
+    card.S?.run(false);
+    expect(send).toHaveBeenCalledWith({ type: "continueStraight", ships: [1, 5] });
+  });
+
   it.each<[BattleView, string]>([
     [stubBattle().view(), "Виберіть свої винищувачі, щоб повернути їх до ангарів"],
     [{ ...stubBattle().view(), selected: [1] }, "Серед вибраних кораблів немає винищувачів"],

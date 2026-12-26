@@ -30,7 +30,7 @@ export const mapLabels = (root: ParentNode = document) =>
     .stars.filter((y) => y.showLabel)
     .map((y) => y.label);
 
-type Opts = { pointerType?: string; root?: ParentNode };
+type Opts = { shiftKey?: boolean; pointerType?: string; root?: ParentNode };
 const pt = (x: number, y: number, button: number, pointerType = "mouse") => ({
   button,
   clientX: x,
@@ -39,12 +39,13 @@ const pt = (x: number, y: number, button: number, pointerType = "mouse") => ({
   pointerType,
 });
 // a click at a point of the canvas: press, release and, for the left button, the click that follows
-export const clickAt = (x: number, y: number, button = 0, { pointerType, root }: Opts = {}) => {
+export const clickAt = (x: number, y: number, button = 0, { pointerType, root, shiftKey }: Opts = {}) => {
   const c = mapCanvas(root);
-  fireEvent.pointerDown(c, pt(x, y, button, pointerType));
-  fireEvent.pointerUp(c, pt(x, y, button, pointerType));
+  const event = { ...pt(x, y, button, pointerType), shiftKey };
+  fireEvent.pointerDown(c, event);
+  fireEvent.pointerUp(c, event);
   if (button === 0) {
-    fireEvent.click(c, pt(x, y, button, pointerType));
+    fireEvent.click(c, event);
   }
 };
 const at = (target: SceneStar | SceneFleet | string | number, root?: ParentNode) =>

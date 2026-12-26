@@ -576,6 +576,30 @@ describe("battle sim", () => {
     expect(all).toBeGreaterThan(0);
     expect(rear).toBeLessThan(all);
   });
+  it("leaves a stationary hull at the point of destruction", () => {
+    const s = fight([entry(6, "Raider", 1, [beam], 10)], [entry(2, "Target", 1, [], 3)]);
+    const end = s.step(2000);
+    const wreck = end.ships.find((ship) => ship.action === "destroyed")!;
+    expect(s.step(10).effects?.find((e) => e.kind === 4)?.pos).toEqual(wreck.pos);
+  });
+
+  it("keeps the explosion on the coasting hull after the final kill", () => {
+    const s = fight([entry(6, "Raider", 1, [beam], 10)], [entry(2, "Target", 1, [{ ...laser, range: 50 }], 1)]);
+    const end = s.step(2000);
+    const wreck = end.ships.find((ship) => ship.action === "destroyed")!;
+    const after = (ticks: number) => {
+      const view = s.step(ticks);
+      const pos = view.ships.find((ship) => ship.id === wreck.id)!.pos;
+      expect(view.effects?.find((e) => e.kind === 4)?.pos).toEqual(pos);
+      return pos;
+    };
+    const first = after(1);
+    expect(first).not.toEqual(wreck.pos);
+    const stopped = after(16);
+    expect(stopped).not.toEqual(first);
+    expect(after(3)).toEqual(stopped);
+  });
+
   it("a destroyed ship's explosion is heard the tick after it shows (native 0047a330)", () => {
     const s = fight([entry(6, "Raider", 1, [beam], 10)], [entry(2, "Target", 1, [], 3)]);
     let shown = -1,

@@ -30,15 +30,16 @@ export function shipStrength(design: ShipDesign | null): Strength {
 }
 
 /** count * strength / health for one group node, the term both fleet functions add (children count clamped to the design health first, as natively). */
-function groupTerm(group: ShipGroup, clamp: boolean): Strength {
+function groupTerm(group: ShipGroup, clamp: boolean, writeBack = true): Strength {
   const s = shipStrength(group.design);
   const hp = group.design.health;
-  if (clamp && hp < group.count) {
-    group.count = hp;
+  const count = clamp ? Math.min(group.count, hp) : group.count;
+  if (writeBack && count !== group.count) {
+    group.count = count;
   } // native writes the clamp back to +0x24
   return {
-    attack: f(f(group.count * s.attack) / hp),
-    defence: f(f(s.defence * group.count) / hp),
+    attack: f(f(count * s.attack) / hp),
+    defence: f(f(s.defence * count) / hp),
   };
 }
 
@@ -81,7 +82,7 @@ function shipAttack(design: ShipDesign): number {
 }
 
 /** 004991c0(fleet, outAttack(EBX), outDefence(EDI)): strength of a whole fleet (every group of +0x34 with its children). */
-export function fleetStrength(fleet: Fleet): Strength {
+export function fleetStrength(fleet: Fleet, writeBack = true): Strength {
   let attack = 0;
   let defence = 0;
   for (const group of fleet.groups) {
@@ -89,7 +90,7 @@ export function fleetStrength(fleet: Fleet): Strength {
     let a = own.attack;
     let d = own.defence;
     for (const child of group.children) {
-      const t = groupTerm(child, true);
+      const t = groupTerm(child, true, writeBack);
       a = f(a + t.attack);
       d = f(t.defence + d);
     }

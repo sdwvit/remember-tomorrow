@@ -204,15 +204,15 @@ const nearest = <T extends { px: number; py: number }>(
   }
   return best;
 };
-export const hitAt = (s: Scene | undefined, x: number, y: number): Hit => {
+export const hitAt = (s: Scene | undefined, x: number, y: number, preferStar = false): Hit => {
   if (!s) {
     return null;
   }
   const f = nearest(s.fleets, x, y, 4, 6);
-  if (f) {
+  const star = !f || preferStar ? nearest(s.stars, x, y, 12, 12) : null;
+  if (f && !star) {
     return { kind: "fleet", id: f.id };
   }
-  const star = nearest(s.stars, x, y, 12, 12);
   return star ? { kind: "star", id: star.id } : null;
 };
 

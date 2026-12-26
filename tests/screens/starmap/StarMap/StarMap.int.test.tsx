@@ -28,7 +28,7 @@ import { Screen } from "../../../../src/components/Screen/Screen";
 import { bgIndex, bgSrc, sideScale, StarMap } from "../../../../src/screens/starmap/StarMap/StarMap";
 import { useGame, game } from "../../../../src/app/state/store";
 import { mapState } from "../../../../src/screens/starmap/mapState";
-import { image } from "../../../../src/screens/starmap/StarMap/mapCanvas";
+import { hitAt, image } from "../../../../src/screens/starmap/StarMap/mapCanvas";
 import {
   clickAt,
   clickFleet,
@@ -339,6 +339,15 @@ describe("fleets", () => {
     y: 0.5,
     z: 0,
   });
+  it("prioritizes a star under a travelling fleet only when targeting a route", () => {
+    useGame.setState({ playerRace: "Humans", fleets: [F(3, null, 7, 0.6)] });
+    render(<Screen />);
+    const scene = mapScene();
+    const { px, py, id } = scene.stars[0];
+    const overlap = { ...scene, fleets: [{ ...sceneFleet(3)!, px, py }] };
+    expect(hitAt(overlap, px, py)).toEqual({ kind: "fleet", id: 3 });
+    expect(hitAt(overlap, px, py, true)).toEqual({ kind: "star", id });
+  });
   it("draws a marker per fleet with a tooltip, and a click shows it in the panel", () => {
     useGame.setState({
       playerRace: "Humans",
@@ -440,6 +449,34 @@ describe("fleets", () => {
     expect(row).toHaveTextContent("3/3");
   });
 
+  it.each(["Put into hangar", "Fill hangars"])("Fleet formation dispatches %s", (label) => {
+    const dispatch = vi.spyOn(game, "runCommand").mockReturnValue(null);
+    try {
+      useGame.setState({
+        playerRace: "Humans",
+        fleets: [{ ...F(1, 1, 3, 0.4), cards: [{ model: "Scout", shipCount: 3, hp: 30, maxHp: 30, canBoard: true }] }],
+      });
+      render(<Screen />);
+      clickFleet(1);
+      clickAt(5, 5, 2);
+      fireEvent.click(screen.getByRole("menuitem", { name: /Fleet formation/ }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Invert" }));
+      expect(screen.getByRole("menuitem", { name: "Put into hangar" })).toBeDisabled();
+      if (label === "Put into hangar") {
+        fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Scout 0/3" }));
+      }
+      fireEvent.click(screen.getByRole("menuitem", { name: label }));
+      expect(dispatch).toHaveBeenCalledWith(
+        label === "Fill hangars"
+          ? { type: "fillHangars", fleetId: 1 }
+          : { type: "putIntoHangar", fleetId: 1, designs: ["Scout"], counts: { Scout: 1 } },
+      );
+      expect(screen.queryByRole("menu")).toBeNull();
+    } finally {
+      dispatch.mockRestore();
+    }
+  });
+
   it.each(["Cruiser", "__proto__"])("Fleet formation enables Destroy and dispatches the selected count of %s", (model) => {
     const dispatch = vi.spyOn(game, "runCommand").mockReturnValue(null);
     try {
@@ -517,6 +554,47 @@ describe("fleets", () => {
     expect(sceneFleet(3)!.px).toBeCloseTo(450);
     expect(sceneFleet(3)!.py).toBeCloseTo(300);
     expect(mapState.view.pitch).toBeCloseTo(1.75); // tilt and turn are kept
+  });
+  it("Shift-click toggles stars and fleets within their own selection", () => {
+    useGame.setState({ playerRace: "Humans", fleets: [F(1, 0, 3, 0.4), F(2, 0, 5, 0.4)] });
+    render(<Screen />);
+    const shift = { shiftKey: true };
+    clickStar("Sol");
+    clickStar("Vega", shift);
+    expect(selected("Sol")).toBe(true);
+    expect(selected("Vega")).toBe(true);
+    clickStar("Sol", shift);
+    expect(selected("Sol")).toBe(false);
+    expect(selected("Vega")).toBe(true);
+    clickFleet(1, shift);
+    expect(anySelected()).toBe(false);
+    clickFleet(2, shift);
+    expect(sceneFleet(1)!.selected).toBe(true);
+    expect(sceneFleet(2)!.selected).toBe(true);
+    clickFleet(1, shift);
+    expect(sceneFleet(1)!.selected).toBe(false);
+    expect(sceneFleet(2)!.selected).toBe(true);
+  });
+  it("Shift-drag adds stars and fleets within their own selection and ignores empty boxes", () => {
+    useGame.setState({ playerRace: "Humans", fleets: [F(1, 0, 3, 0.4), F(2, 0, 5, 0.4)] });
+    render(<Screen />);
+    const vp = document.querySelector(".starmap__viewport")!;
+    const shiftBox = (x: number, y: number) => {
+      fireEvent.pointerDown(vp, { button: 0, clientX: x - 12, clientY: y - 12, pointerId: 1, shiftKey: true });
+      move(vp, x + 2, y + 2);
+      release(vp, 0, x + 2, y + 2);
+    };
+    clickStar("Sol");
+    const [x, y] = pos("Vega");
+    shiftBox(x, y);
+    expect(selected("Sol")).toBe(true);
+    expect(selected("Vega")).toBe(true);
+    clickFleet(1);
+    const { px, py } = sceneFleet(2)!;
+    shiftBox(px, py);
+    shiftBox(20, 20);
+    expect(sceneFleet(1)!.selected).toBe(true);
+    expect(sceneFleet(2)!.selected).toBe(true);
   });
   it("a drag box takes the fleets inside it and no stars; the player's fleets win over others; right click then opens the menu anywhere", () => {
     useGame.setState({

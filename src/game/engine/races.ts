@@ -1,7 +1,7 @@
 import { assetUrl } from "../../resources/assetUrl";
 // THE race table: one row per native empire slot (exe table 0x4dda20, the order of the [Relations] section and of every
 // per-empire native array). Nothing else in the web code may declare race names, photos, colours or the empire count;
-// import from here. `code` is the asset code (public/ui/races/<CODE>.*, public/diplomacy/<CODE>.webm) and the menu race id.
+// import from here. `code` is the asset code (public/ui/common/races/<CODE>.*, public/diplomacy/<CODE>.webm) and the menu race id.
 export type RaceCode = "SHARA" | "ERIAN" | "DRIL" | "GAVAK" | "LOGAN" | "MAGEL" | "HUMAN" | "VAGAL" | "URGAN";
 
 export interface Race {
@@ -26,7 +26,7 @@ const row = (
   slot,
   name,
   code,
-  photo: assetUrl(`/ui/races/${code}.${ext}`),
+  photo: assetUrl(`/ui/common/races/${code}.${ext}`),
   track,
   color,
   playable,
@@ -53,3 +53,28 @@ export const raceByName = (name: string): Race | undefined => RACES.find((r) => 
 
 /** Slot of a scenario race name, -1 when it names no empire (e.g. the neutral owner). */
 export const slotOfName = (name: string): number => EMPIRE_RACES.indexOf(name);
+
+const personalities = {
+  Diplomatic: 10,
+  Mercantile: 5,
+  Pragmatic: 0,
+  Militaristic: -10,
+  Xenophobic: -20,
+  "Fanatically independent": -30,
+};
+const personality: Record<RaceCode, keyof typeof personalities> = {
+  SHARA: "Militaristic",
+  ERIAN: "Diplomatic",
+  DRIL: "Militaristic",
+  GAVAK: "Mercantile",
+  LOGAN: "Fanatically independent",
+  MAGEL: "Diplomatic",
+  HUMAN: "Pragmatic",
+  VAGAL: "Pragmatic",
+  URGAN: "Xenophobic",
+};
+
+export function racePersonality(code: RaceCode) {
+  const name = personality[code];
+  return { name, modifier: personalities[name] };
+}

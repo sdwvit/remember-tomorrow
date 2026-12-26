@@ -498,7 +498,7 @@
 /* one grid for the whole idle list: the rows are subgrids, so every column lines up across rows */
 .starmap .starmap__sum .starmap__sum-fleets {
   display: grid;
-  column-gap: 0.8em; /* the columns are set inline: the reason and troops columns show only when needed */
+  column-gap: 0.35em;
 }
 .starmap .starmap__sum .starmap__sum-fleet {
   display: grid;
@@ -506,19 +506,21 @@
   grid-template-columns: subgrid;
   align-items: baseline;
 }
+.starmap .starmap__sum-fleet > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .starmap .starmap__sum-fleet > span:not(:first-child) {
-  min-width: 3.5em;
   text-align: right;
 }
 .starmap .starmap__sum-fleet > span.starmap__sum-reason {
-  min-width: 0;
   text-align: left;
-  overflow-wrap: anywhere;
 }
 .starmap .starmap__sum-fleet:not(.starmap__sum-head) > span.starmap__sum-reason {
   font-size: 0.75em; /* the header keeps the other headers' size */
 }
 .starmap .starmap__sum-head {
+  font-size: 0.85em;
   padding: 2px 0;
   opacity: 0.7;
 }

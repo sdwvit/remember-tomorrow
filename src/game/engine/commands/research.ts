@@ -1,6 +1,6 @@
 import type { Command, CommandResult } from "../types";
 import type { EngineCtx } from "../context";
-import { applyBars, dragBar, dragWeights, DEFAULT_WEIGHT, isApplied } from "../research";
+import { applyBars, dragBar, dragWeights, DEFAULT_WEIGHT, isApplied, neededSciences, TECH_TREE } from "../research";
 import { fail } from "./result";
 
 type ResearchCommand = Extract<
@@ -37,6 +37,8 @@ export function researchCommand(ctx: EngineCtx, cmd: ResearchCommand): CommandRe
   }
   const merge = key !== "" && ctx.run?.key === key && committed.length > 0;
   const appliedIds = Object.keys(research.techs).filter(isApplied);
+  const needed = TECH_TREE.techs.length ? neededSciences(research, TECH_TREE) : undefined;
+  const eligible = (id: string) => research.techs[id].open && (!needed || needed.has(id));
   let runBase; // the bars before the first command of this run
   if (merge) {
     runBase = ctx.run!.base;
@@ -67,12 +69,12 @@ export function researchCommand(ctx: EngineCtx, cmd: ResearchCommand): CommandRe
     if (!(cmd.share >= 0 && cmd.share <= 1)) {
       return bad("share must be 0..1");
     }
-    if (!research.techs[cmd.techId].open) {
-      return bad("tech is not open: it takes no share");
+    if (!eligible(cmd.techId)) {
+      return bad("tech cannot take a research share");
     }
     const w = dragWeights(
       runBase,
-      appliedIds.map((id) => research.techs[id].open),
+      appliedIds.map(eligible),
       k,
       cmd.share,
     );
@@ -87,11 +89,14 @@ export function researchCommand(ctx: EngineCtx, cmd: ResearchCommand): CommandRe
     if (!Number.isInteger(cmd.weight) || cmd.weight < 0 || cmd.weight > 20) {
       return bad("weight must be an integer 0..20");
     }
+    if (cmd.weight && isApplied(cmd.techId) && needed && !needed.has(cmd.techId)) {
+      return bad("no further research needed");
+    }
     t.weight = cmd.weight;
   } else if (cmd.type === "resetQuotas") {
     for (const id of cmd.scope === "core" ? [] : appliedIds) {
       const t = research.techs[id];
-      t.weight = t.open ? DEFAULT_WEIGHT : 0;
+      t.weight = eligible(id) ? DEFAULT_WEIGHT : 0;
     }
     if (cmd.scope !== "applied") {
       const start = research.startDisciplineShares ?? [0.25, 0.25, 0.25, 0.25];

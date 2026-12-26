@@ -791,7 +791,7 @@ describe("monthly research", () => {
   it("after an unlock research goes on; only the new tech ramps up over RESEARCH_RAMP_RUNS runs (not native)", async () => {
     const { monthlyResearch, RESEARCH_RAMP_RUNS } = await import("../../../src/game/engine/research");
     const tree = {
-      techs: [["MINIM", [["PHYSICS", 1]]]] as [string, [string, number][]][],
+      techs: [["MINIM", [["PHYSICS", 1]]], ["INTERCEPTOR", [["MINIM", 100]]]] as [string, [string, number][]][],
     };
     const r = structuredClone(mk().snapshot().research!);
     for (const t of Object.values(r.techs)) {
@@ -804,6 +804,7 @@ describe("monthly research", () => {
     }
     r.disciplines.PHYSICS.scientists = 5;
     r.scientistsTotal = 19; // 14 outside the core, all on MINIM (an applied tech) once it opens
+    r.techs.INTERCEPTOR = { ...r.techs.MINIM };
     r.pause = 3; // a save of the native rule: the pause is dropped
     expect(monthlyResearch(r, tree)).toEqual(["MINIM"]);
     expect(r.pause).toBeUndefined();

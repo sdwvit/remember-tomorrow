@@ -15,7 +15,7 @@ import { enterOrbit } from "./orbit";
 import type { AiCtx } from "./aictx";
 import { clearFleetOrders, trimRoute } from "./ordercancel";
 import { NO_EMPIRE, type Empire, type Fleet, type Galaxy, type ShipGroup, type Star } from "./model";
-import { GroupState as S } from "./model";
+import { GroupState as S, hangarDivisor } from "./model";
 
 /** The entries of the fleet menu, in the order the native builder lists them (004a51e0). "Fleet formation" (004ddafc) is not an order and is left to the UI. */
 export type FleetMenuItem =
@@ -37,6 +37,14 @@ export type FleetMenuItem =
 
 /** Hull size indices 0–3 are fighters and shuttles; Corvette starts at 4. */
 const canSeparateShip = (group: ShipGroup): boolean => group.design.sizeIndex >= 4;
+
+export const boardingCost = (group: ShipGroup): number =>
+  canSeparateShip(group) || group.children.length || group.design.hangarLimit
+    ? Infinity
+    : hangarDivisor(group.design);
+
+export const availableHangar = (group: ShipGroup): number =>
+  (group.design.hangarLimit ?? 0) > 0 ? group.loaded : 0;
 
 const sum = (fleet: Fleet, of: (g: Fleet["groups"][number]) => number): number =>
   fleet.groups.reduce((n, g) => n + of(g), 0);

@@ -1,6 +1,8 @@
 import type { Command, CommandResult } from "../types";
 import type { EngineCtx } from "../context";
 import {
+  availableHangar,
+  boardingCost,
   attackFleet,
   landOnSlot,
   fleetMenuItems,
@@ -118,6 +120,41 @@ export function splitFleet(ctx: EngineCtx, cmd: Extract<Command, { type: "splitF
   fleet.groups = fleet.groups.filter((grp) => !picked.has(grp));
   fleet.owners = new Set(fleet.groups.map((grp) => grp.owner ?? fleet.owner)); // +0x50
   createFleet(g, moved, fleet.star);
+  return accepted(ctx, cmd, "fleet");
+}
+
+export function loadHangars(
+  ctx: EngineCtx,
+  cmd: Extract<Command, { type: "fillHangars" | "putIntoHangar" }>,
+): CommandResult {
+  const g = ctx.aiGalaxy;
+  if (!g) {
+    return fail(ctx, "no-economy", "fleet orders need the AI galaxy");
+  }
+  const fleet = g.fleets.find((f) => f.id === cmd.fleetId);
+  if (!fleet?.star) {
+    return fail(ctx, "unknown-entity", `fleet ${cmd.fleetId}`);
+  }
+  if (fleet.owner !== g.player || fleet.route.length || fleet.star.transit.includes(fleet)) {
+    return fail(ctx, "refused", "select a stationary player fleet");
+  }
+  const candidates = cmd.type === "fillHangars" ? fleet.groups : pickedGroups(fleet.groups, cmd.designs, cmd.counts);
+  const carriers = fleet.groups.filter((group) => availableHangar(group) > 0);
+  const boarded = new Set<ShipGroup>();
+  for (const group of candidates) {
+    const cost = boardingCost(group);
+    const carrier = carriers.find((ship) => ship.loaded >= cost);
+    if (carrier) {
+      carrier.children.unshift(group);
+      carrier.loaded -= cost;
+      boarded.add(group);
+    }
+  }
+  if (!boarded.size) {
+    return fail(ctx, "refused", "no eligible ships fit in the hangars");
+  }
+  fleet.groups = fleet.groups.filter((group) => !boarded.has(group));
+  fleet.owners = new Set(fleet.groups.map((group) => group.owner ?? fleet.owner));
   return accepted(ctx, cmd, "fleet");
 }
 

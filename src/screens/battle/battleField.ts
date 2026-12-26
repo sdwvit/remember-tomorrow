@@ -1,6 +1,8 @@
 import { HOME, project, unproject, zoomAround, ZMIN, type Cam } from "./camera";
 import { nativeWidthOf, radiusOf, type Sprite } from "./hullSprites";
 import { radiusOf as simRadiusOf } from "../../game/engine/battle/sim";
+import { FIRST_LARGE_TYPE } from "../../game/engine/battle/placement";
+import { createRangeGrid } from "../../game/engine/battle/field";
 import { delta } from "../../game/engine/battle/ship";
 import type { BattleCommand, BattleShip, BattleView, ShipId, Vec2 } from "../../game/engine/battle/types";
 import { drawEffects, drawShots, dyingShips, type ShotsProj } from "./shots";
@@ -10,6 +12,36 @@ import { drawEffects, drawShots, dyingShips, type ShotsProj } from "./shots";
 // so rotation and perspective can come later without touching the callers: a position is (x, y, z) with z optional (default 0, the sim is flat),
 // everything goes world -> screen through `toScreen` and back through `toWorld`, ships are billboards (drawn in screen space, facing the viewer, never rotated by the camera).
 // Drawing touches only what is inside the viewport and batches by side into a few paths (no per-ship allocation), so thousands of ships stay cheap.
+
+/** Share scanner contacts across the fleet. Keep the full roster for the strength bars. */
+export const radarView = (view: BattleView) => {
+  const { width, height } = view.arena;
+  const scanners = createRangeGrid<BattleShip>(view.arena);
+  let maxRange = 0;
+  for (const s of view.ships) {
+    if (s.side === "player" && !s.docked && !s.retreated && s.action !== "destroyed" && s.scannerRange) {
+      scanners.add(s.pos, s);
+      maxRange = Math.max(maxRange, s.scannerRange);
+    }
+  }
+  const hidden = new Set<ShipId>();
+  const ships = view.ships.filter((s) => {
+    if (s.side === "player" || (s.typeNo ?? FIRST_LARGE_TYPE) >= FIRST_LARGE_TYPE) {
+      return true;
+    }
+    const detected = scanners.some(s.pos, maxRange, (scanner) => {
+      const dx = Math.abs(scanner.pos.x - s.pos.x);
+      const dy = Math.abs(scanner.pos.y - s.pos.y);
+      return Math.min(dx, width - dx) ** 2 + Math.min(dy, height - dy) ** 2 <= scanner.scannerRange! ** 2;
+    });
+    if (detected) {
+      return true;
+    }
+    hidden.add(s.id);
+    return false;
+  });
+  return { ...view, ships, selected: view.selected.filter((id) => !hidden.has(id)), roster: view.ships };
+};
 
 const MAX_HULL = 50;
 
@@ -199,6 +231,29 @@ export const orderForClick = (
   return view.selected.length && !shift ? { type: "select", ships: [] } : null;
 };
 
+/** Anchor each move at the visible ship copy nearest the viewport centre. Offscreen ships use the shortest route. */
+const moveOrigins = (view: BattleView, pr: Proj, own: ShipId[]) => {
+  const selected = new Set(own);
+  const copies = arenaCopies(pr, view.arena);
+  const origins: Partial<Record<ShipId, Vec2>> = {};
+  for (const { id, pos } of view.ships) {
+    if (!selected.has(id)) {
+      continue;
+    }
+    const p = toScreen(pr, pos.x, pos.y, zOf(pos));
+    let best = Infinity;
+    for (const c of copies) {
+      const x = p.sx + c.dsx, y = p.sy + c.dsy;
+      const distance = Math.hypot(x - pr.w / 2, y - pr.h / 2);
+      if (distance < best && x >= 0 && x <= pr.w && y >= 0 && y <= pr.h) {
+        origins[id] = { x: pos.x + c.ox, y: pos.y + c.oy };
+        best = distance;
+      }
+    }
+  }
+  return origins;
+};
+
 /** Right-click queues an attack on an enemy or a move to empty space for selected friendly ships
  * (they do it first, then resume what they were doing). Any other ship: nothing. */
 export const rightClick = (
@@ -216,7 +271,7 @@ export const rightClick = (
     return s.side === "enemy" ? { type: "attack", ships: own, target: s.id, push: true } : null;
   }
   const to = toWorld(pr, sx, sy);
-  return to ? { type: "move", ships: own, to, push: true } : null;
+  return to ? { type: "move", ships: own, to, origins: moveOrigins(view, pr, own), push: true } : null;
 };
 
 /** "Move" and "Attack" of the command panel arm the next click (native 8 / 9): the click then gives exactly that order, wherever it lands. */
@@ -245,7 +300,7 @@ export const orderForArmedClick = (
     return s && s.side === "player" && !own.includes(s.id) ? { type: "escort", ships: own, target: s.id } : null;
   }
   const to = toWorld(pr, sx, sy);
-  return to ? { type: "move", ships: own, to } : null;
+  return to ? { type: "move", ships: own, to, origins: moveOrigins(view, pr, own) } : null;
 };
 
 /** Fleet strength: for now the sum of the ships' hit points (stack counts); one function so the formula can be replaced later. Docked fighters count. */
@@ -317,6 +372,7 @@ const MIN_R = 3; // every ship is drawn, even the smallest at the farthest zoom:
 /** Draws one frame (CSS pixels w x h, backing store scaled by dpr). Returns the number of ships drawn (inside the viewport). */
 export type DrawOpts = {
   projectiles?: boolean;
+  healthBars?: boolean;
   orders?: boolean;
   sprite?: (s: BattleShip, nz: number) => Sprite | null; // nz: native units per device pixel of the drawn ship (hullSprites setFor)
   pings?: readonly OrderPing[]; // the order feedback marks still showing (pingOf), drawn at time `now` (ms, the same clock)
@@ -344,6 +400,7 @@ export const drawField = (
   }
   if (view.selected.length && opts.orders !== false) {
     const byId = new Map(view.ships.map((s) => [s.id, s]));
+    const arrows: { x: number; y: number; dx: number; dy: number }[] = [];
     ctx.setLineDash([4, 6]);
     ctx.lineWidth = 1.5;
     // a move order's line to its point (gold), an attack order's line to its target ship (red)
@@ -360,19 +417,40 @@ export const drawField = (
           to = s.attackId != null ? byId.get(s.attackId)?.pos : undefined;
         }
         if (to) {
-          // the short way round, as the ship flies
-          const v = delta(s.pos, to),
+          const v = !attack && s.moveDelta ? s.moveDelta : delta(s.pos, to),
             a = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos)),
             b = toScreen(pr, s.pos.x + v.x, s.pos.y + v.y, zOf(to));
           for (const c of copies) {
             ctx.moveTo(a.sx + c.dsx, a.sy + c.dsy);
             ctx.lineTo(b.sx + c.dsx, b.sy + c.dsy);
           }
+          if (!attack && s.continueStraight) {
+            const dx = b.sx - a.sx, dy = b.sy - a.sy;
+            const length = Math.hypot(dx, dy);
+            if (length > 0) {
+              const scale = Math.min(1, 10 / length);
+              arrows.push({ x: b.sx, y: b.sy, dx: dx * scale, dy: dy * scale });
+            }
+          }
         }
       }
       ctx.stroke();
     }
     ctx.setLineDash([]);
+    if (arrows.length) {
+      ctx.fillStyle = ORDER_MOVE_COLOR;
+      ctx.beginPath();
+      for (const { x, y, dx, dy } of arrows) {
+        for (const c of copies) {
+          const tipX = x + c.dsx, tipY = y + c.dsy;
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(tipX - dx + dy / 2, tipY - dy - dx / 2);
+          ctx.lineTo(tipX - dx - dy / 2, tipY - dy + dx / 2);
+          ctx.closePath();
+        }
+      }
+      ctx.fill();
+    }
   }
   const dying = dyingShips(view.effects);
   let drawn = 0;
@@ -383,20 +461,48 @@ export const drawField = (
       break;
     }
   }
-  if (deep) {
-    const vis: { s: BattleShip; sx: number; sy: number; depth: number; first: boolean }[] = []; // first: the ship's first copy on screen (counted once)
-    for (const s of view.ships) {
-      if ((s.docked || s.retreated)) {
+  // Cull each wrapped copy before sorting or batching. All hull sheets are landscape,
+  // so the fallback circle (including its 1.5px stroke) bounds the sprite until lookup.
+  type VisibleHull = (s: BattleShip, sx: number, sy: number, r: number, sp: Sprite | null, depth: number) => void;
+  const visitHull = (s: BattleShip, visit: VisibleHull) => {
+    const alive = s.action !== "destroyed";
+    if (s.docked || s.retreated || (!deep && !alive && !dying.has(s.id))) {
+      return;
+    }
+    const p = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
+    const r = Math.max(radiusOf(s) * k, MIN_R);
+    let halfW = r + 0.75, halfH = halfW;
+    let sp: Sprite | null | undefined;
+    let counted = false;
+    for (const c of copies) {
+      const sx = p.sx + c.dsx, sy = p.sy + c.dsy;
+      if (sx <= -halfW || sx >= w + halfW || sy <= -halfH || sy >= h + halfH) {
         continue;
       }
-      const q = toScreen(pr, s.pos.x, s.pos.y, zOf(s.pos));
-      let first = true;
-      for (const c of copies) {
-        if (onScreen(q.sx + c.dsx, q.sy + c.dsy)) {
-          vis.push({ s, sx: q.sx + c.dsx, sy: q.sy + c.dsy, depth: q.depth, first });
-          first = false;
+      if (sp === undefined) {
+        sp = opts.sprite?.(s, nativeWidthOf(s) / (2 * r * dpr)) ?? null;
+        if (sp) {
+          halfW = r;
+          halfH = r * sp.h / sp.w;
+          if (sx <= -halfW || sx >= w + halfW || sy <= -halfH || sy >= h + halfH) {
+            continue;
+          }
+        } else if (!alive) {
+          return;
         }
       }
+      if (!counted) {
+        drawn += alive || deep ? 1 : 0;
+        counted = true;
+      }
+      visit(s, sx, sy, r, sp, p.depth);
+    }
+  };
+  if (deep) {
+    const vis: { s: BattleShip; sx: number; sy: number; depth: number; r: number; sp: Sprite | null }[] = [];
+    const collect: VisibleHull = (s, sx, sy, r, sp, depth) => vis.push({ s, sx, sy, depth, r, sp });
+    for (const s of view.ships) {
+      visitHull(s, collect);
     }
     vis.sort((a, b) => a.depth - b.depth);
     for (const v of vis) {
@@ -405,23 +511,24 @@ export const drawField = (
       ctx.fillStyle = c.fill;
       ctx.strokeStyle = c.stroke;
       ctx.lineWidth = 1.5;
-      const r = Math.max(radiusOf(v.s) * k, MIN_R),
-        sp = opts.sprite ? opts.sprite(v.s, nativeWidthOf(v.s) / (Math.max(2 * r, 2) * dpr)) : null;
+      const { r, sp } = v;
       if (sp) {
-        drawSprite(ctx, sp, v.sx, v.sy, Math.max(2 * r, 2), v.s.facing, dpr);
-        drawn += v.first ? 1 : 0;
+        drawSprite(ctx, sp, v.sx, v.sy, 2 * r, v.s.facing, dpr);
         continue;
-      }
-      if (v.s.action === "destroyed") {
-        continue; // a fallen ship without a picture leaves no circle behind
       }
       ctx.beginPath();
       hull(ctx, v.sx, v.sy, r);
       ctx.fill();
       ctx.stroke();
-      drawn += v.first ? 1 : 0;
     }
   } else {
+    const batch: VisibleHull = (s, sx, sy, r, sp) => {
+      if (sp) {
+        art.push({ sp, sx, sy, width: 2 * r, facing: s.facing });
+      } else {
+        hull(ctx, sx, sy, r);
+      }
+    };
     for (const alive of [false, true]) {
       for (const side of SIDES) {
         ctx.globalAlpha = 1;
@@ -431,43 +538,8 @@ export const drawField = (
         ctx.beginPath();
         art.length = 0;
         for (const s of view.ships) {
-          if (s.side !== side || (s.docked || s.retreated) || (s.action !== "destroyed") !== alive) {
-            continue;
-          }
-          const p = toScreen(pr, s.pos.x, s.pos.y);
-          let r = 0,
-            sp: Sprite | null | undefined; // looked up once, at the first copy that shows
-          for (const c of copies) {
-            const q = { sx: p.sx + c.dsx, sy: p.sy + c.dsy };
-            if (!onScreen(q.sx, q.sy)) {
-              continue;
-            }
-            if (sp === undefined) {
-              r = Math.max(radiusOf(s) * k, MIN_R);
-              sp =
-                (alive || dying.has(s.id)) && opts.sprite
-                  ? opts.sprite(s, nativeWidthOf(s) / (Math.max(2 * r, 2) * dpr))
-                  : null;
-              drawn += alive ? 1 : 0; // a ship counts once, however many copies of the field show it
-            }
-            if (!alive) {
-              // a fallen ship leaves no circle behind; its picture stays under its explosion for a moment (0047a150)
-              if (sp) {
-                art.push({ sp, sx: q.sx, sy: q.sy, width: Math.max(2 * r, 2), facing: s.facing });
-              }
-              continue;
-            }
-            if (sp) {
-              art.push({
-                sp,
-                sx: q.sx,
-                sy: q.sy,
-                width: Math.max(2 * r, 2),
-                facing: s.facing,
-              });
-              continue;
-            }
-            hull(ctx, q.sx, q.sy, r);
+          if (s.side === side && (s.action !== "destroyed") === alive) {
+            visitHull(s, batch);
           }
         }
         ctx.fill();
@@ -549,7 +621,7 @@ export const drawField = (
   // with the ship's hp and, under it, its energy shield (light blue) as dashed bars (15 px dashes, 1 px gaps, 6 px tall; at least 10 dashes, smaller in a small rect) inside them along the top.
   // Inside the brackets of a selected ship, at the bottom left, its project (design) name.
   // Zoomed in to S >= HP_ALL_S every live ship shows its bars, selected or not (in the same place, without the brackets).
-  const allBars = spriteScale(pr, view.fieldScale ?? 1 / 16, dpr) >= HP_ALL_S - 1e-6;
+  const allBars = opts.healthBars !== false && spriteScale(pr, view.fieldScale ?? 1 / 16, dpr) >= HP_ALL_S - 1e-6;
   if (sel.size || allBars) {
     const bars: HpBar[] = [];
     const names: { rank: number; x: number; y: number; text: string }[] = [];
@@ -591,6 +663,9 @@ export const drawField = (
             const rank = overlayRank(s.id, cp);
             names.push({ rank, x: x0 + 1.5, y: y1 - 1.5, text: s.name });
           }
+        }
+        if (opts.healthBars === false) {
+          continue;
         }
         // inside the brackets along the top, 2 px in from them: the hp, the shield (if any) just under it
         const f = s.maxHp > 0 ? Math.max(0, s.hp) / s.maxHp : 0,

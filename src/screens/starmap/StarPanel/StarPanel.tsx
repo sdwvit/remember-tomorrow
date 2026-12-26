@@ -11,7 +11,7 @@ import { NEUTRAL_OWNER, PLANET_TYPE } from "../../../game/engine/nativeWords";
 
 // Star details of the star map's right panel (native FUN_004a1130, one block per planet). Own planets: blue-violet text with Pop/Free numbers;
 // other races' planets of an explored star: tan text without those numbers; a star the player has not explored: an empty (black) panel.
-// Art: web/public/ui/planets/ (tools/assets/web_planets.py). A planet sphere turns (its 31 frames, 32 for the rich planet's Earth) only while hovered.
+// Art: public/ui/economy/planets/ (tools/assets/web_planets.py). A planet sphere turns (its 31 frames, 32 for the rich planet's Earth) only while hovered.
 // sphere size and layout are in StarPanel.css, in units of the panel width (cqw), so the panel scales with the window
 const MOVIE_NORMAL = [4, 1, 0, 2, 6]; // Normal planet art variant, selected by planet id
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]; // native shows I..III then "IV" (cap 4 planets per star); the web goes on
@@ -35,7 +35,7 @@ const sign = (n: number) => (n > 0 ? "+" : "") + n; // negative numbers carry th
 // native empire id -> main-menu race picture (public/races). Order = the owner-adjective table at exe 0x4dda20 (Sharatar, Erian, Dril, Gavak, Logan,
 // Magellan, Human, Vagal, Urgan); Dril, Logan and Urgan are not playable: their pictures are user-supplied (assets/art/races), so every empire 0..8 has one.
 const RACE_PHOTO: Record<number, string> = Object.fromEntries(RACES.map((r) => [r.slot, r.photo]));
-export const leaderSrc = (empire: number): string => RACE_PHOTO[empire] ?? assetUrl(`/ui/planets/leader${empire}.png`);
+export const leaderSrc = (empire: number): string => RACE_PHOTO[empire] ?? assetUrl(`/ui/economy/planets/leader${empire}.png`);
 
 export const movieOf = (type: string, planetId: number): number => {
   if (type === PLANET_TYPE.rich) {
@@ -55,7 +55,7 @@ const Sphere = ({ movie }: { movie: number }) => (
     data-movie={movie}
     style={
       {
-        backgroundImage: `url(/ui/planets/planet${movie}.png)`,
+        backgroundImage: `url(/ui/economy/planets/planet${movie}.png)`,
         "--frames": FRAMES[movie] ?? 31,
       } as React.CSSProperties
     }
@@ -109,7 +109,7 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
                 <div className="starpanel__pic">
                   <div className="starpanel__res">
                     {e?.resources.map(
-                      (on, k) => on && <img key={k} src={assetUrl(`/ui/planets/resource${k}.png`)} alt="" />,
+                      (on, k) => on && <img key={k} src={assetUrl(`/ui/economy/planets/resource${k}.png`)} alt="" />,
                     )}
                   </div>
                   <Sphere movie={movieOf(p.type, p.id ?? i)} />

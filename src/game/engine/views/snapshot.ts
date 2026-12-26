@@ -1,3 +1,4 @@
+import { mergerPowers, mergerView } from "../mergers";
 import type { PlanetEconView, Snapshot } from "../types";
 import { planetQueue } from "../economy/projects";
 import { plannedProduction } from "../economy/buildtime";
@@ -76,15 +77,26 @@ const fleetUpkeepView = (ctx: EngineCtx): Pick<Snapshot, "fleetUpkeep" | "fleetU
 const diplomacyView = (ctx: EngineCtx): DiplomacyView => {
   const v = ctx.diplomacy.view();
   const prov = ctx.tables?.prov;
-  if (!prov) {
-    return v;
-  }
-  const mine = prov[ctx.diplomacy.local]?.total ?? 0;
+  const g = ctx.galaxy;
+  const powers = prov && mergerPowers(g);
+  const mine = prov?.[ctx.diplomacy.local]?.total ?? 0;
   return {
     ...v,
-    entries: v.entries.map((e) =>
-      e.met ? { ...e, tech: techStanding(prov[EMPIRE_RACES.indexOf(e.race)]?.total ?? 0, mine) } : e,
-    ),
+    entries: v.entries.map((e) => {
+      const id = EMPIRE_RACES.indexOf(e.race);
+      if (g.races[id]?.present === false) {
+        const merged = g.mergedRaces?.includes(id) || g.mergers?.some((h) => h.absorbed.includes(id));
+        return { ...e, met: false, fate: merged ? "Merged" : "Eliminated" };
+      }
+      if (!e.met || !prov || !powers) {
+        return e;
+      }
+      return {
+        ...e,
+        merger: mergerView(ctx, g.player, id, e.attitude, powers),
+        tech: techStanding(prov[id]?.total ?? 0, mine),
+      };
+    }),
   };
 };
 

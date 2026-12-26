@@ -192,6 +192,53 @@ export const setTechTree = (techs: readonly TechJson[]): void => {
 export const isApplied = (id: string): boolean =>
   APPLIED.size ? APPLIED.has(id) : !(DISCIPLINES as readonly string[]).includes(id);
 
+/** A locked tech can still be waiting on other fields after this field has met its requirement. */
+export function neededSciences(r: ResearchView, tree: TechTree): Set<string> {
+  const needed = new Set<string>();
+  for (const [id, parents] of tree.techs) {
+    if (r.techs[id]?.open) {
+      continue;
+    }
+    for (const [parent, required] of parents) {
+      if ((r.techs[parent]?.points ?? 0) < required) {
+        needed.add(parent);
+      }
+    }
+  }
+  return needed;
+}
+
+export function stopFinishedResearch(r: ResearchView, tree: TechTree): void {
+  if (!tree.techs.length) {
+    return;
+  }
+  const needed = neededSciences(r, tree);
+  let released = false;
+  const remaining = [];
+  for (const [id, t] of Object.entries(r.techs)) {
+    if (!t.open || !isApplied(id)) {
+      continue;
+    }
+    if (needed.has(id)) {
+      remaining.push(t);
+    } else {
+      released ||= t.weight > 0;
+      t.weight = 0;
+      t.scientists = 0;
+    }
+  }
+  // Also recover saves where the last funded field already finished.
+  const unallocated = remaining.length > 0 && remaining.every((t) => t.weight === 0);
+  if (unallocated) {
+    for (const t of remaining) {
+      t.weight = DEFAULT_WEIGHT;
+    }
+  }
+  if (released || unallocated) {
+    spreadTechScientists(r);
+  }
+}
+
 /**
  * What a tech still needs (the hover popup of the native Tech screen: "progress is needed in these areas"): the parents whose
  * current points are below the requirement, with the REMAINING points = required - current, in file order. Met parents are not listed.
@@ -233,6 +280,7 @@ export function unlockTechs(r: ResearchView, tree: TechTree): string[] {
       opened.push(id);
     }
   }
+  stopFinishedResearch(r, tree);
   return opened;
 }
 
@@ -276,6 +324,9 @@ export const researchGain = (scientists: number, efficiency: number, rampLeft?: 
  * Not native: the progress is researchGain (the empire's efficiency above the soft cap, the ramp of a new tech), and there is no pause after an unlock.
  */
 export function monthlyResearch(r: ResearchView, tree?: TechTree): string[] {
+  if (tree) {
+    stopFinishedResearch(r, tree);
+  }
   delete r.pause; // a save of the native pause rule: the pause is gone
   const total = r.scientistsTotal ?? 0;
   const eff = researchEfficiency(total);

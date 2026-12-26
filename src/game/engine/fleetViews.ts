@@ -2,6 +2,7 @@
 import { GroupState, NO_EMPIRE, type Galaxy, type IdleReason } from "./ai/model";
 import type { FleetCard, FleetIcon, FleetInit, FleetView } from "./types";
 import type { Fleet } from "./ai/model";
+import { availableHangar, boardingCost } from "./ai/playerorders";
 import { slowestSpeed } from "./ai/fleetmove";
 import { HULL_CLASS_NAMES } from "./nativeWords";
 import type { ShipDesign } from "./ai/model";
@@ -157,9 +158,13 @@ const cardsOf = (f: Fleet, details: ReturnType<typeof detailsOf>): FleetCard[] =
       byKey.set(key, [g]);
     }
   }
+  const room = f.route.length || !f.star || f.star.transit.includes(f)
+    ? 0
+    : f.groups.reduce((max, group) => Math.max(max, availableHangar(group)), 0);
   return [...byKey.values()].map((groups) => ({
     shipCount: groups.length,
     hangar: hangarOf(groups),
+    ...(groups.some((group) => boardingCost(group) <= room) && { canBoard: true }),
     hp: groups.reduce((n, g) => n + g.count, 0),
     maxHp: groups.reduce((n, g) => n + g.design.health, 0),
     ...(byKey.size === 1 ? details : detailsOf({ groups })), // one card holds the whole fleet: its details are the fleet's

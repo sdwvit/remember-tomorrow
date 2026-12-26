@@ -248,6 +248,16 @@
 .constructor__info dd {
   margin: 0;
 }
+.constructor__info:has(.constructor__dps) {
+  line-height: 1.15;
+}
+.constructor__dps {
+  width: fit-content;
+  pointer-events: auto;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
 .constructor__info-name {
   font-size: calc(var(--f) * 16);
   font-weight: bold;

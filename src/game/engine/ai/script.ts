@@ -145,8 +145,8 @@ export interface ScriptEngineState {
   hasFleetAtStar(star: number, race: number | null): boolean;
   /** 57: attack strength of a fleet times 100, truncated (g_004991c0 first output). */
   fleetAttackPercent(fleet: number): number;
-  /** 58: race that owns the design of a ship group (case 0x39: group +0x14 -> design +0x74 -> +0xe0 -> +0x24). */
-  raceOfShipGroup(group: number): number;
+  /** 58: hull size index of a ship group (case 0x39: group +0x14 -> design +0x74 -> +0xe0 -> +0x24). */
+  shipGroupHullSize(group: number): number;
   /** 59: race that owns a design (case 0x3a). */
   raceOfDesign(design: number): number;
   /** 60: does the race have a presence at the star (owner or fleet)? (case 0x3b: star +0x94 bit) */

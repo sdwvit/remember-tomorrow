@@ -101,7 +101,7 @@ const UserFunc = {
   QUEUED_ITEM_COUNT: 55,
   HAS_FLEET_AT_STAR: 56,
   FLEET_ATTACK_PERCENT: 57,
-  RACE_OF_SHIP_GROUP: 58,
+  SHIP_GROUP_HULL_SIZE: 58,
   RACE_OF_DESIGN: 59,
   HAS_PRESENCE_AT: 60,
   NAME_OF: 61,
@@ -1255,8 +1255,8 @@ export class Interpreter {
       case UserFunc.FLEET_ATTACK_PERCENT:
         this.ret = h.fleetAttackPercent(n(0));
         return true;
-      case UserFunc.RACE_OF_SHIP_GROUP:
-        this.ret = h.raceOfShipGroup(n(0));
+      case UserFunc.SHIP_GROUP_HULL_SIZE:
+        this.ret = h.shipGroupHullSize(n(0));
         return true;
       case UserFunc.RACE_OF_DESIGN:
         this.ret = h.raceOfDesign(n(0));

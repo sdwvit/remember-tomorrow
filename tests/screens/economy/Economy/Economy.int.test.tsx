@@ -227,11 +227,11 @@ describe("Economy screen", () => {
     });
     render(<Economy />);
     const academy = screen.getByRole("button", { name: "Academy" });
-    expect(academy.style.backgroundImage).toContain("academy.png");
+    expect(academy.querySelector("img")?.src).toContain("academy.png");
     expect(academy.style.gridRow).toBe("225 / span 84");
-    expect(academy.style.gridColumn).toBe("405 / span 118");
+    expect(academy.style.gridColumn).toBe("402 / span 119");
     const organic = screen.getByRole("button", { name: "Organics Mine" });
-    expect(organic.style.gridColumn).toBe("193 / span 137");
+    expect(organic.style.gridColumn).toBe("192 / span 136");
     expect(organic.style.gridRow).toBe("233 / span 123");
   });
   it("a building sprite opens its window with the engine's rows; Information shows the text, Destroy runs the action", async () => {
@@ -251,7 +251,8 @@ describe("Economy screen", () => {
     const act2 = vi.spyOn(game, "buildingAction").mockReturnValue(undefined as never);
     render(<Economy />);
     const u = userEvent.setup();
-    await u.click(screen.getByRole("button", { name: "Planetary Factory" }));
+    screen.getByRole("button", { name: "Planetary Factory" }).focus();
+    await u.keyboard("{Enter}");
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Information", "Destroy one"]);
     await u.click(screen.getByText("Information"));
     const info = screen.getByRole("dialog", { name: "PLANETARY FACTORIES" });

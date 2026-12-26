@@ -3,10 +3,10 @@
 // the stats come from the record build of 00406240 (createDesign.buildRecord), the same one the AI uses.
 // Armour is hull-wide (it has no place on the grid). A turret mount is placed by its footprint like any item (the stock designs do not use the hull's turret slots, those are the AI's)
 // and carries one weapon type, 1..5 times. Unsure native rule: the AI's createDesign gives mounts the hull's fixed slots; whether the player's mounts need a slot-like position is not decoded.
-import { BODY_TABLE, type BodyData } from "./bodyTable";
+import { BODY_TABLE, isStationaryHull, type BodyData } from "./bodyTable";
 import { buildRecord, type DesignRecord } from "./createDesign";
 import type { DesignList, Node } from "./designList";
-import { EQUIPMENT, EQUIP_ARMOUR, EQUIP_ENGINE, EQUIP_WEAPON, WEAPON_TURRET, type EquipItem } from "./equip";
+import { EQUIPMENT, EQUIP_ARMOUR, EQUIP_ENGINE, EQUIP_SPECIAL, SPECIAL_FUEL, EQUIP_WEAPON, WEAPON_TURRET, type EquipItem } from "./equip";
 import { cellKind } from "./fitmap";
 import { isTechResearched } from "./designworld";
 import type { Empire, Galaxy } from "./model";
@@ -86,10 +86,14 @@ export const isGridItem = (it: EquipItem): boolean => !isArmour(it);
 const isMountWeapon = (it: EquipItem, cls: number): boolean =>
   it.class === EQUIP_WEAPON && !isTurretMount(it) && it.forClass === cls;
 
+const fitsHull = (body: BodyData, it: EquipItem): boolean =>
+  it.forClass === body.class &&
+  (!isStationaryHull(body.typeNo) || (it.class !== EQUIP_ENGINE && !(it.class === EQUIP_SPECIAL && it.kind === SPECIAL_FUEL)));
+
 /** The items a hull can carry (class of the hull) that pass the availability filter, in catalogue order. Turret weapons are listed too: they go into a mount, see `isMountWeapon`. */
 export const placeableItems = (bodyId: number, available: Availability = () => true): EquipItem[] => {
   const b = hullById(bodyId);
-  return b === undefined ? [] : EQUIPMENT.filter((e) => e.forClass === b.class && available(e));
+  return b === undefined ? [] : EQUIPMENT.filter((e) => fitsHull(b, e) && available(e));
 };
 /** The design with Aluminum armour of its hull class when it carries no armour: armour is never left unselected (the Constructor's stock designs and new drafts). */
 export const withArmour = <D extends { bodyId: number; layers: (ItemRef & { x: number; y: number })[][] }>(d: D): D => {
@@ -158,7 +162,7 @@ export const placeCheck = (
   if (layer < 0 || layer >= body.layers) {
     return { ok: false, reason: "wrong-layer" };
   }
-  if (it.forClass !== body.class) {
+  if (!fitsHull(body, it)) {
     return { ok: false, reason: "wrong-class" };
   }
   if (!available(it)) {
@@ -231,7 +235,7 @@ const armourCheck = (body: BodyData, ref: ItemRef, available: Availability): Pla
   if (it === undefined) {
     return { ok: false, reason: "unknown-item" };
   }
-  if (it.forClass !== body.class) {
+  if (!fitsHull(body, it)) {
     return { ok: false, reason: "wrong-class" };
   }
   return available(it) ? { ok: true } : { ok: false, reason: "not-available" };
@@ -402,7 +406,7 @@ export const designStats = (
   if (empty) {
     problems.push("empty");
   } else {
-    if (engines === 0) {
+    if (engines === 0 && !isStationaryHull(body.typeNo)) {
       problems.push("no-engine");
     }
     if (power < 0) {
@@ -462,7 +466,7 @@ export const autoLayout = (bodyId: number, items: readonly ItemRef[]): PlacedIte
   const jobs: Job[] = [];
   for (let i = 0; i < items.length; i++) {
     const it = itemOf(items[i]);
-    if (it === undefined) {
+    if (it === undefined || !fitsHull(body, it)) {
       return null;
     }
     if (isMountWeapon(it, body.class) && !isTurretMount(it)) {

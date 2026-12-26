@@ -10,7 +10,7 @@ import { useT } from "../../../i18n/i18n";
 import { game, useGame } from "../../../app/state/store";
 import { loadTech, requires, unlocks, type Tech as TechEntry } from "../../../game/tech/tech";
 import type { Discipline, ResearchView } from "../../../game/engine";
-import { rampFactor, RESEARCH_SOFT_CAP } from "../../../game/engine/research";
+import { neededSciences, rampFactor, RESEARCH_SOFT_CAP, TECH_TREE } from "../../../game/engine/research";
 
 type Data = Awaited<ReturnType<typeof loadTech>>;
 // the native order of the four disciplines in the left window (row pitch 60)
@@ -297,8 +297,9 @@ export const Tech = () => {
     return !coreUnmet(id) && (st(id)?.weight ?? 0) > 0 ? "on" : "off";
   };
   const hasPic = !!(picked && pics[picOf(picked)]);
-  // a row is greyed while the tech is not open yet (every applied tech is listed) or while a core science it asks for is short of points
-  const rowMuted = (id: string) => !!research && (st(id)?.open !== true || coreUnmet(id));
+  const needed = research && TECH_TREE.techs.length ? neededSciences(research, TECH_TREE) : undefined;
+  const rowMuted = (id: string) =>
+    !!research && (st(id)?.open !== true || coreUnmet(id) || (!!needed && !needed.has(id)));
   // the needs panel: a greyed field's, or (no field picked) the selected applied tech's own when it is muted
   const needFor = needId ?? (!picked && sel && coreUnmet(sel) ? sel : undefined);
   const needs = needFor

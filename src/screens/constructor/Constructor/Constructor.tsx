@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./Constructor.css";
+import { isStationaryHull } from "../../../game/engine/ai/bodyTable";
 import { ukOf, useT } from "../../../i18n/i18n";
 import { Starfield } from "../../../components/Starfield/Starfield";
 import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
@@ -8,7 +9,7 @@ import { GameClock } from "../../../components/GameClock/GameClock";
 import { game, useGame } from "../../../app/state/store";
 import { BODY_TYPE_NAMES } from "../../../game/ships/hulls";
 import { HANGAR_DIVISOR } from "../../../game/engine/ai/model";
-import { NATIVE_FPS } from "../../../game/engine/battle/sim";
+import weaponDps from "../../../game/engine/battle/weaponDps.json";
 import { stockForPlayer } from "../../../game/engine/ai/playerdesign";
 import { EMPIRE_RACES, slotOfName } from "../../../game/engine/races";
 import { BODY_TYPE_TECH } from "../../../game/engine/ai/bodies";
@@ -108,6 +109,7 @@ const FAIL_LABEL: Record<PlaceFailure, string> = {
   "bad-weapon": "This weapon does not fit the mount",
 };
 // stat values: whole numbers from 100 up, one decimal up to 100, three significant digits below 1 (the engine's raw numbers carry float noise)
+const simulatedDps: Record<string, Record<number, number[]>> = weaponDps;
 const num = (n: number) => {
   if (Math.abs(n) >= 100) {
     return String(Math.round(n));
@@ -175,7 +177,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [urlRead, setUrlRead] = useState(!!edit); // the address (?class=&design=) is read once, then kept in step
   const [draft, setDraft] = useState<Draft>();
   const [savedAs, setSavedAs] = useState<string>(); // the name the open design is stored under (none for a stock or unsaved one): saving it under another name renames it in place
-  const [tab, setTab] = useState<EquipKind>("WEAPON");
+  const [selectedTab, setTab] = useState<EquipKind>("WEAPON");
   const [folder, setFolder] = useState<number>(); // the open ship class (body type number) of the shipyard list
   const [pick, setPick] = useState<string>();
   const [rotState, setRotState] = useState<{ tech: string; rot: boolean }>(); // the turn of the picked module; it belongs to the module it was set for
@@ -591,6 +593,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       </div>
     );
   }
+  const stationary = draft !== undefined && isStationaryHull(hullById(draft.bodyId)?.typeNo ?? -1);
+  const tab = stationary && selectedTab === "ENGINE" ? "WEAPON" : selectedTab;
   const hullOf = (d: Draft) => hulls.find((h) => h.id === d.bodyId);
   // in a game the designs live in the engine (saved with the game); outside one they stay in the browser
   const stored: Draft[] = inGame
@@ -849,9 +853,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       ? undefined
       : (data.equip.find((e) => e.tech === prev && e.forClass === prevClass) ??
         data.equip.find((e) => e.tech === prev));
+  const dps = prevItem && simulatedDps[prevItem.tech]?.[prevItem.forClass];
+  const dpsValues = [...new Set(dps?.map((value) => Number(value.toFixed(2))))];
   const stats = designStats(draft.bodyId, draft.layers);
   /** The figures of merit of a module for the info panel: [label, value] rows, by kind. Power is the module's output or draw, as a positive number;
-   *  area is its size in cells; DPS is damage per real second at speed 1 (the reload is in native frames, NATIVE_FPS a second). */
+   *  area is its size in cells. */
   const ratios = (it: NonNullable<typeof prevItem>, wh: [number, number] | undefined): [string, number][] => {
     const P = t("Power"),
       W = t("Weight"),
@@ -901,9 +907,10 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       }
       case "WEAPON":
         if (it.flags.includes("LASER") || it.flags.includes("IMPULSE")) {
-          const dmg = it.stats.Damage ?? 0;
-          add(`${t("Damage")} / ${t("Energy")}`, dmg, pw);
-          add(t("DPS"), dmg * NATIVE_FPS, it.stats.ReloadTime ?? 0);
+          const components = it.stats.Components ?? 1;
+          const damage = Math.max(it.stats.Damage ?? 0, it.stats.Damage2 ?? 0) * components;
+          const volley = components > 1;
+          add(volley ? t("Max damage / energy") : `${t("Damage")} / ${t("Energy")}`, damage, pw);
         }
         break;
       case "SPECIAL":
@@ -1312,6 +1319,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           className="constructor__btn"
           h={30}
           hint={t(KIND_HINT[k])}
+          disabled={stationary && k === "ENGINE"}
           selected={k === tab}
           onPress={() => {
             setLoadouts(k === "WEAPON" && tab === "WEAPON" && !loadouts);
@@ -1359,9 +1367,43 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             <dd>{`${t("Weight")}: ${num(prevItem.weight)}`}</dd>
             {Object.entries(prevItem.stats)
               .filter(([k]) => ukOf(k) !== undefined && !(k === "DamageCapacity" && prevItem.kind === "ARMOUR"))
+              .filter(([k]) => !(k === "Speed" && prevItem.flags.includes("LASER")))
               .map(([k, v]) => (
                 <dd key={k}>{`${t(k === "Output" && prevItem.kind === "ENGINE" ? "Thrust" : k)}: ${num(v)}`}</dd>
               ))}
+            {picked?.class === EQUIP_WEAPON && picked.kind === WEAPON_TURRET && (
+              <dd>{`${t("Range multiplier on this hull")}: ×${1 + (picked.rangeEnhancement ?? 0) / 100}`}</dd>
+            )}
+            {picked?.class === EQUIP_WEAPON && picked.homing && (
+              <dd>{t("Is homing: follows the target up to {n} distance").replace("{n}", num(picked.range ?? 0))}</dd>
+            )}
+            {picked?.class === EQUIP_WEAPON && picked.kind === WEAPON_ROCKET && picked.components !== undefined && picked.components > 1 && (
+              <dd>{`${t("Splits into")}: ${picked.components} ${t("payloads")}, ${num(picked.damage2 ?? 0)} ${t("damage each")}`}</dd>
+            )}
+            {picked?.class === EQUIP_WEAPON && picked.kind === WEAPON_LASER && <dd>{t("Hits instantly")}</dd>}
+            {picked?.class === EQUIP_WEAPON && picked.kind === WEAPON_IMPULSE && (
+              <>
+                <dd>{t("Can intercept rockets")}</dd>
+                {(picked.components ?? 1) > 1 && <dd>{`${t("Shots per volley")}: ${picked.components}`}</dd>}
+                {picked.behType2 === 3 && (
+                  <>
+                    <dd>{t("Scatters in flight")}</dd>
+                    <dd>{`${t("Second-stage damage")}: ${num(picked.damage2 ?? 0)} ${t("per shot")}`}</dd>
+                  </>
+                )}
+                {picked.behType === 5 && <dd>{t("Splits into two bolts on kill")}</dd>}
+              </>
+            )}
+            {dpsValues.length > 0 && (
+              <dd
+                className="constructor__dps"
+                title={t(dpsValues.length === 1
+                  ? "Same DPS against a stationary heavy fighter and corvette at 90% of base range."
+                  : "Heavy fighter / Corvette. Simulated against stationary targets at 90% of base range.")}
+              >
+                {`${t("DPS")}: ${dpsValues.join(" / ")}`}
+              </dd>
+            )}
             {ratios(prevItem, picked?.cellsWH).map(([label, v]) => (
               <dd key={label}>{`${label}: ${num(v)}`}</dd>
             ))}

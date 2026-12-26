@@ -35,7 +35,11 @@ SCALE = 4
 def locations():
     # offsetY belongs to the browser. Crop stills at the camera's original coordinates.
     source = json.loads((ROOT / "src/screens/starmap/buildingSprites.json").read_text())
-    result = {s["slug"]: (s["x"], s["y"], s["w"], s["h"]) for s in source["sprites"]}
+    # Preserve camera borders when fine-tuning horizontal placement in the browser.
+    result = {}
+    for sprite in source["sprites"]:
+        x, width = sprite.get("crop", (sprite["x"], sprite["w"]))
+        result[sprite["slug"]] = (x, sprite["y"], width, sprite["h"])
     if result.keys() != LAYOUT.keys():
         raise ValueError("Check the building positions against buildingSprites.json")
     return result
@@ -74,6 +78,10 @@ def surface_lot(scene, slug, row, rect):
     a, bound = edge(left, True), edge(right, False)
     pivot.location = ((a + bound) / 2, (row + 0.5) * PITCH, 0)
     pivot.rotation_euler.z = radians(angle)
+    if slug == "spaceport":
+        for obj in pivot.children:
+            if obj.type == "FONT" and obj.data.body in {"01", "02", "03"}:
+                obj.rotation_euler.z = -pivot.rotation_euler.z
     pivot.scale.x = pivot.scale.y = 0.998
     pivot.scale[int(angle % 180 != 0)] = (bound - a - 0.045) / PITCH
     b.context.view_layer.update()

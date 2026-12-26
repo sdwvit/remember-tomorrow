@@ -113,7 +113,7 @@ export function MainMenu() {
           <Col className="menu__races">
             <ArtButton
               className="art--cut-br-50"
-              photo={assetUrl("/ui/races/HUMAN.jpg")}
+              photo={assetUrl("/ui/common/races/HUMAN.jpg")}
               w={143}
               h={169}
               selected={shownRace === "HUMAN"}
@@ -124,7 +124,7 @@ export function MainMenu() {
             />
             <ArtButton
               className="art--cut-tr-50"
-              photo={assetUrl("/ui/races/VAGAL.jpg")}
+              photo={assetUrl("/ui/common/races/VAGAL.jpg")}
               flip
               w={124}
               h={115}
@@ -137,7 +137,7 @@ export function MainMenu() {
             <ArtButton
               className="art--cut-br-100"
               labelTop
-              photo={assetUrl("/ui/races/SHARA.jpg")}
+              photo={assetUrl("/ui/common/races/SHARA.jpg")}
               w={126}
               h={223}
               selected={shownRace === "SHARA"}
@@ -243,7 +243,7 @@ export function MainMenu() {
           <Col className="menu__races">
             <ArtButton
               className="art--cut-bl-50"
-              photo={assetUrl("/ui/races/MAGEL.png")}
+              photo={assetUrl("/ui/common/races/MAGEL.png")}
               w={146}
               h={171}
               selected={shownRace === "MAGEL"}
@@ -254,7 +254,7 @@ export function MainMenu() {
             />
             <ArtButton
               className="art--cut-tl-50"
-              photo={assetUrl("/ui/races/ERIAN.jpg")}
+              photo={assetUrl("/ui/common/races/ERIAN.jpg")}
               w={130}
               h={115}
               selected={shownRace === "ERIAN"}
@@ -266,7 +266,7 @@ export function MainMenu() {
             <ArtButton
               className="art--cut-bl-100"
               labelTop
-              photo={assetUrl("/ui/races/GAVAK.jpg")}
+              photo={assetUrl("/ui/common/races/GAVAK.jpg")}
               w={137}
               h={229}
               selected={shownRace === "GAVAK"}

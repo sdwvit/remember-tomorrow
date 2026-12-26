@@ -1,6 +1,6 @@
 // How long the planets of an empire need to build things: the numbers the AI's design creator and the carrier-fighter planner ask the economy for.
 import type { EconPlanet } from "./tickOutput";
-import { ftol } from "./tickOutput";
+import { ftol, integrationRate } from "./tickOutput";
 
 /** What kind of cost line counts as production output. */
 const PRODUCTION_COST_KIND = 8;
@@ -15,7 +15,7 @@ export const plannedProduction = (planet: EconPlanet): number => {
       }
     }
   }
-  return total;
+  return total * integrationRate(planet, PRODUCTION_COST_KIND);
 };
 
 /** Production still unpaid on the planet's queued ship items (native 00423770: the kind-8 lines of the sub-lists, truncated to an integer after every addition). */

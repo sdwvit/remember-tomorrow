@@ -73,6 +73,18 @@ const side = () => document.querySelector(".dip__panel") as HTMLElement;
 const off = (name: string) => btn(name).classList.contains("is-disabled");
 
 describe("Diplomacy screen", () => {
+  it("distinguishes eliminated and merged empires from unmet ones", () => {
+    const diplomacy = eng.view();
+    diplomacy.entries[0].fate = "Eliminated";
+    diplomacy.entries[1].fate = "Merged";
+    useGame.setState({ diplomacy });
+    render(<Diplomacy />);
+    for (const label of ["Eliminated", "Merged"]) {
+      expect(screen.getByText(label).closest("button")?.disabled).toBe(true);
+    }
+    expect(screen.getAllByText("Not met")).toHaveLength(6);
+  });
+
   it("lists the nine empires in the fixed order, ours in its place, the others unmet at first", async () => {
     render(<Diplomacy />);
     expect(document.querySelectorAll(".dip__cell").length).toBe(9);
@@ -91,7 +103,7 @@ describe("Diplomacy screen", () => {
     const first = document.querySelectorAll(".dip__cell")[0];
     expect(first.textContent).toContain("Sharatars");
     expect(first.textContent).toContain("Not met");
-    expect(document.querySelector('.dip__cell img[src="/ui/races/SHARA.jpg"]')).not.toBeNull();
+    expect(document.querySelector('.dip__cell img[src="/ui/common/races/SHARA.jpg"]')).not.toBeNull();
     expect(screen.queryByRole("region", { name: "Audience" })).toBeNull();
     expect(document.querySelector(".dip__cell.is-selected")).toBe(document.querySelector(".dip__cell.is-own")); // entering the screen selects our own empire
     expect(off("Start conversation")).toBe(true); // our own empire: the summary is shown, talking is off
@@ -104,7 +116,7 @@ describe("Diplomacy screen", () => {
     render(<Diplomacy />);
     const own = document.querySelector(".dip__cell.is-own") as HTMLElement;
     expect(own.textContent).toContain("Your empire");
-    expect(own.querySelector('img[src="/ui/races/HUMAN.jpg"]')).not.toBeNull();
+    expect(own.querySelector('img[src="/ui/common/races/HUMAN.jpg"]')).not.toBeNull();
     await u.click(own);
     expect(own).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByRole("region", { name: "Audience" })).toBeNull();
@@ -233,7 +245,7 @@ describe("Diplomacy screen", () => {
     expect(side().querySelector(".dip__about")).toBeNull();
     const v = side().querySelector(".dip__clip video") as HTMLVideoElement; // the native clip replaces the photo for the conversation
     expect(v.getAttribute("src")).toBe("/videos/SHARA.webm");
-    expect(v.getAttribute("poster")).toBe("/ui/races/SHARA.jpg");
+    expect(v.getAttribute("poster")).toBe("/ui/common/races/SHARA.jpg");
     expect(v.loop && v.muted).toBe(true);
     expect(side().querySelector(".dip__clip img")).toBeNull();
     act(() => {
@@ -257,9 +269,9 @@ describe("Diplomacy screen", () => {
   });
 
   it("fills the viewport", () => {
-    expect(readFileSync(resolve(__dirname, "../../../../src/screens/diplomacy/Diplomacy/Diplomacy.css"), "utf8")).toMatch(
-      /\.dip \{[^}]*width: 100vw;\s*height: 100dvh/,
-    );
+    expect(
+      readFileSync(resolve(__dirname, "../../../../src/screens/diplomacy/Diplomacy/Diplomacy.css"), "utf8"),
+    ).toMatch(/\.dip \{[^}]*width: 100vw;\s*height: 100dvh/);
   });
 });
 
@@ -320,4 +332,52 @@ describe("Diplomacy music", () => {
     }); // Esc ends the conversation
     await waitFor(() => expect(p.nowPlaying()).toBe(trackUrl("rif11")));
   });
+});
+
+it("previews unification and requires confirmation before committing concessions", async () => {
+  const u = userEvent.setup();
+  meet("Erians");
+  const diplomacy = eng.view();
+  const entry = diplomacy.entries.find((e) => e.race === "Erians")!;
+  entry.merger = {
+    missing: [],
+    score: 65,
+    factors: [["Continuous alliance", 20]],
+    wars: ["Sharatars"],
+    conflicts: [],
+    compensation: 1500,
+    canPay: false,
+  };
+  useGame.setState({ diplomacy });
+  render(<Diplomacy />);
+  await u.click(screen.getByRole("button", { name: /Erians/ }));
+  expect(screen.queryByText("Unification")).toBeNull();
+  expect(screen.getByText(/Personality · Diplomatic · Merger willingness \+10/)).toBeTruthy();
+  act(() =>
+    useGame.setState({
+      dialog: {
+        speaker: 3,
+        speakerRace: 1,
+        speakerCode: "ERIAN",
+        waitForChoice: true,
+        parts: [],
+        text: "Politics",
+        options: [{ value: 7, label: "in_the_favorable", labelParts: ["in_the_favorable"] }],
+      },
+    }),
+  );
+  const proposal = () => screen.getByRole("button", { name: /merger of our states/ });
+  await u.dblClick(proposal());
+  await u.click(btn("Back to Politics"));
+  await u.dblClick(proposal());
+  expect(screen.getByText(/65 \/ 80/)).toBeTruthy();
+  expect(screen.getByText(/Inherited wars.*Sharatars/)).toBeTruthy();
+  expect(off("Compensation · 1500 Metal")).toBe(true);
+  const dispatch = vi.mocked(host.dispatch);
+  dispatch.mockClear();
+  await u.click(btn("Planetary autonomy"));
+  expect(dispatch).not.toHaveBeenCalled();
+  dispatch.mockReturnValueOnce({ ok: true, revision: 2, effects: [] });
+  await u.click(btn("Confirm · Planetary autonomy"));
+  expect(dispatch).toHaveBeenCalledWith({ type: "proposeMerger", race: "Erians", terms: "autonomy" });
 });

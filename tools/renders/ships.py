@@ -146,9 +146,14 @@ def export(name, dest, output=None, preview_sheet=None):
         path = ROOT / "public/json/battle/ships/manifest.json"
         manifest = json.loads(path.read_text())
         columns = manifest["bodies"].setdefault(str(body), {})
-        for suffix in ("44", "88"):
+        for suffix in ("01", "44", "88"):
             key = name + suffix
-            template = manifest["sets"]["S98" + suffix]
+            if suffix == "01":
+                # Column 1 keeps the 384px battle report on the smaller sheets.
+                template = dict(manifest["sets"]["S9844"], w=800, h=600, zoom=1.0,
+                                column=manifest["zoomOfColumn"].index(1.0))
+            else:
+                template = manifest["sets"]["S98" + suffix]
             copy(key + ".png", SOURCE)
             manifest["sets"][key] = dict(template, source=name + ".blend", file=key + ".png",
                                           race=race, hull=kind, body=body)

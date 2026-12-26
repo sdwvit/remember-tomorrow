@@ -55,7 +55,7 @@ export const USERFUNC_NAMES: Record<number, string> = {
   55: "queuedItemCount",
   56: "hasFleetAtStar",
   57: "fleetAttackPercent",
-  58: "raceOfShipGroup",
+  58: "shipGroupHullSize",
   59: "raceOfDesign",
   60: "hasPresenceAt",
   61: "nameOf",

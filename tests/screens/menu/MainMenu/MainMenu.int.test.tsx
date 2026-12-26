@@ -23,12 +23,12 @@ const SCENARIOS = [
   },
 ];
 const RACE_ART = {
-  HUMAN: "/ui/races/HUMAN.jpg",
-  VAGAL: "/ui/races/VAGAL.jpg",
-  SHARA: "/ui/races/SHARA.jpg",
-  MAGEL: "/ui/races/MAGEL.png",
-  ERIAN: "/ui/races/ERIAN.jpg",
-  GAVAK: "/ui/races/GAVAK.jpg",
+  HUMAN: "/ui/common/races/HUMAN.jpg",
+  VAGAL: "/ui/common/races/VAGAL.jpg",
+  SHARA: "/ui/common/races/SHARA.jpg",
+  MAGEL: "/ui/common/races/MAGEL.png",
+  ERIAN: "/ui/common/races/ERIAN.jpg",
+  GAVAK: "/ui/common/races/GAVAK.jpg",
 } as const;
 const RACE_LABEL = {
   HUMAN: "Humans",

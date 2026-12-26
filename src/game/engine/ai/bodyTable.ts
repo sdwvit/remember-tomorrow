@@ -1,5 +1,8 @@
 // Ship body table DAT_005094c8 (built by 004119d0 through 00409e40): index = race * 11 + typeNo.
 
+/** Combat satellites and orbital platforms are stationary. */
+export const isStationaryHull = (typeNo: number): boolean => typeNo === 9 || typeNo === 10;
+
 export type BodySlot = { x: number; y: number; a: number; b: number }; // CLI turret record (slot record +0 x, +2 y, +4 a, +8 b)
 export type BodyData = {
   index: number;

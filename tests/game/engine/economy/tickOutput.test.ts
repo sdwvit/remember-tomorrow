@@ -107,3 +107,15 @@ describe("planetRate", () => {
     expect(planetRate(t, p)).toEqual([0, 0, 4, 0, 0, 100 - 1000]);
   });
 });
+
+it("integration reduces factory work and materials while preserving food and research", () => {
+  const planet = mk(1, 1000);
+  planet.integration = { owner: 1, until: 24, autonomy: false };
+  const t = tables();
+  expect(itemIncome(t, planet)[2]).toBeCloseTo(3.4);
+  expect(itemIncome(t, planet)[5]).toBe(100);
+  tickPlanetOutput(t, [planet], 1);
+  expect(planet.production).toBeCloseTo(1 + 3 * 0.75);
+  expect(planet.stock(2)).toBeCloseTo(3.4);
+  expect(planet.research).toBe(5);
+});

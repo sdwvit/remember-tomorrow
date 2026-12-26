@@ -15,6 +15,7 @@ import {
   minimapToWorld,
   orderForArmedClick,
   shipAt,
+  radarView,
   strengthBars,
   orderForClick,
   orderForShip,
@@ -35,7 +36,7 @@ import { spriteOf } from "../hullSprites";
 import { player, playPress, useBattleMusic } from "../../../audio";
 import { createBattleMixer } from "../battleSounds";
 import { BattlePanel } from "../BattlePanel/BattlePanel";
-import { cardKey, commandCard, RETREAT_CONFIRM_MSG, type CardPage } from "../commandCard";
+import { cardKey, commandCard, pinTarget, RETREAT_CONFIRM_MSG, type CardPage } from "../commandCard";
 import { BattleReport } from "../BattleReport/BattleReport";
 import { Starfield } from "../../../components/Starfield/Starfield";
 
@@ -98,11 +99,12 @@ export const BattleScreen = ({
     speed = speedOf(liveSpeed);
   }
   const canvas = useRef<HTMLCanvasElement>(null);
-  const latest = useRef<BattleView>(null!);
-  latest.current ??= session.view(); // the newest view: the frame loop steps and draws it, input hit-tests it, the HUD renders it
+  const latest = useRef<ReturnType<typeof radarView>>(null!);
+  latest.current ??= radarView(session.view()); // the newest view: the frame loop steps and draws it, input hit-tests it, the HUD renders it
   const view = latest.current;
   const setView = (v: BattleView) => {
-    latest.current = v;
+    latest.current = radarView(v);
+    followPin(latest.current);
     setHud(v);
   };
   const battleZoom = useGame((g) => g.settings.battleZoom);
@@ -124,6 +126,33 @@ export const BattleScreen = ({
   } | null>(null);
   const box = useRef<SelBox>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0); // the zoom slider follows a zoom made while the fight is paused
+  const pinned = useRef<ShipId | null>(null);
+  const releasePin = () => {
+    if (pinned.current !== null) {
+      pinned.current = null;
+      redraw();
+    }
+  };
+  const followPin = (v: BattleView) => {
+    if (pinned.current === null) {
+      return;
+    }
+    const ship = pinTarget(v);
+    if (ship?.id !== pinned.current) {
+      releasePin();
+      return;
+    }
+    cam.current = { ...(cam.current ?? home()), cx: ship.pos.x, cy: ship.pos.y };
+  };
+  const togglePin = () => {
+    if (pinned.current !== null) {
+      releasePin();
+      return;
+    }
+    pinned.current = pinTarget(latest.current)?.id ?? null;
+    followPin(latest.current);
+    redraw();
+  };
   // touch pointers on the field; with two down they pinch (zoom by their spread, pan by their midpoint) and no click or box comes of them
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ from: Cam; d0: number; mx: number; my: number } | null>(null);
@@ -142,6 +171,11 @@ export const BattleScreen = ({
   }, []);
   const [panel, setPanel] = useState(false); // Escape: the command panel
   const [armed, setArmed] = useState<Armed>(null); // Move / Attack / Add of the panel: the next click on the field
+  const healthBars = useRef(true);
+  const toggleHealthBars = () => {
+    healthBars.current = !healthBars.current;
+    redraw();
+  };
   const [page, setPage] = useState<CardPage>("main"); // the command card's page: the main orders or the group orders
   const [creating, setCreating] = useState(false); // Create group: the next group key stores the selection
   const [held, setHeld] = useState<string | null>(null); // the command card key held down: its button shows pressed
@@ -209,7 +243,7 @@ export const BattleScreen = ({
     send({ type: "pause", paused: false });
   };
   // the command card: drawn by the panel, run on its keys whether or not the panel is open
-  const card = commandCard({ view, send, armed, setArmed, page, setPage, creating, setCreating, speed, setSpeed: setSpeedTo, retreatAsk, setRetreatAsk });
+  const card = commandCard({ view, healthBars: healthBars.current, toggleHealthBars, pinned: pinned.current !== null, togglePin, send, armed, setArmed, page, setPage, creating, setCreating, speed, setSpeed: setSpeedTo, retreatAsk, setRetreatAsk });
   const rect = () => canvas.current?.getBoundingClientRect() ?? null;
   const proj = (r: { width: number; height: number }) =>
     projection(cam.current ?? home(), r.width, r.height, view.arena);
@@ -228,6 +262,7 @@ export const BattleScreen = ({
       mx ?? r.width / 2,
       my ?? r.height / 2,
     );
+    followPin(latest.current);
     redraw();
   };
   // the zoom slider: log scale from ZMIN (0) to the closest zoom (1), around the field's centre
@@ -264,6 +299,7 @@ export const BattleScreen = ({
       mx ?? r.width / 2,
       my ?? r.height / 2,
     );
+    followPin(latest.current);
     redraw();
   };
   const lastWheel = useRef(0);
@@ -320,6 +356,7 @@ export const BattleScreen = ({
         faster(e.key === "=" || e.key === "+" ? 1 : -1);
       } // = / - (with or without Shift, as the native Shift + / Shift -) change the time speed
       else if (e.key === "Home") {
+        releasePin();
         cam.current = null;
         redraw();
       } else if (e.key === "Escape") {
@@ -366,6 +403,7 @@ export const BattleScreen = ({
         const r = rect();
         if (r && r.width > 0) {
           const d = 60;
+          releasePin();
           cam.current = pan(
             cam.current ?? home(),
             proj(r).scale,
@@ -464,7 +502,11 @@ export const BattleScreen = ({
         const fs = latest.current.fieldScale ?? 1 / 16,
           dpr = window.devicePixelRatio || 1;
         const zoomed = scaleCam(projection(pc.from, r.width, r.height, view.arena), fs, dpr, p.d / pc.d0, pc.mx, pc.my);
+        if (Math.hypot(p.mx - pc.mx, p.my - pc.my) >= 4) {
+          releasePin();
+        }
         cam.current = pan(zoomed, projection(zoomed, r.width, r.height, view.arena).scale, p.mx - pc.mx, p.my - pc.my);
+        followPin(latest.current);
         redraw();
         return;
       }
@@ -493,6 +535,7 @@ export const BattleScreen = ({
         y1: e.clientY - r.top,
       };
     } else if (d.button === 1) {
+      releasePin();
       const p = projection(d.from, r.width, r.height, view.arena);
       cam.current = pan(d.from, p.scale, dx, dy);
     }
@@ -572,6 +615,7 @@ export const BattleScreen = ({
       return;
     }
     const p = minimapToWorld(view.arena, m.width, m.height, e.clientX - m.left, e.clientY - m.top);
+    releasePin();
     cam.current = { ...(cam.current ?? home()), cx: p.x, cy: p.y };
   };
   // requestAnimationFrame loop: steps the sim by the ticks due since the last frame (TICK_MS each at speed 1), then draws the field;
@@ -598,7 +642,8 @@ export const BattleScreen = ({
             n = fit; // over budget: the ticks left are dropped, not owed
             due = 0;
           }
-          latest.current = session.step(n);
+          latest.current = radarView(session.step(n));
+          followPin(latest.current);
           tickCost = tickCost * 0.8 + ((performance.now() - now) / n) * 0.2; // ms a tick, smoothed
           // at once when the fight ends or the session pauses itself, else every HUD_MS
           if (now - hudAt >= HUD_MS || (latest.current.result !== null) !== ended || latest.current.paused) {
@@ -643,6 +688,7 @@ export const BattleScreen = ({
         }
         drawField(ctx, shown, pr, dpr, box.current, {
           sprite: spriteOf,
+          healthBars: healthBars.current,
           projectiles: useGame.getState().settings.battleShowProjectiles,
           orders: useGame.getState().settings.battleShowOrders,
           pings: pings.current,
@@ -655,7 +701,7 @@ export const BattleScreen = ({
     return () => cancelAnimationFrame(raf);
   }, [session]);
   const raceColor = useGame((g) => raceByName(g.playerRace)?.color); // the hotkey keys and the sliders take the player's race colour
-  const bars = strengthBars(view),
+  const bars = strengthBars({ ...view, ships: view.roster }),
     pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
   return (
     <div
@@ -666,6 +712,7 @@ export const BattleScreen = ({
       {!preview && (
         <div
           className="battle__top"
+          data-survivor={bars.own && bars.enemy ? undefined : bars.own ? "player" : bars.enemy ? "enemy" : "none"}
           // the star name's blue-to-red split sits at your share of the two bars' total
           style={{ "--own": pct(bars.own + bars.enemy > 0 ? bars.own / (bars.own + bars.enemy) : 0.5) } as React.CSSProperties}
         >

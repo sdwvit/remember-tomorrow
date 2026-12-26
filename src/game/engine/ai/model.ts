@@ -245,6 +245,7 @@ export type ReachState = {
 
 /** The whole galaxy as the AI sees it. */
 export type Galaxy = {
+  mergers?: import("../mergerHistory").MergerHistory[];
   stars: Star[]; // DAT_005b456c list order
   fleets: Fleet[]; // DAT_005b4694 list order
   races: RaceRow[]; // DAT_00608c80, 9 rows

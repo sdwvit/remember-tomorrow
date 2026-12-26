@@ -2,16 +2,16 @@
   "offsetY": 25,
   "sprites": [
     { "kind": 0, "slug": "riidium", "x": 96, "y": 406, "w": 131, "h": 101, "order": 1 },
-    { "kind": 1, "slug": "plutonium", "x": 186, "y": 460, "w": 134, "h": 102, "order": 6 },
-    { "kind": 2, "slug": "iron", "x": 59, "y": 455, "w": 149, "h": 106, "order": 7 },
-    { "kind": 3, "slug": "organic", "x": 192, "y": 389, "w": 137, "h": 123, "order": 2 },
-    { "kind": 4, "slug": "transfer", "x": 525, "y": 460, "w": 164, "h": 102, "order": 8 },
-    { "kind": 5, "slug": "spaceport", "x": 402, "y": 405, "w": 134, "h": 105, "order": 3 },
-    { "kind": 6, "slug": "laboratory", "x": 500, "y": 393, "w": 146, "h": 114, "order": 4 },
+    { "kind": 1, "slug": "plutonium", "x": 186, "y": 460, "w": 135, "h": 102, "order": 6, "crop": [186, 134] },
+    { "kind": 2, "slug": "iron", "x": 59, "y": 455, "w": 150, "h": 106, "order": 7, "crop": [59, 149] },
+    { "kind": 3, "slug": "organic", "x": 191, "y": 389, "w": 136, "h": 123, "order": 2, "crop": [192, 137] },
+    { "kind": 4, "slug": "transfer", "x": 523, "y": 460, "w": 163, "h": 102, "order": 8, "crop": [525, 164] },
+    { "kind": 5, "slug": "spaceport", "x": 400, "y": 405, "w": 138, "h": 105, "order": 3, "crop": [402, 134] },
+    { "kind": 6, "slug": "laboratory", "x": 498, "y": 393, "w": 146, "h": 114, "order": 4, "crop": [500, 146] },
     { "kind": 7, "slug": "agrarian", "x": 415, "y": 474, "w": 149, "h": 82, "order": 9 },
-    { "kind": 8, "slug": "factory", "x": 308, "y": 468, "w": 128, "h": 93, "order": 10 },
+    { "kind": 8, "slug": "factory", "x": 308, "y": 468, "w": 130, "h": 93, "order": 10, "crop": [308, 128] },
     { "kind": 9, "slug": "orbital", "x": 329, "y": 158, "w": 76, "h": 57, "order": 11 },
-    { "kind": 10, "slug": "academy", "x": 404, "y": 381, "w": 118, "h": 84, "order": 0 },
-    { "kind": 11, "slug": "extra", "x": 315, "y": 411, "w": 113, "h": 94, "order": 5 }
+    { "kind": 10, "slug": "academy", "x": 401, "y": 381, "w": 119, "h": 84, "order": 0, "crop": [404, 118] },
+    { "kind": 11, "slug": "extra", "x": 313, "y": 411, "w": 116, "h": 94, "order": 5, "crop": [315, 113] }
   ]
 }

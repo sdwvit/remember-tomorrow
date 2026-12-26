@@ -1,3 +1,4 @@
+import { recordAid } from "../mergerHistory";
 // 004ac800 run_brief_battle: the automatic (AI against AI) battle at a star, and the seam the interactive battle of 004ad290 goes through.
 // Debug logs (00485670) are dropped. `first` is DAT_005e19a9, the race whose fleet entered the star.
 import { INT32_MIN } from "./nativeInts";
@@ -201,6 +202,9 @@ const announceResult = (
       opponent = null;
     }
     if (opponent !== null) {
+      if (!lost && !survivors.has(opponent)) {
+        recordAid(g, r, opponent);
+      }
       host.scriptEvent(g, `BRIEF BATTLE FINISHED ${r}`, [
         { kind: 2, value: star },
         { kind: 1, value: opponent },

@@ -1,3 +1,4 @@
+import { makeShipDesign, makeShipGroup } from "../../helpers/ships";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -223,6 +224,30 @@ describe("fleetOrder command", () => {
     expect(other.groups).toEqual([]); // emptied: retired
     expect(fleet.star!.fleets).not.toContain(other);
     expect(g.fleets).not.toContain(other);
+  });
+
+  it("boards selected ships, then fills remaining hangars without splitting ships across carriers", () => {
+    const e = createEngine({ scenario: scenario(), seed: 3, ai: true, playerRace: "Humans" });
+    const g = e.debugGalaxy!()!;
+    const carrier = makeShipDesign({ name: "Carrier", sizeIndex: 8, hangarLimit: 15 });
+    const a = makeShipGroup(carrier, { owner: g.player, loaded: 15 });
+    const b = makeShipGroup(carrier, { owner: g.player, loaded: 15 });
+    const design = makeShipDesign({ name: "Scout", refs: 3 });
+    const scouts = Array.from({ length: 3 }, () => makeShipGroup(design, { owner: g.player }));
+    const fleet = createFleet(g, [a, b, ...scouts], g.stars[0]);
+    const cards = () => e.snapshot().fleets.find((f) => f.id === fleet.id)?.cards;
+    expect(cards()?.some((card) => card.canBoard)).toBe(true);
+    expect(e.dispatch({ type: "putIntoHangar", fleetId: fleet.id, designs: ["Scout"], counts: { Scout: 1 } }).ok).toBe(true);
+    expect(a.children).toEqual([scouts[0]]);
+    expect(b.children).toEqual([]);
+    const fill = () => e.dispatch({ type: "fillHangars", fleetId: fleet.id });
+    expect(fill().ok).toBe(true);
+    expect(b.children).toEqual([scouts[1]]);
+    expect(fleet.groups).toEqual([a, b, scouts[2]]);
+    expect([a.loaded, b.loaded]).toEqual([5, 5]);
+    expect(design.refs).toBe(3);
+    expect(cards()?.some((card) => card.canBoard)).toBe(false);
+    expect(fill().ok).toBe(false);
   });
 
   it("destroyShips removes the selected number of ships and their fighters, then retires an emptied fleet", () => {

@@ -1,3 +1,4 @@
+import { recordBreach } from "../mergerHistory";
 // Binds the script VM's engine seam (ScriptEngineState, script.ts) to the AI galaxy: every state method the VM calls (native switch 0044d3a0, ids 1-77 and 80; 78 and 79 do not exist
 // natively) is bound here, split into `world` (galaxy-wide) and `pair` (the race pair state of the diplomacy table, native DAT_00608c80 rows) partials. `unportedEngineState` stays the base
 // so a method added to the interface without a binding throws loudly instead of inventing a value.
@@ -253,6 +254,7 @@ const starFleetBindings = ({ g, env, handles, starIdx, wanted }: ScriptContext):
           env.colonize(g, k, star, to, false);
         }
       });
+      star.presence = new Set(star.slots.map((s) => s.owner));
       if (star.knownBy.has(from)) {
         star.knownBy.add(to);
       }
@@ -263,11 +265,17 @@ const starFleetBindings = ({ g, env, handles, starIdx, wanted }: ScriptContext):
       }
       fleet.owner = to;
       for (const group of fleet.groups) {
-        group.kind = 0x6f;
+        if (to === g.player) {
+          group.kind = 0x6f;
+        }
+        group.target = null;
         group.state = S.Free;
         group.owner = to;
         for (const c of group.children) {
-          c.kind = 0x6f;
+          if (to === g.player) {
+            c.kind = 0x6f;
+          }
+          c.target = null;
           c.state = 0;
           c.owner = to;
         }
@@ -355,9 +363,9 @@ const planetBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
 const designBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
   const { g, env, handles, designOwner } = c;
   return {
-    raceOfShipGroup: (group) => {
+    shipGroupHullSize: (group) => {
       const gr = handles.get<ShipGroup>(group);
-      return gr ? (gr.owner ?? designOwner(gr.design)) : NO_EMPIRE;
+      return gr?.design.sizeIndex ?? -1;
     },
     // native 0x2d walks the global design list (DAT_004e3e68): the PLAYER's designs (owner = DAT_005a9bec) whose hull class equals the argument (-1: every class).
     // Only the ship order dialog uses it (the player picks a class and model to order at a partner's factories); the argument is a hull class, not a race.
@@ -463,14 +471,28 @@ const pairBindings = (g: Galaxy): Partial<ScriptEngineState> => {
     isAtWar: (a, b) => has(g, a, b, "enemies"),
     // id 29 falls through into the proposal clearing of id 37 (verified in 0044d3a0)
     declareWar: (a, b) => {
+      recordBreach(g, a, b);
       setBoth(g, a, b, "knownBy", true);
       setBoth(g, a, b, "enemies", true);
       setBoth(g, a, b, "allies", false);
       setLevel(a, b, 0);
       setBoth(g, a, b, "scientific", false);
     },
-    makePeace: (a, b) => setBoth(g, a, b, "enemies", false),
-    breakAlliance: (a, b) => setBoth(g, a, b, "allies", false),
+    makePeace: (a, b) => {
+      if (g.races[a].enemies.has(b)) {
+        g.mergers?.[a].peace.set(b, g.messages.tick);
+        g.mergers?.[b].peace.set(a, g.messages.tick);
+      }
+      setBoth(g, a, b, "enemies", false);
+    },
+    breakAlliance: (a, b) => {
+      if (g.races[a].allies.has(b)) {
+        recordBreach(g, a, b);
+      }
+      g.mergers?.[a].allies.delete(b);
+      g.mergers?.[b].allies.delete(a);
+      setBoth(g, a, b, "allies", false);
+    },
     makeAlliance: (a, b) => {
       setBoth(g, a, b, "knownBy", true);
       setBoth(g, a, b, "allies", true);

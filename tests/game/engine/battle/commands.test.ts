@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formationOffsets } from "../../../../src/game/engine/battle/formation";
 import { createBattleSession } from "../../../../src/game/engine/battle/session";
+import { wrapDist } from "../../../../src/game/engine/battle/ship";
 import { TURN_RADIUS } from "../../../../src/game/engine/battle/sim";
 import type { BattleSides, SideEntry } from "../../../../src/game/engine/battle/sides";
 import type { BattleFormation, BattleSession } from "../../../../src/game/engine/battle/types";
@@ -66,7 +67,7 @@ const seeded = () => {
   };
 };
 
-const make = (deployment: boolean, mounts: WeaponMount[] = []): BattleSession => {
+const make = (deployment: boolean, mounts: WeaponMount[] = [], enemies = 1): BattleSession => {
   const carrier = entry(6, "Carrier", 1);
   carrier.group.children = [makeShipGroup(design("Fighter", 80), { count: 2 })];
   const sides: BattleSides = {
@@ -76,7 +77,7 @@ const make = (deployment: boolean, mounts: WeaponMount[] = []): BattleSession =>
       entry(6, "Cruiser", 1, 20, mounts),
       entry(6, "Cruiser", 1, 60),
     ],
-    enemy: [entry(2, "Raider", 1, 30, mounts)],
+    enemy: Array.from({ length: enemies }, () => entry(2, "Raider", 1, 30, mounts)),
   };
   return createBattleSession({
     starName: "Sol",
@@ -308,6 +309,25 @@ describe("orders", () => {
       .map((x) => x.speed);
     expect(after[1]).toBeGreaterThan(after[0]);
   });
+  it("acting independently abandons queued movement and a distant target to attack the closest enemy", () => {
+    const s = make(false, [{ ...rocket, range: 10 }], 2);
+    const id = idOf(s, "Cruiser");
+    const cruiser = () => s.view().ships.find((x) => x.id === id)!;
+    const enemies = s.view().ships.filter((x) => x.name === "Raider");
+    const distance = (p: typeof enemies[number]) => wrapDist(cruiser().pos, p.pos);
+    const [near, far] = enemies.sort((a, b) => distance(a) - distance(b));
+    s.command({ type: "move", ships: [id], to: { x: 300, y: 200 } });
+    s.command({ type: "attack", ships: [id], target: far.id, push: true });
+    s.step(1);
+    expect(cruiser().targetId).toBe(far.id);
+    s.command({ type: "continueStraight", ships: [id] });
+    expect(cruiser().continueStraight).toBe(true);
+    s.command({ type: "autonomy", ships: [id], mode: "independent" });
+    s.step(1);
+    expect(cruiser().continueStraight).toBe(false);
+    expect(cruiser()).toMatchObject({ targetId: near.id, action: "attacking", order: "none", destination: null });
+    expect(cruiser().speed).toBeGreaterThan(0);
+  });
   it.each(["wait", "hold"] as const)("independent ships pursue distant enemies after %s", (type) => {
     const s = make(false, [{ ...rocket, range: 10 }]);
     const id = idOf(s, "Cruiser");
@@ -379,10 +399,55 @@ describe("orders", () => {
 describe("order queue", () => {
   const posOf = (s: BattleSession, id: number) => s.view().ships.find((x) => x.id === id)!;
   const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < 3;
+  it("flies to the clicked copy past the nearer waypoint and repeats in the same direction", () => {
+    const s = make(false);
+    const c = idOf(s, "Cruiser", 1);
+    const start = posOf(s, c).pos;
+    const to = { x: start.x + 500, y: start.y };
+    s.command({ type: "move", ships: [c], to, origins: { [c]: start } });
+    s.command({ type: "continueStraight", ships: [c] });
+    expect(posOf(s, c).moveDelta?.x).toBe(500);
+    for (let i = 0; i < 1500 && posOf(s, c).moveDelta!.x <= 500; i++) {
+      s.step(1);
+    }
+    expect(posOf(s, c).moveDelta?.x).toBeGreaterThan(500);
+    expect(near(posOf(s, c).pos, { ...to, x: to.x % s.view().arena.width })).toBe(true);
+  });
+  it("repeats the original displacement only after arrival and stays enabled through hold", () => {
+    const s = make(false);
+    const c = idOf(s, "Cruiser", 1);
+    const start = posOf(s, c).pos;
+    const point = (n: number) => ({ x: start.x + 100 * n, y: start.y + 20 * n });
+    s.command({ type: "move", ships: [c], to: point(1) });
+    s.step(2);
+    s.command({ type: "continueStraight", ships: [c] });
+    expect(posOf(s, c)).toMatchObject({ destination: point(1), continueStraight: true });
+    for (const n of [2, 3]) {
+      for (let i = 0; i < 400 && posOf(s, c).destination?.x !== point(n).x; i++) {
+        s.step(1);
+      }
+      expect(posOf(s, c)).toMatchObject({ destination: point(n), action: "moving" });
+    }
+    s.command({ type: "hold", ships: [c] });
+    expect(posOf(s, c)).toMatchObject({ order: "hold", continueStraight: true });
+  });
+  it("applies S to future moves and synchronizes mixed selections", () => {
+    const s = make(false);
+    const ships = [idOf(s, "Cruiser"), idOf(s, "Cruiser", 1)];
+    s.command({ type: "continueStraight", ships: [ships[0]] });
+    s.command({ type: "continueStraight", ships });
+    s.command({ type: "matchSpeed", ships });
+    s.command({ type: "move", ships, to: { x: 400, y: 200 } });
+    expect(ships.map((id) => posOf(s, id).continueStraight)).toEqual([true, true]);
+    expect(ships.map((id) => posOf(s, id).autonomy)).toEqual(["on-command", "on-command"]);
+    s.command({ type: "continueStraight", ships });
+    expect(ships.map((id) => posOf(s, id).continueStraight)).toEqual([false, false]);
+  });
   it("a pushed move goes first, then the ship resumes the order it had", () => {
     const s = make(false);
     const c = idOf(s, "Cruiser", 1);
     s.command({ type: "move", ships: [c], to: { x: 700, y: 300 } });
+    s.command({ type: "continueStraight", ships: [c] });
     s.command({ type: "move", ships: [c], to: { x: 300, y: 500 }, push: true });
     let reached = false;
     for (let i = 0; i < 400 && !reached; i++) {
@@ -390,7 +455,9 @@ describe("order queue", () => {
       reached = near(posOf(s, c).pos, { x: 300, y: 500 });
     }
     expect(reached).toBe(true);
-    expect(posOf(s, c).order).toBe("move"); // back on the first move
+    expect(posOf(s, c).continueStraight).toBe(true);
+    s.command({ type: "continueStraight", ships: [c] });
+    expect(posOf(s, c).continueStraight).toBe(false);
     reached = false; // then it gets to the first move's point (after which it may go off to fight by itself)
     for (let i = 0; i < 400 && !reached; i++) {
       s.step(1);

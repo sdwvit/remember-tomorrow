@@ -43,6 +43,7 @@ export type Command =
   | { type: "setSeparateColonyFleets"; on: boolean } // the "Separate Colonist ships on creation" setting: every new player ship with colony modules starts its own fleet
   | { type: "checkContacts" } // run the first-contact rule (planet or fleet in a shared star); also runs once at engine creation
   | { type: "meetRace"; race: string }
+  | { type: "proposeMerger"; race: string; terms: import("./mergers").Terms }
   | { type: "proposeAlliance"; race: string }
   | { type: "breakAgreement"; race: string }
   | { type: "stopJointResearch"; race: string }
@@ -96,6 +97,8 @@ export type Command =
   // "Fleet formation" > "Split fleet" (native 004a6b30): the ships of the named designs leave the player's fleet for a new fleet at the same star; the rest stays. Both parts must be non-empty.
   | { type: "splitFleet"; fleetId: number; designs: string[]; counts?: Record<string, number> }
   // "Fleet formation" > "Destroy" (native 004a5f70): destroy the selected ships and their attached fighters; retire an emptied fleet.
+  | { type: "fillHangars"; fleetId: number }
+  | { type: "putIntoHangar"; fleetId: number; designs: string[]; counts?: Record<string, number> }
   | { type: "destroyShips"; fleetId: number; designs: string[]; counts?: Record<string, number> }
   // "Fleet formation" > "Transfer to another fleet": the ships of the named designs join another player fleet at the same star; an emptied fleet is retired.
   | {
@@ -220,6 +223,7 @@ export type FleetIcon = "small" | "warship" | "capital";
 export type FleetCard = {
   hp: number;
   maxHp: number;
+  canBoard?: boolean;
   hangar?: { hullClass: string; count: number }[];
 } & Pick<
   FleetView,

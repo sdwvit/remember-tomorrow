@@ -81,7 +81,7 @@ export function createMemoryState(
     queuedItemCount: () => 0,
     hasFleetAtStar: () => false,
     fleetAttackPercent: () => 0,
-    raceOfShipGroup: () => 0,
+    shipGroupHullSize: () => 0,
     raceOfDesign: () => 0,
     hasPresenceAt: () => false,
     nameOf: () => "",

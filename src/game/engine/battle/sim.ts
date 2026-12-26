@@ -49,7 +49,7 @@ const WEAVE_TICKS = Math.round(60 / TUNED_TICK_SHARE);
 const BOLT_OVERSHOOT = 0.25;
 
 export type ShipOrder =
-  | { kind: "move"; to: Vec2 }
+  | { kind: "move"; to: Vec2; vector: Vec2; remaining?: Vec2 }
   | { kind: "attack"; target: ShipId }
   | { kind: "escort"; target: ShipId }
   /** Stay put but keep fighting: turn on the spot to the target and fire (NOT NATIVE: the native has no such order). */
@@ -291,6 +291,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   let nextSounds: BattleSound[] = [];
   /** Laser impacts on rockets (004720f0 missile branch), made by 00471f50 with a 1-frame delay: applied at the start of the next tick, before anything moves. */
   let rocketImpacts: { rocket: Flight; at: Vec2 }[] = [];
+  const wrecks = new Map<number, { ship: BattleShip; speed: number }>();
   const typeOf = (s: SimShip): number => s.typeNo ?? 0;
   const tally = new Map(ships.map((s) => [s.ship.id, newTally()]));
   const tallyOf = (s: SimShip): ShipTally => tally.get(s.ship.id)!;
@@ -300,6 +301,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     const shieldBefore = Math.max(0, target.ship.shield),
       poolBefore = Math.max(0, target.pool),
       wasAlive = alive(target);
+    const speed = target.ship.speed;
     const shielded = applyDamage(target, damage);
     const toShield = Math.min(shieldBefore, damage),
       toHull = Math.min(poolBefore, Math.max(0, damage - shieldBefore)),
@@ -332,7 +334,10 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
           }
         : { id: nextEffect++, kind: rocket ? 0 : 1, pos: { ...at }, age: 1, half: rocket ? 10 : 5 },
     );
-    if (!alive(target)) {
+    if (wasAlive && !alive(target)) {
+      if (speed > 0) {
+        wrecks.set(nextEffect, { ship: target.ship, speed });
+      }
       // 0047a4e0 -> 0047a050: the ship's explosion plays sample rand % 7 + 7 (width under 201) or rand % 6 + 3, of the table 0045d6f0 fills
       // (3 expl, 4..13 expl0..expl9); 0047a330 plays it at the explosion's place
       const n = widthOf(t) < 201 ? (rng() % 7) + 7 : (rng() % 6) + 3;
@@ -428,8 +433,8 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     s.ship.pos = wrap ? wrapPos(p) : p;
   };
   const ARRIVE_EPS = 1e-6;
-  const moveToward = (s: SimShip, to: Vec2, stopAt: number): void => {
-    const d = dist(s.ship.pos, to);
+  const moveToward = (s: SimShip, to: Vec2, stopAt: number, direction = delta(s.ship.pos, to)): void => {
+    const d = Math.hypot(direction.x, direction.y);
     if (d <= stopAt + ARRIVE_EPS) {
       // within rounding of the stop distance: arrived (a step of d - stopAt there is ~1e-15, never quite 0, and the ship would hang)
       s.ship.speed = 0;
@@ -437,7 +442,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     }
     const maxSpeed = maxSpeedOf(s);
     const step = Math.min(maxSpeed, d - stopAt);
-    advance(s, turnOf(s, delta(s.ship.pos, to), step), step, true);
+    advance(s, turnOf(s, direction, step), step, true);
     s.ship.speed = step;
     place(s);
   };
@@ -471,7 +476,19 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     s.ship.destination = null;
     s.ship.attackId = s.order?.kind === "attack" ? s.order.target : null; // chooseTarget has dropped a dead target's order
     if (order?.kind === "move") {
-      moveToward(s, order.to, 2);
+      const before = s.ship.pos;
+      let remaining = order.remaining ?? delta(before, order.to);
+      // Extend from the exact waypoint, avoiding drift from the arrival tolerance.
+      if (s.ship.continueStraight && Math.hypot(remaining.x, remaining.y) <= 2 + ARRIVE_EPS && Math.hypot(order.vector.x, order.vector.y) > 2) {
+        order.to = wrapPos({ x: order.to.x + order.vector.x, y: order.to.y + order.vector.y });
+        remaining = { x: remaining.x + order.vector.x, y: remaining.y + order.vector.y };
+      }
+      moveToward(s, order.to, 2, remaining);
+      if (order.remaining) {
+        // Subtract only the step flown, even when the ship crossed a seam.
+        const flown = delta(before, s.ship.pos);
+        order.remaining = { x: remaining.x - flown.x, y: remaining.y - flown.y };
+      }
       s.ship.action = "moving";
       s.ship.destination = order.to;
       if (s.ship.speed === 0) {
@@ -1288,6 +1305,21 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     });
     effects = effects.filter((e) => {
       e.age += NATIVE_FRAMES_PER_TICK;
+      // Coast along the last heading, easing to rest over the first 0.4 seconds.
+      const wreck = wrecks.get(e.id);
+      if (wreck) {
+        const remaining = 1 - (e.age - 1 - NATIVE_FRAMES_PER_TICK) / (0.4 * NATIVE_FPS);
+        if (remaining > 0) {
+          const { ship, speed } = wreck;
+          ship.pos = wrapPos({
+            x: ship.pos.x + Math.cos(ship.facing) * speed * remaining,
+            y: ship.pos.y + Math.sin(ship.facing) * speed * remaining,
+          });
+          e.pos = ship.pos;
+        } else {
+          wrecks.delete(e.id);
+        }
+      }
       return e.age < EFFECT_FRAMES[e.kind];
     });
     placeAll();

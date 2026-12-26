@@ -209,16 +209,30 @@
 .battle__top {
   transition: --own 0.4s ease-out;
 }
-/* the star name: blue (yours) to red (the opponent's), blending where your share of the bars' total ends */
+/* The gray divider marks your share of the combined bars. */
 .battle__star-name {
+  --divider-start: clamp(2px, var(--own, 50%) - 1px, 100% - 4px);
   background: linear-gradient(
     90deg,
-    #5b95ec calc(var(--own, 50%) - 12%),
-    #e0605a calc(var(--own, 50%) + 12%)
+    #5b95ec var(--divider-start),
+    #888888 var(--divider-start) calc(var(--divider-start) + 2px),
+    #e0605a calc(var(--divider-start) + 2px)
   );
   -webkit-background-clip: text;
   background-clip: text;
   --color: transparent;
+}
+.battle__top[data-survivor="player"] .battle__star-name {
+  background-image: none;
+  background-color: #5b95ec;
+}
+.battle__top[data-survivor="enemy"] .battle__star-name {
+  background-image: none;
+  background-color: #e0605a;
+}
+.battle__top[data-survivor="none"] .battle__star-name {
+  background-image: none;
+  background-color: #888888;
 }
 /* the selected ships of a side, from the bar's left end */
 .battle__bar-sel {

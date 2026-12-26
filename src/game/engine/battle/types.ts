@@ -33,6 +33,8 @@ export type BattleShip = {
   weapons?: { name: string; count: number }[];
   /** The reach of each of its weapons in field units from its centre (range * fieldScale + radius, as sim fire measures it), distinct, short to long. Absent = no weapons. */
   ranges?: number[];
+  /** Detection radius in arena units. */
+  scannerRange?: number;
   /** This ship can leave the battle by the retreat link. */
   canRetreat?: boolean;
   pos: Vec2;
@@ -50,6 +52,9 @@ export type BattleShip = {
   action: "idle" | "moving" | "attacking" | "retreating" | "destroyed";
   /** Where a move order leads, null when there is none. */
   destination: Vec2 | null;
+  /** Remaining displacement to the clicked copy of the destination. */
+  moveDelta?: Vec2;
+  continueStraight?: boolean;
   /** The enemy ship an attack order points at (the screen's red dashed order line), absent or null when there is none. */
   attackId?: ShipId | null;
   /** Fighters launched from a carrier: the carrier's id. */
@@ -210,7 +215,8 @@ export type BattleView = {
 export type BattleCommand =
   | { type: "select"; ships: ShipId[] }
   /** `push`: on top of each ship's orders (it goes there first, then resumes what it was doing) instead of replacing them. */
-  | { type: "move"; ships: ShipId[]; to: Vec2; push?: boolean }
+  | { type: "move"; ships: ShipId[]; to: Vec2; origins?: Partial<Record<ShipId, Vec2>>; push?: boolean }
+  | { type: "continueStraight"; ships: ShipId[] }
   /** `push` as for move: attack this ship first, then resume the earlier orders. */
   | { type: "attack"; ships: ShipId[]; target: ShipId; push?: boolean }
   /** Stop where it is but keep fighting: turn on the spot to the nearest enemy and fire at it; the next order lifts it (NOT NATIVE). */

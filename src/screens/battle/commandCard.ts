@@ -41,6 +41,11 @@ const FORMATIONS: [BattleFormation, string][] = [
   ["tripleHammer", "Triple hammer"],
 ];
 type Ship = BattleView["ships"][number];
+export const pinTarget = (view: BattleView) =>
+  view.selected.length === 1
+    ? view.ships.find((s) => s.id === view.selected[0] && !s.docked && !s.retreated && s.action !== "destroyed")
+    : undefined;
+
 /** Each autonomy mode's label and the one the key switches to. */
 const AUTONOMY_MODES: Record<NonNullable<Ship["autonomy"]>, [string, NonNullable<Ship["autonomy"]>]> = {
   independent: ["Act independently", "on-command"],
@@ -123,6 +128,10 @@ export const commandCard = (o: {
   page: CardPage;
   setPage: (p: CardPage) => void;
   creating: boolean;
+  pinned: boolean;
+  togglePin: () => void;
+  healthBars: boolean;
+  toggleHealthBars: () => void;
   setCreating: (c: boolean) => void;
   speed: number;
   setSpeed: (f: (typeof SPEED_KEYS)[number]) => void;
@@ -145,7 +154,7 @@ export const commandCard = (o: {
     const [f, label] = FORMATIONS[i];
     return cmd(label, { type: "formation", ships: sel, formation: f });
   };
-  const card: Card = {};
+  const card: Card = { F: { label: "Health bars", selected: o.healthBars, run: o.toggleHealthBars } };
   // number row: the speeds, then groups 4..10 (0 = 10); Create group (G) arms them to store the selection
   SPEED_KEYS.forEach((f, i) => {
     card[`${i + 1}`] = { label: `x${f}`, run: () => o.setSpeed(f), selected: o.speed === f };
@@ -232,6 +241,15 @@ export const commandCard = (o: {
     { type: "autonomy", ships: sel, mode: aNext },
     "Select your ships to set how they act",
   );
+  const onField = view.ships.filter((x) => selectedIds.has(x.id) && !x.docked);
+  card.S = {
+    label: "Keep straight",
+    about: "Switch to Act on command and repeat each move in a straight line. Press S again to stop repeating.",
+    hint: "Select your ships on the battlefield",
+    disabled: !onField.length,
+    selected: onField.length > 0 && onField.every((x) => x.continueStraight),
+    run: () => send({ type: "continueStraight", ships: onField.map((x) => x.id) }),
+  };
   const [mLabel, mNext] = MISSILE_MODES[first?.missiles ?? "allow"];
   card.D = toggle(
     mLabel,
@@ -242,6 +260,13 @@ export const commandCard = (o: {
   card.Z = cmd("Select all", { type: "selectKind", kind: "all" }, false);
   card.X = cmd("Select all small", { type: "selectKind", kind: "fighters" }, false);
   card.C = cmd("Select all large", { type: "selectKind", kind: "large" }, false);
+  card.V = {
+    label: "Pin camera",
+    hint: "Select exactly one ship on the battlefield",
+    disabled: !pinTarget(view),
+    selected: o.pinned,
+    run: o.togglePin,
+  };
   card.G = { label: "Create group", run: () => o.setCreating(!o.creating), selected: o.creating, disabled: none };
   card.H = { label: "Group orders", run: () => o.setPage("group"), disabled: sel.length < 2 };
   return card;

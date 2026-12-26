@@ -1,3 +1,4 @@
+import { initMergers } from "./mergers";
 export type * from "./types";
 import { intersects } from "./ai/empireSet";
 import { partnerBonus } from "./scientificExchange";
@@ -12,7 +13,7 @@ import { INCOME_WINDOW_MONTHS, type EconPlanet, type TickOutTables } from "./eco
 import { repairShips } from "./economy/repairs";
 import { localFleetUpkeep } from "./economy/fleetUpkeep";
 import { StepTable } from "./ai/step";
-import { applyBars, barsFromScientists, DEFAULT_WEIGHT, DISCIPLINES, isApplied } from "./research";
+import { applyBars, barsFromScientists, DEFAULT_WEIGHT, DISCIPLINES, isApplied, stopFinishedResearch, TECH_TREE } from "./research";
 import { genExtraPlanet } from "./economy/extraPlanets";
 import { Diplomacy } from "./diplomacy";
 import { buildScenarioEconomy, localEmpireOf } from "./economy/scenarioEconomy";
@@ -60,7 +61,8 @@ function initResearch(r: ResearchView): ResearchView {
     }
   }
   out.scientistsTotal ??= out.share > 0 ? Math.round(core / out.share) : core;
-  const openApplied = Object.entries(out.techs).filter(([id, t]) => t.open && isApplied(id)).length;
+  stopFinishedResearch(out, TECH_TREE);
+  const openApplied = Object.entries(out.techs).filter(([id, t]) => t.open && t.weight > 0 && isApplied(id)).length;
   out.startShare = openApplied > 0 ? 1 / openApplied : 0;
   applyBars(
     out,
@@ -380,6 +382,10 @@ export function createEngine(init: EngineInit): Engine {
   });
   if (init.ai && econ) {
     finishShip = startAi(ctx, galaxy, R && { vm: R.vm, battle: R.battle, battleQueue: R.battleQueue });
+  }
+  if (!galaxy.mergers && galaxy.planets.length) {
+    const originalOwners = planets.map(p => EMPIRE_RACES.indexOf(scn.stars[p.starId].planets[stars[p.starId].planetIds.indexOf(p.id)]?.owner ?? ""));
+    initMergers(ctx, originalOwners);
   }
   // (later steps move fleets, races and diplomacy onto ctx.galaxy; ctx.aiGalaxy is the same object once the AI runs)
   if (!R) {

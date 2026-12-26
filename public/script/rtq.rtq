@@ -530,7 +530,7 @@ header 86 8 11 39 31;
     i_4 = FALSE;
     for#1 (iT = 1; !(iT > length(list3)); { iT += 1; }) {
       i_2 = get(list3, iT);
-      i_3 = raceOfShipGroup(i_2);
+      i_3 = shipGroupHullSize(i_2);
       if ((i_3 > 4) && (i_3 < 9)) {
         i_4 = TRUE;
       } else { }
@@ -552,8 +552,8 @@ header 86 8 11 39 31;
       phrase8();
       for#1 (i_2 = 1; !(i_2 > length(list3)); { i_2 += 1; }) {
         i_4 = get(list3, i_2);
-        i_5 = raceOfShipGroup(i_4);
-        if ((i_5 > 4) && (i_5 < 9)) {
+        i_5 = shipGroupHullSize(i_4);
+        if ((i_5 > 3) && (i_5 < 9)) {
           removeShipGroup(i_3, i_4, TRUE);
         } else { }
       }
@@ -1361,25 +1361,7 @@ header 86 8 11 39 31;
   }
 
   #114 rule DecideOnMergeDialog[256]() {
-    if (!(this.Relations > 6)) {
-      say("there_has_been");
-      showDialog();
-      with (this) call DecreaseRelationsMin(1);
-      with (this) call DecreaseRelationsMin(1);
-    } else {
-      iT = ((this.Relations - 6) * (this.Relations - 6));
-      if (weightedChoice#19(block(20, iT), (pattern "T"() + 12)) == 1) {
-        say("our_peoples_have");
-        showDialog();
-        with (this) call DecreaseRelationsMin(5);
-      } else {
-        say("yes_the_time");
-        showDialog();
-        reassignRace(this.raceID, o1.raceID);
-        emit pattern(("KILLED RACE " ++ this.raceID));
-        return;
-      }
-    }
+    return;
   }
 
   #115 rule Diplomat() {
@@ -1439,9 +1421,6 @@ header 86 8 11 39 31;
       }
       case 6: {
         with (this) call DecideOnOtherHostileDialog();
-      }
-      case 7: {
-        with (this) call DecideOnMergeDialog();
       }
       case 8: {
         with (this) call DecideOnAllianceDialog();
@@ -1789,7 +1768,7 @@ header 86 8 11 39 31;
       }
       case 3: {
         if (block(pushThis(this), call SolveOnPeaceConditionsPhrase(), popThis()) == TRUE) {
-          with (o1) call PerformCapitalShipsTransfer(this);
+          with (this) call PerformCapitalShipsTransfer(this);
           forbidHeavyShips(this.raceID);
           on#-60 ((pattern "T"() + 1200), 0) allowHeavyShips(this.raceID);
         } else { }

@@ -1,3 +1,6 @@
+import { raceOfScript } from "../views/dialogView";
+import { trackTreaties } from "../mergerHistory";
+import { aiMergers } from "../mergers";
 import type { Command, CommandResult, Effect } from "../types";
 import type { EngineCtx } from "../context";
 import type { StepCtx } from "../ai/step";
@@ -62,6 +65,13 @@ export function advance(ctx: EngineCtx, cmd: Advance): CommandResult {
       economyRan = true;
     }
     unlocked.push(...runResearch(ctx, speed));
+    for (const p of ctx.galaxy.planets) {
+      if (p.integration && (p.integration.owner !== p.owner || ctx.tick >= p.integration.until)) {
+        delete p.integration;
+      }
+    }
+    trackTreaties(ctx.galaxy, ctx.tick);
+    aiMergers(ctx);
     if (stopsClock(ctx)) {
       break;
     }
@@ -132,7 +142,17 @@ export function answerDialog(ctx: EngineCtx, cmd: Extract<Command, { type: "answ
   if (open.waitForChoice && !open.options.some((o) => o.value === cmd.choice)) {
     return fail(ctx, "invalid-command", "not one of the options");
   }
+  const speaker = raceOfScript(open.speaker);
+  const selected = open.options.find((o) => o.value === cmd.choice);
+  if (
+    speaker !== null &&
+    selected &&
+    ["end_the_allied", "break_the_military", "stop_joint_scientific"].includes(selected.label)
+  ) {
+    ctx.galaxy.mergers?.[ctx.galaxy.player].broken.add(speaker);
+  }
   ctx.aiScript!.answerDialog!(cmd.choice);
+  trackTreaties(ctx.galaxy, ctx.tick);
   return accepted(ctx, cmd, "dialog");
 }
 

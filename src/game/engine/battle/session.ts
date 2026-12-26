@@ -90,6 +90,7 @@ const spawnShips = (
       const combat = { ...stored, shieldReload: stored.shieldReload ?? entry.design.shieldReload ?? 0 };
       const radius = radiusOf(entry.design.sizeIndex, scale);
       ship.radius = radius; // the screen draws the sprite from the same number
+      ship.scannerRange = (entry.design.scannerRange ?? 0x200) * scale; // base detection for older designs
       ship.ranges = [...new Set(combat.mounts.map((m) => m.range * scale + radius))].sort((a, b) => a - b); // the screen's range rings
       ships.push({
         ship,
@@ -283,8 +284,9 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     tick,
     arena: { ...ARENA },
     starName: setup.starName,
-    ships: simShips.map(({ ship, health, typeNo }) => ({
+    ships: simShips.map(({ ship, health, typeNo, order }) => ({
       ...ship,
+      moveDelta: order?.kind === "move" ? order.remaining : undefined,
       pos: { ...ship.pos },
       typeNo,
       shipCount: ship.action === "destroyed" ? 0 : shipsIn(ship.hp, health),
@@ -338,21 +340,30 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   /** Gives a ship an order: replacing its orders, or with `push` on top of them (the order it had waits first in its queue). */
   const give = (s: SimShip, order: Exclude<ShipOrder, null>, push: boolean): void => {
     if (push && s.order) {
+      // After the detour, approach the old waypoint from the new position.
+      if (s.order.kind === "move") {
+        delete s.order.remaining;
+      }
       s.queue = [s.order, ...(s.queue ?? [])];
     } else if (!push) {
       s.queue = undefined;
     }
     s.order = { ...order };
   };
+  const moveOrder = (s: SimShip, point: Vec2, origin?: Vec2): Exclude<ShipOrder, null> => {
+    const to = wrapPos(point);
+    const remaining = origin && { x: point.x - origin.x, y: point.y - origin.y };
+    return { kind: "move", to, vector: remaining ?? delta(s.ship.pos, to), remaining };
+  };
   /** During deployment a move places the ship at once; during the fight it is an order. A plain move replaces the ship's orders;
    * `push` puts it on top: the ship goes there first, then carries on with the order it had (and the rest of its queue). */
-  const move = (ids: ShipId[], to: Vec2, push: boolean): void => {
+  const move = ({ ships: ids, to, push = false, origins }: Extract<BattleCommand, { type: "move" }>): void => {
     const group = mine(ids);
     for (const s of group) {
       if (deployment) {
         s.ship.pos = inZone(to);
       } else {
-        give(s, { kind: "move", to: wrapPos(to) }, push);
+        give(s, moveOrder(s, to, origins?.[s.ship.id]), push);
       }
     }
     if (deployment) {
@@ -384,7 +395,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       if (deployment) {
         s.ship.pos = inZone(slot);
       } else {
-        s.order = { kind: "move", to: wrapPos(slot) };
+        s.order = moveOrder(s, slot);
         s.queue = undefined;
       }
     });
@@ -493,7 +504,18 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         }
         return;
       case "move":
-        return move(cmd.ships, cmd.to, cmd.push === true);
+        return move(cmd);
+      case "continueStraight": {
+        const group = mine(cmd.ships).filter((s) => !s.ship.docked);
+        const enabled = !group.every((s) => s.ship.continueStraight);
+        for (const s of group) {
+          s.ship.continueStraight = enabled;
+          if (enabled) {
+            s.ship.autonomy = "on-command";
+          }
+        }
+        return;
+      }
       case "attack":
         for (const s of mine(cmd.ships)) {
           give(s, { kind: "attack", target: cmd.target }, cmd.push === true);
@@ -523,10 +545,11 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         for (const s of mine(cmd.ships)) {
           s.ship.autonomy = cmd.mode;
           if (cmd.mode === "independent") {
-            s.queue = s.queue?.filter((o) => o.kind !== "wait" && o.kind !== "hold");
-            if (s.order?.kind === "wait" || s.order?.kind === "hold") {
-              s.order = s.queue?.shift() ?? null;
-            }
+            s.ship.continueStraight = false;
+            // Let chooseTarget find the nearest opponent immediately, bypassing its target cache.
+            s.order = null;
+            s.queue = undefined;
+            s.ship.targetId = null;
           }
         }
         return;

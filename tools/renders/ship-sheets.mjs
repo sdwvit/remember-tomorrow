@@ -1,4 +1,4 @@
-// Pack an ordered turntable into the S9844 and S9888 battle sheet layouts.
+// Pack an ordered turntable into battle sheets at each supported resolution.
 import sharp from "sharp";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,8 +20,11 @@ for (const [i, m] of metadata.entries()) {
     throw Error(`${files[i]}: expected a matching frame size and alpha channel`);
 }
 mkdirSync(output, { recursive: true });
-for (const suffix of ["44", "88"]) {
-  const { w, h, cols } = sets["S98" + suffix];
+const layouts = { 44: sets.S9844, 88: sets.S9888 };
+if (metadata[0].width >= 800 && metadata[0].height >= 600) {
+  layouts["01"] = { w: 800, h: 600, cols: sets.S9844.cols };
+}
+for (const [suffix, { w, h, cols }] of Object.entries(layouts)) {
   const tiles = [];
   for (const [i, image] of images.entries()) {
     const input = await image.clone().resize(w, h, { fit: "contain", background: "#00000000" }).png().toBuffer();

@@ -18,7 +18,7 @@ import {
   WEAPON_ROCKET,
   type EquipItem,
 } from "./equip";
-import type { BodyData } from "./bodyTable";
+import { isStationaryHull, type BodyData } from "./bodyTable";
 import type { WeaponTraits } from "./designFlags";
 
 const trunc = Math.trunc;
@@ -356,6 +356,9 @@ const ofClass = (env: DesignEnv, cls: number): EquipItem[] => env.items.filter((
 
 /** 00404d90 (body, race, limit): the engine with the best output per cell whose size does not exceed limit. */
 export const pickEngine = (env: DesignEnv, body: BodyData, race: number, limit: number): EquipItem | null => {
+  if (isStationaryHull(body.typeNo)) {
+    return null;
+  }
   let best: EquipItem | null = null;
   let bestRatio = 0;
   for (const it of ofClass(env, EQUIP_ENGINE)) {
@@ -373,6 +376,9 @@ export const pickEngine = (env: DesignEnv, body: BodyData, race: number, limit: 
 
 /** 00404ff0 (count, body, race): the fuel special (kind 2) with the best capacity * fit count per power use. */
 export const pickFuel = (env: DesignEnv, count: number, body: BodyData, race: number): EquipItem | null => {
+  if (isStationaryHull(body.typeNo)) {
+    return null;
+  }
   let best: EquipItem | null = null;
   let bestV = 0;
   for (const it of ofClass(env, EQUIP_SPECIAL)) {

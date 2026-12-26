@@ -505,7 +505,7 @@ export const game = {
   },
   // Diplomacy: the engine owns the relations (snapshot.diplomacy); a refusal comes back as an error whose message is the reason.
   diplomacyClear: () => useGame.setState({ diplomacyReply: null }), // a new audience starts with the empire's opening line again
-  diplomacyCommand: (c: Extract<Command, { type: "proposeAlliance" | "breakAgreement" | "stopJointResearch" }>) => {
+  diplomacyCommand: (c: Extract<Command, { type: "proposeMerger" | "proposeAlliance" | "breakAgreement" | "stopJointResearch" }>) => {
     const r = host.dispatch(c);
     if (!r) {
       return;

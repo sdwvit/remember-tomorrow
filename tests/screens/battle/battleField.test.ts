@@ -2,12 +2,14 @@ import { hpBarLayout, livePings, pingOf, PING_MS, strength, strengthBars } from 
 import { bodyOf, radiusOf, setFor } from "../../../src/screens/battle/hullSprites";
 import { describe, expect, it } from "vitest";
 import {
+  radarView,
   drawField,
   drawMinimap,
   minimapToWorld,
   minimapScale,
   homeCam,
   orderForClick,
+  orderForArmedClick,
   rightClick,
   projection,
   shipAt,
@@ -26,6 +28,23 @@ import type { BattleView } from "../../../src/game/engine/battle/types";
 
 const view = (): BattleView => stubBattle().view();
 const pr = (v: BattleView, w = 1000, h = 600) => projection(homeCam(v.arena), w, h, v.arena);
+
+it("shows small enemies only within a live friendly scanner, including across the seam", () => {
+  const v = view();
+  const [first, scout, shuttle, large] = v.ships;
+  first.scannerRange = 20;
+  scout.scannerRange = 100;
+  scout.pos = { x: 0, y: 200 };
+  shuttle.typeNo = 3;
+  v.selected = [shuttle.id];
+  expect(radarView(v).ships).toContain(shuttle);
+  scout.pos.x = 1;
+  expect(radarView(v).ships).toEqual([first, scout, large]);
+  expect(radarView(v).selected).toEqual([]);
+  scout.pos.x = 0;
+  scout.docked = true;
+  expect(radarView(v).ships).not.toContain(shuttle);
+});
 
 describe("battle field camera and picking (the star map camera)", () => {
   it("world -> screen -> world round-trips, and zoom keeps the point under the cursor", () => {
@@ -173,6 +192,28 @@ describe("battle field camera and picking (the star map camera)", () => {
     expect(shipsInBox(v, p, c.sx, c.sy, d.sx, d.sy)).toEqual([1]);
   });
 
+  it("adds a gold arrowhead at the move destination only for Keep straight", () => {
+    const v = view(), p = pr(v);
+    const destination = { x: 300, y: 200 };
+    const { sx, sy } = toScreen(p, destination.x, destination.y);
+    const render = (continueStraight: boolean) => {
+      const ship = { ...v.ships[0], destination, continueStraight };
+      const points: number[][] = [];
+      const record = (x: number, y: number) => {
+        if (ctx.fillStyle === "#d8c068") {
+          points.push([x, y]);
+        }
+      };
+      const ctx = new Proxy({ moveTo: record, lineTo: record }, {
+        get: (target, key) => Reflect.get(target, key) ?? (() => {}),
+      }) as unknown as CanvasRenderingContext2D;
+      drawField(ctx, { ...v, ships: [ship], selected: [ship.id] }, p, 1);
+      return points;
+    };
+    expect(render(false)).toEqual([]);
+    expect(render(true)).toEqual(expect.arrayContaining([[sx, sy], [sx - 10, sy - 5], [sx - 10, sy + 5]]));
+  });
+
   it("samples selected names across the field consistently and skips distant range rings", () => {
     const v = view();
     const ships = Array.from({ length: 200 }, (_, id) => ({
@@ -292,6 +333,32 @@ describe("battle field camera and picking (the star map camera)", () => {
     expect(images).toBeGreaterThan(4);
   });
 
+  it.each([0, 1])("culls offscreen sprites and keeps partially visible frames at z=%i", (z) => {
+    const v = view();
+    const p = projection(homeCam(v.arena, 4), 1000, 600, v.arena);
+    const positions = [[-20, 300], [500, -6], [1009, 300], [500, 604]];
+    // Each sprite is 20 x 10 CSS pixels. Only the last two overlap the viewport.
+    v.ships = positions.map(([x, y], i) => ({
+      ...v.ships[i],
+      radius: 10 / p.scale,
+      pos: { ...toWorld(p, x, y)!, z },
+    }));
+    let lookups = 0, draws = 0;
+    const ctx = new Proxy({}, {
+      get: (_, key) => key === "drawImage" ? () => draws++ : () => {},
+      set: () => true,
+    }) as CanvasRenderingContext2D;
+    const drawn = drawField(ctx, v, p, 2, null, {
+      sprite: () => {
+        lookups++;
+        return { img: {} as CanvasImageSource, w: 20, h: 10, cols: 8, frames: 64, zoom: 1 };
+      },
+    });
+    expect(lookups).toBe(3);
+    expect(draws).toBe(2);
+    expect(drawn).toBe(2);
+  });
+
   it("heading frames: 64 headings, frame 0 faces +y, 16 right, 32 up, 48 left (native 0044f790)", () => {
     const at = (deg: number) => frameFor((deg * Math.PI) / 180, 64);
     expect(at(90)).toBeLessThanOrEqual(1); // +y = down the screen
@@ -376,6 +443,14 @@ describe("rightClick", () => {
       target: 4,
       push: true,
     });
+  });
+  it("anchors both move controls at the visible ship across the seam", () => {
+    const selected = { ...v, selected: [1] };
+    const camera = projection({ ...homeCam(v.arena), cx: 800 }, 1000, 600, v.arena);
+    const click = toScreen(camera, 400, 200);
+    const expected = { origins: { 1: { x: 1100, y: 200 } }, to: { x: 400, y: 200 } };
+    expect(rightClick(selected, camera, click.sx, click.sy)).toMatchObject(expected);
+    expect(orderForArmedClick(selected, camera, click.sx, click.sy, "move")).toMatchObject(expected);
   });
   it("on empty space puts a move there on top of their orders", () => {
     const mv = rightClick({ ...v, selected: [1] }, p, ...at(500, 100));

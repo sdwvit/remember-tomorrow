@@ -74,3 +74,19 @@ it("the star summary leaves the planets of unexplored stars out", () => {
   expect(sum.rows.map((r) => r.starId)).toEqual([1]);
   expect(summarize([star(2, false)], [], "Humans", () => true)).toMatchObject({ explored: 0, planets: 0, pop: 0 });
 });
+
+it("aligns troop and colonist loads with their fleet summary headers", () => {
+  const fleets = [
+    fleet(1, {
+      auto: "scout",
+      troopShips: 1,
+      troops: { loaded: 2, capacity: 3 },
+      colonyShips: 1,
+      colony: { loaded: 4, capacity: 5 },
+    }),
+  ];
+  const html = renderToStaticMarkup(
+    createElement(FleetSummary, { fleets, playerRace: "Humans", onPick: () => {}, t: (key) => key }),
+  );
+  expect(html).toMatch(/>Fleet<.*>Reason<.*>Troops<.*>Colonists<.*>F1<.*>2\/3<.*>4\/5</);
+});

@@ -235,14 +235,13 @@ const Info = ({ s, t }: { s: Sys | undefined; t: (s: string) => string }): React
   );
 
 // The buttons of the native "Fleet formation" window (FleetContents, 004a57e0), in its order. The rows above them are the designs of the fleet.
-// Split / Transfer / Destroy are enabled once a row is selected (004a5cc0); Put into hangar / Fill hangars need hangars to fill (not wired yet).
 const FORMATION_BUTTONS = [
-  { label: "Invert", needsSelection: false, wired: true },
-  { label: "Split fleet", needsSelection: true, wired: true },
-  { label: "Transfer to another fleet", needsSelection: true, wired: true },
-  { label: "Destroy", needsSelection: true, wired: true },
-  { label: "Put into hangar", needsSelection: true, wired: false },
-  { label: "Fill hangars", needsSelection: false, wired: false },
+  { label: "Invert", needsSelection: false },
+  { label: "Split fleet", needsSelection: true },
+  { label: "Transfer to another fleet", needsSelection: true },
+  { label: "Destroy", needsSelection: true },
+  { label: "Put into hangar", needsSelection: true },
+  { label: "Fill hangars", needsSelection: false },
 ] as const;
 
 export const StarMap = ({
@@ -500,6 +499,7 @@ export const StarMap = ({
     x: number;
     y: number;
     from: View;
+    additive: boolean;
     moved: boolean;
     sys: number | null;
   } | null>(null);
@@ -784,7 +784,8 @@ export const StarMap = ({
   // what lies under a pointer: the scene last drawn is what the player sees
   const hitFrom = (e: { clientX: number; clientY: number }): Hit => {
     const r = vp.current!.getBoundingClientRect();
-    return hitAt(sceneOf(canvasRef.current) ?? sceneRef.current ?? undefined, e.clientX - r.left, e.clientY - r.top);
+    const scene = sceneOf(canvasRef.current) ?? sceneRef.current ?? undefined;
+    return hitAt(scene, e.clientX - r.left, e.clientY - r.top, !!routeArmed);
   };
   const downHit = useRef<Hit>(null); // a click counts only when press and release are on the same mark
   const onDown = (e: React.PointerEvent) => {
@@ -804,6 +805,7 @@ export const StarMap = ({
       x: e.clientX,
       y: e.clientY,
       from: view,
+      additive: e.shiftKey,
       moved: false,
       sys: hit?.kind === "star" ? hit.id : null,
     };
@@ -906,16 +908,21 @@ export const StarMap = ({
         const hit = fleets.filter((f) => fleetSeen(f) && (({ px, py }) => inBox(px, py))(fleetAt(f)));
         const mine = hit.filter((f) => f.owner === playerRace);
         const pick = mine.length ? mine : hit;
+        const boxSelection = (current: number[], ids: number[]) =>
+          d.additive ? [...new Set([...current, ...ids])] : ids;
         if (pick.length) {
           selectMany([]);
-          setSelFleets(pick.map((f) => f.id));
+          setSelFleets(boxSelection(selFleets, pick.map((f) => f.id)));
         } else {
           const stars = systems.filter((y) => {
             const q = toScreen(y);
             return inBox(q.px, q.py);
           });
           const ownStars = stars.filter((y) => playerRace !== "" && y.owner === playerRace); // the player's own stars win over the rest
-          selectMany((ownStars.length ? ownStars : stars).map((y) => y.id));
+          if (stars.length || !d.additive) {
+            const ids = (ownStars.length ? ownStars : stars).map((y) => y.id);
+            selectMany(boxSelection(selIds, ids));
+          }
         }
       }
       return;
@@ -939,9 +946,16 @@ export const StarMap = ({
       }
     } // empty space deselects (a double tap opens the menu); stars and fleets take clicks (onClick)
   };
+  const toggleSelection = (ids: number[], id: number) =>
+    ids.includes(id) ? ids.filter((selected) => selected !== id) : [...ids, id];
   const clickStar = (id: number, e: React.MouseEvent) => {
     if (routeArmed) {
       orderRoutes(id);
+      return;
+    }
+    if (e.shiftKey) {
+      lastTap.current = null;
+      selectMany(toggleSelection(selIds, id));
       return;
     }
     if (tappedTwice(e)) {
@@ -968,6 +982,12 @@ export const StarMap = ({
         setTransfer(null);
         setSelFleets([f.id]);
       }
+      return;
+    }
+    if (e.shiftKey) {
+      lastTap.current = null;
+      setSelIds([]);
+      setSelFleets(toggleSelection(selFleets, id));
       return;
     }
     if (tappedTwice(e)) {
@@ -1002,7 +1022,7 @@ export const StarMap = ({
   };
   const onDoubleClick = (e: React.MouseEvent) => {
     const hit = e.target === canvasRef.current ? hitFrom(e) : null;
-    if (hit?.kind !== "star" || performance.now() - lastDoubleTap.current < 600) {
+    if (e.shiftKey || hit?.kind !== "star" || performance.now() - lastDoubleTap.current < 600) {
       return;
     }
     select(hit.id);
@@ -1656,13 +1676,15 @@ export const StarMap = ({
                                 </button>
                               );
                             })}
-                            {FORMATION_BUTTONS.map(({ label, needsSelection, wired }) => (
+                            {FORMATION_BUTTONS.map(({ label, needsSelection }) => (
                               <button
                                 key={label}
                                 role="menuitem"
                                 className="starmap__menu-item"
                                 disabled={
-                                  !wired ||
+                                  (label === "Fill hangars" && !formationCards.some((card) => card.canBoard)) ||
+                                  (label === "Put into hangar" &&
+                                    !formationCards.some((card, i) => card.canBoard && (formationRows.get(i) ?? 0) > 0)) ||
                                   (needsSelection && pickedTotal === 0) ||
                                   (label === "Split fleet" && pickedTotal === shipTotal) ||
                                   (label === "Destroy" && formationFleet?.starId == null)
@@ -1693,6 +1715,17 @@ export const StarMap = ({
                                       counts: pickedCounts,
                                     });
                                     setTransferPos(null);
+                                    setMenu(null);
+                                  } else if (label === "Fill hangars" && formationFleet) {
+                                    game.runCommand({ type: "fillHangars", fleetId: formationFleet.id });
+                                    setMenu(null);
+                                  } else if (label === "Put into hangar" && formationFleet) {
+                                    game.runCommand({
+                                      type: "putIntoHangar",
+                                      fleetId: formationFleet.id,
+                                      designs: pickedDesigns,
+                                      counts: pickedCounts,
+                                    });
                                     setMenu(null);
                                   } else if (label === "Destroy" && formationFleet) {
                                     const result = game.runCommand({

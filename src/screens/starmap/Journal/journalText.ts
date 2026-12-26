@@ -24,7 +24,9 @@ export const journalText = (
   e: { kind: number; args: string[]; text: string },
 ): string => {
   let template;
-  if (e.kind === 10) {
+  if (e.kind === 11 && e.args[2] === "merger") {
+    template = "{0} joined {1}";
+  } else if (e.kind === 10) {
     if (e.args.length === 1) {
       template = WAR_US;
     } else if (e.args.length === 2) {

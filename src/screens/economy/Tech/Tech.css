@@ -187,7 +187,7 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(72px, 1fr) auto;
   padding: 5px 10px;
-  background: url(/ui/tech/galaxy.png) no-repeat right 10% bottom 10% / min(100%, max(240px, min(30vw, 48dvh))) auto;
+  background: url(/ui/research/tech/galaxy.png) no-repeat right 10% bottom 10% / min(100%, max(240px, min(30vw, 48dvh))) auto;
 }
 .tech__app-title {
   text-align: center;

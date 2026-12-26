@@ -78,7 +78,7 @@ describe("battle screen", () => {
     fireEvent.pointerDown(c, { clientX: q.sx, clientY: q.sy, button: 2 });
     fireEvent.pointerMove(c, { clientX: q.sx + 20, clientY: q.sy - 15, buttons: 2 });
     fireEvent.pointerUp(c, { clientX: q.sx + 20, clientY: q.sy - 15, button: 2 });
-    expect(command).toHaveBeenLastCalledWith({ type: "move", ships: [1], to: { x: 500, y: 300 }, push: true });
+    expect(command).toHaveBeenLastCalledWith({ type: "move", ships: [1], origins: { 1: { x: 100, y: 200 } }, to: { x: 500, y: 300 }, push: true });
 
     const enemy = toScreen(pr(), 900, 200);
     fireEvent.pointerDown(c, { clientX: enemy.sx, clientY: enemy.sy, button: 2 });
@@ -291,6 +291,43 @@ describe("battle screen", () => {
     fireEvent.keyDown(window, init);
     fireEvent.keyUp(window, init);
   };
+  it("F toggles ship health bars without a selection, even with the panel closed", () => {
+    render(<BattleScreen session={stubBattle()} onFinish={() => {}} />);
+    const f = { key: "f", code: "KeyF" };
+    tap(f);
+    tap({ key: "Escape", code: "Escape" });
+    const button = screen.getByText("Health bars").closest("button")!;
+    expect(button.classList).not.toContain("is-selected");
+    tap(f);
+    expect(button.classList).toContain("is-selected");
+  });
+  it("V centers on the ship, toggles off, and stays pinned until a pan", () => {
+    const s = stubBattle();
+    render(<BattleScreen session={s} onFinish={() => {}} />);
+    clickWorld(100, 200);
+    const v = { key: "v", code: "KeyV" };
+    tap(v);
+    clickWorld(500, 300);
+    expect(s.view().selected).toEqual([1]);
+    tap({ key: "Escape", code: "Escape" });
+    const button = screen.getByText("Pin camera").closest("button")!;
+    expect(button.classList).toContain("is-selected");
+    tap(v);
+    expect(button.classList).not.toContain("is-selected");
+    fireEvent.click(button);
+    expect(button.classList).toContain("is-selected");
+    const field = screen.getByTestId("battle-field");
+    fireEvent.mouseMove(field, { clientX: 20 });
+    fireEvent.pointerMove(field, { clientX: 20 });
+    fireEvent.wheel(field, { deltaY: -100, clientX: 20, clientY: 50 });
+    expect(button.classList).toContain("is-selected");
+    fireEvent.pointerDown(field, { button: 1, clientX: 20, clientY: 50 });
+    fireEvent.pointerMove(field, { clientX: 22, clientY: 50 });
+    expect(button.classList).toContain("is-selected");
+    fireEvent.pointerMove(field, { clientX: 60, clientY: 50 });
+    expect(button.classList).not.toContain("is-selected");
+  });
+
   it("a card key shows its button pressed while held and runs its order only when let go", () => {
     vi.useFakeTimers();
     const s = stubBattle();

@@ -3,7 +3,7 @@ import type { EngineCtx } from "../context";
 import { advance, answerDialog, checkContacts, setClock, talkTo } from "./clock";
 import { diplomacyCommand } from "./diplomacy";
 import { researchCommand } from "./research";
-import { destroyShips, fleetOrder, splitFleet, transferShips } from "./fleet";
+import { loadHangars, destroyShips, fleetOrder, splitFleet, transferShips } from "./fleet";
 import {
   buildingActionCommand,
   cancelProjectCommand,
@@ -30,6 +30,8 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       cmd.type === "advanceStep" ||
       cmd.type === "fleetOrder" ||
       cmd.type === "splitFleet" ||
+      cmd.type === "fillHangars" ||
+      cmd.type === "putIntoHangar" ||
       cmd.type === "destroyShips" ||
       cmd.type === "transferShips")
   ) {
@@ -41,6 +43,8 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       cmd.type === "advanceStep" ||
       cmd.type === "fleetOrder" ||
       cmd.type === "splitFleet" ||
+      cmd.type === "fillHangars" ||
+      cmd.type === "putIntoHangar" ||
       cmd.type === "destroyShips" ||
       cmd.type === "transferShips")
   ) {
@@ -52,6 +56,8 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       cmd.type === "advanceStep" ||
       cmd.type === "fleetOrder" ||
       cmd.type === "splitFleet" ||
+      cmd.type === "fillHangars" ||
+      cmd.type === "putIntoHangar" ||
       cmd.type === "destroyShips" ||
       cmd.type === "transferShips")
   ) {
@@ -82,6 +88,7 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
     case "checkContacts":
       return checkContacts(ctx, cmd);
     case "meetRace":
+    case "proposeMerger":
     case "proposeAlliance":
     case "breakAgreement":
     case "stopJointResearch":
@@ -100,6 +107,9 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       return fleetOrder(ctx, cmd);
     case "splitFleet":
       return splitFleet(ctx, cmd);
+    case "fillHangars":
+    case "putIntoHangar":
+      return loadHangars(ctx, cmd);
     case "destroyShips":
       return destroyShips(ctx, cmd);
     case "transferShips":

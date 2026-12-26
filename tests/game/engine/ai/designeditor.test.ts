@@ -1,3 +1,5 @@
+import { BODY_TABLE } from "../../../../src/game/engine/ai/bodyTable";
+import { EQUIPMENT, EQUIP_ENGINE, EQUIP_SPECIAL, SPECIAL_FUEL } from "../../../../src/game/engine/ai/equip";
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Design } from "../../../../src/game/ships/designs";
@@ -128,4 +130,17 @@ describe("hulls, item lists and stats", () => {
     ];
     expect(designStats(stock[0].bodyId, base)!.speed).toBeGreaterThan(designStats(stock[0].bodyId, slim)!.speed);
   });
+});
+
+it.each([9, 10])("stationary hull %i needs no engine and rejects propulsion equipment", (typeNo) => {
+  const body = BODY_TABLE.find((b) => b?.typeNo === typeNo)!;
+  const catalogue = placeableItems(body.id);
+  for (const item of EQUIPMENT.filter((e) => e.forClass === body.class)) {
+    if (item.class === EQUIP_ENGINE || (item.class === EQUIP_SPECIAL && item.kind === SPECIAL_FUEL)) {
+      expect(catalogue).not.toContain(item);
+      expect(placeCheck(body.id, 0, [], item, 0, 0)).toEqual({ ok: false, reason: "wrong-class" });
+    }
+  }
+  const armour = catalogue.find((e) => e.class === 4)!;
+  expect(designStats(body.id, [[{ ...armour, x: 0, y: 0 }]])!.problems).not.toContain("no-engine");
 });

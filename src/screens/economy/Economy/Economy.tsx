@@ -12,6 +12,7 @@ import { shipSpinOf, shipSpinsReady } from "../shipSpins";
 import { queueText } from "../../../i18n/queueText";
 import { mapState } from "../../starmap/mapState";
 import { BUILDING_SPRITES, HUB_VIEW_TOP } from "../../starmap/buildingSprites";
+import { buildingHit } from "./buildingHit";
 import type { PlanetListColumn, PlanetListSort, ProjectItem } from "../../../game/engine";
 import { PLANET_TYPE } from "../../../game/engine/nativeWords";
 
@@ -602,7 +603,7 @@ export const Economy = () => {
                         className="eco__icon"
                         aria-hidden="true"
                         style={{
-                          backgroundImage: `url(/ui/planets/resource${r.i}_anim.png)`,
+                          backgroundImage: `url(/ui/economy/planets/resource${r.i}_anim.png)`,
                         }}
                       />
                       <span className="eco__resnametext">{t(r.name)}</span>
@@ -685,11 +686,20 @@ export const Economy = () => {
                 style={{
                   gridColumn: `${s.x + 1} / span ${s.w}`,
                   gridRow: `${s.y - HUB_VIEW_TOP + 1} / span ${s.h}`,
-                  backgroundImage: `url(/ui/economy/buildings/${s.slug}.png)`,
                   zIndex: s.order,
                 }}
-                onClick={() => setBld(s.kind)}
+                onPointerMove={({ currentTarget, clientX, clientY }) => {
+                  const hit = buildingHit(currentTarget.parentElement!, clientX, clientY);
+                  currentTarget.style.cursor = hit === null ? "default" : "pointer";
+                }}
+                onClick={({ currentTarget, clientX, clientY, detail }) => {
+                  const hit = detail === 0 ? s.kind : buildingHit(currentTarget.parentElement!, clientX, clientY);
+                  if (hit !== null) {
+                    setBld(hit);
+                  }
+                }}
               >
+                <img data-kind={s.kind} src={`/ui/economy/buildings/${s.slug}.png`} alt="" draggable={false} />
                 {(built(s.kind)?.built ?? 0) > 1 && <span className="eco__count">{built(s.kind)?.built}</span>}
               </button>
             ))}

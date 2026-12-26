@@ -1,3 +1,4 @@
+import { Merger } from "./Merger";
 import { useEffect, useRef, useState } from "react";
 import "./Diplomacy.css";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
@@ -10,7 +11,7 @@ import { game, useGame } from "../../../app/state/store";
 import { tr } from "../../../i18n/i18n";
 import { useMusic } from "../../../audio";
 import { raceTrack } from "../../../audio/tracks";
-import { slotOfName, RACES } from "../../../game/engine/races";
+import { slotOfName, RACES, racePersonality } from "../../../game/engine/races";
 import type { DialogView } from "../../../game/engine";
 import {
   BAND_LABEL,
@@ -30,6 +31,8 @@ const AGREEMENT_LABEL = ["None", "Early-warning data", "Refuels your ships", "Re
 
 // A list row: another empire, or our own (`own`: it has no relations with itself, so every relation field is empty and every action off).
 type Row = DiplomacyEntry & { own?: boolean };
+const relationLabel = (e: Row) =>
+  e.own ? "Your empire" : e.fate ?? (e.met ? BAND_LABEL[e.band] : "Not met");
 const ownRow = (race: string): Row => ({
   race,
   met: true,
@@ -80,7 +83,7 @@ const Cell = ({
           {name}
         </Text>
         <Text className={`dip__status is-${e.band}`}>
-          {e.own ? t("Your empire") : t(e.met ? BAND_LABEL[e.band] : "Not met")}
+          {t(relationLabel(e))}
         </Text>
       </span>
     </button>
@@ -134,16 +137,22 @@ const Audience = ({
   const exchange = useGame((g) => g.settings.scientificExchange);
   const inDialog = useGame((g) => !!g.dialog); // no new audience while a game dialogue waits
   const say = (pieces: string[]) => pieces.map((p) => tr(lang, p)).join(""); // the script glues the pieces together
+  const [preview, setPreview] = useState(false);
+  useEffect(() => setPreview(false), [e.race, talking]);
   const [picked, setPicked] = useState<number | null>(null); // the chosen answer, sent by a second click on it
   const dialogKey = script ? `${script.text}|${script.options.map((o) => o.value).join(",")}` : "";
   useEffect(() => setPicked(null), [dialogKey]);
   const info = empireOf(e.race);
+  const trait = info && racePersonality(info.code);
   const colonies = useGame((g) => {
     const slot = slotOfName(e.race);
     return g.systems.reduce((n, s) => n + (s.planetEcon?.filter((p) => p.econ.empire === slot).length ?? 0), 0);
   });
   const fleets = useGame((g) => g.fleets.filter((f) => f.owner === e.race).length);
   const raceColor = (race?: string) => RACES.find((x) => x.name === race)?.color;
+  const merger = preview && e.merger && script && (
+    <Merger key={e.race} race={e.race} offer={e.merger} close={() => setPreview(false)} />
+  );
   let replyBlock = null;
   if (script) {
     replyBlock = (
@@ -154,17 +163,29 @@ const Audience = ({
         >{`— ${say(script.parts.length ? script.parts : [script.text])}`}</Text>
         {script.waitForChoice && (
           <div className="dip__choices" style={{ "--mine": raceColor(me) } as React.CSSProperties}>
-            {script.options.map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                className={`dip__choice${picked === o.value ? " is-picked" : ""}`}
-                aria-pressed={picked === o.value}
-                onClick={() => (picked === o.value ? game.answerDialog(o.value) : setPicked(o.value))} // a second click on the picked answer sends it
-              >
-                {`— ${say(o.labelParts)}`}
-              </button>
-            ))}
+            {script.options
+              .filter((o) => o.label !== "in_the_favorable" || e.merger)
+              .map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  className={`dip__choice${picked === o.value ? " is-picked" : ""}`}
+                  aria-pressed={picked === o.value}
+                  onClick={() => {
+                    if (picked !== o.value) {
+                      setPicked(o.value);
+                    } else if (o.label === "in_the_favorable") {
+                      // Keep Politics open while the player reviews the terms.
+                      setPicked(null);
+                      setPreview(true);
+                    } else {
+                      game.answerDialog(o.value);
+                    }
+                  }}
+                >
+                  {`— ${say(o.labelParts)}`}
+                </button>
+              ))}
           </div>
         )}
       </div>
@@ -194,7 +215,7 @@ const Audience = ({
               {t(info?.name ?? e.race)}
             </Text>
             <Text className={`dip__status is-${e.band}`}>
-              {e.own ? t("Your empire") : t(e.met ? BAND_LABEL[e.band] : "Not met")}
+              {t(relationLabel(e))}
             </Text>
           </div>
         </div>
@@ -222,7 +243,9 @@ const Audience = ({
               </span>
               <span
                 className="dip__tip"
-                title={t("Level 1: they share the stars they know. Level 2: your fleets refuel at their stars. Level 3: they are repaired there too.")}
+                title={t(
+                  "Level 1: they share the stars they know. Level 2: your fleets refuel at their stars. Level 3: they are repaired there too.",
+                )}
               >
                 <Text className="dip__label">{t("Agreement level")}</Text>
                 <Text className="dip__value is-wide">{t(AGREEMENT_LABEL[Math.min(e.partnerLevel ?? 0, 3)])}</Text>
@@ -259,83 +282,90 @@ const Audience = ({
             </div>
           )}
         </div>
-        {talking ? (
-          <div className="dip__row">
-            <ScrollBox className="dip__reply">{replyBlock}</ScrollBox>
-            {script ? (
-              <div className="dip__actions">
-                <PlateButton
-                  className="dip__action"
-                  h={34}
-                  disabled={script.waitForChoice} // a choice is confirmed by clicking the picked answer again; OK only moves a line without choices on
-                  onPress={() => game.answerDialog(0)}
-                >
-                  {t("OK")}
-                </PlateButton>
-              </div>
-            ) : (
-              <div className="dip__actions">
-                <PlateButton
-                  className="dip__action"
-                  h={34}
-                  disabled={inDialog || e.own || !e.met || e.status !== "neutral"}
-                  onPress={() =>
-                    game.diplomacyCommand({
-                      type: "proposeAlliance",
-                      race: e.race,
-                    })
-                  }
-                >
-                  {t("Propose alliance")}
-                </PlateButton>
-                <PlateButton
-                  className="dip__action"
-                  h={34}
-                  disabled={inDialog || e.own || !e.met || !(e.partner || e.status === "allied")}
-                  onPress={() =>
-                    game.diplomacyCommand({
-                      type: "breakAgreement",
-                      race: e.race,
-                    })
-                  }
-                >
-                  {t("Break the military agreement")}
-                </PlateButton>
-                <PlateButton
-                  className="dip__action"
-                  h={34}
-                  disabled={inDialog || e.own || !e.met || !e.sharedScience}
-                  onPress={() =>
-                    game.diplomacyCommand({
-                      type: "stopJointResearch",
-                      race: e.race,
-                    })
-                  }
-                >
-                  {t("Stop joint scientific research")}
-                </PlateButton>
-                <PlateButton className="dip__action" h={34} disabled={inDialog} onPress={onEnd}>
-                  {t("End conversation")}
-                </PlateButton>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="dip__row">
-            <ScrollBox className="dip__reply">
-              <div className="dip__about">
-                {paragraphs(about).map((p, i) => (
-                  <Text key={i}>{p}</Text>
-                ))}
-              </div>
-            </ScrollBox>
-            <div className="dip__actions">
-              <PlateButton className="dip__action" h={34} disabled={inDialog || e.own || !e.met} onPress={onStart}>
-                {t("Start conversation")}
-              </PlateButton>
+        {merger ||
+          (talking ? (
+            <div className="dip__row">
+              <ScrollBox className="dip__reply">{replyBlock}</ScrollBox>
+              {script ? (
+                <div className="dip__actions">
+                  <PlateButton
+                    className="dip__action"
+                    h={34}
+                    disabled={script.waitForChoice} // a choice is confirmed by clicking the picked answer again; OK only moves a line without choices on
+                    onPress={() => game.answerDialog(0)}
+                  >
+                    {t("OK")}
+                  </PlateButton>
+                </div>
+              ) : (
+                <div className="dip__actions">
+                  <PlateButton
+                    className="dip__action"
+                    h={34}
+                    disabled={inDialog || e.own || !e.met || e.status !== "neutral"}
+                    onPress={() =>
+                      game.diplomacyCommand({
+                        type: "proposeAlliance",
+                        race: e.race,
+                      })
+                    }
+                  >
+                    {t("Propose alliance")}
+                  </PlateButton>
+                  <PlateButton
+                    className="dip__action"
+                    h={34}
+                    disabled={inDialog || e.own || !e.met || !(e.partner || e.status === "allied")}
+                    onPress={() =>
+                      game.diplomacyCommand({
+                        type: "breakAgreement",
+                        race: e.race,
+                      })
+                    }
+                  >
+                    {t("Break the military agreement")}
+                  </PlateButton>
+                  <PlateButton
+                    className="dip__action"
+                    h={34}
+                    disabled={inDialog || e.own || !e.met || !e.sharedScience}
+                    onPress={() =>
+                      game.diplomacyCommand({
+                        type: "stopJointResearch",
+                        race: e.race,
+                      })
+                    }
+                  >
+                    {t("Stop joint scientific research")}
+                  </PlateButton>
+                  <PlateButton className="dip__action" h={34} disabled={inDialog} onPress={onEnd}>
+                    {t("End conversation")}
+                  </PlateButton>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="dip__row">
+              <ScrollBox className="dip__reply">
+                <div className="dip__about">
+                  {paragraphs(about).map((p, i) => (
+                    <Text key={i}>{p}</Text>
+                  ))}
+                  {trait && (
+                    <Text bold>
+                      {t("Personality")} · {t(trait.name)} · {t("Merger willingness")} {trait.modifier > 0 ? "+" : ""}
+                      {trait.modifier}
+                    </Text>
+                  )}
+                </div>
+              </ScrollBox>
+              <div className="dip__actions">
+                <PlateButton className="dip__action" h={34} disabled={inDialog || e.own || !e.met} onPress={onStart}>
+                  {t("Start conversation")}
+                </PlateButton>
+              </div>
+            </div>
+          ))}
       </div>
       <div className="dip__clip">
         {info &&
@@ -382,7 +412,7 @@ export const Diplomacy = () => {
   }, []);
   const slot = (race: string) => slotOfName(race);
   const base: Row[] = view
-    ? [ownRow(view.me), ...view.entries.map((e) => (e.race === scriptRace && !e.met ? { ...e, met: true } : e))]
+    ? [ownRow(view.me), ...view.entries.map((e) => (e.race === scriptRace && !e.fate && !e.met ? { ...e, met: true } : e))]
     : []; // the conversation itself is the meeting
   if (view && scriptRace && !base.some((r) => r.race === scriptRace)) {
     base.push({ ...ownRow(scriptRace), own: false });

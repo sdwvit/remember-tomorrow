@@ -38,3 +38,44 @@ describe("applied research funds only the applied sciences (native 0048b310: kin
     expect([r.techs.FASTCALC.open, r.techs.FASTCALC.weight]).toEqual([true, DEFAULT_WEIGHT]);
   });
 });
+
+it("stops funding a field once its last requirement is met, even while another field blocks the unlock", () => {
+  const r = view();
+  r.techs.INTERCEPTOR.open = false;
+  const tree: typeof TECH_TREE = {
+    techs: [
+      ["MINIM", []],
+      ["CONSTENG", []],
+      ["INTERCEPTOR", [["MINIM", 100], ["CONSTENG", 300]]],
+    ],
+  };
+  spreadTechScientists(r);
+  expect(monthlyResearch(r, tree)).toEqual([]);
+  expect(r.techs.MINIM).toMatchObject({ open: true, points: 100, weight: 0, scientists: 0 });
+  expect(r.techs.CONSTENG).toMatchObject({ weight: DEFAULT_WEIGHT, scientists: 200 });
+  expect(monthlyResearch(r, tree)).toEqual(["INTERCEPTOR"]);
+  expect(r.techs.MINIM.points).toBe(100);
+  expect(r.techs.CONSTENG).toMatchObject({ points: 300, weight: 0 });
+});
+
+it("splits released scientists equally if the finished field had the entire quota", () => {
+  const r = view();
+  r.techs.INTERCEPTOR.open = false;
+  r.techs.CONSTENG.weight = 0;
+  r.techs.FASTCALC = { ...r.techs.CONSTENG };
+  monthlyResearch(r, {
+    techs: [["INTERCEPTOR", [["MINIM", 200], ["CONSTENG", 300], ["FASTCALC", 300]]]],
+  });
+  expect(r.techs.MINIM.scientists).toBe(0);
+  expect(r.techs.CONSTENG.scientists).toBe(100);
+  expect(r.techs.FASTCALC.scientists).toBe(100);
+});
+
+it("recovers an already unallocated pool before the next research gain", () => {
+  const r = view();
+  r.techs.INTERCEPTOR.open = false;
+  r.techs.MINIM.weight = r.techs.CONSTENG.weight = 0;
+  monthlyResearch(r, { techs: [["INTERCEPTOR", [["CONSTENG", 300]]]] });
+  expect(r.techs.CONSTENG.points).toBe(200);
+  expect(r.techs.MINIM.weight).toBe(0);
+});

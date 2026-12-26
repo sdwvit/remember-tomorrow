@@ -15,7 +15,9 @@ import type { ScnRace } from "../scenarios/scenarioFull";
 export type RelationBand = "war" | "hostile" | "neutral" | "friendly" | "allied";
 export type RelationStatus = "war" | "neutral" | "allied";
 export type DiplomacyEntry = {
+  merger?: import("./mergers").MergerView;
   race: string; // scenario (Russian) race name, as in EMPIRE_RACES
+  fate?: "Eliminated" | "Merged";
   met: boolean; // knownby bit: the two empires have made contact
   attitude: number; // 1..9, 5 = neutral
   attitudeMax: number; // 9
@@ -117,8 +119,12 @@ export class Diplomacy {
   attitudeSource?: (empire: number) => number | undefined;
   /** The game tick, stamped on a new joint-research agreement as its signing date (the engine sets it; 0 without). */
   now: () => number = () => 0;
+  inheritWar(e: number): void {
+    this.attitude[e] = 1;
+    this.changed.delete(e);
+  }
   private readonly changed = new Set<number>(); // empires whose value a diplomacy action here set (the actions are not scripts yet), shown instead of the script's value
-  private shown(e: number): number {
+  shown(e: number): number {
     return (!this.changed.has(e) ? this.attitudeSource?.(e) : undefined) ?? this.attitude[e];
   }
 

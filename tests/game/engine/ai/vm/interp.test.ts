@@ -1,3 +1,6 @@
+import { makeShipDesign, makeShipGroup } from "../../../../helpers/ships";
+import { makeGalaxyScriptState } from "../../../../../src/game/engine/ai/scriptbind";
+import type { Galaxy } from "../../../../../src/game/engine/ai/model";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { unportedEngineState } from "../../../../../src/game/engine/ai/script";
@@ -69,4 +72,30 @@ describe("statements", () => {
     const { vm } = registeredRaces();
     expect(vm.ask("GET RELATIONS VALUE 4")).toBe(5);
   });
+});
+
+it("disarms only the Sharatars when they accept the player's peace counteroffer", () => {
+  const { vm, state } = registeredRaces();
+  const fleet = (owner: number) => ({
+    owner,
+    groups: [3, 4, 8].map((sizeIndex) => makeShipGroup(makeShipDesign({ sizeIndex }), { owner })),
+  });
+  const fleets = [fleet(0), fleet(6)];
+  const bindings = makeGalaxyScriptState({ fleets, player: 6, races: Array.from({ length: 9 }, () => ({ present: true })) } as unknown as Galaxy);
+  const banned: number[] = [];
+  Object.assign(state, {
+    fleetsOfRace: bindings.fleetsOfRace,
+    groupsOf: bindings.groupsOf,
+    shipGroupHullSize: bindings.shipGroupHullSize,
+    removeShipGroup: bindings.removeShipGroup,
+    setNoHeavyShips: (race: number) => banned.push(race),
+  });
+  vm.ask("SET PLAYER RACE", [{ cell: 0, value: 6 }]);
+  state.declareWar(0, 6);
+  vm.callByName(2, "AskForPeace");
+  vm.answerDialog(3);
+  vm.answerDialog(0);
+  expect(state.isAtWar(0, 6)).toBe(false);
+  expect(banned).toEqual([0]);
+  expect(fleets.map((f) => f.groups.map((group) => group.design.sizeIndex))).toEqual([[3], [3, 4, 8]]);
 });
