@@ -8,6 +8,7 @@ import {
   EQUIP_SPECIAL,
   EQUIP_WEAPON,
   equipOfClass,
+  equipFromJson,
   findEquip,
   WEAPON_LASER,
 } from "../../../../src/game/engine/ai/equip";
@@ -21,6 +22,18 @@ describe("equipment catalogue (generated from game/equip.all)", () => {
     expect(equipOfClass(EQUIP_GENERATOR).length).toBe(24);
     expect(equipOfClass(EQUIP_SHIELD).length).toBe(20);
     expect(equipOfClass(EQUIP_SPECIAL).length).toBe(25);
+  });
+
+  it("uses behaviour 1 for rocket guidance and reserves MultiplyHoming for bolts", () => {
+    const guided = (flag: string, behType: number) => equipFromJson({
+      kind: "WEAPON", name: "Test", power: 0, weight: 0, forClass: 1, tech: "",
+      cells: "Standart", resReq: [], shadow: "", shadowPx: [10, 10],
+      flags: [flag], behType, stats: { Homing: 1 },
+    }).homing;
+    expect(guided("ROCKET", 0)).toBeFalsy();
+    expect(guided("ROCKET", 1)).toBe(true);
+    expect(guided("ROCKET", 5)).toBeFalsy();
+    expect(guided("IMPULSE", 5)).toBe(true);
   });
 
   it("reads the first Laser as the parsers do", () => {

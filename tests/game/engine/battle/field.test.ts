@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFieldGrid } from "../../../../src/game/engine/battle/field";
+import { createFieldGrid, createRangeGrid } from "../../../../src/game/engine/battle/field";
 import { delta, wrapDist, wrapPos } from "../../../../src/game/engine/battle/ship";
 import type { Vec2 } from "../../../../src/game/engine/battle/types";
 
@@ -69,5 +69,22 @@ describe("field grid", () => {
         expect(grid.anyWithin(p, range, ok)).toBe(scanWithin(pts, ok, p, range));
       }
     }
+  });
+});
+
+describe("range grid", () => {
+  it("includes new arrivals across both seams and visits each item once even for a whole-field scan", () => {
+    const grid = createRangeGrid<number>({ width: 1000, height: 600 });
+    const p = { x: 1, y: 1 };
+    grid.add({ x: 500, y: 300 }, 0);
+    expect(grid.some(p, 4, () => true)).toBe(false);
+    grid.add({ x: 999, y: 599 }, 1);
+    expect(grid.some(p, 4, (i) => i === 1)).toBe(true);
+    const seen: number[] = [];
+    grid.some(p, 2000, (i) => {
+      seen.push(i);
+      return false;
+    });
+    expect(seen.sort()).toEqual([0, 1]);
   });
 });

@@ -68,6 +68,10 @@ export interface EquipItem {
   weightCapacity?: number | null;
   behType?: number;
   components?: number;
+  homing?: boolean;
+  behType2?: number;
+  /** CWReg OffY Form: initial forward offset, step and repeat period. */
+  boltOffset?: [number, number, number];
   acaf?: number | null;
   /** A loadout's mount class: the class of the smallest turret or pylon of its hull class that takes it (computed by the equip.json generator; not native) */
   mountClass?: number;
@@ -140,8 +144,9 @@ export const equipFromJson = (j: EquipJson): EquipItem => {
   };
   const kindOf = (kinds: Record<string, number>) => kinds[j.flags.find((f) => f in kinds) ?? ""];
   if (cls === EQUIP_WEAPON) {
+    const kind = kindOf(WEAPON_KINDS);
     Object.assign(item, {
-      kind: kindOf(WEAPON_KINDS),
+      kind,
       range: stat("Range") ?? 0,
       damage: stat("Damage") ?? 0,
       reload: stat("ReloadTime") ?? 0,
@@ -153,6 +158,12 @@ export const equipFromJson = (j: EquipJson): EquipItem => {
       speedEnhancement: stat("SpeedEnhancement"),
       weightCapacity: f32(stat("WeightCapacity")),
       behType: j.behType ?? 0,
+      ...(stat("BehType2") ? { behType2: stat("BehType2") } : {}),
+      ...(j.flags.includes("IMPULSE") ? {
+        boltOffset: [stat("OffY") ?? 0, stat("OffYStep") ?? 0, stat("OffYPeriod") ?? 1],
+      } : {}),
+      // equip.all encodes guidance in BehType: Homing (1) or MultiplyHoming (5).
+      ...(j.behType === 1 || (kind === WEAPON_IMPULSE && j.behType === 5) ? { homing: true } : {}),
       components: stat("Components") ?? 1,
       acaf: j.acaf ?? null,
       ...(j.mountClass === undefined ? {} : { mountClass: j.mountClass }),

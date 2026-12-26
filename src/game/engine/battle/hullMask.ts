@@ -41,6 +41,12 @@ const maskOf = (bodyId: number) => {
   return hit;
 };
 
+/** Radius enclosing the entire sprite rectangle, for pruning collision candidates. */
+export const hullBound = (bodyId: number | undefined, radius: number): number => {
+  const mask = bodyId === undefined ? undefined : maskOf(bodyId);
+  return mask ? radius * Math.hypot(1, mask.m.aspect) : radius;
+};
+
 /** Whether a point `d` from the ship's centre is on its hull; a body without a sprite is its circle of `radius`. */
 export const onHull = (bodyId: number | undefined, facing: number, radius: number, d: Vec2): boolean => {
   const mk = bodyId === undefined ? undefined : maskOf(bodyId);

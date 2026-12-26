@@ -3,6 +3,8 @@ import { BATTLE_MS, createBattleSession, STALEMATE_MS } from "../../../../src/ga
 import type { BattleSides, SideEntry } from "../../../../src/game/engine/battle/sides";
 import type { DesignCombat, WeaponMount } from "../../../../src/game/engine/battle/combat";
 import type { Fleet } from "../../../../src/game/engine/ai/model";
+import { EQUIP_WEAPON, findEquip } from "../../../../src/game/engine/ai/equip";
+import { testMount } from "../../../../src/game/engine/battle/weaponDps";
 import { makeShipDesign, makeShipGroup } from "../../../helpers/ships";
 
 const laser: WeaponMount = {
@@ -95,6 +97,179 @@ const fight = (player: SideEntry[], enemy: SideEntry[], now?: () => number) => {
 };
 
 describe("battle sim", () => {
+  it.each([
+    ["Auto blaster", 3],
+    ["Antimezon gun", 10],
+    ["Auto antimezon gun", 15],
+  ] as const)("%s fires independent components from every barrel", (name, components) => {
+    const mount = testMount(findEquip(EQUIP_WEAPON, name, 1)!);
+    const s = fight(
+      [{ ...entry(6, "Gun", 1, [{ ...mount, count: 2 }]), pos: { x: 100, y: 200 } }],
+      [{ ...entry(2, "Target", 1000, []), pos: { x: 190, y: 200 } }],
+    );
+    const shots = s.step(1).projectiles;
+    expect(new Set(shots.map((p) => p.id)).size).toBe(components * 2);
+    expect(shots.every((p) => p.kind === "bolt")).toBe(true);
+    if (mount.scatter) {
+      const spread = s.step(50).projectiles;
+      expect(new Set(spread.map((p) => p.facing)).size).toBeGreaterThan(3);
+    }
+  });
+
+  it.each([0, 8])("shares volley damage across components and plays each sound once (Damage2 %i)", (damage2) => {
+    const mount = {
+      ...laser, bolts: 4, damage: 6, damage2, range: 1200, range2: 100, speed: 1000,
+      sound: "launch", sound1: "split", count: 2,
+    };
+    const s = fight(
+      [{ ...entry(6, "Gun", 1, [mount]), pos: { x: 100, y: 200 } }],
+      [{ ...entry(2, "Target", 100, []), pos: { x: 200, y: 200 } }],
+    );
+    const v = s.step(1);
+    expect(v.ships[1].hp).toBe(100 - 2 * (damage2 || mount.damage));
+    expect(v.sounds?.map((sound) => sound.name)).toEqual(damage2 ? ["launch", "split"] : ["launch"]);
+  });
+
+  it("Bozon kills send two homing bolts to separate survivors", () => {
+    const gun = testMount(findEquip(EQUIP_WEAPON, "Bozon gun", 2)!);
+    const foe = (x: number, y: number, hp: number) => ({ ...entry(2, "Target", hp, []), pos: { x, y } });
+    const s = fight(
+      [{ ...entry(6, "Gun", 1, [gun]), pos: { x: 100, y: 200 } }],
+      [foe(150, 200, 20), foe(190, 240, 100), foe(190, 160, 100)],
+    );
+    expect(s.step(240).ships.slice(1).map((ship) => ship.hp)).toEqual([0, 50, 50]);
+  });
+
+  it.each([2, 4])("a type %i shooter hits the first enemy along the bolt's path", (size) => {
+    const gun = entry(6, "Gun", 1, [{ ...laser, count: 1, range: 1200, speed: 1000, damage: 10 }]);
+    gun.design.sizeIndex = size;
+    const at = (e: SideEntry, x: number) => ({ ...e, pos: { x, y: 200 } });
+    const s = fight(
+      [at(gun, 100), at(entry(6, "Ally", 1, []), 135)],
+      [at(entry(2, "Target", 1, []), 250), at(entry(2, "Blocker", 1, []), 185)],
+    );
+    const [shooter, ally, target, blocker] = s.view().ships;
+    s.command({ type: "attack", ships: [shooter.id], target: target.id });
+    const v = s.step(1);
+    expect(v.ships[0].targetId).toBe(target.id);
+    expect(v.ships[3].hp).toBeLessThan(blocker.hp);
+    expect(v.ships[1].hp).toBe(ally.hp);
+    expect(v.ships[2].hp).toBe(target.hp);
+    expect(v.projectiles).toHaveLength(0);
+  });
+
+  it.each([2, 4])("a type %i shooter hits the first enemy along the rocket's path", (size) => {
+    const gun = entry(6, "Gun", 1, [{ ...rocket, range: 1200, speed: 1000, damage: 10 }]);
+    gun.design.sizeIndex = size;
+    const at = (e: SideEntry, x: number) => ({ ...e, pos: { x, y: 200 } });
+    const s = fight(
+      [at(gun, 100), at(entry(6, "Ally", 1, []), 135)],
+      [at(entry(2, "Target", 1, []), 250), at(entry(2, "Blocker", 1, []), 185)],
+    );
+    const [shooter, ally, target, blocker] = s.view().ships;
+    s.command({ type: "attack", ships: [shooter.id], target: target.id });
+    const v = s.step(1);
+    expect(v.ships[0].targetId).toBe(target.id);
+    expect.soft(v.ships[3].hp).toBeLessThan(blocker.hp);
+    expect.soft(v.ships[1].hp).toBe(ally.hp);
+    expect.soft(v.ships[2].hp).toBe(target.hp);
+    expect.soft(v.projectiles).toHaveLength(0);
+  });
+
+  it.each([true, false])("after a kill only guided rockets turn to the nearer survivor (homing %s)", (homing) => {
+    const launcher = entry(6, "Launcher", 1, [
+      { ...rocket, homing, speed: 10, range: 3000, reload: 1e6 },
+      { ...beam, damage: 1000, range: 3000, reload: 1e6 },
+    ]);
+    const foe = (x: number, y: number) => ({ ...entry(2, "Target", 1, []), pos: { x, y } });
+    const s = fight([{ ...launcher, pos: { x: 100, y: 200 } }], [foe(180, 200), foe(300, 100), foe(220, 280)]);
+    const first = s.step(1);
+    expect(first.ships[1].hp).toBe(0);
+    const shot = first.projectiles.find((p) => p.kind === "rocket")!;
+    const later = s.step(10).projectiles.find((p) => p.id === shot.id)!;
+    if (homing) {
+      expect(later.pos.y).toBeGreaterThan(shot.pos.y + 1);
+    } else {
+      expect(later.pos.y).toBeCloseTo(shot.pos.y, 1);
+    }
+  });
+
+  it("a laser claim prevents a same-frame rocket hit before the delayed impact", () => {
+    const s = fight(
+      [{ ...entry(6, "Launcher", 1, [{ ...rocket, range: 1200, speed: 1000 }]), pos: { x: 100, y: 200 } }],
+      [{ ...entry(2, "Defender", 1, [{ ...beam, range: 1200 }]), pos: { x: 200, y: 200 } }],
+    );
+    const hp = s.view().ships[1].hp;
+    const first = s.step(1);
+    expect(first.projectiles.some((p) => p.kind === "beam")).toBe(true);
+    expect(first.ships[1].hp).toBe(hp);
+    const next = s.step(1);
+    expect(next.projectiles.some((p) => p.kind === "rocket")).toBe(false);
+    expect(next.ships[1].hp).toBe(hp);
+  });
+
+  const rocketTurn = (mount: WeaponMount) => {
+    const s = fight(
+      [{ ...entry(6, "Target", 1, []), pos: { x: 100, y: 200 } }],
+      [{ ...entry(2, "Launcher", 1, [{ ...mount, range: 3000, speed: 5 }]), pos: { x: 250, y: 200 } }],
+    );
+    const first = s.step(1);
+    const target = first.ships[0];
+    const shot = first.projectiles[0];
+    expect(shot?.kind).toBe("rocket");
+    s.command({ type: "move", ships: [target.id], to: { x: 100, y: 400 } });
+    const second = s.step(1).projectiles[0];
+    const later = s.step(30); // Allow the target to cross a native heading boundary.
+    expect(later.ships[0].pos.y).toBeGreaterThan(target.pos.y);
+    const last = later.projectiles[0];
+    expect(second.id).toBe(shot.id);
+    expect(last.id).toBe(shot.id);
+    const heading = (from: typeof shot, to: typeof shot) =>
+      Math.atan2(to.pos.y - from.pos.y, from.pos.x - to.pos.x);
+    return heading(second, last) - heading(shot, second);
+  };
+
+  it("a rocket without explicit homing keeps its heading when the target moves sideways", () => {
+    expect(rocketTurn(rocket)).toBeCloseTo(0, 6);
+  });
+
+  it("an explicitly homing rocket turns toward a target moving sideways", () => {
+    expect(rocketTurn({ ...rocket, homing: true })).toBeGreaterThan(0.001);
+  });
+
+  it.each([
+    { kind: "bolt", mount: laser },
+    { kind: "rocket", mount: rocket },
+  ])("a $kind keeps flying after a faster shot kills its target", ({ kind, mount }) => {
+    const gun = entry(6, "Gun", 1, [
+      { ...mount, range: 1200, speed: 5 },
+      { ...laser, hullSlot: 1, range: 1200, speed: 100, damage: 100 },
+    ]);
+    gun.design.sizeIndex = 4;
+    const at = (e: SideEntry, x: number) => ({ ...e, pos: { x, y: 200 } });
+    const s = fight(
+      [at(gun, 100)],
+      [at(entry(2, "Target", 1, []), 250), at(entry(2, "Survivor", 1, []), 400)],
+    );
+    const [shooter, target] = s.view().ships;
+    s.command({ type: "attack", ships: [shooter.id], target: target.id });
+    let view = s.step(1);
+    expect(view.ships[1].hp).toBeGreaterThan(0);
+    const shot = view.projectiles[0];
+    expect(shot.kind).toBe(kind);
+    for (let i = 0; i < 10 && view.ships[1].hp > 0; i++) {
+      view = s.step(1);
+    }
+    expect(view.ships[1].hp).toBe(0);
+    const nextPosition = () => {
+      const projectile = s.step(1).projectiles.find((p) => p.id === shot.id);
+      expect(projectile, "the original projectile should still be in flight").toBeDefined();
+      return projectile!.pos.x;
+    };
+    const x = nextPosition();
+    expect(nextPosition()).toBeGreaterThan(x);
+  });
+
   it("the stronger side wins and the loser has no ships left", () => {
     const s = fight(
       [entry(6, "Cruiser", 3, [laser, rocket, beam], 60)],
@@ -306,6 +481,19 @@ describe("battle sim", () => {
     expect(guarded.hp).toBeGreaterThan(bare.hp); // rockets were shot down before they hit
     expect(blind.hp).toBeLessThan(guarded.hp); // the turret could not face them
   });
+  it("a one-damage bolt destroys the first launched rocket even across grid cells", () => {
+    const at = (e: SideEntry, x: number) => ({ ...e, pos: { x, y: 200 } });
+    const gun = { ...laser, count: 1, damage: 1, halfX: 400, halfY: 100 };
+    const s = fight(
+      [at(entry(6, "Gun", 1, [gun]), 290)],
+      [at(entry(2, "First", 1, [rocket]), 330), at(entry(2, "Second", 1, [rocket]), 310)],
+    );
+    const remaining = s.step(1).projectiles;
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0].kind).toBe("rocket");
+    expect(remaining[0].pos.x).toBeLessThan(320);
+  });
+
   it("bolts flying through enemy rockets destroy them, 1 damage per rocket (native 0047f9f0)", () => {
     const run = (mounts: WeaponMount[]) => {
       const s = fight([entry(6, "Defender", 1, mounts, 1000)], [entry(2, "Launcher", 1, [{ ...rocket, damage: 1, reload: 20 }], 1e6)]);
@@ -337,6 +525,30 @@ describe("battle sim", () => {
     expect(guarded.fired).toBeGreaterThan(0); // every bolt went at a rocket: the launcher was never in reach
     expect(bare.fired).toBe(0);
   });
+  it("a warhead coasts at quarter speed then adds an eighth per tick up to its speed cap", () => {
+    const mirv = { ...rocket, range: 400, range2: 600, reload: 1e6, warheads: 4 };
+    const s = fight([entry(6, "Launcher", 1, [mirv], 1000)], [entry(2, "Target", 3, [], 1000)]);
+    const distances: number[] = [];
+    let id: number | undefined;
+    for (let i = 0; i < 400 && distances.length < 22; i++) {
+      const shots = s.step(1).projectiles;
+      if (shots.length === 4) {
+        id ??= shots[0].id;
+      }
+      const shot = shots.find((p) => p.id === id);
+      const prev = shot?.trail?.[0];
+      if (shot && prev) {
+        distances.push(Math.hypot(shot.pos.x - prev.x, shot.pos.y - prev.y));
+      }
+    }
+    const top = distances[0] * 4;
+    const start = distances.findIndex((d) => d > top * 0.26);
+    expect(start).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < 7; i++) {
+      expect(distances[start + i]).toBeCloseTo(top * Math.min(1, (3 + i) / 8), 6);
+    }
+  });
+
   it("a MIRV splits into its warheads at the end of its range, playing Sound1 (native 00465450 / 00465170)", () => {
     const mirv: WeaponMount = { ...rocket, damage: 1, damage2: 1, range: 400, range2: 600, reload: 1e6, warheads: 4, sound1: "amez1" };
     const s = fight([entry(6, "Launcher", 1, [mirv], 1000)], [entry(2, "Target", 3, [], 1000)]);

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
-import { ARENA } from "../../../src/game/engine/battle/ship";
 import { BATTLE_MS } from "../../../src/game/engine/battle/session";
+import { NATIVE_FPS } from "../../../src/game/engine/battle/sim";
+import { ARENA } from "../../../src/game/engine/battle/ship";
 import { createDemoBattle, DEMO_COUNTS } from "../../../src/screens/battle/demoBattle";
 
 it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of each hull, spread out", () => {
@@ -45,26 +46,24 @@ it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of 
   const dread = ships.find((x) => x.bodyId! % 16 === 8)!,
     fighter = ships.find((x) => x.bodyId! % 16 === 0)!;
   expect(dread.radius! / fighter.radius!).toBeGreaterThan(10); // sizes keep the native proportions
-  let projectiles = 0,
-    restarted = false,
-    last = v0.tick;
-  for (let i = 0; i < 7000 && !restarted; i++) {
-    if (i === 6500) {
-      expect(s.view().result).toBeNull(); // no tick cap: 6500 ticks in, the fight goes on
-      clock = BATTLE_MS; // until the real-time cut
-    } else if (i > 6500) {
-      clock += 100; // then the real-time linger before the next fight
-    }
-    const v = s.step(1);
-    projectiles += v.projectiles.length;
-    restarted = v.tick < last;
-    last = v.tick;
+  // Advance the session clock too so the once-per-second guidance checks run.
+  let peakProjectiles = 0;
+  let current = v0;
+  while (clock < BATTLE_MS && !current.result) {
+    clock += 1000;
+    current = s.step(NATIVE_FPS);
+    peakProjectiles = Math.max(peakProjectiles, current.projectiles.length);
   }
-  expect(projectiles).toBeGreaterThan(50);
-  expect(restarted).toBe(true);
+  expect(peakProjectiles).toBeGreaterThan(50);
+  expect(["won", "lost"]).toContain(current.result?.outcome);
+  expect(s.step(1).result).not.toBeNull(); // linger while the real-time clock is stopped
+  clock += 30_000;
+  const next = s.step(1);
+  expect(next.tick).toBe(0);
+  expect(next.result).toBeNull();
   const a = createDemoBattle(),
     b = createDemoBattle();
   a.step(300);
   b.step(300);
   expect(JSON.stringify(a.view().ships)).toBe(JSON.stringify(b.view().ships)); // deterministic
-}, 30000); // ~4 s of a 1022-ship fight
+}, 30000);

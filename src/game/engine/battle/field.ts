@@ -41,6 +41,8 @@ export type FieldGrid = {
   /** Puts item number `i` where `pos` is, or takes it out (`pos` null). */
   place(i: number, pos: Vec2 | null): void;
   clear(): void;
+  /** Visit candidate cells within the current distance limit. Return true to stop. */
+  walk(p: Vec2, limit: () => number, visit: (i: number) => boolean): void;
   /** The item nearest to `p` among those `ok` accepts: the least distance, ties to the lowest number; null when none. */
   nearest(p: Vec2, ok: (i: number) => boolean): number | null;
   /** Whether an item `ok` accepts is within `range` of `p`. */
@@ -165,5 +167,39 @@ export const createFieldGrid = (count: number, posOf: (i: number) => Vec2): Fiel
     return found;
   };
 
-  return { place, clear, nearest, anyWithin };
+  return { place, clear, walk, nearest, anyWithin };
+};
+
+/** Append-only positions for one scan or firing phase. Equal-width cells keep seam queries symmetric. */
+export const createRangeGrid = <T>(arena: { width: number; height: number }) => {
+  const cols = Math.ceil(arena.width / CELL), rows = Math.ceil(arena.height / CELL);
+  const sx = cols / arena.width, sy = rows / arena.height;
+  const cells: T[][] = [];
+  const wrap = (i: number, n: number) => ((i % n) + n) % n;
+  const add = (p: Vec2, item: T) => {
+    const x = wrap(Math.floor(p.x * sx), cols);
+    const y = wrap(Math.floor(p.y * sy), rows);
+    (cells[y * cols + x] ??= []).push(item);
+  };
+  /** Visit candidates in the enclosing square once each. The caller checks exact distance. */
+  const some = (p: Vec2, range: number, visit: (item: T) => boolean): boolean => {
+    if (!cells.length) {
+      return false;
+    }
+    const r = Math.min(range, Math.max(arena.width, arena.height)) + MARGIN;
+    const x0 = Math.floor((p.x - r) * sx), y0 = Math.floor((p.y - r) * sy);
+    const x1 = Math.min(x0 + cols - 1, Math.floor((p.x + r) * sx));
+    const y1 = Math.min(y0 + rows - 1, Math.floor((p.y + r) * sy));
+    for (let y = y0; y <= y1; y++) {
+      const row = wrap(y, rows) * cols;
+      for (let x = x0; x <= x1; x++) {
+        const list = cells[row + wrap(x, cols)];
+        if (list?.some(visit)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  return { add, some };
 };

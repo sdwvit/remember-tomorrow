@@ -2,7 +2,7 @@
 // It is filled from a freshly made DesignRecord (ai/createDesign, toShipDesign).
 import type { Design } from "../../ships/designs";
 import type { DesignRecord } from "../ai/createDesign";
-import { EQUIP_WEAPON, EQUIPMENT, type EquipItem } from "../ai/equip";
+import { EQUIP_WEAPON, EQUIPMENT, WEAPON_IMPULSE, WEAPON_ROCKET, type EquipItem } from "../ai/equip";
 
 /** One turret of a design (the 0x18-byte slot record at design +0x80). */
 export type WeaponMount = {
@@ -22,6 +22,11 @@ export type WeaponMount = {
   arcB: number;
   /** Weapon kind byte (design slot +0x13). */
   weaponKind: number;
+  bolts?: number;
+  boltOffset?: EquipItem["boltOffset"];
+  scatter?: boolean;
+  multiply?: boolean;
+  homing?: boolean;
   /** The weapon's catalogue name (the fleet info card lists it); absent when the catalogue has no match. */
   weaponName?: string;
   /** The hull class the weapon is made for (its catalogue forClass: its look differs by class); absent when unknown. */
@@ -53,10 +58,17 @@ export type DesignCombat = {
 };
 
 /** The catalogue numbers a mount carries besides the slot record: sounds, warheads, projectile size. */
-const weaponExtras = (w: EquipItem): Partial<WeaponMount> => ({
+export const weaponExtras = (w: EquipItem): Partial<WeaponMount> => ({
+  ...(w.homing ? { homing: true } : {}),
   ...(w.sound ? { sound: w.sound } : {}),
   ...(w.sound1 ? { sound1: w.sound1 } : {}),
-  ...((w.components ?? 1) > 1 ? { warheads: w.components } : {}),
+  ...(w.kind === WEAPON_IMPULSE ? {
+    bolts: w.components ?? 1,
+    boltOffset: w.boltOffset,
+    scatter: w.behType2 === 3,
+    multiply: w.behType === 5,
+  } : {}),
+  ...(w.kind === WEAPON_ROCKET && (w.components ?? 1) > 1 ? { warheads: w.components } : {}),
   ...(w.halfX === undefined ? {} : { halfX: w.halfX }),
   ...(w.halfY === undefined ? {} : { halfY: w.halfY }),
 });
