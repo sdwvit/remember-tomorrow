@@ -10,7 +10,7 @@ import type { Vec2 } from "./types";
 
 /** 004119d0, per body file: picture width +0x110, height +0x114, game width +0x118, height +0x11c, turning centre +0x120 / +0x124 (sp.cli and pl.cli are
  * shared by every race). */
-const PICTURE: Record<string, readonly [number, number, number, number, number, number]> = {
+const PICTURE: Partial<Record<string, readonly [number, number, number, number, number, number]>> = {
   "d1.cli": [328, 350, 32, 24, 16, 12],
   "z1.cli": [393, 400, 32, 24, 16, 12],
   "e1.cli": [252, 352, 32, 24, 16, 12],
@@ -110,17 +110,20 @@ const s16 = (v: number): number => (v << 16) >> 16;
  * the ship's picture; the native adds them to the ship's corner, and its ship box is the same size for every body but the shuttle, satellite and platform), and
  * scaled from the game size to the drawn width (2 x radius = the native ship width, 00464470): only the shuttle differs, its game box is 100 wide, its hull 50. */
 export const turretTable = (body: BodyData): Vec2[][] | null => {
-  const p = PICTURE[body.cli];
-  if (!p) {
-    return null;
-  }
-  const [w, h, gw, gh, cx, cy] = p;
+  // Generated sheets rotate about the frame center, with 4:3 cells and no native offsets.
+  const native = PICTURE[body.cli];
+  const width = widthOf(body.typeNo);
+  const [w, h, gw, gh, cx, cy] = native ?? [
+    body.cliW * CELL_PX, body.cliH * CELL_PX, width, width * 0.75, width / 2, width * 0.375,
+  ];
   const sx = gw / Math.trunc((h * gw) / gh),
     sy = gh / h,
     fit = widthOf(body.typeNo) / gw;
   return body.slots.map((slot) => {
-    const fx = Math.trunc(((slot.x + 2) * CELL_PX - Math.trunc(w / 2)) * sx),
-      fy = Math.trunc(((slot.y + 2) * CELL_PX - Math.trunc(h / 2)) * sy);
+    // Generated slot kinds 0..3 correspond to squares of 6, 4, 5 and 3 cells.
+    const offset = native ? 2 : ([3, 2, 2.5, 1.5][slot.b] ?? 2);
+    const fx = Math.trunc(((slot.x + offset) * CELL_PX - Math.trunc(w / 2)) * sx),
+      fy = Math.trunc(((slot.y + offset) * CELL_PX - Math.trunc(h / 2)) * sy);
     const out: Vec2[] = [];
     for (let k = 0; k < HEADINGS; k++) {
       const t = Math.PI + (k * 2 * Math.PI) / HEADINGS,

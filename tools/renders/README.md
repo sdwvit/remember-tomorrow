@@ -1,4 +1,37 @@
-# Economy building renders
+# Rendering tools
+
+[Ship decks and editable masks](deck/README.md) · [Battle sprite sheets](#battle-sprite-sheets)
+
+## Regenerate ships
+
+Run from the repository root after saving the models in `public/ui/battle/ships/`. The runner uses Python 3 with Pillow, Node.js 20.9+ with Sharp (`npm ci --prefix tools`), and either native Blender or the Blender Flatpak with checkout access.
+
+```sh
+python3 tools/renders/ships.py --all
+python3 tools/renders/ships.py L7 L9
+python3 tools/renders/ships.py L8 --only deck
+python3 tools/renders/ships.py L8 --only battle
+python3 tools/renders/ships.py --all --only economy
+```
+
+By default, the runner installs finished files and updates the game catalogs. Use `--output DIR` for an isolated preview under `DIR/<hull>/` with no changes to game data. Matching files are replaced. Blender sources stay unchanged.
+
+| Files | Destination |
+| --- | --- |
+| Numbered decks, e.g. L7_0.png | public/ui/design/pic/ |
+| CELLINFO, e.g. l7.json | public/json/design/cellinfo/ |
+| Battle sheets, e.g. L744.png and L788.png | public/ui/battle/ships/ |
+| Economy strips, e.g. E46ES.png | public/ui/economy/ships/ |
+| Normalized hull and balanced.json | tools/renders/output/<hull>/ |
+
+Deck exports update `public/json/design/hulls.json`. New entries inherit the class, cost and multipliers of a same-type hull. Battle exports update `public/json/battle/ships/manifest.json` and rebuild the affected entries in `src/game/engine/battle/hullMasks.json`. Generated masks stay in memory. The [deck renderer](deck/README.md) also accepts hand-drawn SVGs.
+
+- **Decks** start with a transparent 2160 px orthographic render. The runner derives a 10 px grid from the visible area and aspect ratio. Filenames ending in 7, 8 and 9 select heavy cruisers, battlecruisers and dreadnoughts. Same-class medians determine capacity, mounts and deck count. Inner deck weights decrease by 40% per step. The runner retries larger grids when necessary. The runner derives its settings from the model and game data. The engine uses turret slots for muzzle positions. The legacy firing-arc arrays remain empty.
+- **Battle** generates 64 transparent views at 30° elevation and packs two sheets per hull. For L7 these are L744.png and L788.png. Frames 0, 16, 32 and 48 face down, right, up and left. Individual frames are temporary.
+- **Economy** uses all 64 headings from the larger battle sheet, with a shared crop across frames. Full and battle runs refresh the strip and its entry in `public/json/economy/ships.json`. For L7–L9, `--only economy` reuses the installed sheets. L6 has its own Blender model for the economy preview. Run `python3 tools/renders/ships.py L6 --only economy` to refresh E45ES. Full runs also render this preview. L6 keeps its original battle sheets and constructor decks.
+- **Scene setup** assumes the bow points along +Y with +Z up. Keep the renderable geometry limited to the ship and keep its lights in the scene. The worker creates a temporary camera and uses Cycles. Defaults are 8 samples and 16 threads. Override with `--samples` and `--threads`.
+
+## Economy building renders
 
 [Reconstruction prompt](PROMPT.md) · [Editable models and sprites](../../public/ui/economy/buildings/)
 
@@ -68,3 +101,20 @@ Orbital uses 60 m per modelling unit. The six-port station spans about 860 m. Ea
 ## Orbital station
 
 [orbital.py](orbital.py) builds a 20 × 20 × 9.264 km platform at one kilometre per Blender unit. The arm layout follows S9844 frame 0, with the diagonal pair 2.12 km above the four equatorial arms. The lower districts share the upper meshes with a mirrored Z scale. The turntable and **Orbital - Top** scenes share geometry and procedural materials. Select the latter and press F12 for the 1600×1600 orthographic view. The colony uses a reduced copy to fit its camera range.
+
+## Battle sprite sheets
+
+Run from the repository root with the shared Sharp dependency installed (`npm ci --prefix tools`).
+
+```sh
+node tools/renders/ship-sheets.mjs /path/to/frames /tmp/ship-sheets L7
+```
+
+Supply a directory containing exactly 64 same-size transparent PNGs, numbered in heading order. Use a fixed canvas and rotation center throughout. The packer sorts filenames numerically, fits each frame without cropping, pads with transparency and fills rows left to right. The final argument is the filename prefix.
+
+| Reference | Frame | Sheet | Example output |
+| --- | --- | --- | --- |
+| S9844 | 400 × 300 | 3200 × 2400 | L744.png |
+| S9888 | 200 × 150 | 1600 × 1200 | L788.png |
+
+The packer reads dimensions from the battle manifest. It replaces matching PNGs in the output directory. Use ships.py for automatic rendering and registration.

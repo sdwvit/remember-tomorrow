@@ -17,7 +17,7 @@ const cli = (h: { cells: string }) =>
     ),
   );
 
-describe("hull table (exported from the exe)", () => {
+describe("hull table", () => {
   it("has a designer picture for every layer of every hull", () => {
     for (const hull of hulls) {
       expect(hull.pictures, hull.cells).toHaveLength(hull.layers);
@@ -28,9 +28,9 @@ describe("hull table (exported from the exe)", () => {
     }
   });
 
-  it("94 hulls with unique body ids and a CELLINFO file each", () => {
-    expect(hulls).toHaveLength(94);
-    expect(new Set(hulls.map((h) => h.id)).size).toBe(94);
+  it("original and generated hulls have unique body ids", () => {
+    expect(hulls).toHaveLength(97);
+    expect(new Set(hulls.map((h) => h.id)).size).toBe(hulls.length);
   });
   it("every cell file parses to its grid, tallies match the mask", () => {
     for (const h of hulls) {

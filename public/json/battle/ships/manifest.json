@@ -624,6 +624,18 @@
     "56": {
       "6": "S3844",
       "7": "S3888"
+    },
+    "70": {
+      "6": "L744",
+      "7": "L788"
+    },
+    "71": {
+      "6": "L844",
+      "7": "L888"
+    },
+    "72": {
+      "6": "L944",
+      "7": "L988"
     }
   },
   "sets": {
@@ -6628,6 +6640,84 @@
       "race": 3,
       "hull": 8,
       "body": 56,
+      "zoom": 8.8,
+      "column": 7,
+      "frames": 64,
+      "cols": 8
+    },
+    "L744": {
+      "w": 400,
+      "h": 300,
+      "source": "L7.blend",
+      "file": "L744.png",
+      "race": 4,
+      "hull": 6,
+      "body": 70,
+      "zoom": 4.4,
+      "column": 6,
+      "frames": 64,
+      "cols": 8
+    },
+    "L788": {
+      "w": 200,
+      "h": 150,
+      "source": "L7.blend",
+      "file": "L788.png",
+      "race": 4,
+      "hull": 6,
+      "body": 70,
+      "zoom": 8.8,
+      "column": 7,
+      "frames": 64,
+      "cols": 8
+    },
+    "L844": {
+      "w": 400,
+      "h": 300,
+      "source": "L8.blend",
+      "file": "L844.png",
+      "race": 4,
+      "hull": 7,
+      "body": 71,
+      "zoom": 4.4,
+      "column": 6,
+      "frames": 64,
+      "cols": 8
+    },
+    "L888": {
+      "w": 200,
+      "h": 150,
+      "source": "L8.blend",
+      "file": "L888.png",
+      "race": 4,
+      "hull": 7,
+      "body": 71,
+      "zoom": 8.8,
+      "column": 7,
+      "frames": 64,
+      "cols": 8
+    },
+    "L944": {
+      "w": 400,
+      "h": 300,
+      "source": "L9.blend",
+      "file": "L944.png",
+      "race": 4,
+      "hull": 8,
+      "body": 72,
+      "zoom": 4.4,
+      "column": 6,
+      "frames": 64,
+      "cols": 8
+    },
+    "L988": {
+      "w": 200,
+      "h": 150,
+      "source": "L9.blend",
+      "file": "L988.png",
+      "race": 4,
+      "hull": 8,
+      "body": 72,
       "zoom": 8.8,
       "column": 7,
       "frames": 64,

@@ -1,4 +1,4 @@
-// The hull table of Remember.exe (94 records) as exported by tools/assets/design_data.py to public/json/design/hulls.json, and hull lookups.
+// The hull table of Remember.exe (94 original records plus generated hulls) as exported by tools/assets/design_data.py to public/json/design/hulls.json, and hull lookups.
 // A body id is `raceNibble*16 + size step`: the design files and the hull table both use it. Race letters: D, E, G, L, M, S, U, V, Z (the nine races), SP = special bodies, PL = planet bases.
 export interface Hull {
   /** body id as the design files write it */

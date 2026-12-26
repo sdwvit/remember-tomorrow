@@ -8,8 +8,12 @@ const root = new URL("../", import.meta.url).pathname;
 const manifest = JSON.parse(readFileSync(`${root}public/json/battle/ships/manifest.json`, "utf8"));
 const MIN_W = 16,
   MAX_W = 16;
-const out = {};
+// Optional body IDs update just those entries after rendering individual ships.
+const requested = new Set(process.argv.slice(2));
+const target = `${root}src/game/engine/battle/hullMasks.json`;
+const out = requested.size ? JSON.parse(readFileSync(target, "utf8")) : {};
 for (const [body, cols] of Object.entries(manifest.bodies)) {
+  if (requested.size && !requested.has(body)) continue;
   let set;
   for (const name of Object.values(cols)) {
     const s = manifest.sets[name];
@@ -48,5 +52,5 @@ for (const [body, cols] of Object.entries(manifest.bodies)) {
   }
   out[body] = { w: gw, h: gh, frames: set.frames, aspect: set.h / set.w, bits: Buffer.from(bits).toString("base64") };
 }
-writeFileSync(`${root}src/game/engine/battle/hullMasks.json`, JSON.stringify(out));
+writeFileSync(target, JSON.stringify(out));
 console.log(Object.keys(out).length, "bodies");
