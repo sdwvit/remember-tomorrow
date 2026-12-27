@@ -50,20 +50,24 @@ export const loadShots = (): void => {
   }
 };
 
-const looks = new Map<string, Look | null>();
+const looks = new Map<string, Map<number, Look | null>>();
 /** A weapon's look by catalogue name and hull class; the same name of another class when that class has none. */
 export const lookOf = (w: BattleProjectile["weapon"]): Look | null => {
   if (!w || !manifest) {
     return null;
   }
-  const key = `${w.name}|${w.forClass}`;
-  let l = looks.get(key);
+  let classes = looks.get(w.name);
+  if (!classes) {
+    classes = new Map();
+    looks.set(w.name, classes);
+  }
+  let l = classes.get(w.forClass);
   if (l === undefined) {
     l =
       manifest.weapons.find((x) => x.name === w.name && x.forClass === w.forClass) ??
       manifest.weapons.find((x) => x.name === w.name) ??
       null;
-    looks.set(key, l);
+    classes.set(w.forClass, l);
   }
   return l;
 };
@@ -345,29 +349,35 @@ export const smokePoints = (pos: Vec2, trail: readonly Vec2[] = []): Vec2[] => {
   }
   return out;
 };
+const hexagon = Array.from({ length: 6 }, (_, i) => {
+  const a = (i * Math.PI) / 3;
+  return { x: Math.cos(a), y: Math.sin(a) };
+});
+const smoke = Array.from({ length: 10 }, (_, j) => ({
+  radius: (j / 10) * 7 + 2.5,
+  alpha: Math.max(0, 0.8 - (0.7 * j) / 10),
+}));
 const drawSmoke = (ctx: CanvasRenderingContext2D, pr: ShotsProj, p: BattleProjectile) => {
   const z = Math.min(pr.nz, NATIVE_MAX_ZOOM);
-  smokePoints(p.pos, p.trail).forEach((pt, j) => {
+  // At one frame per tick every sample is already a trail point.
+  const points = NATIVE_FRAMES_PER_TICK === 1 ? null : smokePoints(p.pos, p.trail);
+  const count = points ? points.length : Math.min(smoke.length, 1 + (p.trail?.length ?? 0));
+  for (let j = 0; j < count; j++) {
+    const pt = points?.[j] ?? (j === 0 ? p.pos : p.trail![j - 1]);
     const q = pr.at(pt);
     if (!pr.onScreen(q.sx, q.sy)) {
-      return;
+      continue;
     }
-    const r = ((j / 10) * 7 + 2.5) / z;
-    ctx.globalAlpha = Math.max(0, 0.8 - (0.7 * j) / 10);
+    const r = smoke[j].radius / z;
+    ctx.globalAlpha = smoke[j].alpha;
     ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3,
-        x = q.sx + Math.cos(a) * r,
-        y = q.sy + Math.sin(a) * r;
-      if (i) {
-        ctx.lineTo(x, y);
-      } else {
-        ctx.moveTo(x, y);
-      }
+    ctx.moveTo(q.sx + r, q.sy);
+    for (let i = 1; i < hexagon.length; i++) {
+      ctx.lineTo(q.sx + hexagon[i].x * r, q.sy + hexagon[i].y * r);
     }
     ctx.closePath();
     ctx.fill();
-  });
+  }
 };
 const drawRocketBody = (ctx: CanvasRenderingContext2D, pr: ShotsProj, p: BattleProjectile) => {
   const q = pr.at(p.pos);
@@ -437,21 +447,22 @@ export const drawShots = (
 };
 
 // ---- shared sprite sheets ----
-const sheets = new Map<string, HTMLImageElement>();
-const sheetOf = (name: string): { img: HTMLImageElement; set: SheetInfo } | null => {
-  const set = manifest?.sets[name];
-  if (!set || typeof Image === "undefined") {
-    return null;
-  }
-  let img = sheets.get(name);
-  if (!img) {
-    img = new Image();
+type Sheet = { img: HTMLImageElement; set: SheetInfo };
+const sheets = new Map<string, Sheet>();
+const sheetOf = (name: string): Sheet | null => {
+  let sheet = sheets.get(name);
+  if (!sheet) {
+    const set = manifest?.sets[name];
+    if (!set || typeof Image === "undefined") {
+      return null;
+    }
+    const img = new Image();
     img.src = assetUrl(`/ui/battle/shots/${set.file}`);
-    sheets.set(name, img);
+    sheet = { img, set };
+    sheets.set(name, sheet);
   }
-  return img.complete && img.naturalWidth > 0 ? { img, set } : null;
+  return sheet.img.complete && sheet.img.naturalWidth > 0 ? sheet : null;
 };
-type Sheet = NonNullable<ReturnType<typeof sheetOf>>;
 const drawFrame = (ctx: CanvasRenderingContext2D, { img, set }: Sheet, frame: number, q: { sx: number; sy: number }, scale = 1) => {
   const w = set.w * scale, h = set.h * scale;
   ctx.drawImage(
@@ -467,15 +478,15 @@ const drawFrame = (ctx: CanvasRenderingContext2D, { img, set }: Sheet, frame: nu
   );
 };
 
-const drawProjectileSprite = (
-  ctx: CanvasRenderingContext2D,
-  pr: ShotsProj,
-  p: BattleProjectile,
-  q: { sx: number; sy: number },
-  look: Look,
-): boolean => {
+// Keep just the last zoom per weapon. Recheck image readiness until the sheet loads.
+const resolutions = new WeakMap<Look, { zoom: number; name: string | undefined }>();
+const resolutionOf = (look: Look, nz: number): string | undefined => {
+  const cached = resolutions.get(look);
+  if (cached?.zoom === nz) {
+    return cached.name;
+  }
   if (!manifest || !look.imageInfo) {
-    return false;
+    return undefined;
   }
   // Pick the nearest available resolution by ratio, as for hull sprites.
   let best: string | undefined;
@@ -483,13 +494,25 @@ const drawProjectileSprite = (
   for (const name of look.imageInfo) {
     const zoom = manifest.sets[name]?.zoom;
     if (zoom) {
-      const d = Math.abs(Math.log(zoom / pr.nz));
+      const d = Math.abs(Math.log(zoom / nz));
       if (d < distance) {
         best = name;
         distance = d;
       }
     }
   }
+  resolutions.set(look, { zoom: nz, name: best });
+  return best;
+};
+
+const drawProjectileSprite = (
+  ctx: CanvasRenderingContext2D,
+  pr: ShotsProj,
+  p: BattleProjectile,
+  q: { sx: number; sy: number },
+  look: Look,
+): boolean => {
+  const best = resolutionOf(look, pr.nz);
   const sheet = best && sheetOf(best);
   if (!sheet || !sheet.set.zoom) {
     return false;

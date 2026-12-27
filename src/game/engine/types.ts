@@ -99,6 +99,7 @@ export type Command =
   // "Fleet formation" > "Destroy" (native 004a5f70): destroy the selected ships and their attached fighters; retire an emptied fleet.
   | { type: "fillHangars"; fleetId: number }
   | { type: "putIntoHangar"; fleetId: number; designs: string[]; counts?: Record<string, number> }
+  | { type: "destroyShips"; fleetIds: number[] }
   | { type: "destroyShips"; fleetId: number; designs: string[]; counts?: Record<string, number> }
   // "Fleet formation" > "Transfer to another fleet": the ships of the named designs join another player fleet at the same star; an emptied fleet is retired.
   | {
@@ -452,6 +453,8 @@ export interface Engine {
   dialogOpen?(): boolean;
   commandLog?(): Command[];
   fleetInFlight?(): boolean;
+  /** Map data after a route change, without rebuilding planet and design views. */
+  fleetMap?(): Pick<Snapshot, "stars" | "scenario" | "fleets">;
   /** The two rule switches of the snapshot (scientificExchange, separateColonyFleets), without building it: the host compares them with the settings every month. */
   rules?(): { scientificExchange: boolean; separateColonyFleets: boolean };
   /** The entries of the context menu of a player fleet (native 004a51e0); empty without the AI galaxy or for another empire's fleet. */

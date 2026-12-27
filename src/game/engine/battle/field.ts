@@ -13,6 +13,27 @@ const MARGIN = 1e-6;
 const LO_X = -Math.floor((COLS - 1) / 2);
 const LO_Y = -Math.floor((ROWS - 1) / 2);
 
+// Ring order depends only on the starting cell. Share it across queries and both sides.
+const ringsByCell: Uint16Array[][] = [];
+const ringsFrom = (col: number, row: number): Uint16Array[] => {
+  const origin = row * COLS + col;
+  if (ringsByCell[origin]) {
+    return ringsByCell[origin];
+  }
+  const rings: number[][] = [];
+  for (let dy = LO_Y; dy < LO_Y + ROWS; dy++) {
+    const y = (row + dy + ROWS) % ROWS;
+    for (let dx = LO_X; dx < LO_X + COLS; dx++) {
+      const x = (col + dx + COLS) % COLS;
+      const r = Math.max(Math.abs(dx), Math.abs(dy));
+      (rings[r] ??= []).push(y * COLS + x);
+    }
+  }
+  const result = rings.map((ring) => Uint16Array.from(ring));
+  ringsByCell[origin] = result;
+  return result;
+};
+
 const cellOf = (p: Vec2): number => {
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
     return -1;
@@ -43,6 +64,8 @@ export type FieldGrid = {
   clear(): void;
   /** Visit candidate cells within the current distance limit. Return true to stop. */
   walk(p: Vec2, limit: () => number, visit: (i: number) => boolean): void;
+  /** Visit candidates along a swept segment, including hulls across arena seams. */
+  along(p: Vec2, move: Vec2, padding: number, visit: (i: number) => void): void;
   /** The item nearest to `p` among those `ok` accepts: the least distance, ties to the lowest number; null when none. */
   nearest(p: Vec2, ok: (i: number) => boolean): number | null;
   /** Whether an item `ok` accepts is within `range` of `p`. */
@@ -86,39 +109,46 @@ export const createFieldGrid = (count: number, posOf: (i: number) => Vec2): Fiel
     const q = wrapPos(p);
     const col = Math.min(COLS - 1, Math.floor(q.x / CELL));
     const row = Math.min(ROWS - 1, Math.floor(q.y / CELL));
-    const hiX = LO_X + COLS - 1,
-      hiY = LO_Y + ROWS - 1;
-    const lastRing = Math.max(-LO_X, hiX, -LO_Y, hiY);
-    const cell = (dx: number, dy: number): boolean => {
-      const x = (col + dx + COLS) % COLS,
-        y = (row + dy + ROWS) % ROWS;
-      const list = cells[y * COLS + x];
-      if (list.length === 0 || Math.hypot(gap(q.x, x, ARENA.width), gap(q.y, y, ARENA.height)) > limit() + MARGIN) {
-        return false;
-      }
-      for (let k = 0; k < list.length; k++) {
-        if (visit(list[k])) {
-          return true;
-        }
-      }
-      return false;
-    };
-    for (let r = 0; r <= lastRing; r++) {
-      // every item r or more rings out is at least (r - 1) * CELL away, whichever copy of its cell is nearest
+    const rings = ringsFrom(col, row);
+    for (let r = 0; r < rings.length; r++) {
+      // Every item r or more rings out is at least (r - 1) * CELL away.
       if ((r - 1) * CELL > limit() + MARGIN) {
         return;
       }
-      const y0 = Math.max(LO_Y, -r);
-      const y1 = Math.min(hiY, r);
-      for (let dy = y0; dy <= y1; dy++) {
-        if (dy === -r || dy === r) {
-          for (let dx = Math.max(LO_X, -r), x1 = Math.min(hiX, r); dx <= x1; dx++) {
-            if (cell(dx, dy)) {
-              return;
-            }
+      const ring = rings[r];
+      for (let j = 0; j < ring.length; j++) {
+        const id = ring[j];
+        const list = cells[id];
+        if (!list.length) {
+          continue;
+        }
+        const x = id % COLS, y = Math.floor(id / COLS);
+        if (Math.hypot(gap(q.x, x, ARENA.width), gap(q.y, y, ARENA.height)) > limit() + MARGIN) {
+          continue;
+        }
+        for (let k = 0; k < list.length; k++) {
+          if (visit(list[k])) {
+            return;
           }
-        } else if ((-r >= LO_X && cell(-r, dy)) || (r > 0 && r <= hiX && cell(r, dy))) {
-          return;
+        }
+      }
+    }
+  };
+
+  // Short flights usually cross only one or two cells. Scan the segment's padded
+  // bounding box directly, leaving the exact hull intersection to the caller.
+  const along: FieldGrid["along"] = (p, move, padding, visit) => {
+    const pad = padding + MARGIN;
+    const x0 = Math.floor((p.x + Math.min(0, move.x) - pad) / CELL);
+    const y0 = Math.floor((p.y + Math.min(0, move.y) - pad) / CELL);
+    const x1 = Math.min(x0 + COLS - 1, Math.floor((p.x + Math.max(0, move.x) + pad) / CELL));
+    const y1 = Math.min(y0 + ROWS - 1, Math.floor((p.y + Math.max(0, move.y) + pad) / CELL));
+    for (let y = y0; y <= y1; y++) {
+      const row = (((y % ROWS) + ROWS) % ROWS) * COLS;
+      for (let x = x0; x <= x1; x++) {
+        const list = cells[row + (((x % COLS) + COLS) % COLS)];
+        for (let k = 0; k < list.length; k++) {
+          visit(list[k]);
         }
       }
     }
@@ -167,7 +197,7 @@ export const createFieldGrid = (count: number, posOf: (i: number) => Vec2): Fiel
     return found;
   };
 
-  return { place, clear, walk, nearest, anyWithin };
+  return { place, clear, walk, along, nearest, anyWithin };
 };
 
 /** Append-only positions for one scan or firing phase. Equal-width cells keep seam queries symmetric. */

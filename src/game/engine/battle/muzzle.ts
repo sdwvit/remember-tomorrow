@@ -148,9 +148,9 @@ const tableOf = (bodyId: number): Vec2[][] | null => {
 };
 
 /** The muzzle of a turret on hull slot `slot` of body `bodyId` at `facing`, from the ship's centre in native units; null when the body or slot is unknown. */
-export const muzzleOffset = (bodyId: number | undefined, slot: number, facing: number): Vec2 | null => {
-  if (bodyId === undefined) {
-    return null;
-  }
-  return tableOf(bodyId)?.[slot]?.[headingIndex(facing)] ?? null;
-};
+export const muzzleOffset = (bodyId: number | undefined, slot: number, facing: number): Vec2 | null =>
+  muzzleByHeading(bodyId, slot)?.[headingIndex(facing)] ?? null;
+
+/** Shared native offsets for one hull slot, indexed by the ship's current heading. */
+export const muzzleByHeading = (bodyId: number | undefined, slot: number): readonly Vec2[] | undefined =>
+  bodyId === undefined ? undefined : tableOf(bodyId)?.[slot];

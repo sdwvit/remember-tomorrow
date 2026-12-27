@@ -190,7 +190,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const rotOn = rotState?.tech === pick && !!rotState?.rot;
   const [weaponKind, setWeaponKind] = useState(WEAPON_IMPULSE); // the loadout list is split into tabs by weapon kind
   const [loadouts, setLoadouts] = useState(false); // the Weapons tab lists the turret mounts / pylons; with this on (the tab pressed again) it lists the weapons to load into them
-  const [listSel, setListSel] = useState<string>(); // the selected entry of the shipyard list: a second click on it does its action
+  const [selection, setSelection] = useState<string[]>([]); // first entry anchors Shift-click ranges
+  const listSel = selection[0];
   const [factOn, setFactOn] = useState<number>(); // the selected line of the prototype facts
   const [deck, setDeck] = useState(0);
   const [cells, setCells] = useState<CellInfo>();
@@ -209,7 +210,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const id = setTimeout(() => setResetArmed(false), 2000); // an unconfirmed ask lapses after 2 s
     return () => clearTimeout(id);
   }, [resetArmed]);
-  const [delArmed, setDelArmed] = useState<string>(); // the list entry whose Delete was pressed once: the second press within 2 s deletes it
+  const [delArmed, setDelArmed] = useState<string>(); // the selection whose Delete was pressed once: the second press within 2 s deletes it
   useEffect(() => {
     if (delArmed === undefined) {
       return;
@@ -667,7 +668,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     }
     const d = { ...base, name };
     // the new design is saved right away; only later edits need Save
-    setListSel(undefined);
+    setSelection([]);
     if (inGame) {
       const r = game.runCommand({ type: "saveDesign", draft: d });
       setProblem(r && !r.ok ? r.error.message : undefined);
@@ -685,12 +686,30 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     setSavedAs(stored.some((m) => m.name === d.name && m.bodyId === d.bodyId) ? d.name : undefined);
   };
   // the shipyard list: the ship classes; a class opens like a folder whose first entry ".." goes back and the rest are its prototypes
-  const pickEntry = (key: string, act: () => void) => () => {
-    if (listSel === key) {
-      setListSel(undefined);
+  const designs = folder === undefined ? [] : all.filter((d) => hullOf(d)?.typeNo === folder);
+  const designKey = (d: Draft) => `d${d.bodyId}/${d.name}`;
+  const designKeys = designs.map(designKey);
+  const pickEntry = (key: string, act: () => void) => (event: React.MouseEvent) => {
+    setDelArmed(undefined);
+    if (event.shiftKey && !draft) {
+      const start = designKeys.indexOf(listSel);
+      const end = designKeys.indexOf(key);
+      if (start >= 0 && end >= 0) {
+        const range = designKeys.slice(Math.min(start, end), Math.max(start, end) + 1);
+        setSelection(start > end ? range.reverse() : range);
+        return;
+      }
+    }
+    if (!draft && event.ctrlKey && designKeys.includes(key)) {
+      const remaining = selection.filter((entry) => designKeys.includes(entry) && entry !== key);
+      setSelection(selection.includes(key) ? remaining : [key, ...remaining]);
+      return;
+    }
+    if (selection.length === 1 && listSel === key) {
+      setSelection([]);
       act();
     } else {
-      setListSel(key);
+      setSelection([key]);
     }
   };
   const shipyard = (
@@ -730,24 +749,29 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
               >
                 ..
               </button>,
-              ...all
-                .filter((d) => hullOf(d)?.typeNo === folder)
-                .map((d) => {
-                  const n = instancesOf(d);
-                  return (
-                    <button
-                      key={`${d.bodyId}/${d.name}`}
-                      role="option"
-                      aria-selected={listSel === `d${d.bodyId}/${d.name}` || cur(d)}
-                      className={`constructor__design${listSel === `d${d.bodyId}/${d.name}` || cur(d) ? " is-on" : ""}${n > 0 ? " is-used" : ""}`}
-                      title={d.layers.length === 0 ? t("No deck layout available. Double-click to create an empty design on this hull.") : n > 0 ? t("Ships of this design exist: it cannot be changed. Open it again to make a prototype copy") : undefined}
-                      onClick={pickEntry(`d${d.bodyId}/${d.name}`, () => (n > 0 || !d.layers.length ? copyDesign(d) : openDesign(d)))}
-                    >
-                      {t(d.name)}
-                      {n > 0 ? ` (${n})` : ""}
-                    </button>
-                  );
-                }),
+              ...designs.map((d) => {
+                const selected = selection.includes(designKey(d)) || cur(d);
+                const n = instancesOf(d);
+                let title;
+                if (!d.layers.length) {
+                  title = t("No deck layout available. Double-click to create an empty design on this hull.");
+                } else if (n > 0) {
+                  title = t("Ships of this design exist: it cannot be changed. Open it again to make a prototype copy");
+                }
+                return (
+                  <button
+                    key={`${d.bodyId}/${d.name}`}
+                    role="option"
+                    aria-selected={selected}
+                    className={`constructor__design${selected ? " is-on" : ""}${n > 0 ? " is-used" : ""}`}
+                    title={title}
+                    onClick={pickEntry(designKey(d), () => (n > 0 || !d.layers.length ? copyDesign(d) : openDesign(d)))}
+                  >
+                    {t(d.name)}
+                    {n > 0 ? ` (${n})` : ""}
+                  </button>
+                );
+              }),
             ]}
       </div>
     </ScrollBox>
@@ -795,33 +819,37 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   // no design chosen yet: an empty desk, only the ship classes are offered
   if (!draft || !hull) {
     // Prototype inside an open class: a copy of the selected design, or an empty design of the class when none is selected
-    // Delete: enabled when the selected list entry is a design no ship is built or queued of; the first press asks, the second one deletes.
-    // A stock design (or a saved one of a stock design's name and hull) is also hidden, so the stock one does not come back in its place.
-    const selSaved = all.find((d) => listSel === `d${d.bodyId}/${d.name}` && instancesOf(d) === 0);
+    // Keep built and queued designs even when a range spans them.
+    const deletable = designs.filter((d) => selection.includes(designKey(d)) && instancesOf(d) === 0);
+    const deleteKey = JSON.stringify(deletable.map(designKey));
     const delSelected = async () => {
-      if (!selSaved || !listSel) {
+      if (!deletable.length) {
         return;
       }
-      if (delArmed !== listSel) {
-        setDelArmed(listSel);
+      if (delArmed !== deleteKey) {
+        setDelArmed(deleteKey);
         return;
       }
       setDelArmed(undefined);
-      setListSel(undefined);
-      const stock = isStock(selSaved);
-      if (inGame) {
-        game.runCommand({ type: "deleteDesign", name: selSaved.name, ...(stock ? { bodyId: selSaved.bodyId } : {}) });
-      } else {
-        await deleteDesign(selSaved.name);
-        if (stock) {
-          await hideStockDesign(selSaved);
+      setSelection([]);
+      for (const design of deletable) {
+        const stock = isStock(design);
+        if (inGame) {
+          game.runCommand({ type: "deleteDesign", name: design.name, ...(stock ? { bodyId: design.bodyId } : {}) });
+        } else {
+          await deleteDesign(design.name);
+          if (stock) {
+            await hideStockDesign(design);
+          }
         }
+      }
+      if (!inGame) {
         setMine(await listDesigns());
         setHiddenMine(await listHiddenDesigns());
       }
     };
     const newPrototype = () =>
-      copyDesign(all.find((d) => listSel === `d${d.bodyId}/${d.name}` && hullOf(d)?.typeNo === folder));
+      copyDesign(designs.find((d) => listSel === designKey(d)));
     return desk({
       tabs: TABS.map((k) => (
         <div key={k} className="constructor__slot constructor__tab">
@@ -853,8 +881,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           <PlateButton className="constructor__dialcell" h={36} hint={t("Remove every module from the design")} disabled onPress={() => {}}>
             {t("Reset")}
           </PlateButton>
-          <PlateButton className="constructor__dialcell" h={36} hint={t("Delete the saved design")} disabled={!selSaved} onPress={delSelected}>
-            {delArmed !== undefined && delArmed === listSel ? `${t("Delete")}?` : t("Delete")}
+          <PlateButton className="constructor__dialcell" h={36} hint={t("Delete the saved design")} disabled={!deletable.length} onPress={delSelected}>
+            {delArmed === deleteKey ? `${t("Delete")}?` : t("Delete")}
           </PlateButton>
         </>
       ),
@@ -1413,7 +1441,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                 <dd key={k}>{`${t(k === "Output" && prevItem.kind === "ENGINE" ? "Thrust" : k)}: ${num(v)}`}</dd>
               ))}
             {prevItem.kind === "SHIELD" && (
-              <dd>{`${t("Rocket damage bypassing shield")}: ${num(100 * (prevItem.stats.RocketsPass ?? prevItem.stats.RocketsPassOld ?? 0))}%`}</dd>
+              <dd>{`${t("Rocket shield bypass chance")}: ${num(100 * (prevItem.stats.RocketsPass ?? prevItem.stats.RocketsPassOld ?? 0))}%`}</dd>
             )}
             {picked?.class === EQUIP_WEAPON && picked.kind === WEAPON_TURRET && (
               <dd>{`${t("Range multiplier on this hull")}: ×${1 + (picked.rangeEnhancement ?? 0) / 100}`}</dd>

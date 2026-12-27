@@ -29,7 +29,7 @@ export const StarMapClock = ({
     sd = useGame((g) => g.date);
   const paused = pausedProp ?? sp,
     step = speedProp ?? ss,
-    date = dateProp ?? sd;
+    date = dateProp ?? (sd || "2030-01-01");
   const setPaused = onPause ?? game.setPaused,
     setSpeed = onSpeed ?? game.setSpeed;
   useSpeedShortcuts(setSpeed);

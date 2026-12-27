@@ -407,6 +407,7 @@ export function createEngine(init: EngineInit): Engine {
     dialogOpen: () => !!ctx.aiScript?.pendingDialog?.(),
     /** The committed commands so far (coalesced); a save carries them only when it has no state snapshot. */
     commandLog: () => [...committed],
+    fleetMap: () => ({ stars: ctx.stars, scenario: ctx.header, fleets: liveFleets(ctx) }),
     fleetInFlight: () => ctx.galaxy.fleets.some((f) => f.route.length > 0),
     rules: () => ({
       scientificExchange: !!ctx.galaxy.scientificExchange,

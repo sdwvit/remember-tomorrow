@@ -28,6 +28,18 @@ describe("wrapping field", () => {
 });
 
 describe("field grid", () => {
+  it("includes hulls beside a flight crossing both seams and visits each cell only once", () => {
+    const pts = [{ x: 767, y: 575 }, { x: 2, y: 3 }, { x: 400, y: 300 }];
+    const grid = createFieldGrid(pts.length, (i) => pts[i]);
+    pts.forEach((p, i) => grid.place(i, p));
+    const seen: number[] = [];
+    grid.along({ x: 761, y: 570 }, { x: 8, y: 7 }, 3, (i) => seen.push(i));
+    expect(seen.sort()).toEqual([0, 1]);
+    seen.length = 0;
+    grid.along(pts[1], { x: -1700, y: -1200 }, 3, (i) => seen.push(i));
+    expect(seen.sort()).toEqual([0, 1, 2]);
+  });
+
   it("answers as the list scan, ties, wrapping and positions off the arena included", () => {
     let seed = 1;
     const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;

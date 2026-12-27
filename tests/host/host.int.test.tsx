@@ -155,6 +155,46 @@ beforeEach(async () => {
 });
 
 describe("host: New game -> star map shows engine systems", () => {
+  it("publishes only fleets for consecutive route changes and catches up after a skipped tick", async () => {
+    let e!: Engine;
+    const h = mk({ engine: { ...fake, createEngine: (init: EngineInit) => (e = fake.createEngine(init)) } });
+    await h.newGame({ scenario: "Sphere.SCN" });
+    const snap = e.snapshot();
+    const full = vi.spyOn(e, "snapshot");
+    e.fleetMap = vi.fn(() => snap);
+    const route = { type: "fleetOrder", fleetId: 1, order: "route", starId: 2 } as const;
+    const dispatch = e.dispatch;
+    e.dispatch = () => dispatch({ type: "advanceStep" });
+    h.dispatch(route);
+    h.dispatch({ ...route, order: "cancelRoute" });
+    expect(e.fleetMap).toHaveBeenCalledTimes(2);
+    expect(full).not.toHaveBeenCalled();
+    expect(useGame.getState().revision).toBe(snap.revision + 2);
+    e.dispatch({ type: "advanceStep" });
+    h.dispatch(route);
+    expect(full).toHaveBeenCalledOnce();
+    await h.flush();
+  });
+
+  it("encodes once for paired pagehide and hidden events", async () => {
+    let e!: Engine;
+    const h = mk({ engine: { ...fake, createEngine: (init: EngineInit) => (e = fake.createEngine(init)) } });
+    await h.newGame({ scenario: "Sphere.SCN" });
+    const save = vi.spyOn(e, "save");
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    try {
+      window.dispatchEvent(new Event("pagehide"));
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(save).toHaveBeenCalledOnce();
+      window.dispatchEvent(new Event("pageshow"));
+      window.dispatchEvent(new Event("pagehide"));
+      expect(save).toHaveBeenCalledTimes(2);
+    } finally {
+      visibility.mockRestore();
+      await h.flush();
+    }
+  });
+
   it("the scenario bytes go to the engine and the map shows its stars", async () => {
     const seen: Uint8Array[] = [];
     const h = mk({

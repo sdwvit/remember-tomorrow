@@ -301,13 +301,27 @@ describe("battle screen", () => {
     tap(f);
     expect(button.classList).toContain("is-selected");
   });
-  it("V centers on the ship, toggles off, and stays pinned until a pan", () => {
+  it("follows group movement without centering the selection", () => {
+    const s = stubBattle();
+    render(<BattleScreen session={s} onFinish={() => {}} />);
+    clickWorld(100, 200);
+    clickWorld(100, 400, true);
+    tap({ key: "v", code: "KeyV" });
+    for (const ship of s.view().ships) {
+      if (s.view().selected.includes(ship.id)) ship.pos.x += 150;
+    }
+    tap({ key: " ", code: "Space" });
+    clickWorld(100, 400);
+    expect(s.view().selected).toEqual([2]);
+  });
+
+  it("V preserves the ship’s screen position, toggles off, and stays pinned until a pan", () => {
     const s = stubBattle();
     render(<BattleScreen session={s} onFinish={() => {}} />);
     clickWorld(100, 200);
     const v = { key: "v", code: "KeyV" };
     tap(v);
-    clickWorld(500, 300);
+    clickWorld(100, 200);
     expect(s.view().selected).toEqual([1]);
     tap({ key: "Escape", code: "Escape" });
     const button = screen.getByText("Pin camera").closest("button")!;

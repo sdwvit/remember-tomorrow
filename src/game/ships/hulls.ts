@@ -13,7 +13,7 @@ export interface Hull {
   layers: number;
   gridW: number;
   gridH: number;
-  /** PICTURE.PKG names, one per layer */
+  /** Designer sprite stems (Race-ShipClass-DeckNum, starting at 1), one per layer */
   pictures: string[];
   /** picture size in pixels */
   pic: [number, number];

@@ -1,5 +1,5 @@
 import { RACES } from "../../../game/engine/races";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { raceLabel } from "../../../i18n/raceLabel";
 import { Text } from "../../../components/Text/Text";
@@ -262,8 +262,6 @@ export const StarMap = ({
   const storeFile = useGame((g) => g.scenarioFile);
   const file = scenarioFile ?? storeFile;
   const fleets = useGame((g) => g.fleets);
-  const storeDate = useGame((g) => g.date);
-  const date = dateProp ?? (storeDate || "2030-01-01"); // the game clock: the engine's date, updated after each tick
   const { depthShade, mapContrast, background } = useGame((g) => g.settings);
   const color = (o: string, f = 1) => shadeColor(ownerColor(o), f, OWNER[o] ? 0 : mapContrast); // the final drawn colour: dimmed by depth shade / unexplored (f); a race's own colour is never changed by the contrast lift, only the neutral grey is lifted to the level's ratio
   const dimAt = (near: number) => dimFactor(depthIndex(near), depthShade); // depth shade
@@ -1107,12 +1105,10 @@ export const StarMap = ({
     setLandOpen(false);
     setFormationRows(new Map());
   }, [menu]);
-  const formationFleet = fleets.find((f) => f.id === ownSelected[0]);
+  const formationFleets = ownSelected.map((id) => fleets.find((f) => f.id === id)).filter((f) => f != null);
+  const formationFleet = formationFleets[0];
   // "Merge fleet" (several own fleets selected): every ship of the other selected fleets at the first one's star joins it
-  const mergeFrom = ownSelected
-    .slice(1)
-    .map((id) => fleets.find((f) => f.id === id))
-    .filter((f): f is NonNullable<typeof f> => f?.starId != null && f.starId === formationFleet?.starId);
+  const mergeFrom = formationFleets.slice(1).filter((f) => f.starId != null && f.starId === formationFleet?.starId);
   const mergeFleets = () => {
     for (const f of mergeFrom) {
       const counts: Record<string, number> = {};
@@ -1141,6 +1137,22 @@ export const StarMap = ({
     }
   });
   const pickedDesigns = Object.keys(pickedCounts);
+  // Partial counts refer only to the displayed fleet's rows.
+  const destroyTargets = (pickedTotal === shipTotal ? formationFleets : formationFleets.slice(0, 1)).filter(
+    (fleet) => fleet.starId != null,
+  );
+  const destroySelected = () => {
+    const result = game.runCommand(
+      destroyTargets.length === 1 && destroyTargets[0] === formationFleet
+        ? { type: "destroyShips", fleetId: formationFleet.id, designs: pickedDesigns, counts: pickedCounts }
+        : { type: "destroyShips", fleetIds: destroyTargets.map((fleet) => fleet.id) },
+    );
+    if (result?.ok) {
+      const remaining = new Set(useGame.getState().fleets.map((fleet) => fleet.id));
+      setSelFleets((ids) => ids.filter((id) => remaining.has(id)));
+    }
+    setMenu(null);
+  };
   const FLEET_ORDERS: Record<
     Exclude<FleetMenuItem, "route">,
     {
@@ -1475,14 +1487,10 @@ export const StarMap = ({
             >
               <div className="starmap__zoom">
                 <div title={t("Zoom in")} {...holdProps(zoomHeld(1))}>
-                  <PlateButton grow={1} h={18} onPress={() => {}}>
-                    +
-                  </PlateButton>
+                  <HoldButton>+</HoldButton>
                 </div>
                 <div title={t("Zoom out")} {...holdProps(zoomHeld(-1))}>
-                  <PlateButton grow={1} h={18} onPress={() => {}}>
-                    −
-                  </PlateButton>
+                  <HoldButton>−</HoldButton>
                 </div>
               </div>
               <div className="starmap__pan">
@@ -1501,9 +1509,7 @@ export const StarMap = ({
                     {...holdProps(rotateHeld(axis))}
                     onPointerDownCapture={() => flipRotate(axis)}
                   >
-                    <PlateButton grow={1} h={18} onPress={() => {}}>
-                      {label}
-                    </PlateButton>
+                    <HoldButton>{label}</HoldButton>
                   </div>
                 ))}
                 {(
@@ -1520,9 +1526,7 @@ export const StarMap = ({
                     title={t(`Pan ${name.toLowerCase()}`)}
                     {...holdProps(panHeld(dx, dy))}
                   >
-                    <PlateButton grow={1} h={18} onPress={() => {}}>
-                      {glyph}
-                    </PlateButton>
+                    <HoldButton>{glyph}</HoldButton>
                   </div>
                 ))}
               </div>
@@ -1687,7 +1691,7 @@ export const StarMap = ({
                                     !formationCards.some((card, i) => card.canBoard && (formationRows.get(i) ?? 0) > 0)) ||
                                   (needsSelection && pickedTotal === 0) ||
                                   (label === "Split fleet" && pickedTotal === shipTotal) ||
-                                  (label === "Destroy" && formationFleet?.starId == null)
+                                  (label === "Destroy" && destroyTargets.length === 0)
                                 }
                                 onClick={() => {
                                   if (label === "Invert") {
@@ -1728,16 +1732,7 @@ export const StarMap = ({
                                     });
                                     setMenu(null);
                                   } else if (label === "Destroy" && formationFleet) {
-                                    const result = game.runCommand({
-                                      type: "destroyShips",
-                                      fleetId: formationFleet.id,
-                                      designs: pickedDesigns,
-                                      counts: pickedCounts,
-                                    });
-                                    if (result?.ok && pickedTotal === shipTotal) {
-                                      setSelFleets((ids) => ids.filter((id) => id !== formationFleet.id));
-                                    }
-                                    setMenu(null);
+                                    destroySelected();
                                   }
                                 }}
                               >
@@ -1859,7 +1854,7 @@ export const StarMap = ({
         className="starmap__col starmap__col--side"
         style={{ "--side-k": sideScale(winW / uiZoom) } as CSSProperties}
       >
-        <StarMapClock paused={paused} date={date} onPause={setPaused} />
+        <StarMapClock paused={paused} date={dateProp} onPause={setPaused} />
         <div className="starmap__side">
           {selFleets.length === 0 && selIds.length === 1 && s ? (
             <StarPanel system={s} playerRace={playerRace} />
@@ -1870,21 +1865,38 @@ export const StarMap = ({
           )}
           <CommandPanel t={t} />
         </div>
-        <div className="starmap__buttons">
-          {DESTS.map(({ dest, label }) => (
-            <div key={dest} className="starmap__button">
-              <PlateButton grow={1} h={28} onPress={() => game.openScreen(dest)}>
-                {t(label)}
-              </PlateButton>
-            </div>
-          ))}
-          <div className="starmap__button starmap__button--wide">
-            <PlateButton grow={1} h={28} onPress={game.toMenu}>
-              {t("Menu")}
-            </PlateButton>
-          </div>
-        </div>
+        <NavigationButtons />
       </div>
     </div>
   );
 };
+
+// Pointer holds are handled by the wrappers. Keep the button faces mounted
+// without rendering them again for each fleet update or camera frame.
+const HoldButton = memo(function HoldButton({ children }: { children: string }) {
+  return (
+    <PlateButton grow={1} h={18} onPress={() => {}}>
+      {children}
+    </PlateButton>
+  );
+});
+
+const NavigationButtons = memo(function NavigationButtons() {
+  const t = useT();
+  return (
+    <div className="starmap__buttons">
+      {DESTS.map(({ dest, label }) => (
+        <div key={dest} className="starmap__button">
+          <PlateButton grow={1} h={28} onPress={() => game.openScreen(dest)}>
+            {t(label)}
+          </PlateButton>
+        </div>
+      ))}
+      <div className="starmap__button starmap__button--wide">
+        <PlateButton grow={1} h={28} onPress={game.toMenu}>
+          {t("Menu")}
+        </PlateButton>
+      </div>
+    </div>
+  );
+});

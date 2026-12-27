@@ -28,7 +28,7 @@ Owner: rt-w1. The player's fights at a star are played by the player; AI-vs-AI f
 
 ## Model
 
-- hp = the group's health (native group +0x24, our `count`; ship record +0x44). Impact 004720f0: the shield takes the damage first, what it cannot absorb comes off hp in full (ship record +0x58 is 1.0; the design's pass share is not read by impacts).
+- hp = the group's health (native group +0x24, our `count`; ship record +0x44). With UseOldRocketsPassModelForShields disabled, each rocket bypasses the shield entirely if rand % 100 is below 100 times the ship’s pass probability (00465a9a, copied from design +0x58 to ship +0x54 at 0045be21). Otherwise the shield absorbs damage first and any excess reaches hp.
 - One sim tick = 1 native frame (40 a real second at speed 1; the screen steps the sim from requestAnimationFrame, so ships move every frame); speeds and periods tuned for the old 4-frame tick are scaled by `TUNED_TICK_SHARE`; arena 768 x 576 shows the whole native field, sized per battle from the ship widths and the longest weapon reach (0045d970: 4096 x 3072 at least, 49152 x 36864 at most). Weapon ranges, ship widths and projectile speeds share the native unit and are scaled together (`fieldScaleOf`), so a 900 blaster reaches 169 units in the smallest field and a light cruiser (800 wide) is 150 units across.
 
 - Rockets launch at weapon speed. Guided rockets (BehType 1) turn their thrust heading by up to three of 64 steps per frame along the shorter arc (00465450, 00453e80). Thrust adds one eighth of top speed to velocity unless the rocket faces away from its target. Speed is capped at the stage maximum. Powered flight spends the distance travelled each tick. A warhead retains its drift velocity when thrust starts.

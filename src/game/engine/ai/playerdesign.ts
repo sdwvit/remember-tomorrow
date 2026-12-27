@@ -7,7 +7,7 @@ import { insertItem, type DesignList } from "./designList";
 import { EQUIPMENT, type EquipItem } from "./equip";
 import { EMPIRE_RACES } from "../races";
 import { DESIGNS_PER_RACE, toShipDesign } from "./designs";
-import type { Galaxy, ShipDesign } from "./model";
+import type { Galaxy, ShipDesign, ShipGroup } from "./model";
 import { autoLayout, availabilityOf, recordOfDecks, validateDecks, withArmour, type PlacedItem } from "./designeditor";
 import { isShipOrderType } from "../economy/itemTypes";
 
@@ -143,22 +143,37 @@ export const playerDesignFromDraft = (g: Galaxy, draft: DesignDraft): DraftResul
 
 /** The player's ship groups (in fleets, escorts included) and queued ship orders of a design name. By name: the player's ships may carry the race table's
  *  design of the same name (a native save, the ship picker's race entries), and the player sees them as one project. */
-export const designInstances = (g: Galaxy, name: string): number => {
-  const groups = (l: { design: ShipDesign; children: unknown[] }[]): number =>
-    l.reduce((n, x) => n + (x.design.name === name ? 1 : 0) + groups(x.children as typeof l), 0);
-  let n = 0;
-  for (const f of g.fleets) {
-    if (f.owner === g.player) {
-      n += groups(f.groups);
+export const designInstanceCounts = (g: Galaxy): Map<string, number> => {
+  const counts = new Map<string, number>();
+  const add = (name: string) => {
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  };
+  const visit = (groups: ShipGroup[]) => {
+    for (const group of groups) {
+      add(group.design.name);
+      visit(group.children);
+    }
+  };
+  for (const fleet of g.fleets) {
+    if (fleet.owner === g.player) {
+      visit(fleet.groups);
     }
   }
-  for (const p of g.planets) {
-    if (p.owner === g.player) {
-      n += p.items.filter((it) => isShipOrderType(it.type) && (it.ship?.design.name ?? it.shipName) === name).length;
+  for (const planet of g.planets) {
+    if (planet.owner !== g.player) {
+      continue;
+    }
+    for (const item of planet.items) {
+      const name = item.ship?.design.name ?? item.shipName;
+      if (isShipOrderType(item.type) && name != null) {
+        add(name);
+      }
     }
   }
-  return n;
+  return counts;
 };
+
+export const designInstances = (g: Galaxy, name: string): number => designInstanceCounts(g).get(name) ?? 0;
 
 /** Store (or replace by name) a draft as a player design. */
 export const addPlayerDesign = (g: Galaxy, draft: DesignDraft): DraftResult => {

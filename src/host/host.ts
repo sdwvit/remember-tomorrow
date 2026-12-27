@@ -100,7 +100,7 @@ const SIZE = [0.7, 1, 1.35];
 
 // Star coordinates of a scenario are in its own units; the map wants 0..1: one uniform scale so the shape is kept (margin 5%).
 // The engine snapshot gives ids, names and positions; `scn` (the same bytes read by game/scenarios/scenarioFull.ts, same file-order ids) adds type, visited, planets and owners.
-const baseStars = (snap: Snapshot, scn?: ScnFull | null) =>
+const baseStars = (snap: Pick<Snapshot, "stars">, scn?: ScnFull | null) =>
   snap.stars.length
     ? snap.stars.map((s) => ({
         id: s.id,
@@ -128,11 +128,11 @@ const frame = (base: ReturnType<typeof baseStars>) => {
   const span = Math.max(max((s) => s.x) - x0, max((s) => s.y) - y0, max((s) => s.z) - z0, 1);
   return { x0, y0, k: 0.9 / span, zmid: (max((s) => s.z) + z0) / 2 };
 };
-const raceNames = (snap: Snapshot, scn?: ScnFull | null): readonly string[] => {
+const raceNames = (snap: Pick<Snapshot, "scenario">, scn?: ScnFull | null): readonly string[] => {
   const known = (l: readonly string[]) => l.length > 0 && l.every((r) => EMPIRE_RACES.includes(r));
   return [snap.scenario?.races ?? [], (scn?.races ?? []).map((r) => r.name)].find(known) ?? EMPIRE_RACES;
 };
-export const toFleets = (snap: Snapshot, scn?: ScnFull | null): FleetMark[] => {
+export const toFleets = (snap: Pick<Snapshot, "stars" | "scenario" | "fleets">, scn?: ScnFull | null): FleetMark[] => {
   const base = baseStars(snap, scn);
   if (!base.length || !snap.fleets?.length) {
     return [];
@@ -336,7 +336,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
       dialog: snap.dialog ?? null,
       gameOver: snap.gameOver ?? null,
       notifications: snap.notifications ?? {},
-      events: sameEvents(useGame.getState().events, snap.events ?? []) ? useGame.getState().events : (snap.events ?? []),
+      events: sameEvents(useGame.getState().events, snap.events ?? [])
+        ? useGame.getState().events
+        : (snap.events ?? []),
       mergedRaces: snap.mergedRaces ?? [],
       playerDesigns: snap.playerDesigns ?? [],
       hiddenStockDesigns: snap.hiddenStockDesigns ?? [],
@@ -434,14 +436,27 @@ export function createHost(over: Partial<HostDeps> = {}) {
     return 10;
   };
   const AUTOSAVE_MS = 60_000;
-  const flushOnLeave = () => {
-    if (engine && (typeof document === "undefined" || document.visibilityState !== "visible")) {
+  // pagehide and visibilitychange can arrive in either order during navigation.
+  let savedOnLeave = false;
+  const saveOnLeave = () => {
+    if (engine && (!savedOnLeave || unsaved)) {
       void autosave();
+      savedOnLeave = true;
+    }
+  };
+  const flushOnLeave = () => {
+    if (document.visibilityState === "visible") {
+      savedOnLeave = false;
+    } else {
+      saveOnLeave();
     }
   };
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", flushOnLeave);
-    addEventListener("pagehide", () => void (engine && autosave()));
+    addEventListener("pagehide", saveOnLeave);
+    addEventListener("pageshow", () => {
+      savedOnLeave = false;
+    });
   }
   const TICK_MS = 50,
     MAX_CATCHUP = 80,
@@ -488,6 +503,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         if (!engine.dispatch({ type: "advanceStep" }).ok) {
           continue;
         }
+        savedOnLeave = false;
         ok++;
         if (++stepsSinceMonth % every === 0) {
           due = true;
@@ -560,6 +576,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     extra?: SavedState["extraPlanets"],
     view?: Cam,
   ) => {
+    savedOnLeave = false;
     engine = e;
     if (import.meta.env.DEV) {
       exposeDebug(e);
@@ -711,6 +728,14 @@ export function createHost(over: Partial<HostDeps> = {}) {
       if (r.ok) {
         if (LIVE.has(cmd.type)) {
           publishResearch();
+        } else if (
+          cmd.type === "fleetOrder" &&
+          (cmd.order === "route" || cmd.order === "cancelRoute") &&
+          engine.fleetMap &&
+          useGame.getState().revision === r.revision - 1
+        ) {
+          // A skipped clock update leaves a revision gap and needs a full publish.
+          set({ fleets: toFleets(engine.fleetMap(), scene), revision: r.revision });
         } else {
           publish();
         }

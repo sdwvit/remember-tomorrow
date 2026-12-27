@@ -96,6 +96,39 @@ describe("Constructor", () => {
     const rows = document.querySelectorAll(".constructor__loadouts li");
     expect(Array.from(rows, (row) => row.textContent)).toEqual(["Deck 1 · Blaster x1", "Deck 3 · Blaster x1"]);
   });
+  it("Shift-selects a range in either direction and confirms deletion of only that range", async () => {
+    render(<Constructor />);
+    const user = userEvent.setup();
+    await user.dblClick(await screen.findByRole("option", { name: "Corvette" }));
+    const [, first, middle, last] = screen.getAllByRole("option");
+    await user.click(last);
+    fireEvent.click(first, { shiftKey: true });
+    expect(screen.getAllByRole("option", { selected: true })).toEqual([first, middle, last]);
+    await user.click(screen.getByText("Delete"));
+    await user.click(middle);
+    fireEvent.click(last, { shiftKey: true });
+    expect(screen.getAllByRole("option", { selected: true })).toEqual([middle, last]);
+    await user.click(screen.getByText("Delete"));
+    await user.click(screen.getByText("Delete?"));
+    await waitFor(() => expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["..", "Colonial"]));
+  });
+  it("Ctrl-click toggles individual designs and resets deletion confirmation", async () => {
+    render(<Constructor />);
+    const user = userEvent.setup();
+    await user.dblClick(await screen.findByRole("option", { name: "Corvette" }));
+    const [, first, middle, last] = screen.getAllByRole("option");
+    await user.click(first);
+    fireEvent.click(first, { ctrlKey: true });
+    expect(screen.queryAllByRole("option", { selected: true })).toEqual([]);
+    fireEvent.click(first, { ctrlKey: true });
+    fireEvent.click(last, { shiftKey: true });
+    await user.click(screen.getByText("Delete"));
+    fireEvent.click(middle, { ctrlKey: true });
+    expect(screen.getAllByRole("option", { selected: true })).toEqual([first, last]);
+    await user.click(screen.getByText("Delete"));
+    await user.click(screen.getByText("Delete?"));
+    await waitFor(() => expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["..", "Battle corvette"]));
+  });
   it("a Corvette folder lists its three stock prototypes", async () => {
     render(<Constructor />);
     const user = userEvent.setup();
@@ -268,7 +301,7 @@ describe("Constructor", () => {
     await openFighter(user);
     await user.click(screen.getByText("Shields", { selector: ".constructor__tab span" }));
     await user.click(screen.getByLabelText("Ion shield"));
-    expect(screen.getByText("Rocket damage bypassing shield: 15%")).toBeTruthy();
+    expect(screen.getByText("Rocket shield bypass chance: 15%")).toBeTruthy();
     expect(screen.getByText("Recharge per 1,000 frames: 62.5")).toBeTruthy();
     expect(screen.queryByText(/DamageCapacity \/ \(Weight × Power\)/)).toBeNull();
   });

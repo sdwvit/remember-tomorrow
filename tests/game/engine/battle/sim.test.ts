@@ -83,14 +83,14 @@ const entry = (
     canRetreat: true,
   };
 };
-const fight = (player: SideEntry[], enemy: SideEntry[], now?: () => number) => {
+const fight = (player: SideEntry[], enemy: SideEntry[], now?: () => number, roll?: () => number) => {
   let seed = 7;
   const rng = () => (seed = (seed * 1103515245 + 12345) & 0x7fff);
   const sides = { player, enemy: enemy.map((e) => ({ ...e, canRetreat: false })) } as BattleSides; // the opponent has no retreat link here
   return createBattleSession({
     starName: "Test",
     sides,
-    rng,
+    rng: roll ?? rng,
     canRetreat: true,
     now,
   });
@@ -206,6 +206,32 @@ describe("battle sim", () => {
     const next = s.step(1);
     expect(next.projectiles.some((p) => p.kind === "rocket")).toBe(false);
     expect(next.ships[1].hp).toBe(hp);
+  });
+
+  it("the next beam targets the ship after the first claims the only rocket this tick", () => {
+    const turret = { ...beam, range: 1200 };
+    const s = fight(
+      [{ ...entry(6, "Launcher", 1, [{ ...rocket, range: 1200, speed: 1000 }]), pos: { x: 100, y: 200 } }],
+      [{ ...entry(2, "Defender", 1, [turret, turret]), pos: { x: 200, y: 200 } }],
+    );
+    const [launcher, defender] = s.view().ships;
+    const first = s.step(1);
+    expect(first.projectiles.filter((p) => p.kind === "beam")).toHaveLength(2);
+    expect(first.ships[0].hp).toBeLessThan(launcher.hp);
+    expect(first.ships[1].hp).toBe(defender.hp);
+  });
+
+  it("a short-range turret does not hide a rocket from a longer-range turret on the same ship", () => {
+    const turrets = [{ ...beam, range: 10 }, { ...beam, range: 1200 }];
+    const s = fight(
+      [{ ...entry(6, "Launcher", 1, [{ ...rocket, range: 1200, speed: 1000 }]), pos: { x: 100, y: 200 } }],
+      [{ ...entry(2, "Defender", 1, turrets), pos: { x: 200, y: 200 } }],
+    );
+    const hp = s.view().ships.map((ship) => ship.hp);
+    const first = s.step(1);
+    expect(first.projectiles.filter((p) => p.kind === "beam")).toHaveLength(1);
+    expect(first.ships.map((ship) => ship.hp)).toEqual(hp);
+    expect(s.step(1).projectiles.some((p) => p.kind === "rocket")).toBe(false);
   });
 
   const rocketTurn = (mount: WeaponMount) => {
@@ -326,10 +352,19 @@ describe("battle sim", () => {
     expect(v.result?.outcome).toBe("lost");
     expect(v.result?.playerSurvivors).toEqual([]);
   });
-  it.each([[20, 15, 15], [2, 0, 12]])("splits rocket damage with %i shield remaining", (shield, left, hp) => {
+  it.each([
+    [149, 20, 20, 10],
+    [150, 20, 10, 20],
+    [150, 2, 0, 12],
+  ])("resolves a rocket at 50%% bypass with roll %i and shield %i", (roll, shield, left, hp) => {
     const gun = entry(6, "Gun", 1, [{ ...rocket, range: 1200, speed: 1000, damage: 10 }]);
     const target = entry(2, "Target", 20, [], 20, shield);
-    const s = fight([{ ...gun, pos: { x: 100, y: 200 } }], [{ ...target, pos: { x: 185, y: 200 } }]);
+    const s = fight(
+      [{ ...gun, pos: { x: 100, y: 200 } }],
+      [{ ...target, pos: { x: 185, y: 200 } }],
+      undefined,
+      () => roll,
+    );
     expect(s.step(1).ships[1]).toMatchObject({ shield: left, hp });
   });
   it("shield absorbs damage before the hull", () => {

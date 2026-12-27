@@ -164,28 +164,44 @@ export function destroyShips(ctx: EngineCtx, cmd: Extract<Command, { type: "dest
   if (!g) {
     return fail(ctx, "no-economy", "fleet orders need the AI galaxy");
   }
-  const fleet = g.fleets.find((f) => f.id === cmd.fleetId);
-  if (!fleet || !fleet.star) {
-    return fail(ctx, "unknown-entity", `fleet ${cmd.fleetId}`);
+  const ids = new Set("fleetIds" in cmd ? cmd.fleetIds : [cmd.fleetId]);
+  const removed = new Set<number>();
+  let changed = false;
+  for (const fleet of g.fleets) {
+    if (!ids.has(fleet.id) || !fleet.star) {
+      continue;
+    }
+    if (fleet.owner !== g.player || fleet.route.length > 0 || fleet.star.transit.includes(fleet)) {
+      if ("fleetId" in cmd) {
+        return fail(ctx, "refused", fleet.owner !== g.player ? "not the player's fleet" : "the fleet is underway");
+      }
+      continue;
+    }
+    const picked = "fleetIds" in cmd ? new Set(fleet.groups) : pickedGroups(fleet.groups, cmd.designs, cmd.counts);
+    if (picked.size === 0) {
+      if ("fleetId" in cmd) {
+        return fail(ctx, "refused", "no such ships in the fleet");
+      }
+      continue;
+    }
+    changed = true;
+    for (const group of picked) {
+      releaseGroupRefs(group);
+    }
+    fleet.groups = fleet.groups.filter((group) => !picked.has(group));
+    fleet.owners = new Set(fleet.groups.map((group) => group.owner ?? fleet.owner));
+    if (fleet.groups.length === 0) {
+      removed.add(fleet.id);
+      removeFleet(g, fleet);
+    }
   }
-  if (fleet.owner !== g.player) {
-    return fail(ctx, "refused", "not the player's fleet");
+  if (!changed) {
+    return "fleetId" in cmd
+      ? fail(ctx, "unknown-entity", `fleet ${cmd.fleetId}`)
+      : fail(ctx, "refused", "no eligible fleets");
   }
-  if (fleet.route.length > 0 || fleet.star.transit.includes(fleet)) {
-    return fail(ctx, "refused", "the fleet is underway");
-  }
-  const picked = pickedGroups(fleet.groups, cmd.designs, cmd.counts);
-  if (picked.size === 0) {
-    return fail(ctx, "refused", "no such ships in the fleet");
-  }
-  for (const group of picked) {
-    releaseGroupRefs(group);
-  }
-  fleet.groups = fleet.groups.filter((group) => !picked.has(group));
-  fleet.owners = new Set(fleet.groups.map((group) => group.owner ?? fleet.owner));
-  if (fleet.groups.length === 0) {
-    removeFleet(g, fleet);
-    g.fleets.splice(g.fleets.indexOf(fleet), 1);
+  if (removed.size) {
+    g.fleets = g.fleets.filter((fleet) => !removed.has(fleet.id));
   }
   return accepted(ctx, cmd, "fleet");
 }

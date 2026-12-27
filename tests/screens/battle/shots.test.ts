@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beamPieces, dyingShips, explosionSet, flashShape, impulseShape, smokePoints } from "../../../src/screens/battle/shots";
+import { beamPieces, drawShots, dyingShips, explosionSet, flashShape, impulseShape, smokePoints } from "../../../src/screens/battle/shots";
 
 describe("native shot shapes", () => {
   it("a beam is three ribbon pieces whose split moves to the target as it ages", () => {
@@ -24,6 +24,30 @@ describe("native shot shapes", () => {
     expect(span(glow, 0)).toBeGreaterThan(span(core, 0));
     expect(span(glow, 1)).toBeGreaterThan(span(core, 1));
   });
+  it("keeps visible smoke at its original age when the rocket and first puff leave the screen", () => {
+    const alphas: number[] = [];
+    const ctx = {
+      globalAlpha: 1,
+      setTransform() {},
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      closePath() {},
+      fill() { alphas.push(this.globalAlpha); },
+    };
+    const pr = {
+      at: ({ x, y }: { x: number; y: number }) => ({ sx: x, sy: y }),
+      onScreen: (x: number) => x >= 0,
+      nz: 1,
+      dpr: 2,
+    };
+    const trail = Array.from({ length: 12 }, (_, x) => ({ x, y: 0 }));
+    drawShots(ctx as unknown as CanvasRenderingContext2D, pr, [
+      { id: 1, side: "player", kind: "rocket", pos: { x: -1, y: 0 }, facing: 0, to: null, trail },
+    ]);
+    expect(alphas).toEqual(Array.from({ length: 9 }, (_, i) => 0.8 - (0.7 * (i + 1)) / 10));
+  });
+
   it("rocket smoke steps back along the trail a native frame at a time, at most 10 puffs", () => {
     expect(smokePoints({ x: 0, y: 0 })).toEqual([{ x: 0, y: 0 }]);
     // a tick is one native frame (NATIVE_FRAMES_PER_TICK): one puff per trail point

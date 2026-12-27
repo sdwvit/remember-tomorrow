@@ -21,7 +21,8 @@ describe("hull table", () => {
   it("has a designer picture for every layer of every hull", () => {
     for (const hull of hulls) {
       expect(hull.pictures, hull.cells).toHaveLength(hull.layers);
-      for (const name of hull.pictures) {
+      for (const [index, name] of hull.pictures.entries()) {
+        expect(name).toBe(`${hull.cells.slice(0, -5)}-${index + 1}`);
         const path = R(`public/ui/design/pic/${name}.png`);
         expect(existsSync(path), path).toBe(true);
       }
@@ -60,7 +61,7 @@ describe("hull table", () => {
       gridW: 39,
       gridH: 40,
       layers: 1,
-      pictures: ["Z2_1"],
+      pictures: ["Humans-Fighter-1"],
     });
     expect(cli(h).turrets.length).toBeGreaterThan(0);
   });

@@ -269,6 +269,8 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   let result: BattleResult | null = null;
   const races = (side: BattleSide) => [...new Set(ships.filter((s) => s.side === side).map((s) => s.race))];
 
+  const playerRaces = races("player"), enemyRaces = races("enemy");
+
   const finish = (outcome: BattleResult["outcome"]): void => {
     result = {
       outcome,
@@ -294,13 +296,16 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
     projectiles: sim.projectiles(),
     effects: sim.effects(),
     fieldScale: scale,
-    sides: { player: races("player"), enemy: races("enemy") },
+    sides: { player: [...playerRaces], enemy: [...enemyRaces] },
     selected: [...selected],
     groups: groups.map((g) => [...g]),
     paused: paused || deployment,
     deployment,
     deployZone: deployment ? { ...zone } : null,
-    canRetreat: setup.canRetreat && result === null && playerIds(canFlee).length > 0,
+    canRetreat:
+      setup.canRetreat &&
+      result === null &&
+      simShips.some((s) => s.ship.side === "player" && s.ship.action !== "destroyed" && !s.ship.retreated && canFlee(s)),
     timeLeft: Math.max(0, Math.min(BATTLE_MS - ran, STALEMATE_MS - (ran - damagedAt))),
     result,
   });

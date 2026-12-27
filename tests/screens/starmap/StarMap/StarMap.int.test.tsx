@@ -146,6 +146,16 @@ beforeEach(() => {
   setLang("en");
 });
 
+it("updates the clock without rebuilding the map scene when only the date changes", () => {
+  const date = useGame.getState().date;
+  render(<StarMap />);
+  const scene = mapScene();
+  act(() => useGame.setState({ date: "2189-02-04" }));
+  expect(screen.getByText("2189")).toBeTruthy();
+  expect(mapScene()).toBe(scene);
+  act(() => useGame.setState({ date }));
+});
+
 describe("star map right click", () => {
   it("suppresses the browser menu, selects the system and opens the menu listing its owned planets", () => {
     render(<Screen />);
@@ -477,35 +487,67 @@ describe("fleets", () => {
     }
   });
 
-  it.each(["Cruiser", "__proto__"])("Fleet formation enables Destroy and dispatches the selected count of %s", (model) => {
+  it("destroys only selected own fleets across stars in one command", () => {
     const dispatch = vi.spyOn(game, "runCommand").mockReturnValue(null);
     try {
+      const fleet = (id: number, star: number, model: string) => ({
+        ...F(id, star, 2, star ? 0.6 : 0.4),
+        cards: [{ model, shipCount: 2, hp: 100, maxHp: 100 }],
+      });
       useGame.setState({
         playerRace: "Humans",
-        fleets: [{ ...F(1, 1, 3, 0.4), cards: [{ model, shipCount: 3, hp: 150, maxHp: 150 }] }],
+        fleets: [
+          fleet(1, 0, "Cruiser"),
+          fleet(2, 1, "Scout"),
+          { ...fleet(3, 1, "Enemy"), owner: "Drils" },
+          fleet(4, 0, "Reserve"),
+        ],
       });
       render(<Screen />);
       clickFleet(1);
+      clickFleet(2, { shiftKey: true });
+      clickFleet(3, { shiftKey: true });
       clickAt(5, 5, 2);
       fireEvent.click(screen.getByRole("menuitem", { name: /Fleet formation/ }));
-      const destroy = screen.getByRole("menuitem", { name: "Destroy" });
-      expect(destroy).toBeEnabled();
-      fireEvent.click(screen.getByRole("menuitem", { name: "Invert" }));
-      expect(destroy).toBeDisabled();
-      fireEvent.click(screen.getByRole("menuitemcheckbox", { name: `${model} 0/3` }));
-      expect(destroy).toBeEnabled();
-      fireEvent.click(destroy);
-      expect(dispatch).toHaveBeenCalledWith({
-        type: "destroyShips",
-        fleetId: 1,
-        designs: [model],
-        counts: { [model]: 1 },
-      });
-      expect(screen.queryByRole("menu")).toBeNull();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Destroy" }));
+      expect(dispatch).toHaveBeenCalledTimes(1);
+      expect(dispatch).toHaveBeenCalledWith({ type: "destroyShips", fleetIds: [1, 2] });
     } finally {
       dispatch.mockRestore();
     }
   });
+  it.each(["Cruiser", "__proto__"])(
+    "Fleet formation enables Destroy and dispatches the selected count of %s",
+    (model) => {
+      const dispatch = vi.spyOn(game, "runCommand").mockReturnValue(null);
+      try {
+        useGame.setState({
+          playerRace: "Humans",
+          fleets: [{ ...F(1, 1, 3, 0.4), cards: [{ model, shipCount: 3, hp: 150, maxHp: 150 }] }],
+        });
+        render(<Screen />);
+        clickFleet(1);
+        clickAt(5, 5, 2);
+        fireEvent.click(screen.getByRole("menuitem", { name: /Fleet formation/ }));
+        const destroy = screen.getByRole("menuitem", { name: "Destroy" });
+        expect(destroy).toBeEnabled();
+        fireEvent.click(screen.getByRole("menuitem", { name: "Invert" }));
+        expect(destroy).toBeDisabled();
+        fireEvent.click(screen.getByRole("menuitemcheckbox", { name: `${model} 0/3` }));
+        expect(destroy).toBeEnabled();
+        fireEvent.click(destroy);
+        expect(dispatch).toHaveBeenCalledWith({
+          type: "destroyShips",
+          fleetId: 1,
+          designs: [model],
+          counts: { [model]: 1 },
+        });
+        expect(screen.queryByRole("menu")).toBeNull();
+      } finally {
+        dispatch.mockRestore();
+      }
+    },
+  );
   it("Attack arms a target cursor that turns red over an enemy fleet at the same star", () => {
     vi.spyOn(game, "fleetMenu").mockReturnValue(["attack"]);
     useGame.setState({

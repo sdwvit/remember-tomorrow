@@ -286,6 +286,23 @@ describe("fleetOrder command", () => {
     expect(destroy([escort.design.name]).ok).toBe(false);
   });
 
+  it("destroys multiple fleets in one revision and skips ineligible fleets", () => {
+    const e = createEngine({ scenario: scenario(), seed: 3, ai: true, playerRace: "Humans" });
+    const g = e.debugGalaxy!()!;
+    const first = createFleet(g, [ship(g.player, 4)], g.stars[0]);
+    const second = createFleet(g, [ship(g.player, 8)], g.stars[1]);
+    const foreign = createFleet(g, [ship((g.player + 1) % 9, 4)], g.stars[0]);
+    const moving = createFleet(g, [ship(g.player, 8)], g.stars[0]);
+    moveToTransit(moving);
+    const fleetIds = [first.id, foreign.id, moving.id, second.id, first.id];
+    const before = e.snapshot().revision;
+    expect(e.dispatch({ type: "destroyShips", fleetIds })).toMatchObject({ ok: true, revision: before + 1 });
+    expect(g.fleets).not.toContain(first);
+    expect(g.fleets).not.toContain(second);
+    expect(g.fleets).toContain(foreign);
+    expect(g.fleets).toContain(moving);
+    expect(e.dispatch({ type: "destroyShips", fleetIds })).toMatchObject({ ok: false, revision: before + 1 });
+  });
   it("destroyShips refuses foreign fleets and fleets underway", () => {
     const e = createEngine({ scenario: scenario(), seed: 3, ai: true, playerRace: "Humans" });
     const g = e.debugGalaxy!()!;

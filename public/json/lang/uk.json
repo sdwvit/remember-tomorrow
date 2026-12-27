@@ -1740,7 +1740,7 @@
  "ui.ReloadTime": "Перезарядка",
  "ui.Output": "Потужність",
  "ui.Capacity": "Місткість",
- "ui.Rocket damage bypassing shield": "Ракетна шкода в обхід щита",
+ "ui.Rocket shield bypass chance": "Імовірність проходження ракети крізь щит",
  "ui.Recharge per 1,000 frames": "Відновлення за 1 000 кадрів",
  "ui.DamageCapacity": "Міцність",
  "ui.WeightCapacity": "Вантажопідйомність",

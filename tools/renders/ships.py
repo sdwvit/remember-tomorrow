@@ -125,7 +125,6 @@ def export(name, dest, output=None, preview_sheet=None):
 
     if (dest / cells).exists():
         grid = json.loads((dest / cells).read_text())
-        pictures = [f"{name}_{i}" for i in range(len(grid["layers"]))]
         record = next((h for h in hulls if h["id"] == body), None)
         if record is None:
             # The constructor and AI share the same per-class costs and multipliers.
@@ -136,10 +135,12 @@ def export(name, dest, output=None, preview_sheet=None):
             hulls.append(record)
         if record["race"] + record["step"] != name:
             raise ValueError(f"Body {body} already uses {record['cells']}")
+        stem = Path(record["cells"]).stem
+        pictures = [f"{stem}-{i + 1}" for i in range(len(grid["layers"]))]
         record.update(gridW=grid["w"], gridH=grid["h"], layers=len(pictures),
                       pictures=pictures, pic=[grid["w"] * 10, grid["h"] * 10])
-        for picture in pictures:
-            copy(picture + ".png", ROOT / "public/ui/design/pic")
+        for i, picture in enumerate(pictures):
+            shutil.copy2(dest / f"{name}_{i}.png", ROOT / "public/ui/design/pic" / f"{picture}.png")
         shutil.copy2(dest / cells, design / "cellinfo" / record["cells"])
         copy(name + ".png")
         copy("balanced.json")

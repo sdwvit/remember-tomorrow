@@ -1,7 +1,7 @@
 import type { EngineCtx } from "../context";
 import { designStats, type DesignStats } from "../ai/designeditor";
 import type { ShipDesign } from "../ai/model";
-import { designInstances } from "../ai/playerdesign";
+import { designInstanceCounts } from "../ai/playerdesign";
 import type { PlayerDesignView } from "../types";
 
 /** The stats of a stored design never change (the hull and items are fixed), so they are worked out once per design object. */
@@ -13,6 +13,7 @@ export const playerDesignViews = (ctx: EngineCtx): PlayerDesignView[] => {
   if (!g) {
     return [];
   }
+  let counts: Map<string, number> | undefined;
   const out: PlayerDesignView[] = [];
   for (const d of g.playerDesigns ?? []) {
     if (d.bodyId === undefined || d.layout === undefined) {
@@ -26,12 +27,13 @@ export const playerDesignViews = (ctx: EngineCtx): PlayerDesignView[] => {
       }
       statsCache.set(d, (stats = s));
     }
+    counts ??= designInstanceCounts(g);
     out.push({
       name: d.name,
       bodyId: d.bodyId,
       layers: structuredClone(d.layout),
       stats,
-      instances: designInstances(g, d.name),
+      instances: counts.get(d.name) ?? 0,
     });
   }
   return out;

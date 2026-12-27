@@ -126,7 +126,7 @@ export const BattleScreen = ({
   } | null>(null);
   const box = useRef<SelBox>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0); // the zoom slider follows a zoom made while the fight is paused
-  const pinned = useRef<Set<ShipId> | null>(null);
+  const pinned = useRef<{ ids: Set<ShipId>; cx: number; cy: number } | null>(null);
   const releasePin = () => {
     if (pinned.current !== null) {
       pinned.current = null;
@@ -134,24 +134,32 @@ export const BattleScreen = ({
     }
   };
   const followPin = (v: BattleView) => {
-    if (pinned.current === null) {
-      return;
-    }
-    const center = pinCenter(v, pinned.current);
+    const pin = pinned.current;
+    if (!pin) return;
+    const center = pinCenter(v, pin.ids);
     if (!center) {
       releasePin();
       return;
     }
-    if (v.selected.length < pinned.current.size) pinned.current = new Set(v.selected);
-    cam.current = { ...(cam.current ?? home()), ...center };
+    if (v.selected.length < pin.ids.size) pin.ids = new Set(v.selected);
+    // Apply only the group's displacement, preserving the framing chosen by the player.
+    const dx = center.cx - pin.cx;
+    const dy = center.cy - pin.cy;
+    if (!dx && !dy) return;
+    const camera = cam.current ?? home();
+    cam.current = { ...camera, cx: camera.cx + dx, cy: camera.cy + dy };
+    pin.cx = center.cx;
+    pin.cy = center.cy;
   };
   const togglePin = () => {
     if (pinned.current !== null) {
       releasePin();
       return;
     }
-    pinned.current = new Set(latest.current.selected);
-    followPin(latest.current);
+    const ids = new Set(latest.current.selected);
+    const center = pinCenter(latest.current, ids);
+    if (!center) return;
+    pinned.current = { ids, ...center };
     redraw();
   };
   // touch pointers on the field; with two down they pinch (zoom by their spread, pan by their midpoint) and no click or box comes of them

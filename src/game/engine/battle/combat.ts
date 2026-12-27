@@ -47,7 +47,7 @@ export type DesignCombat = {
   hullPoints: number;
   /** Design +0x48: armour value (health in the AI's design record). */
   armour: number;
-  /** Design +0x4c: shield strength, +0x50: frames between shield recharges, +0x54: shield points one recharge returns, +0x58: share of damage that passes the shield (0..1). */
+  /** Design +0x4c: shield strength, +0x50: frames between shield recharges, +0x54: shield points one recharge returns, +0x58: chance a rocket bypasses the shield (0..1). */
   shield: number;
   shieldInterval: number;
   shieldReload: number;
