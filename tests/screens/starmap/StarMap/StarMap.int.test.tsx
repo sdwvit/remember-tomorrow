@@ -26,6 +26,7 @@ import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Screen } from "../../../../src/components/Screen/Screen";
 import { bgIndex, bgSrc, sideScale, StarMap } from "../../../../src/screens/starmap/StarMap/StarMap";
+import { GATE_COST } from "../../../../src/game/engine/research";
 import { useGame, game } from "../../../../src/app/state/store";
 import { mapState } from "../../../../src/screens/starmap/mapState";
 import { hitAt, image } from "../../../../src/screens/starmap/StarMap/mapCanvas";
@@ -877,6 +878,27 @@ describe("view buttons beside Journal", () => {
 });
 
 describe("view buttons", () => {
+  it("shows read-only technology victory progress after discovery and updates after a reset", () => {
+    setLang("en");
+    const core = { points: 0, scientists: 0 };
+    const research = (points: number) => ({
+      disciplines: { BIOLOGY: core, CHEMISTRY: core, MATHEMATICS: core, PHYSICS: core },
+      techs: { TEMPORAL_ENGINEERING: { open: true, points, scientists: 0, weight: 0 } },
+      share: 1,
+      locks: [false, false, false, false],
+    });
+    useGame.setState({ research: undefined });
+    render(<Screen />);
+    expect(screen.queryByRole("progressbar", { name: "Technology victory" })).toBeNull();
+    act(() => useGame.setState({ research: research(GATE_COST / 2) }));
+    const bar = screen.getByRole("progressbar", { name: "Technology victory" });
+    expect(bar).toHaveClass("pslider__range");
+    expect(bar.style.getPropertyValue("--v")).toBe("50%");
+    expect(screen.getByText("Technology victory 50%")).toBeTruthy();
+    act(() => useGame.setState({ research: research(0) }));
+    expect(bar.style.getPropertyValue("--v")).toBe("0%");
+    act(() => useGame.setState({ research: undefined }));
+  });
   it("sit in the bottom-left row after the Journal button, as plate buttons, and Reset view has a Ukrainian tooltip", () => {
     setLang("uk");
     render(<Screen />);

@@ -72,6 +72,8 @@
 }
 
 .starmap__viewport {
+  container-name: map-viewport;
+  container-type: inline-size;
   position: relative;
   width: 100%;
   height: 100%;
@@ -259,6 +261,28 @@
   display: flex;
   gap: 8px;
   z-index: 600;
+}
+.starmap__gate {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  color: #ffe08a;
+  text-shadow: 0 1px 3px #000, 0 0 4px #000;
+  white-space: nowrap;
+}
+.starmap__gate .pslider__range {
+  width: clamp(96px, 18cqw, 200px);
+  height: 12px;
+}
+@container map-viewport (max-width: 740px) {
+  .starmap__gate {
+    bottom: 52px;
+  }
 }
 .starmap__zoom {
   display: flex;

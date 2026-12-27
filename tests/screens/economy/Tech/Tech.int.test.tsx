@@ -62,7 +62,10 @@ describe("Tech screen", () => {
       },
     });
     render(<Tech />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Temporal Engineering" }));
+    const field = await screen.findByRole("button", { name: "Temporal Engineering" });
+    expect(screen.queryByText(/Funding Temporal Engineering/)).toBeNull();
+    await userEvent.setup().click(field);
+    expect(screen.getByText(/Funding Temporal Engineering/).closest(".tech__area-name")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tomorrow Gate" })).toBeTruthy();
     expect(document.querySelectorAll(".tech__field")).toHaveLength(1);
   });

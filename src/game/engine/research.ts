@@ -193,8 +193,7 @@ export const isApplied = (id: string): boolean =>
   id === TEMPORAL || (APPLIED.size ? APPLIED.has(id) : !(DISCIPLINES as readonly string[]).includes(id));
 
 export const TEMPORAL = "TEMPORAL_ENGINEERING";
-// Europe late save: 806 scientists at 499 stars, ~40 runs per century at 666 points each.
-export const GATE_COST = 26600;
+export const GATE_COST = 266_000;
 
 /** A locked tech can still be waiting on other fields after this field has met its requirement. */
 export function neededSciences(r: ResearchView, tree: TechTree): Set<string> {

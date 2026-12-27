@@ -1,3 +1,5 @@
+import { GATE_COST, TEMPORAL } from "../../../game/engine/research";
+import { sliderHue } from "../../../components/ProgressSlider/ProgressSlider";
 import { RACES } from "../../../game/engine/races";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
@@ -243,6 +245,38 @@ const FORMATION_BUTTONS = [
   { label: "Put into hangar", needsSelection: true },
   { label: "Fill hangars", needsSelection: false },
 ] as const;
+
+const GateProgress = () => {
+  const t = useT();
+  const points = useGame((g) => {
+    const field = g.research?.techs[TEMPORAL];
+    return field?.open ? field.points : undefined;
+  });
+  if (points === undefined) {
+    return null;
+  }
+  const fraction = Math.min(1, points / GATE_COST);
+  const label = t("Technology victory");
+  return (
+    <div
+      className="starmap__gate"
+      title={`${t("Tomorrow Gate")} ${points} / ${GATE_COST}`}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      <Text size={12}>{label} {Math.floor(fraction * 100)}%</Text>
+      <div
+        className="pslider__range"
+        role="progressbar"
+        aria-label={label}
+        aria-valuenow={points}
+        aria-valuemax={GATE_COST}
+        style={{ "--v": `${fraction * 100}%`, "--hue": sliderHue(fraction) } as CSSProperties}
+      />
+    </div>
+  );
+};
 
 export const StarMap = ({
   systems: systemsProp,
@@ -1536,6 +1570,7 @@ export const StarMap = ({
                 </PlateButton>
               </div>
             </div>
+            {!preview && <GateProgress />}
             {menu && (
               <div
                 className="starmap__menu"

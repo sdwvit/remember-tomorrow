@@ -403,7 +403,14 @@ export const Tech = () => {
                   className={`tech__lamp tech__area-lamp is-${lampState(cur.id)}${coreUnmet(cur.id) ? " is-muted" : ""}`}
                   aria-hidden
                 />
-                <Text className={`tech__area-name${coreUnmet(cur.id) ? " is-muted" : ""}`}>{name(cur)}</Text>
+                <Text className={`tech__area-name${coreUnmet(cur.id) ? " is-muted" : ""}`}>
+                  {name(cur)}
+                  {cur.id === TEMPORAL && (
+                    <span className="tech__area-description">
+                      {t("Funding Temporal Engineering alerts rivals and may provoke attacks. Losing any colony resets progress.")}
+                    </span>
+                  )}
+                </Text>
               </>
             )}
           </div>
@@ -433,12 +440,6 @@ export const Tech = () => {
             <Text className="tech__hd">{t("Scientists")}</Text>
             <Text className="tech__hd">{t("Knowledge")}</Text>
           </div>
-          {revealed && (
-            <Text size={14}>
-              {t("Funding Tomorrow Gate alerts rivals and may provoke attacks. Losing any colony resets progress.")}{" "}
-              {st(TEMPORAL)?.points}/{GATE_COST}
-            </Text>
-          )}
           {shownApplied.map(row)}
           {research?.totals && (
             <div className="tech__others-row">
