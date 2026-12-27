@@ -193,6 +193,7 @@ export const isApplied = (id: string): boolean =>
   id === TEMPORAL || (APPLIED.size ? APPLIED.has(id) : !(DISCIPLINES as readonly string[]).includes(id));
 
 export const TEMPORAL = "TEMPORAL_ENGINEERING";
+export const temporalDiscovery = (race: string) => `${race} discovered Temporal Engineering.`;
 export const GATE_COST = 266_000;
 
 /** A locked tech can still be waiting on other fields after this field has met its requirement. */

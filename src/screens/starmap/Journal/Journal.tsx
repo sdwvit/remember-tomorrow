@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TEMPORAL, temporalDiscovery } from "../../../game/engine/research";
 import { loadTech } from "../../../game/tech/tech";
 import { journalText } from "./journalText";
 import "./Journal.css";
@@ -10,6 +11,7 @@ import { useGame, game } from "../../../app/state/store";
 // Plain placeholder layout. Key J toggles it on the star map.
 export const Journal = () => {
   const open = useGame((g) => g.journalOpen);
+  const playerRace = useGame((g) => g.playerRace);
   const events = useGame((g) => g.events);
   const screen = useGame((g) => g.screen);
   const pausedBy = useGame((g) => g.pausedByEvent);
@@ -29,6 +31,10 @@ export const Journal = () => {
   }, [open, tech]);
   // kind 0 (research) carries the tech id, the name is looked up here in the UI language (the game's names are Russian)
   const textOf = (e: { kind: number; args: string[]; text: string }) => {
+    // Older saves still carry the original points and funding message.
+    if (e.kind === 0 && e.args[0] === TEMPORAL && playerRace) {
+      return temporalDiscovery(playerRace);
+    }
     const entry = e.kind === 0 ? tech?.techs.find((x) => x.id === e.args[0]) : undefined;
     if (e.kind !== 0) {
       return journalText(lang, t, e);

@@ -5,7 +5,7 @@ import { effectiveScientists } from "./ai/science";
 import { researchRateOf } from "./ai/tuning";
 import { logMessage, MESSAGE_KIND } from "./ai/messages";
 import { RACES } from "./races";
-import { GATE_COST, TEMPORAL, isApplied, researchEfficiency, researchGain, TECH_TREE } from "./research";
+import { GATE_COST, TEMPORAL, isApplied, researchEfficiency, researchGain, temporalDiscovery, TECH_TREE } from "./research";
 
 export function resetGate(g: Galaxy, empire: number, star: Star, slot: number) {
   const field = g.temporal?.[empire];
@@ -53,13 +53,7 @@ export function revealGate(ctx: EngineCtx) {
     fields[e] = field;
     if (player && ctx.research) {
       ctx.research.techs[TEMPORAL] = field;
-      logMessage(
-        g,
-        MESSAGE_KIND.research,
-        null,
-        `Temporal Engineering 0/${GATE_COST}. Losing a colony resets it. Funding alerts rivals who may attack.`,
-        [TEMPORAL],
-      );
+      logMessage(g, MESSAGE_KIND.research, null, temporalDiscovery(RACES[e].name), [TEMPORAL]);
     }
   }
 }
@@ -99,7 +93,20 @@ export function advanceGate(ctx: EngineCtx, previous: number) {
           g,
           MESSAGE_KIND.research,
           null,
-          `${name} began Tomorrow Gate research. They win if it opens. Take any colony to reset it.`,
+          `${name} discovered Temporal Engineering and began research.\nDon't let them finish it or you lose!`,
+        );
+      }
+    }
+    for (let percent = 5; percent < 100; percent += 5) {
+      const threshold = (GATE_COST * percent) / 100;
+      if (before < threshold && field.points >= threshold) {
+        logMessage(
+          g,
+          MESSAGE_KIND.research,
+          null,
+          percent === 95
+            ? `${name} reached 95%! Tomorrow Gate nearly complete!`
+            : `${name} reached ${percent}% in Temporal Engineering.`,
         );
       }
     }

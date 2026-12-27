@@ -33,6 +33,15 @@ beforeEach(() => {
 });
 
 describe("message journal", () => {
+  it("shows the race for Temporal Engineering unlocks from older saves", () => {
+    useGame.setState({
+      journalOpen: true,
+      playerRace: "Humans",
+      events: [ev(1, 0, { args: ["TEMPORAL_ENGINEERING"], text: "Temporal Engineering 0/26600." })],
+    });
+    render(<Journal />);
+    expect(screen.getByText("Humans discovered Temporal Engineering.")).toBeTruthy();
+  });
   it("an event of a kind without the pause setting only adds a row: the journal stays closed", () => {
     useGame.setState({ events: [ev(1, 5)] });
     render(<Journal />);

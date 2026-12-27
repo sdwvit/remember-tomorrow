@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { TEMPORAL, GATE_COST, TECH_TREE, isApplied } from "../../../src/game/engine/research";
+import { RACES } from "../../../src/game/engine/races";
 import { resetGate } from "../../../src/game/engine/tomorrowGate";
 import { willingness, colonyCounts } from "../../../src/game/engine/ai/willingness";
 import { kingEconomy } from "../../helpers/kingEconomy";
@@ -171,6 +172,8 @@ describe("Tomorrow Gate", () => {
     runSteps(e);
     const invested = r.techs[TEMPORAL].points;
     expect(invested).toBeGreaterThan(0);
+    expect(g.messages.events.filter((event) => event.text.includes("Temporal Engineering")).map((event) => event.text))
+      .toEqual([`${RACES[g.player].name} discovered Temporal Engineering.`]);
     expect(e.dispatch({ type: "setTechShare", techId: TEMPORAL, share: 0 }).ok).toBe(true);
     runSteps(e);
     expect(r.techs[TEMPORAL].points).toBe(invested);
@@ -191,7 +194,9 @@ describe("Tomorrow Gate", () => {
         t.open[other] = true;
       }
     }
-    const alerts = (galaxy: Galaxy) => galaxy.messages.events.filter((x) => x.text.includes("began Tomorrow Gate"));
+    const name = RACES[other].name;
+    const discovery = `${name} discovered Temporal Engineering and began research.\nDon't let them finish it or you lose!`;
+    const alerts = (galaxy: Galaxy) => galaxy.messages.events.filter((x) => x.text === discovery);
     runSteps(e);
     expect(alerts(g)).toHaveLength(0);
     runSteps(e);
@@ -204,6 +209,16 @@ describe("Tomorrow Gate", () => {
     expect(restored.temporal![other].points).toBe(0);
     runSteps(loaded);
     expect(alerts(restored)).toHaveLength(2);
+    for (let percent = 5; percent < 100; percent += 5) {
+      restored.temporal![other].points = (GATE_COST * percent) / 100 - 1;
+      runSteps(loaded);
+      runSteps(loaded);
+      const message =
+        percent === 95
+          ? `${name} reached 95%! Tomorrow Gate nearly complete!`
+          : `${name} reached ${percent}% in Temporal Engineering.`;
+      expect(restored.messages.events.filter((event) => event.text === message)).toHaveLength(1);
+    }
     restored.temporal![other].points = GATE_COST - 1;
     runSteps(loaded);
     expect(loaded.snapshot()).toMatchObject({
