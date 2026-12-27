@@ -143,6 +143,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
       return e ? { ...p, econ: econView(e, ctx.tables) } : p;
     }),
     fleets: liveFleets(ctx),
+    ...(ctx.galaxy.victory ? {victory: {...ctx.galaxy.victory}} : {}),
     ...(ctx.gameOver ? { gameOver: ctx.gameOver } : {}),
     mergedRaces: [...(ctx.aiGalaxy?.mergedRaces ?? [])],
     playerDesigns: playerDesignViews(ctx),

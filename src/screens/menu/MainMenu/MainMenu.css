@@ -126,3 +126,29 @@
 .menu__centre {
   --min-w: 340px;
 }
+
+.menu__slot-actions {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  padding: 4px;
+  background: #101820;
+  border: 1px solid #889da9;
+  box-shadow: 0 4px 16px #000b;
+}
+.menu__slot-actions button {
+  font: inherit;
+  text-align: left;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: #eee;
+  white-space: nowrap;
+}
+.menu__slot-actions button:disabled {
+  opacity: 0.4;
+}
+.menu__slot-actions button:enabled:is(:hover, :focus-visible) {
+  background: #334556;
+  color: #ffda87;
+}

@@ -35,6 +35,7 @@ export type ProjectItem = {
     speed: number;
     range: number;
     armor: number;
+    shields: number;
     scanner: number;
     colony: number;
     descent: number;
@@ -125,6 +126,7 @@ export const projectChoices = (g: Galaxy, p: EconPlanet, item: string): ProjectI
           speed: design.speed ?? 0,
           range: design.items ? fuelOf(design.items) : (design.fuelTank ?? design.range ?? 0), // the tanks' volume, not the map's link-length sum
           armor: design.health,
+          shields: design.combat?.shield ?? 0,
           scanner: design.scannerRange ?? 0,
           colony: design.colonyModules ?? 0,
           descent: design.invasionModules,

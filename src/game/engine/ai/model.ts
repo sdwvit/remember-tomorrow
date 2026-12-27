@@ -245,6 +245,12 @@ export type ReachState = {
 
 /** The whole galaxy as the AI sees it. */
 export type Galaxy = {
+  victory?: import("../winConditions").Victory;
+  temporal?: Record<number, import("../types").TechState>;
+  gateCaptured?: Record<number,number>;
+  conquestLeader?: number;
+  conquestStart?: number[];
+  attackScores?: Record<number,Record<number,import("./willingness").AttackScore>>;
   mergers?: import("../mergerHistory").MergerHistory[];
   stars: Star[]; // DAT_005b456c list order
   fleets: Fleet[]; // DAT_005b4694 list order

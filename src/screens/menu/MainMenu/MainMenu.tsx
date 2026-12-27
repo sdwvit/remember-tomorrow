@@ -10,6 +10,7 @@ import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../i18n/i18n";
 import { CustomDifficulty } from "../CustomDifficulty/CustomDifficulty";
 import { Settings } from "../Settings/Settings";
+import { SlotMenu, type SlotPosition } from "./SlotMenu";
 import "./MainMenu.css";
 import { useGame, game, canContinue as canContinueSel, canSave, canStart } from "../../../app/state/store";
 import { assetUrl } from "../../../resources/assetUrl";
@@ -91,6 +92,7 @@ export function MainMenu() {
   const engineError = useGame((g) => g.engineError);
   const live = inGame && running !== null;
   const slotsMode = useGame((g) => g.slotsMode);
+  const [slotMenu, setSlotMenu] = useState<SlotPosition | null>(null);
   const modal = slotsMode !== null; // Save / Load open: only the slots stay active (Esc or picking a slot leaves it)
   const shownScenario = live ? scenarios.findIndex((x) => x.file === running.scenario) : scenario;
   const shownRace = live ? running.race : race;
@@ -104,9 +106,29 @@ export function MainMenu() {
     return () => window.removeEventListener("keydown", esc);
   }, []);
 
+  useEffect(() => {
+    if (slotsMode !== "load") {
+      return;
+    }
+    const open = (event: MouseEvent) => {
+      const slot = event.target instanceof Element && event.target.closest<HTMLElement>(".menu__slots [data-slot]");
+      if (!slot) {
+        return;
+      }
+      event.preventDefault();
+      setSlotMenu({ n: Number(slot.dataset.slot), x: event.clientX, y: event.clientY });
+    };
+    window.addEventListener("contextmenu", open);
+    return () => {
+      window.removeEventListener("contextmenu", open);
+      setSlotMenu(null);
+    };
+  }, [slotsMode]);
+
   return (
     <Frame grow={1} pad={20}>
       <Settings />
+      {slotsMode === "load" && slotMenu && <SlotMenu position={slotMenu} close={() => setSlotMenu(null)} />}
       {custom && <CustomDifficulty start={custom} onCancel={() => setCustom(null)} />}
       <Col className="menu__body" shrink>
         <Row className="menu__main" shrink>
@@ -177,7 +199,9 @@ export function MainMenu() {
                       }
                     }}
                   >
-                    <Text className={`menu__scenario${i === shownScenario ? " is-picked" : ""}`}>{lang === "uk" ? (uk ?? en) : en}</Text>
+                    <Text className={`menu__scenario${i === shownScenario ? " is-picked" : ""}`}>
+                      {lang === "uk" ? (uk ?? en) : en}
+                    </Text>
                   </Button>
                 </Row>
               ))}
@@ -212,7 +236,7 @@ export function MainMenu() {
                   {t("Save game")}
                 </PlateButton>
               )}
-              <PlateButton className="menu__button" disabled={modal || !canContinue} onPress={game.loadGame}>
+              <PlateButton className="menu__button" disabled={modal} onPress={game.loadGame}>
                 {t("Load game")}
               </PlateButton>
               {inGame && (

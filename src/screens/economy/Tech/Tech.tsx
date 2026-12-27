@@ -10,7 +10,14 @@ import { useT } from "../../../i18n/i18n";
 import { game, useGame } from "../../../app/state/store";
 import { loadTech, requires, unlocks, type Tech as TechEntry } from "../../../game/tech/tech";
 import type { Discipline, ResearchView } from "../../../game/engine";
-import { neededSciences, rampFactor, RESEARCH_SOFT_CAP, TECH_TREE } from "../../../game/engine/research";
+import {
+  TEMPORAL,
+  GATE_COST,
+  neededSciences,
+  rampFactor,
+  RESEARCH_SOFT_CAP,
+  TECH_TREE,
+} from "../../../game/engine/research";
 
 type Data = Awaited<ReturnType<typeof loadTech>>;
 // the native order of the four disciplines in the left window (row pitch 60)
@@ -215,7 +222,26 @@ export const Tech = () => {
   const research = useGame((g) => g.research);
   const share = useGame((g) => g.techAllocation);
   const locks = useGame((g) => g.techLocks);
-  const [data, setData] = useState<Data>();
+  const [base, setData] = useState<Data>();
+  const revealed = research?.techs[TEMPORAL]?.open;
+  const data = useMemo<Data | undefined>(
+    () =>
+      !base || !revealed
+        ? base
+        : {
+            techs: [
+              ...base.techs,
+              { id: TEMPORAL, name: "Temporal Engineering", parents: [], category: "applied" },
+              {
+                id: "TOMORROW_GATE",
+                name: "Tomorrow Gate",
+                parents: [{ id: TEMPORAL, points: GATE_COST }],
+                category: "movie",
+              },
+            ],
+          },
+    [base, revealed],
+  );
   const [pics, setPics] = useState<Record<string, { w: number; h: number; frames: number }>>({});
   const [needId, setNeedId] = useState<string>(); // the greyed field whose needs panel is open
   const needRef = useRef<string | undefined>(undefined);
@@ -407,6 +433,12 @@ export const Tech = () => {
             <Text className="tech__hd">{t("Scientists")}</Text>
             <Text className="tech__hd">{t("Knowledge")}</Text>
           </div>
+          {revealed && (
+            <Text size={14}>
+              {t("Funding Tomorrow Gate alerts rivals and may provoke attacks. Losing any colony resets progress.")}{" "}
+              {st(TEMPORAL)?.points}/{GATE_COST}
+            </Text>
+          )}
           {shownApplied.map(row)}
           {research?.totals && (
             <div className="tech__others-row">

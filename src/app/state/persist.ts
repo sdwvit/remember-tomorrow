@@ -133,3 +133,32 @@ export const loadAuto = async (): Promise<SaveRecord | null> => {
   const r = await run<SaveRecord | undefined>(AUTO, "readonly", (s) => s.get("current"));
   return r ?? null;
 };
+
+export const deleteSlot = async (n: number) => {
+  if (!inRange(n)) {
+    throw new RangeError(`slot ${n}`);
+  }
+  await run(SLOTS, "readwrite", (s) => s.delete(n));
+};
+
+export const parseSlotBackup = (json: string): SaveRecord & { n: number } => {
+  const record = JSON.parse(json);
+  const engine = record?.payload?.engine;
+  if (
+    !inRange(record?.n) ||
+    typeof record.date !== "string" ||
+    !record.date ||
+    record.version !== SAVE_VERSION ||
+    typeof record.payload?.scenarioFile !== "string" ||
+    engine?.version !== 1 ||
+    typeof engine.scenario !== "string" ||
+    !engine.scenario ||
+    !Number.isInteger(engine.revision) ||
+    !Number.isFinite(engine.seed)
+  ) {
+    throw new Error("Invalid save backup");
+  }
+  return record;
+};
+
+export const restoreSlot = (record: SaveRecord & { n: number }) => putAtomic(SLOTS, record);

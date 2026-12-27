@@ -1,3 +1,4 @@
+import { assessRivals } from "./willingness";
 // Best-target scoring of the invasion planner (c15_ai_invasion): 00496860, 004968d0 ("BSQ", the value of a star as an invasion target for one empire), 00496f70 and 00496fd0 (best target over the sorted-star list).
 // Debug logs (00485670) are dropped. The temporary star changes of 004968d0 (all slots owned by the empire, own value list) are undone before it returns, as natively.
 import { INT32_MIN } from "./nativeInts";
@@ -228,6 +229,7 @@ export const bestInvasionTarget = (
   let best = INT32_MIN;
   let result: Star | null = null;
   buildSortedStarList(g, e);
+  const scores = assessRivals(g, script, tick, e);
   const row = g.races[e];
   for (let n = g.starList; n !== null; n = n.next) {
     const star = n.star;
@@ -252,6 +254,18 @@ export const bestInvasionTarget = (
       }
       if (candidate && isOpenFrom(n, e)) {
         value = bsqScore(g, rng, script, world, tick, star, e);
+        let bonus = 0;
+        for (const slot of star.slots) {
+          const assessment = scores?.[slot.owner];
+          if (!assessment || !(assessment.factors.technology || assessment.factors.conquest)) {
+            continue;
+          }
+          if (assessment.score >= 65 || row.enemies.has(slot.owner)) {
+            const vulnerable = !star.fleetOwners.has(slot.owner) ? 1000 : 0;
+            bonus = Math.max(bonus, assessment.score * 50 + vulnerable - Math.min(500, n.dist));
+          }
+        }
+        value += bonus;
         if (best < value) {
           best = value;
           result = star;

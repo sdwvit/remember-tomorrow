@@ -360,6 +360,7 @@ export type Snapshot = {
   separateColonyFleets?: boolean; // the "Separate Colonist ships on creation" rule is on (economy/shiporders.ts shipBuilt)
   research?: ResearchView; // undefined until the tech state is bundled
   /** The game ended: the player's race is gone (failure) or is the last one standing (victory). Native: the end screens of 004bf510; time stops, the screen shows the story text and the player's click ends the game. */
+  victory?: import("./winConditions").Victory;
   gameOver?: GameOutcome | null;
   hiddenStockDesigns?: string[]; // stock designs ("<bodyId>/<name>") the player deleted: the Constructor leaves them out
   mergedRaces?: number[];
@@ -385,7 +386,7 @@ export type SavedState = {
   aiSkill?: AiSkill; // the difficulty the game was started with
   aiTuning?: AiTuning; // the custom difficulty of the game, if any
   aiDesigns?: AiDesigns;
-  winConditions?: WinCondition[]; // the win conditions the game was started with, if not the default
+  winConditions?: WinCondition[]; // absent in older conquest-only saves
   newGameTick?: boolean; // the engine was created with the New-game economy tick applied
   playerRace?: string; // race the player chose; a scenario without a native economy regenerates its start economy from seed + this
   extraPlanets?: ExtraPlanet[]; // the extra planets the engine was created with
@@ -522,7 +523,7 @@ export type EngineInit = {
   ai?: boolean; // run the ported AI (science + driver) in the step table; off until all its seams are wired
   aiSkill?: AiSkill; // the difficulty (default 1 = normal)
   aiTuning?: AiTuning; // custom difficulty: per-race AI knobs (ai/tuning.ts), saved in SavedState
-  winConditions?: readonly WinCondition[]; // custom difficulty: when the player wins (winConditions.ts); default conquest only, saved in SavedState
+  winConditions?: readonly WinCondition[]; // custom difficulty: when the player wins (winConditions.ts); all rules enabled by default, saved in SavedState
   aiDesigns?: AiDesigns; // custom difficulty: replaces slots of a race's design table at game start (ai/racedesigns.ts), saved in SavedState
   newGameTick?: boolean; // run the economy tick that the native New game does once (InitECO1) on the economy snapshot before the first command; the snapshot dump is the state BEFORE it. Default false.
   fleets?: FleetInit[]; // initial fleets (native dump today, the constructor port later); omitted = no fleets

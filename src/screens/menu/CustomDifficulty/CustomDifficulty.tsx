@@ -1,3 +1,9 @@
+import {
+  conditionLabels,
+  DEFAULT_WIN_CONDITIONS,
+  WIN_CONDITIONS,
+  type WinCondition,
+} from "../../../game/engine/winConditions";
 import { useEffect, useMemo, useState } from "react";
 import "./CustomDifficulty.css";
 import { Checkbox } from "../../../components/Checkbox/Checkbox";
@@ -20,6 +26,7 @@ const slotKey = (d: { race: string; type: number; sub: number }) => `${d.race}/$
 type Start = { scenario: string; race: string; level: string };
 
 export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: () => void }) => {
+  const [wins, setWins] = useState<readonly WinCondition[]>(DEFAULT_WIN_CONDITIONS);
   const t = useT();
   const [preview, setPreview] = useState<AiSetupPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +85,7 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
     }
     game.chooseNewGameSlot({
       ...start,
+      winConditions: wins === DEFAULT_WIN_CONDITIONS ? undefined : [...wins],
       aiTuning: Object.keys(changed).length ? changed : undefined,
       aiDesigns: Object.keys(aiDesigns).length ? aiDesigns : undefined,
     });
@@ -115,7 +123,16 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
           </Text>
         )}
         {!preview && !error && <Text size={16}>{t("Loading...")}</Text>}
-        {/* Victory conditions go here, between the title and the races, once the score feature that defines them exists (user TG 871). */}
+        {WIN_CONDITIONS.map((rule) => (
+          <label key={rule} className="custom-difficulty__flag">
+            <Checkbox
+              label={t(conditionLabels[rule])}
+              checked={wins.includes(rule)}
+              onChange={(on) => setWins((old) => (on ? [...old, rule] : old.filter((x) => x !== rule)))}
+            />
+            <Text size={14}>{t(conditionLabels[rule])}</Text>
+          </label>
+        ))}
         {preview && (
           <div className="custom-difficulty__races">
             {races.map((race) => (

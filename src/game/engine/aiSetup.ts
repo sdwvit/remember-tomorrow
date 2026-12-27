@@ -1,3 +1,4 @@
+import { colonyCounts } from "./ai/willingness";
 import { queueInteractiveBattle, startDuelBattle, startInteractiveBattle } from "./battle/pending";
 import { retreatLinks } from "./ai/orbit";
 import type { EngineCtx } from "./context";
@@ -11,7 +12,7 @@ import { buildTimeRange } from "./economy/buildtime";
 import { wireAi } from "./ai/wiring";
 import { newGameScienceModel, openStartingTechs } from "./ai/science";
 import { RACES } from "./races";
-import { DEFAULT_WIN_CONDITIONS, validateWinConditions } from "./winConditions";
+import { DEFAULT_WIN_CONDITIONS, recordVictory, validateWinConditions } from "./winConditions";
 import { BODY_TABLE } from "./ai/bodyTable";
 import { applyAiDesigns } from "./ai/racedesigns";
 import { inheritDesigns, seedStockDesigns } from "./ai/playerdesign";
@@ -35,9 +36,13 @@ export function startAi(
     if (restored) {
       const transferredHulls = new Set<number>();
       for (const fleet of g.fleets) {
-        if (fleet.owner !== g.player) continue;
+        if (fleet.owner !== g.player) {
+          continue;
+        }
         for (const group of fleet.groups) {
-          if (group.kind !== 0x6f || group.owner !== g.player || group.design.bodyId === undefined) continue;
+          if (group.kind !== 0x6f || group.owner !== g.player || group.design.bodyId === undefined) {
+            continue;
+          }
           transferredHulls.add(group.design.bodyId);
         }
       }
@@ -48,7 +53,9 @@ export function startAi(
           races.add(race);
         }
       }
-      for (const race of races) inheritDesigns(g, race);
+      for (const race of races) {
+        inheritDesigns(g, race);
+      }
     }
   }
   g.playerResearch = ctx.research ?? null; // one record of the player's research (a restored save already has it, the same object)
@@ -76,7 +83,13 @@ export function startAi(
   if (!wins.ok) {
     throw new Error(`winConditions: ${wins.error}`);
   }
+  if (wins.conditions.includes("technology")) {
+    g.temporal ??= {};
+  }
   const conquest = wins.conditions.includes("conquest");
+  if (conquest) {
+    g.conquestStart ??= colonyCounts(g);
+  }
   let vmScript: ScriptHost = unansweredScript; // the VM host needs the galaxy's planets and the turn host's colonize, so it is created below
   const script: ScriptHost = {
     ask: (statement, args) => vmScript.ask(statement, args),
@@ -143,11 +156,14 @@ export function startAi(
     onResult: (r) => {
       if (ctx.gameOver === null) {
         if (r.playerEliminated) {
-          ctx.gameOver = "failure";
+          const survivors = RACES.filter(({ slot }) => g.stars.some((star) => star.presence.has(slot)));
+          if (conquest && survivors.length === 1) {
+            recordVictory(ctx, survivors[0].slot, "conquest");
+          } else {
+            ctx.gameOver = "failure";
+          }
         } else if (r.lastEmpireStanding && conquest) {
-          ctx.gameOver = "victory";
-        } else {
-          ctx.gameOver = null;
+          recordVictory(ctx, g.player, "conquest");
         }
       }
     }, // 00491720: DAT_005b44ea = failure, DAT_005b44eb = victory

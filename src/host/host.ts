@@ -334,6 +334,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       tunnels,
       diplomacy: snap.diplomacy ?? null,
       dialog: snap.dialog ?? null,
+      victory: snap.victory,
       gameOver: snap.gameOver ?? null,
       notifications: snap.notifications ?? {},
       events: sameEvents(useGame.getState().events, snap.events ?? [])
@@ -796,6 +797,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         return false;
       }
     },
+    activeSlot: () => homeSlot,
     async loadFromSlot(n: number) {
       try {
         const rec = await d.persist.loadSlotRecord(n);

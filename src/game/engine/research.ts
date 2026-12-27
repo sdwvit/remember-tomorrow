@@ -190,11 +190,18 @@ export const setTechTree = (techs: readonly TechJson[]): void => {
 /** Whether a tech is an applied science (takes a quota and a share of the scientists outside the core); the result techs (ships, equipment)
  *  open with the tree but are never funded. Without a loaded tree every non-core tech counts as applied. */
 export const isApplied = (id: string): boolean =>
-  APPLIED.size ? APPLIED.has(id) : !(DISCIPLINES as readonly string[]).includes(id);
+  id === TEMPORAL || (APPLIED.size ? APPLIED.has(id) : !(DISCIPLINES as readonly string[]).includes(id));
+
+export const TEMPORAL = "TEMPORAL_ENGINEERING";
+// Europe late save: 806 scientists at 499 stars, ~40 runs per century at 666 points each.
+export const GATE_COST = 26600;
 
 /** A locked tech can still be waiting on other fields after this field has met its requirement. */
 export function neededSciences(r: ResearchView, tree: TechTree): Set<string> {
   const needed = new Set<string>();
+  if (r.techs[TEMPORAL]?.open && r.techs[TEMPORAL].points < GATE_COST) {
+    needed.add(TEMPORAL);
+  }
   for (const [id, parents] of tree.techs) {
     if (r.techs[id]?.open) {
       continue;
@@ -220,7 +227,9 @@ export function stopFinishedResearch(r: ResearchView, tree: TechTree): void {
       continue;
     }
     if (needed.has(id)) {
-      remaining.push(t);
+      if (id !== TEMPORAL) {
+        remaining.push(t);
+      }
     } else {
       released ||= t.weight > 0;
       t.weight = 0;

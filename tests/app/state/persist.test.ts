@@ -80,3 +80,8 @@ describe("persist", () => {
     expect((await listSlots())[3].date).toBe("2024-01-05 03:07");
   });
 });
+
+it("rejects invalid backups before writing a slot", () => {
+  expect(() => P.parseSlotBackup("invalid")).toThrow();
+  expect(() => P.parseSlotBackup(JSON.stringify({ n: 8, date: "2026-01-01 12:00", version: P.SAVE_VERSION, payload: {} }))).toThrow();
+});

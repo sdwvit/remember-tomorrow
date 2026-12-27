@@ -187,6 +187,7 @@ const ShipStats = ({
     { label: t("Speed"), value: d.speed },
     { label: t("Range"), value: d.range },
     { label: t("Armor"), value: Math.round(d.armor) },
+    { label: t("Shields"), value: Math.round(d.shields) },
     { label: t("Scanner"), value: d.scanner, missing: d.scanner <= NO_SCANNER_RANGE },
     ...(d.colony > 0 ? [{ label: t("Colony modules"), value: d.colony }] : []),
     ...(d.descent > 0 ? [{ label: t("Troop modules"), value: d.descent }] : []),

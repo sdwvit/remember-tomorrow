@@ -1,5 +1,7 @@
 // A planet changes hands: colonised by a colony ship or conquered by an invasion (native 0042f850).
 // What the previous owner had queued on it is cleaned up, an invaded planet is reset to a poor start, and an AI owner lets the planner look at it (00423800).
+import { trackConquest } from "../ai/willingness";
+import { resetGate } from "../tomorrowGate";
 import { recordTransfer } from "../mergerHistory";
 import type { MsvcRng } from "../rng";
 import { logMessage, MESSAGE_KIND } from "../ai/messages";
@@ -92,6 +94,9 @@ export const changePlanetOwner = (
   } else if (previous !== NO_EMPIRE) {
     const kept = clearForeignQueue(env, planet, previous, invaded);
     if (invaded) {
+      if (newOwner !== NO_EMPIRE) {
+        resetGate(g, previous, star, slot);
+      }
       resetInvadedPlanet(planet, kept, env.tables);
     }
   }
@@ -103,6 +108,9 @@ export const changePlanetOwner = (
     recordTransfer(g, planet.planetId, previous, newOwner);
   }
   planet.owner = newOwner;
+  if (previous !== newOwner) {
+    trackConquest(g);
+  }
   if (newOwner !== g.player) {
     const need = new NeedTables();
     computeNeed(need, g.planets, env.planner);

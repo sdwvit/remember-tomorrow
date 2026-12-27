@@ -1,3 +1,4 @@
+import { advanceGate } from "../tomorrowGate";
 import { raceOfScript } from "../views/dialogView";
 import { trackTreaties } from "../mergerHistory";
 import { aiMergers } from "../mergers";
@@ -25,9 +26,13 @@ const runResearch = (ctx: EngineCtx, speed: number): string[] => {
     return [];
   }
   ctx.refreshTotal();
+  const previous = ctx.galaxy.temporal?.[ctx.galaxy.player]?.points ?? 0;
   const opened = monthlyResearch(research, TECH_TREE);
   for (const id of opened) {
     announceResearch(ctx.galaxy, id);
+  }
+  if (ctx.galaxy.temporal && !ctx.gameOver) {
+    advanceGate(ctx, previous);
   }
   return opened;
 };
@@ -72,7 +77,7 @@ export function advance(ctx: EngineCtx, cmd: Advance): CommandResult {
     }
     trackTreaties(ctx.galaxy, ctx.tick);
     aiMergers(ctx);
-    if (stopsClock(ctx)) {
+    if (ctx.gameOver || stopsClock(ctx)) {
       break;
     }
   }

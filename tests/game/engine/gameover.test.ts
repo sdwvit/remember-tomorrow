@@ -2,7 +2,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createEngine } from "../../../src/game/engine/index";
+import { TEMPORAL, GATE_COST, TECH_TREE, isApplied } from "../../../src/game/engine/research";
+import { resetGate } from "../../../src/game/engine/tomorrowGate";
+import { willingness, colonyCounts } from "../../../src/game/engine/ai/willingness";
+import { kingEconomy } from "../../helpers/kingEconomy";
+import { loadTables, loadPlannerData } from "../../../src/game/engine/economy/state";
+import { changePlanetOwner } from "../../../src/game/engine/economy/colonize";
+import { MsvcRng } from "../../../src/game/engine/rng";
+import { createEngine, restoreEngine } from "../../../src/game/engine/index";
 import { installScriptData } from "../../../src/game/engine/ai/vmhost";
 import { type Galaxy } from "../../../src/game/engine/ai/model";
 import { EMPIRE_COUNT } from "../../../src/game/engine/races";
@@ -12,7 +19,9 @@ import { readScriptText } from "../../../src/game/engine/ai/vm/scriptFile";
 const fresh = (winConditions?: WinCondition[]) => {
   installScriptData({ text: readScriptText() });
   const e = createEngine({
-    scenario: new Uint8Array(readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json"))),
+    scenario: new Uint8Array(
+      readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
+    ),
     seed: 5,
     ai: true,
     ...(winConditions ? { winConditions } : {}),
@@ -53,7 +62,7 @@ describe("game over", () => {
     expect(e.snapshot().gameOver).toBe("victory");
     expect(e.dispatch({ type: "advanceTick" }).ok).toBe(false);
   });
-  it("conquest is the default and can be listed; with no condition the game is not won (non-native option)", () => {
+  it("conquest is enabled by default and can be listed; with no condition the game is not won (non-native option)", () => {
     for (const list of [undefined, ["conquest" as const]]) {
       const { e, g } = fresh(list);
       dropPresence(g, (empire) => empire === g.player);
@@ -77,6 +86,168 @@ describe("game over", () => {
     expect(validateWinConditions(["alliance"]).ok).toBe(false);
     expect(() => fresh(["nope" as WinCondition])).toThrow(/winConditions/);
     expect(fresh([]).e.save().winConditions).toEqual([]);
-    expect(fresh().e.save().winConditions).toBeUndefined();
+    const saved = fresh().e.save();
+    expect(saved.winConditions).toEqual(["conquest", "technology"]);
+    expect(restoreEngine(saved).debugGalaxy!()!.temporal).toBeDefined();
+    const legacy = fresh(["conquest"]).e.save();
+    delete legacy.winConditions;
+    const restored = restoreEngine(legacy);
+    expect(restored.debugGalaxy!()!.temporal).toBeUndefined();
+    expect(restored.save().winConditions).toEqual(["conquest"]);
+  });
+});
+
+const runSteps = (e: ReturnType<typeof createEngine>, n = 48) => {
+  for (let i = 0; i < n && !e.gameOver?.(); i++) {
+    expect(e.dispatch({ type: "advanceStep" }).ok).toBe(true);
+  }
+};
+describe("Tomorrow Gate", () => {
+  it("keeps the field hidden without the rule or while a prerequisite is missing", () => {
+    for (const rules of [[], ["technology"]] as WinCondition[][]) {
+      const { g, e } = fresh(rules);
+      const r = g.playerResearch!;
+      for (const [id, t] of Object.entries(r.techs)) {
+        if (isApplied(id)) {
+          t.open = true;
+        }
+      }
+      if (rules.length) {
+        const last = Object.keys(r.techs).find(
+          (id) => isApplied(id) && TECH_TREE.techs.find(([name]) => name === id)?.[1].some(([, n]) => n > 1000),
+        )!;
+        r.techs[last].open = false;
+      }
+      runSteps(e);
+      expect(r.techs[TEMPORAL]).toBeUndefined();
+    }
+  });
+  it("reveals the field immediately when a completed save gains technology victory", () => {
+    const { g, e } = fresh(["conquest"]);
+    for (const [id, tech] of Object.entries(g.playerResearch!.techs)) {
+      if (isApplied(id)) {
+        tech.open = true;
+      }
+    }
+    const saved = e.save();
+    saved.winConditions = ["conquest", "technology"];
+    const loaded = restoreEngine(saved);
+    expect(loaded.clock!()).toEqual(e.clock!());
+    expect(loaded.snapshot().research?.techs[TEMPORAL]).toMatchObject({ open: true, weight: 0, points: 0 });
+    const again = restoreEngine(loaded.save());
+    expect(again.debugGalaxy!()!.messages.events.filter((event) => event.args[0] === TEMPORAL)).toHaveLength(1);
+  });
+  it("breaks simultaneous completions by empire slot", () => {
+    const { g, e } = fresh(["technology"]);
+    const contenders = g.races.flatMap((r, i) => (r.present && i !== g.player ? [i] : [])).slice(0, 2);
+    expect(contenders).toHaveLength(2);
+    for (const i of contenders) {
+      g.temporal![i] = { open: true, points: GATE_COST - 1, weight: 0, scientists: 0 };
+      g.planets.find((p) => p.owner === i)!.items.push({ type: 6, costs: [{ kind: -1, amt: 20 }] });
+    }
+    runSteps(e);
+    expect(e.snapshot().victory).toEqual({ winner: contenders[0], condition: "technology" });
+  });
+  it("records the sole surviving rival in a combined game", () => {
+    const { g, e } = fresh();
+    const other = g.races.findIndex((r, i) => r.present && i !== g.player);
+    dropPresence(g, (i) => i === other);
+    runSteps(e, 1);
+    expect(e.snapshot().victory).toEqual({ winner: other, condition: "conquest" });
+  });
+  it("reveals an unfunded field, preserves progress on reload and wins through applied research", () => {
+    const { g, e } = fresh();
+    g.planets.find((p) => p.owner === g.player)!.items.push({ type: 6, costs: [{ kind: -1, amt: 20 }] });
+    const r = g.playerResearch!;
+    for (const [id, t] of Object.entries(r.techs)) {
+      if (isApplied(id)) {
+        t.open = true;
+      }
+    }
+    runSteps(e);
+    expect(r.techs[TEMPORAL]).toMatchObject({ points: 0, weight: 0 });
+    expect(e.dispatch({ type: "setScientistShare", share: 0 }).ok).toBe(true);
+    expect(e.dispatch({ type: "setTechShare", techId: TEMPORAL, share: 1 }).ok).toBe(true);
+    runSteps(e);
+    const invested = r.techs[TEMPORAL].points;
+    expect(invested).toBeGreaterThan(0);
+    expect(e.dispatch({ type: "setTechShare", techId: TEMPORAL, share: 0 }).ok).toBe(true);
+    runSteps(e);
+    expect(r.techs[TEMPORAL].points).toBe(invested);
+    expect(e.dispatch({ type: "setTechShare", techId: TEMPORAL, share: 1 }).ok).toBe(true);
+    r.techs[TEMPORAL].points = GATE_COST - 1;
+    const loaded = restoreEngine(e.save());
+    for (const engine of [e, loaded]) {
+      runSteps(engine);
+      expect(engine.snapshot().victory).toEqual({ winner: g.player, condition: "technology" });
+    }
+  });
+  it("alerts once per AI attempt, resets and awards an AI win", () => {
+    const { g, e } = fresh(["technology"]);
+    const other = g.races.findIndex((r, i) => r.present && i !== g.player);
+    g.planets.find((p) => p.owner === other)!.items.push({ type: 6, costs: [{ kind: -1, amt: 20 }] });
+    for (const t of g.science.techs) {
+      if (isApplied(t.id)) {
+        t.open[other] = true;
+      }
+    }
+    const alerts = (galaxy: Galaxy) => galaxy.messages.events.filter((x) => x.text.includes("began Tomorrow Gate"));
+    runSteps(e);
+    expect(alerts(g)).toHaveLength(0);
+    runSteps(e);
+    expect(alerts(g)).toHaveLength(1);
+    const loaded = restoreEngine(e.save());
+    const restored = loaded.debugGalaxy!()!;
+    runSteps(loaded);
+    expect(alerts(restored)).toHaveLength(1);
+    resetGate(restored, other, restored.stars[0], 0);
+    expect(restored.temporal![other].points).toBe(0);
+    runSteps(loaded);
+    expect(alerts(restored)).toHaveLength(2);
+    restored.temporal![other].points = GATE_COST - 1;
+    runSteps(loaded);
+    expect(loaded.snapshot()).toMatchObject({
+      gameOver: "failure",
+      victory: { winner: other, condition: "technology" },
+    });
+  });
+  it("only resets on an enemy takeover and names the captured planet", () => {
+    const { g } = fresh(["technology"]);
+    const star = g.stars.find((star) => star.slots.some((s) => s.owner !== g.player && g.races[s.owner]?.present))!;
+    const slot = star.slots.findIndex((s) => s.owner !== g.player && g.races[s.owner]?.present);
+    const owner = star.slots[slot].owner;
+    const field = (g.temporal![owner] = { open: true, weight: 0, points: 300, scientists: 0 });
+    const env = { g, tables: loadTables(kingEconomy), planner: loadPlannerData(kingEconomy)!, rng: new MsvcRng(1) };
+    changePlanetOwner(env, slot, star, owner, true);
+    expect(field.points).toBe(300);
+    changePlanetOwner(env, slot, star, g.player, true);
+    expect(field).toMatchObject({ points: 0, open: true });
+    expect(g.messages.events.at(-1)?.text).toContain(star.name + "-" + (slot + 1));
+  });
+  it("combines pressure only after conquest expansion and removes it after loss", () => {
+    const { g } = fresh(["technology", "conquest"]);
+    const rival = g.races.findIndex((r, i) => r.present && i !== g.player);
+    const counts = colonyCounts(g);
+    const assess = () => willingness(g, rival, g.player, 5, 10, counts);
+    expect(assess().factors.conquest).toBe(0);
+    g.temporal![g.player] = { open: true, weight: 0, points: 1, scientists: 0 };
+    const initial = assess();
+    counts[g.player] += counts.reduce((a, b) => a + b, 0) * 4;
+    expect(assess().score).toBeGreaterThan(initial.score);
+    counts[g.player] = g.conquestStart![g.player];
+    expect(assess()).toEqual(initial);
+  });
+  it("scores retained progress once, including against allies", () => {
+    const { g } = fresh(["technology"]);
+    const other = g.races.findIndex((r, i) => r.present && i !== g.player);
+    g.races[other].allies.add(g.player);
+    const score = () => willingness(g, other, g.player, 9, 10, colonyCounts(g)).score;
+    const base = score();
+    const field = (g.temporal![g.player] = { open: true, scientists: 0, weight: 0, points: 1 });
+    expect(score()).toBeGreaterThan(base);
+    field.points = GATE_COST - 1;
+    expect(score()).toBeGreaterThanOrEqual(65);
+    resetGate(g, g.player, g.stars[0], 0);
+    expect(score()).toBe(base);
   });
 });

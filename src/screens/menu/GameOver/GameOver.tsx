@@ -1,3 +1,5 @@
+import { RACES } from "../../../game/engine/races";
+import { conditionLabels } from "../../../game/engine/winConditions";
 import { useEffect } from "react";
 import "./GameOver.css";
 import { Text } from "../../../components/Text/Text";
@@ -12,6 +14,7 @@ import { assetUrl } from "../../../resources/assetUrl";
 const BACKDROP = { victory: "COL4NEW", failure: "PERNEW" } as const;
 
 export const GameOver = () => {
+  const victory = useGame((g) => g.victory);
   const outcome = useGame((g) => g.gameOver);
   const t = useT();
   const lang = useGame((g) => g.settings.language);
@@ -32,7 +35,12 @@ export const GameOver = () => {
         <Text size={28} bold>
           {t(outcome === "victory" ? "Victory" : "Defeat")}
         </Text>
-        <Text size={16}>{keyText(`outcome.${outcome}`, lang)}</Text>
+        {victory && (
+          <Text size={18}>
+            {t(RACES[victory.winner].name)} — {t(conditionLabels[victory.condition])}
+          </Text>
+        )}
+        {victory?.condition !== "technology" && <Text size={16}>{keyText(`outcome.${outcome}`, lang)}</Text>}
         <Text size={14}>{t("Click to continue")}</Text>
       </div>
     </div>

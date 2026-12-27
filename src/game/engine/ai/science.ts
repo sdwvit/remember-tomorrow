@@ -280,7 +280,7 @@ export function researchQueue(ctx: AiCtx): [number, string][] {
   );
   for (const t of g.science.techs) {
     for (let race = 0; race < EMPIRE_COUNT; race++) {
-      if (race === g.player) {
+      if (race === g.player || g.temporal?.[race]) {
         continue;
       }
       growPoints(g.science, t, race, eff[race]);

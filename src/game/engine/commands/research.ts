@@ -1,6 +1,15 @@
 import type { Command, CommandResult } from "../types";
 import type { EngineCtx } from "../context";
-import { applyBars, dragBar, dragWeights, DEFAULT_WEIGHT, isApplied, neededSciences, TECH_TREE } from "../research";
+import {
+  TEMPORAL,
+  applyBars,
+  dragBar,
+  dragWeights,
+  DEFAULT_WEIGHT,
+  isApplied,
+  neededSciences,
+  TECH_TREE,
+} from "../research";
 import { fail } from "./result";
 
 type ResearchCommand = Extract<
@@ -72,14 +81,9 @@ export function researchCommand(ctx: EngineCtx, cmd: ResearchCommand): CommandRe
     if (!eligible(cmd.techId)) {
       return bad("tech cannot take a research share");
     }
-    const w = dragWeights(
-      runBase,
-      appliedIds.map(eligible),
-      k,
-      cmd.share,
-    );
+    const w = dragWeights(runBase, appliedIds.map(eligible), k, cmd.share);
     appliedIds.forEach((id, j) => {
-      research.techs[id].weight = w[j];
+      research.techs[id].weight = id === TEMPORAL && k === j && cmd.share === 0 ? 0 : w[j];
     });
   } else if (cmd.type === "setTechWeight") {
     const t = research.techs[cmd.techId];

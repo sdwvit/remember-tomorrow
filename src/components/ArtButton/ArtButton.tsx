@@ -101,6 +101,7 @@ export const SlotButton = ({ n, w, h }: { n: number; w: number; h: number }) => 
     <Button disabled={!on} onPress={() => game.pressSlot(n)} w={w} h={h}>
       {(s) => (
         <div
+          data-slot={n}
           className={`slot${s.hover ? " is-hover" : ""}`}
           style={{ "--w": `${w}px`, "--h": `${h}px` } as CSSProperties}
         >

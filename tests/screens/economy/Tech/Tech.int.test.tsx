@@ -51,6 +51,21 @@ describe("Tech screen", () => {
     expect(document.querySelectorAll(".tech__field").length).toBeGreaterThan(0);
     expect(document.querySelector(".tech__field.is-closed")).toBeNull(); // without a game nothing is known to be closed
   });
+  it("shows Tomorrow Gate when a loaded game has unlocked Temporal Engineering", async () => {
+    const core = { points: 0, scientists: 0 };
+    useGame.setState({
+      research: {
+        disciplines: { BIOLOGY: core, CHEMISTRY: core, MATHEMATICS: core, PHYSICS: core },
+        techs: { TEMPORAL_ENGINEERING: { open: true, points: 0, scientists: 0, weight: 0 } },
+        share: 1,
+        locks: [false, false, false, false],
+      },
+    });
+    render(<Tech />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Temporal Engineering" }));
+    expect(screen.getByRole("button", { name: "Tomorrow Gate" })).toBeTruthy();
+    expect(document.querySelectorAll(".tech__field")).toHaveLength(1);
+  });
   it("shows the four disciplines and, without engine data, no numbers", async () => {
     render(<Tech />);
     await ready();

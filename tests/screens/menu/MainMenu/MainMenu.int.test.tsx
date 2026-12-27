@@ -2,7 +2,8 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MainMenu, menuScale } from "../../../../src/screens/menu/MainMenu/MainMenu";
-import { game, useGame } from "../../../../src/app/state/store";
+import { loadSlotRecord, saveSlot, deleteSlot } from "../../../../src/app/state/persist";
+import { game, useGame, refreshSlots } from "../../../../src/app/state/store";
 import { host } from "../../../../src/host/host";
 
 // The rows the dev server returns for game/SCENARIO (shape: file, ru, en, races).
@@ -317,11 +318,17 @@ describe("menu in a game and slot modes", () => {
     expect(isInert(slotButton(1))).toBe(true);
     expect(screen.queryByText("Empty")).toBeNull();
   });
-  it("Load game is inert while no slot holds a save", async () => {
+  it("Load game allows restoring when every slot is empty", async () => {
     const user = setup();
-    expect(isInert(textButton("Load game"))).toBe(true);
+    expect(isInert(textButton("Load game"))).toBe(false);
     await user.click(textButton("Load game"));
-    expect(useGame.getState().slotsMode).toBe(null);
+    expect(useGame.getState().slotsMode).toBe("load");
+    await user.pointer({ target: art("/ui/menu/slots/8.jpg"), keys: "[MouseRight]" });
+    expect(screen.getByText("Backup").hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("Restore from backup").hasAttribute("disabled")).toBe(false);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(useGame.getState().slotsMode).toBe("load");
   });
   it("Load game: only filled slots are active, labels on hover; Save / Load again or leaving cancels the mode", async () => {
     dated();
@@ -385,4 +392,57 @@ describe("slot mode exit", () => {
     expect(useGame.getState().slotsMode).toBeNull();
     unmount();
   });
+});
+
+it("downloads the complete slot, deletes after confirmation and restores the original record", async () => {
+  await saveSlot(
+    8,
+    { scenarioFile: "Split2.SCN", engine: { version: 1, scenario: "YWJj", seed: 1, revision: 0 } },
+    undefined,
+    { slot: 8 },
+  );
+  const original = await loadSlotRecord(8);
+  await refreshSlots();
+  const user = setup();
+  const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  const blob = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
+  const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+  vi.stubGlobal("confirm", confirm);
+  const open = () => user.pointer({ target: art("/ui/menu/slots/8.jpg"), keys: "[MouseRight]" });
+  await user.click(textButton("Load game"));
+  await open();
+  await user.click(screen.getByText("Backup"));
+  await waitFor(() => expect(download).toHaveBeenCalledOnce());
+  expect((download.mock.instances[0] as HTMLAnchorElement).download).toBe("slot8.json");
+  const json = await (blob.mock.calls[0][0] as Blob).text();
+  expect(JSON.parse(json)).toEqual(original);
+  await open();
+  await user.click(screen.getByText("Backup & Delete"));
+  await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+  expect(await loadSlotRecord(8)).toEqual(original);
+  await open();
+  await user.click(screen.getByText("Backup & Delete"));
+  await waitFor(() => expect(isInert(slotButton(8))).toBe(true));
+  expect(await loadSlotRecord(8)).toBeNull();
+  const picker = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+  await open();
+  await user.click(screen.getByText("Restore from backup"));
+  await user.upload(
+    picker.mock.instances[0] as HTMLInputElement,
+    new File([json], "slot8.json", { type: "application/json" }),
+  );
+  await waitFor(() => expect(isInert(slotButton(8))).toBe(false));
+  expect(await loadSlotRecord(8)).toEqual(original);
+  confirm.mockReturnValueOnce(false);
+  await open();
+  await user.click(screen.getByText("Restore from backup"));
+  const replacement = JSON.stringify({ ...original, date: "2026-01-01 12:00" });
+  await user.upload(
+    picker.mock.instances[1] as HTMLInputElement,
+    new File([replacement], "slot8.json", { type: "application/json" }),
+  );
+  await waitFor(() => expect(confirm).toHaveBeenCalledTimes(3));
+  expect(await loadSlotRecord(8)).toEqual(original);
+  vi.unstubAllGlobals();
+  await deleteSlot(8);
 });

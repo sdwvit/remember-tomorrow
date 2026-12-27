@@ -176,6 +176,7 @@ export const useGame = create<{
   journalOpen: boolean;
   techFocus?: string; // a tech id the journal sends the Tech screen to: its applied science opens with the tech selected; the screen clears it
   mapFocusN: number; // bumped when the journal sends the map to a star or fleet: the star map reads mapState.focusStar / focusFleet again, without remounting
+  victory?: import("../../game/engine/winConditions").Victory;
   gameOver: GameOutcome | null; // snapshot.gameOver: set once the engine ended the game (victory / failure); the game-over screen shows until the player clicks it away
   dialog: DialogView | null; // an open script conversation (snapshot.dialog): the game clock waits for the answer
   diplomacyReply: string | null; // the other side's answer to the last proposal: "Agree", or "Refuse" + the engine's reason
@@ -328,7 +329,7 @@ export const game = {
   },
   // Terminate game: the engine and the autosave go; the menu stays and its first button is New game again.
   terminateGame: () => {
-    useGame.setState({ screen: "menu", inGame: false, gameOver: null });
+    useGame.setState({ screen: "menu", inGame: false, gameOver: null, victory: undefined });
     void host.terminate();
   },
   continueGame: () => {

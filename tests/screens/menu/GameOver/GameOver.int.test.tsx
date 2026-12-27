@@ -39,11 +39,17 @@ beforeEach(() => {
     screen: "starmap",
     inGame: true,
     gameOver: null,
+    victory: undefined,
     settings: { ...useGame.getState().settings, language: "en" },
   });
 });
 
 describe("game-over screen", () => {
+  it("names the empire that opened the Gate", () => {
+    useGame.setState({ gameOver: "failure", victory: { winner: 0, condition: "technology" } });
+    render(<Screen />);
+    expect(screen.getByText("Sharatars — Technology victory")).toBeTruthy();
+  });
   it("is absent while the game runs", () => {
     render(<Screen />);
     expect(document.querySelector(".gameover")).toBeNull();

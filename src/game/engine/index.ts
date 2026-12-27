@@ -1,3 +1,5 @@
+import { revealGate } from "./tomorrowGate";
+import { DEFAULT_WIN_CONDITIONS } from "./winConditions";
 import { initMergers } from "./mergers";
 export type * from "./types";
 import { intersects } from "./ai/empireSet";
@@ -383,6 +385,7 @@ export function createEngine(init: EngineInit): Engine {
   if (init.ai && econ) {
     finishShip = startAi(ctx, galaxy, R && { vm: R.vm, battle: R.battle, battleQueue: R.battleQueue });
   }
+  revealGate(ctx);
   if (!galaxy.mergers && galaxy.planets.length) {
     const originalOwners = planets.map(p => EMPIRE_RACES.indexOf(scn.stars[p.starId].planets[stars[p.starId].planetIds.indexOf(p.id)]?.owner ?? ""));
     initMergers(ctx, originalOwners);
@@ -440,7 +443,7 @@ export function createEngine(init: EngineInit): Engine {
       extraPlanets: init.extraPlanets ?? [],
       ...(init.aiTuning ? { aiTuning: init.aiTuning } : {}),
       ...(init.aiDesigns ? { aiDesigns: init.aiDesigns } : {}),
-      ...(init.winConditions ? { winConditions: [...init.winConditions] } : {}),
+      winConditions: [...(init.winConditions ?? DEFAULT_WIN_CONDITIONS)],
     }),
   };
 }
@@ -456,7 +459,8 @@ const initOf = (saved: SavedState): EngineInit => ({
   aiSkill: saved.aiSkill,
   aiTuning: saved.aiTuning,
   aiDesigns: saved.aiDesigns,
-  winConditions: saved.winConditions,
+  // Saves predating explicit defaults used conquest alone.
+  winConditions: saved.winConditions ?? ["conquest"],
   extraPlanets: saved.extraPlanets,
 });
 
