@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { BattleShip, BattleView } from "../../../src/game/engine/battle/types";
 import { tr, ukOf } from "../../../src/i18n/i18n";
 import { stubBattle } from "../../helpers/stubBattle";
-import { cardTooltip, commandCard, RETREAT_CONFIRM_MSG, type CardPage } from "../../../src/screens/battle/commandCard";
+import { cardTooltip, commandCard, pinCenter, RETREAT_CONFIRM_MSG, type CardPage } from "../../../src/screens/battle/commandCard";
 
 const t = (text: string) => tr("uk", text);
 
@@ -43,11 +43,25 @@ const withFighter = (fighter: Partial<BattleShip> = {}, selected = [1]): BattleV
 };
 
 describe("battle command card", () => {
-  it("enables V only for one ship on the field", () => {
+  it("enables V for one or more ships on the field", () => {
     expect(makeCard(withFighter({}, [])).card.V?.disabled).toBe(true);
-    expect(makeCard(withFighter({}, [1, 5])).card.V?.disabled).toBe(true);
+    expect(makeCard(withFighter({}, [1, 5])).card.V?.disabled).toBe(false);
     expect(makeCard(withFighter({ docked: true }, [5])).card.V?.disabled).toBe(true);
     expect(makeCard(withFighter()).card.V?.disabled).toBe(false);
+  });
+
+  it("tracks the moving center until the selection changes or no ships remain", () => {
+    const view = withFighter({ pos: { x: 300, y: 400 } }, [1, 5]);
+    const pinned = new Set(view.selected);
+    expect(pinCenter(view, pinned)).toEqual({ cx: 200, cy: 300 });
+    view.ships[0].pos.x += 100;
+    expect(pinCenter(view, pinned)).toEqual({ cx: 250, cy: 300 });
+    const remaining = { ...view, selected: [5] };
+    expect(pinCenter(remaining, pinned)).toBeNull();
+    view.ships[0].action = "destroyed";
+    expect(pinCenter(remaining, pinned)).toEqual({ cx: 300, cy: 400 });
+    view.ships[view.ships.length - 1].retreated = true;
+    expect(pinCenter(remaining, pinned)).toBeNull();
   });
 
   it("allows S before a move and shows its state after other orders", () => {

@@ -36,7 +36,7 @@ import { spriteOf } from "../hullSprites";
 import { player, playPress, useBattleMusic } from "../../../audio";
 import { createBattleMixer } from "../battleSounds";
 import { BattlePanel } from "../BattlePanel/BattlePanel";
-import { cardKey, commandCard, pinTarget, RETREAT_CONFIRM_MSG, type CardPage } from "../commandCard";
+import { cardKey, commandCard, pinCenter, RETREAT_CONFIRM_MSG, type CardPage } from "../commandCard";
 import { BattleReport } from "../BattleReport/BattleReport";
 import { Starfield } from "../../../components/Starfield/Starfield";
 
@@ -126,7 +126,7 @@ export const BattleScreen = ({
   } | null>(null);
   const box = useRef<SelBox>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0); // the zoom slider follows a zoom made while the fight is paused
-  const pinned = useRef<ShipId | null>(null);
+  const pinned = useRef<Set<ShipId> | null>(null);
   const releasePin = () => {
     if (pinned.current !== null) {
       pinned.current = null;
@@ -137,19 +137,20 @@ export const BattleScreen = ({
     if (pinned.current === null) {
       return;
     }
-    const ship = pinTarget(v);
-    if (ship?.id !== pinned.current) {
+    const center = pinCenter(v, pinned.current);
+    if (!center) {
       releasePin();
       return;
     }
-    cam.current = { ...(cam.current ?? home()), cx: ship.pos.x, cy: ship.pos.y };
+    if (v.selected.length < pinned.current.size) pinned.current = new Set(v.selected);
+    cam.current = { ...(cam.current ?? home()), ...center };
   };
   const togglePin = () => {
     if (pinned.current !== null) {
       releasePin();
       return;
     }
-    pinned.current = pinTarget(latest.current)?.id ?? null;
+    pinned.current = new Set(latest.current.selected);
     followPin(latest.current);
     redraw();
   };

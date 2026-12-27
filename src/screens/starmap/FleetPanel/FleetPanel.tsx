@@ -102,6 +102,9 @@ const OwnCard = ({
   onStar?: (name: string) => void;
 }) => {
   const t = useT();
+  const displaySpeed = speed ?? f.designSpeed ?? 0;
+  const fuelTank = Math.round(f.fuelTank ?? 0);
+  const fuelReserve = Math.round(f.fuelReserve ?? 0);
   let health = 1;
   if (maxHp != null) {
     health = maxHp > 0 ? Math.min(1, Math.max(0, hp / maxHp)) : 0;
@@ -133,19 +136,19 @@ const OwnCard = ({
           {f.shipCount > 1 && !/ x\d+/.test(model ?? f.model ?? "") && <> x{f.shipCount}</>}
         </Text>
       )}
-      {(speed ?? f.designSpeed) != null && (
+      {displaySpeed > 0 && (
         <Text size={16}>
-          {t("Speed")} {speed ?? f.designSpeed}
+          {t("Speed")} {displaySpeed}
         </Text>
       )}
-      {f.fuelTank != null && (
+      {fuelTank > 0 && (
         <Text size={16}>
-          {t("Fuel tank volume")} {Math.round(f.fuelTank)}
+          {t("Fuel tank volume")} {fuelTank}
         </Text>
       )}
-      {f.fuelReserve != null && (
+      {fuelReserve > 0 && (
         <Text size={16}>
-          {t("Fuel reserve")} {Math.max(0, Math.round(f.fuelReserve))}
+          {t("Fuel reserve")} {fuelReserve}
         </Text>
       )}
       {f.hangar && (

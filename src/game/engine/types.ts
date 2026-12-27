@@ -253,7 +253,7 @@ export type FleetView = {
   // Details of the star map's own-fleet panel (native: Model, Speed, Fuel tank volume, Fuel reserve, Colony modules):
   hullClass?: string; // the native hull class name of the largest ship (Corvette, Dreadnought, ...)
   model?: string; // the design name (several designs: "Name x3, Other x1")
-  designSpeed?: number; // the slowest group's design speed (at least 3)
+  designSpeed?: number; // the slowest group's design speed before the travel minimum
   fuelReserve?: number; // the fuel left: the tank scaled by the share of the design range the fleet has left (smallest over the groups)
   fuelTank?: number; // the smallest fuel capacity of the fitted tanks among the groups (the design range when the items are unknown)
   colony?: { loaded: number; capacity: number }; // colony modules on board / the designs' slots

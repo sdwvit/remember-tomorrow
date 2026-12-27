@@ -9,16 +9,17 @@ import { enterOrbit } from "./orbit";
 import { NO_EMPIRE, type Fleet, type Galaxy, type Star } from "./model";
 import { intersects } from "./empireSet";
 
-/** Speed of the slowest group, at least 3 (004aad10: min of design +0x30, raised to 3). */
-export const slowestSpeed = (fleet: Pick<Fleet, "groups">): number => {
+/** Design speed before applying the travel minimum. Engine-less designs can have a missing or NaN speed. */
+export const slowestDesignSpeed = (fleet: Pick<Fleet, "groups">): number => {
   let min = Infinity;
-  // A design without an engine has no speed number (weight 0 gives NaN in the engine power / weight division): count it as 0, so it is raised to 3 like any slow ship
-  // (otherwise progress became NaN and the fleet never arrived; the native int conversion of that division does not happen with real Constructor designs).
   for (const group of fleet.groups) {
     min = Math.min(min, Number.isFinite(group.design.speed) ? group.design.speed! : 0);
   }
-  return Math.max(min, 3);
+  return min;
 };
+
+/** Travel uses a minimum speed of 3 (004aad10). */
+export const slowestSpeed = (fleet: Pick<Fleet, "groups">): number => Math.max(slowestDesignSpeed(fleet), 3);
 
 /** 004aad10: one step of travel; the range of every group drops by what was travelled. */
 const advanceAlongHop = (fleet: Fleet): void => {

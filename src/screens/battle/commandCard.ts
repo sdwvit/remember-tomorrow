@@ -41,10 +41,21 @@ const FORMATIONS: [BattleFormation, string][] = [
   ["tripleHammer", "Triple hammer"],
 ];
 type Ship = BattleView["ships"][number];
-export const pinTarget = (view: BattleView) =>
-  view.selected.length === 1
-    ? view.ships.find((s) => s.id === view.selected[0] && !s.docked && !s.retreated && s.action !== "destroyed")
-    : undefined;
+export const pinCenter = (view: BattleView, pinned: ReadonlySet<Ship["id"]>) => {
+  // Reuse the pinned IDs while the selection is unchanged, even if reordered.
+  if (view.selected.some((id) => !pinned.has(id))) return null;
+  const selected = view.selected.length === pinned.size ? pinned : new Set(view.selected);
+  let x = 0, y = 0, count = 0;
+  for (const ship of view.ships) {
+    if (!pinned.has(ship.id) || ship.docked || ship.retreated || ship.action === "destroyed") continue;
+    // Losing ships is fine, manually deselecting a surviving ship releases the pin.
+    if (!selected.has(ship.id)) return null;
+    x += ship.pos.x;
+    y += ship.pos.y;
+    count++;
+  }
+  return count ? { cx: x / count, cy: y / count } : null;
+};
 
 /** Each autonomy mode's label and the one the key switches to. */
 const AUTONOMY_MODES: Record<NonNullable<Ship["autonomy"]>, [string, NonNullable<Ship["autonomy"]>]> = {
@@ -262,8 +273,8 @@ export const commandCard = (o: {
   card.C = cmd("Select all large", { type: "selectKind", kind: "large" }, false);
   card.V = {
     label: "Pin camera",
-    hint: "Select exactly one ship on the battlefield",
-    disabled: !pinTarget(view),
+    hint: "Select one or more ships on the battlefield",
+    disabled: !view.selected.length || !pinCenter(view, new Set(view.selected)),
     selected: o.pinned,
     run: o.togglePin,
   };

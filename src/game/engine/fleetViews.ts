@@ -3,7 +3,7 @@ import { GroupState, NO_EMPIRE, type Galaxy, type IdleReason } from "./ai/model"
 import type { FleetCard, FleetIcon, FleetInit, FleetView } from "./types";
 import type { Fleet } from "./ai/model";
 import { availableHangar, boardingCost } from "./ai/playerorders";
-import { slowestSpeed } from "./ai/fleetmove";
+import { slowestDesignSpeed, slowestSpeed } from "./ai/fleetmove";
 import { HULL_CLASS_NAMES } from "./nativeWords";
 import type { ShipDesign } from "./ai/model";
 
@@ -113,7 +113,7 @@ const detailsOf = (f: Pick<Fleet, "groups">) => {
     hullClass:
       HULL_CLASS_NAMES[Math.min(Math.max(...f.groups.map((g) => g.design.sizeIndex)), HULL_CLASS_NAMES.length - 1)],
     model: names.length === 1 ? names[0][0] : names.map(([n, c]) => `${n} x${c}`).join(", "),
-    designSpeed: slowestSpeed(f),
+    designSpeed: slowestDesignSpeed(f),
     ...(tanks.length > 0 ? { fuelTank: Math.min(...tanks), fuelReserve: Math.min(...reserves) } : {}),
     colony: { loaded: Math.floor(loaded / 300), capacity: Math.floor(capacity / 300) }, // shown per 300 ships
     colonyShips, // ships fitted with colony modules
