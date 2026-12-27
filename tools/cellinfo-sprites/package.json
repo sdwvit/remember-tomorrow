@@ -1,0 +1,10 @@
+{
+  "name": "cellinfo-sprites",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "export": "node index.js export",
+    "import": "node index.js import",
+    "watch": "node index.js watch"
+  }
+}

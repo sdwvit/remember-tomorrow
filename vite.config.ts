@@ -71,6 +71,22 @@ const scenarios = (): Plugin => ({
   },
 });
 
+// Public JSON is fetched at runtime, outside Vite's module graph.
+const reloadPublicJson = (): Plugin => ({
+  name: "rt-reload-public-json",
+  configureServer(server) {
+    const dir = server.config.publicDir;
+    if (!dir) return;
+    let timer: ReturnType<typeof setTimeout>;
+    server.watcher.on("all", (event, file) => {
+      if (event !== "change" && event !== "add" && event !== "unlink") return;
+      if (!/\.json$/i.test(file) || relative(dir, file).startsWith("..")) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => server.ws.send({ type: "full-reload", path: "*" }), 100);
+    });
+  },
+});
+
 const base = process.env.VITE_BASE ?? "/";
 const linkPublic = process.env.VITE_PUBLIC_DIR === undefined;
 
@@ -110,6 +126,7 @@ export default defineConfig({
   build: { copyPublicDir: !linkPublic },
   plugins: [
     react(),
+    reloadPublicJson(),
     scenarios(),
     ...(linkPublic ? [publicAssets()] : []),
   ],

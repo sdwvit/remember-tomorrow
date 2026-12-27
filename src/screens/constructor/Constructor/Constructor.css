@@ -170,9 +170,13 @@
   cursor: default;
 }
 
+.constructor__view,
 .constructor__space {
-  grid-area: 1 / 1; /* stacked on the view in the stage grid */
+  grid-area: 1 / 1;
   margin: calc(var(--f) * 3) calc(var(--f) * 9) calc(var(--f) * 9) calc(var(--f) * 9);
+  place-self: stretch;
+}
+.constructor__space {
   z-index: 0; /* under the view and its canvas, so the stars show only outside the hull */
   pointer-events: none;
   overflow: hidden;
@@ -338,7 +342,6 @@
 }
 .constructor__view {
   position: relative;
-  grid-area: 1 / 1;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -454,6 +457,21 @@
   font-size: 88%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.constructor__loadouts {
+  position: absolute;
+  top: calc(var(--u) * 8);
+  left: calc(var(--u) * 8);
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #fff;
+  font-size: calc(var(--f) * 15);
+  line-height: 1.4;
+  text-shadow: 0 1px 3px #000, 0 0 4px #000;
+  pointer-events: none;
+  user-select: none;
 }
 .constructor__zoom {
   position: absolute;

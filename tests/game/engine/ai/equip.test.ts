@@ -52,9 +52,9 @@ describe("equipment catalogue (generated from game/equip.all)", () => {
     expect(laser.acaf).toBe(0);
   });
 
-  it("keeps the later of RocketsPass / RocketsPassOld", () => {
+  it("prefers RocketsPass over RocketsPassOld", () => {
     const s = findEquip(EQUIP_SHIELD, "Nuclear shield", 1)!;
-    expect(s.rocketsPass).toBe(Math.fround(0.8));
+    expect(s.rocketsPass).toBe(Math.fround(0.4));
     expect([s.damageCapacity, s.reloadInterval, s.reloadValue]).toEqual([
       10, 25, 1,
     ]);

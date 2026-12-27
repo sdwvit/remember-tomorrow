@@ -101,7 +101,8 @@ def export(name, dest, output=None, preview_sheet=None):
     hulls = json.loads(table.read_text())
     if not re.fullmatch("[A-Z][789]", name) and name != "L6":
         raise ValueError(f"Unknown race or hull step: {name}")
-    race = next(h["raceIndex"] for h in hulls if h["race"] == name[0] and h["typeNo"] == 0)
+    fighter = next(h for h in hulls if h["race"] == name[0] and h["typeNo"] == 0)
+    race = fighter["raceIndex"]
     kind = int(name[1]) - 1
     body = race * 16 + kind
     cells = name.lower() + ".json"
@@ -129,15 +130,17 @@ def export(name, dest, output=None, preview_sheet=None):
         if record is None:
             # The constructor and AI share the same per-class costs and multipliers.
             peer = next(h for h in hulls if h["typeNo"] == kind)
-            record = dict(peer, id=body, cells=cells, race=name[0], raceIndex=race)
+            race_name = fighter["cells"].split("-")[0]
+            class_file = peer["cells"].split("-")[1]
+            record = dict(peer, id=body, cells=f"{race_name}-{class_file}", race=name[0], raceIndex=race)
             hulls.append(record)
-        if record["cells"] != cells:
+        if record["race"] + record["step"] != name:
             raise ValueError(f"Body {body} already uses {record['cells']}")
         record.update(gridW=grid["w"], gridH=grid["h"], layers=len(pictures),
                       pictures=pictures, pic=[grid["w"] * 10, grid["h"] * 10])
         for picture in pictures:
             copy(picture + ".png", ROOT / "public/ui/design/pic")
-        copy(cells, design / "cellinfo")
+        shutil.copy2(dest / cells, design / "cellinfo" / record["cells"])
         copy(name + ".png")
         copy("balanced.json")
         write_catalog(table, hulls)

@@ -55,7 +55,7 @@ for (const [id, hull] of Object.entries(config)) {
   const type = hull.typeNo ?? Number(id.at(-1)) - 1;
   if (![6, 7, 8].includes(type)) throw Error(id + ": expected heavy cruiser, battlecruiser or dreadnought");
   const peers = hulls
-    .filter((h) => h.typeNo === type && h.cells !== id.toLowerCase() + ".json")
+    .filter((h) => h.typeNo === type && h.race + h.step !== id.toUpperCase())
     .map(measure)
     .filter(Boolean);
   if (!peers.length) throw Error(id + ": no comparable hulls");

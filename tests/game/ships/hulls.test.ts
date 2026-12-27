@@ -56,7 +56,7 @@ describe("hull table", () => {
   it("fighter hull z1: 39x40, two-bit mask, pictures", () => {
     const h = hullById(hulls, 96)!;
     expect(h).toMatchObject({
-      cells: "z1.json",
+      cells: "Humans-Fighter.json",
       gridW: 39,
       gridH: 40,
       layers: 1,

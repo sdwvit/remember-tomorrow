@@ -232,16 +232,13 @@ const scatterDirection = (dir: Vec2, rng: BattleRng): Vec2 => {
 
 const isMissile = (m: Pick<WeaponMount, "damage" | "speed" | "weaponKind">): boolean => kindOf(m) === "rocket";
 
-/** 004720f0: shield takes the damage first; what the shield cannot absorb comes off the hit points in full (the ship record's factor +0x58 is 1.0, 0045bcc0;
- * the design's pass share goes to +0x54, which impacts do not read). Returns whether the ship still had shield when hit. */
-const applyDamage = (target: SimShip, damage: number): boolean => {
+/** Rockets bypass part of the shield. Any damage beyond the remaining shield also reaches the hull. */
+const applyDamage = (target: SimShip, damage: number, rocket: boolean): number => {
   const ship = target.ship;
-  const shielded = ship.shield > 0;
-  ship.shield -= damage;
-  if (ship.shield < 0) {
-    target.pool += ship.shield; // shield is negative here
-    ship.shield = 0;
-  }
+  const pass = rocket ? Math.min(1, Math.max(0, target.combat.shieldPass ?? 0)) : 0;
+  const absorbed = Math.min(ship.shield, damage * (1 - pass));
+  ship.shield -= absorbed;
+  target.pool -= damage - absorbed;
   ship.hp = Math.max(0, target.pool);
   if (target.pool < 1) {
     ship.hp = 0;
@@ -249,7 +246,7 @@ const applyDamage = (target: SimShip, damage: number): boolean => {
     ship.speed = 0;
     ship.targetId = null;
   }
-  return shielded;
+  return absorbed;
 };
 
 export type Sim = {
@@ -298,13 +295,12 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   /** A hit: a shield flash on a shielded ship (0047a2f0), else a small explosion (kind 0 rocket, 1 shot or beam, 0047a2b0); a kill adds the ship's explosion (0047a4e0). */
   const hit = (shooter: SimShip, kind: BattleProjectile["kind"], target: SimShip, damage: number, at: Vec2): void => {
     const rocket = kind === "rocket";
-    const shieldBefore = Math.max(0, target.ship.shield),
+    const shielded = target.ship.shield > 0,
       poolBefore = Math.max(0, target.pool),
       wasAlive = alive(target);
     const speed = target.ship.speed;
-    const shielded = applyDamage(target, damage);
-    const toShield = Math.min(shieldBefore, damage),
-      toHull = Math.min(poolBefore, Math.max(0, damage - shieldBefore)),
+    const toShield = applyDamage(target, damage, rocket),
+      toHull = Math.min(poolBefore, damage - toShield),
       by = tallyOf(shooter),
       on = tallyOf(target);
     by.shots[kind].hit++;

@@ -10,7 +10,7 @@ import { designStats, itemRoles, ownHulls, placeableItems, placeCheck } from "..
 import { emptyDraft, loadDesignData } from "../../../../src/game/ships/designData";
 import { game, useGame } from "../../../../src/app/state/store";
 import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../../../../src/game/engine/ai/equip";
-import { closeDesignDb, listDesigns } from "../../../../src/game/ships/designStore";
+import { closeDesignDb, listDesigns, saveDesign } from "../../../../src/game/ships/designStore";
 
 const pub = (p: string) => readFileSync(resolve(__dirname, "../../../../public/json/design", p));
 const ab = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
@@ -77,6 +77,24 @@ describe("Constructor", () => {
     await user.dblClick(await screen.findByRole("option", { name: ".." })); // Back saves first (async), then closes
     expect(document.querySelector(".constructor__cells")).toBeNull();
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toContain("Corvette");
+  });
+  it("syncs the Platform deck with the URL and labels weapon loadouts by deck", async () => {
+    const hull = (await loadDesignData()).hulls.find((h) => h.raceIndex === 6 && h.cells === "Shared-OrbitalPlatform.json")!;
+    const draft = emptyDraft(hull, "Platform");
+    const { mounts } = itemRoles(placeableItems(hull.id));
+    const { tech, forClass } = mounts[0];
+    for (const index of [0, 2]) {
+      draft.layers[index].push({ tech, forClass, x: 10, y: 10, turret: { weapon: { tech: "SCWBST", forClass }, count: 1 } });
+    }
+    await saveDesign(draft);
+    history.replaceState(null, "", "/design?class=10&design=Platform&deck=3");
+    render(<Constructor />);
+    await screen.findByPlaceholderText("Design name");
+    const user = userEvent.setup();
+    await user.click(await screen.findByText("Decks 3/5"));
+    expect(location.search).toBe("?class=10&design=Platform&deck=4");
+    const rows = document.querySelectorAll(".constructor__loadouts li");
+    expect(Array.from(rows, (row) => row.textContent)).toEqual(["Deck 1 · Blaster x1", "Deck 3 · Blaster x1"]);
   });
   it("a Corvette folder lists its three stock prototypes", async () => {
     render(<Constructor />);
@@ -244,6 +262,16 @@ describe("Constructor", () => {
     await user.click(screen.getByLabelText("Light lug"));
     expect(screen.getByText("Range multiplier on this hull: ×1")).toBeTruthy();
   });
+  it("shows rocket bypass and recharge for shields", async () => {
+    render(<Constructor />);
+    const user = userEvent.setup();
+    await openFighter(user);
+    await user.click(screen.getByText("Shields", { selector: ".constructor__tab span" }));
+    await user.click(screen.getByLabelText("Ion shield"));
+    expect(screen.getByText("Rocket damage bypassing shield: 15%")).toBeTruthy();
+    expect(screen.getByText("Recharge per 1,000 frames: 62.5")).toBeTruthy();
+    expect(screen.queryByText(/DamageCapacity \/ \(Weight × Power\)/)).toBeNull();
+  });
   it("shows guidance, payloads and weapon-specific effects in the preview", async () => {
     render(<Constructor />);
     const user = userEvent.setup();
@@ -307,7 +335,13 @@ describe("Constructor", () => {
     const ship = stubLayout();
     const at = { clientX: spot!.x * 10 + 5, clientY: spot!.y * 10 + 5 };
     await user.click(screen.getByLabelText(spot!.m.name));
-    fireEvent.click(ship, at);
+    // The cell to the left of the first legal anchor cannot take this pylon.
+    fireEvent.click(ship, { ...at, clientX: at.clientX - 30 });
+    expect(parts()).toHaveLength(0);
+    const near = { ...at, clientX: at.clientX - 10 };
+    fireEvent.mouseMove(ship, near);
+    fireEvent.click(ship, near);
+    expect(parts()[0]).toMatchObject({ x: spot!.x, y: spot!.y });
     expect(screen.queryByRole("combobox", { name: "Hull" })).toBeNull();
     expect(parts().filter((p) => p.mount).length).toBe(1); // a mount is never empty: it comes with a default Blaster
     await user.click(screen.getByText("Weapons")); // pressing the open tab again switches the list to the weapons for the mounts
@@ -323,6 +357,7 @@ describe("Constructor", () => {
     fireEvent.click(ship, at);
     const fits = Math.trunc((spot!.m.weightCapacity ?? 0) / Math.trunc(twice.weight));
     expect(parts().find((p) => p.mount)!.load).toBe(Math.min(2, fits));
+    expect(screen.getByText(`${twice.name} x${Math.min(2, fits)}`, { selector: ".constructor__view li" })).toBeTruthy();
   });
   describe("Import and Export", () => {
     // Export hands a Blob to an <a download>: catch it instead of downloading

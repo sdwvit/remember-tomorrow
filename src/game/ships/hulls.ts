@@ -3,11 +3,11 @@
 export interface Hull {
   /** body id as the design files write it */
   id: number;
-  /** cells file name (lower case), e.g. "d1.json" */
+  /** Cell map filename, e.g. "Drils-Fighter.json" */
   cells: string;
-  /** race letter of the file name */
+  /** Original CELLINFO race letter */
   race: string;
-  /** size step 1..9 (file name digit; "p" / "" for the special and planet bodies) */
+  /** size step 1..9 (original filename digit; "p" / "l" for the special and planet bodies) */
   step: string;
   raceIndex: number;
   layers: number;

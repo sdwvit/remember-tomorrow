@@ -19,7 +19,7 @@ By default, the runner installs finished files and updates the game catalogs. Us
 | Files | Destination |
 | --- | --- |
 | Numbered decks, e.g. L7_0.png | public/ui/design/pic/ |
-| CELLINFO, e.g. l7.json | public/json/design/cellinfo/ |
+| CELLINFO, e.g. Loganes-HeavyCruiser.json | public/json/design/cellinfo/ |
 | Battle sheets, e.g. L701.png, L744.png and L788.png | public/ui/battle/ships/ |
 | Economy strips, e.g. E46ES.png | public/ui/economy/ships/ |
 | Normalized hull and balanced.json | tools/renders/output/<hull>/ |

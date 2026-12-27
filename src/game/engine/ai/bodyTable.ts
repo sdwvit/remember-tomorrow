@@ -29,6 +29,8 @@ export type BodyData = {
 export type HullJson = {
   id: number;
   cells: string;
+  race: string;
+  step: string;
   raceIndex: number;
   typeNo: number;
   class: number;
@@ -64,7 +66,7 @@ export const setBodies = (hulls: readonly HullJson[], cells: Readonly<Record<str
       race: h.raceIndex,
       typeNo: h.typeNo,
       class: h.class,
-      cli: h.cells.replace(/\.json$/, ".cli"),
+      cli: (h.race + h.step).toLowerCase() + ".cli",
       gridW: h.gridW,
       gridH: h.gridH,
       layers: h.layers,

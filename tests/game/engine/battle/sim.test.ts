@@ -326,6 +326,12 @@ describe("battle sim", () => {
     expect(v.result?.outcome).toBe("lost");
     expect(v.result?.playerSurvivors).toEqual([]);
   });
+  it.each([[20, 15, 15], [2, 0, 12]])("splits rocket damage with %i shield remaining", (shield, left, hp) => {
+    const gun = entry(6, "Gun", 1, [{ ...rocket, range: 1200, speed: 1000, damage: 10 }]);
+    const target = entry(2, "Target", 20, [], 20, shield);
+    const s = fight([{ ...gun, pos: { x: 100, y: 200 } }], [{ ...target, pos: { x: 185, y: 200 } }]);
+    expect(s.step(1).ships[1]).toMatchObject({ shield: left, hp });
+  });
   it("shield absorbs damage before the hull", () => {
     const hullAfter = (shield: number) =>
       fight(

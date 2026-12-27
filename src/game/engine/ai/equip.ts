@@ -175,8 +175,7 @@ export const equipFromJson = (j: EquipJson): EquipItem => {
   } else if (cls === EQUIP_ENGINE) {
     item.output = stat("Output") ?? undefined;
   } else if (cls === EQUIP_ARMOUR || cls === EQUIP_SHIELD) {
-    // the loader reads RocketsPassOld where the file has it
-    const pass = stat("RocketsPassOld") ?? stat("RocketsPass");
+    const pass = stat("RocketsPass") ?? stat("RocketsPassOld");
     Object.assign(item, {
       damageCapacity: f32(stat("DamageCapacity")),
       ...(cls === EQUIP_SHIELD ? { reloadInterval: stat("ReloadInterval"), reloadValue: stat("ReloadValue") } : {}),

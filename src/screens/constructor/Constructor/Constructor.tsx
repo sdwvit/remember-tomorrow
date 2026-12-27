@@ -123,6 +123,12 @@ const isMount = (it: PlacedItem) => {
   const e = engineItem(it);
   return e?.class === EQUIP_WEAPON && e.kind === WEAPON_TURRET;
 };
+// Nearest first within two cells of the requested top-left corner, with ties in reading order.
+const MOUNT_OFFSETS = [
+  [0, -1], [-1, 0], [1, 0], [0, 1],
+  [-1, -1], [1, -1], [-1, 1], [1, 1],
+  [0, -2], [-2, 0], [2, 0], [0, 2],
+];
 const DEFAULT_WEAPON = "SCWBST"; // the Blaster: a turret mount or pylon is never empty, it comes loaded with one
 /** The items of a deck with every turret mount that carries nothing loaded with a Blaster. */
 const loaded = (items: PlacedItem[]): PlacedItem[] =>
@@ -268,7 +274,31 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     };
   }, [edit]);
 
-  // The address names the open class and design (?class=<body type>&design=<name>): read once the designs are known, then written on every change.
+  const hull = useMemo(() => data?.hulls.find((h) => h.id === draft?.bodyId), [data, draft?.bodyId]);
+  const layer = Math.min(deck, (hull?.layers ?? 1) - 1);
+  const picked = draft && pick !== undefined ? placeableItems(draft.bodyId, available).find((e) => e.tech === pick) : undefined;
+  const placementAt = useCallback((x: number, y: number) => {
+    if (!draft || !picked || picked.class === 4) {
+      return;
+    }
+    const here = draft.layers[layer] ?? [];
+    const item = { ...picked, rot: rotOn };
+    const check = (cx: number, cy: number) => placeCheck(draft.bodyId, layer, here, item, cx, cy, available);
+    const verdict = check(x, y);
+    // Keep clicks on existing parts available for selection and loading.
+    if (!verdict.ok && picked.class === EQUIP_WEAPON && picked.kind === WEAPON_TURRET && x >= 0 && y >= 0 && hitPart(here, x, y) < 0) {
+      for (const [dx, dy] of MOUNT_OFFSETS) {
+        const nearby = check(x + dx, y + dy);
+        if (nearby.ok) {
+          return { x: x + dx, y: y + dy, verdict: nearby };
+        }
+      }
+    }
+    return { x, y, verdict };
+  }, [draft, picked, rotOn, layer, available]);
+  const preview = useMemo(() => hover && placementAt(hover.x, hover.y), [hover, placementAt]);
+  const verdict = preview?.verdict;
+  // URL deck numbers match the one-based deck selector.
   useEffect(() => {
     if (urlRead || !data || !mineLoaded) {
       return;
@@ -277,7 +307,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const q = new URLSearchParams(location.search);
     const cls = q.get("class");
     const hullName = q.get("hull")?.toLowerCase().replace(/\.json$/, ""); // optional: the cellinfo file (public/json/design/cellinfo/<id>.json) of the hull to open
-    const byHull = hullName ? data.hulls.find((h) => h.cells.replace(/\.json$/, "") === hullName) : undefined;
+    const byHull = hullName
+      ? data.hulls.find((h) => h.cells.toLowerCase() === hullName + ".json" || (h.race + h.step).toLowerCase() === hullName)
+      : undefined;
     let typeNo: number | undefined;
     if (cls !== null && /^\d+$/.test(cls)) {
       typeNo = Number(cls);
@@ -289,6 +321,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     }
     const mineHere = (d: Draft) => hulls.find((h) => h.id === d.bodyId)?.typeNo === typeNo;
     setFolder(typeNo);
+    const requestedDeck = Number(q.get("deck"));
+    setDeck(Number.isSafeInteger(requestedDeck) && requestedDeck > 0 ? requestedDeck - 1 : 0);
     const name = q.get("design");
     const own = inGame ? playerDesigns : mine;
     const d = name === null ? undefined : [...own, ...stock].find((x) => x.name === name && mineHere(x) && (!byHull || x.bodyId === byHull.id));
@@ -307,10 +341,14 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     const q = new URLSearchParams(location.search);
     q.delete("class");
     q.delete("design");
+    q.delete("deck");
     if (folder !== undefined) {
       q.set("class", String(folder));
       if (draft?.name) {
         q.set("design", draft.name);
+      }
+      if (hull && hull.layers > 1) {
+        q.set("deck", String(layer + 1));
       }
     }
     const qs = q.toString();
@@ -318,9 +356,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     if (url !== location.pathname + location.search + location.hash) {
       history.replaceState(history.state, "", url);
     }
-  }, [edit, urlRead, folder, draft?.name]);
+  }, [edit, urlRead, folder, draft?.name, hull, layer]);
 
-  const hull = useMemo(() => data?.hulls.find((h) => h.id === draft?.bodyId), [data, draft?.bodyId]);
   // armour is never left unselected: a design without any gets Aluminum of its hull class
   useEffect(() => {
     const d = draft && withArmour(draft);
@@ -341,7 +378,6 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       live = false;
     };
   }, [hull]);
-  const layer = Math.min(deck, (hull?.layers ?? 1) - 1);
 
   // the hull picture of the shown deck, drawn into the canvas under the cells
   const [hullImg, setHullImg] = useState<HTMLImageElement>();
@@ -547,9 +583,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       }
     }
     // the ghost of the picked module under the cursor, green when it fits and red when not
-    const pk = pick === undefined ? undefined : placeableItems(draft.bodyId, available).find((q) => q.tech === pick);
-    if (pk && pk.class !== 4 && hover) {
-      const ok = placeCheck(draft.bodyId, layer, draft.layers[layer] ?? [], { ...pk, rot: rotOn }, hover.x, hover.y, available).ok;
+    const pk = picked;
+    if (pk && preview && hover) {
+      const ok = preview.verdict.ok;
       // a weapon loadout is loaded into a mount rather than placed on cells: over a turret or pylon that takes it, its ghost takes
       // --loadout-place-tint and --loadout-place-grid; anywhere else --loadout-noplace-tint and --loadout-noplace-grid
       const loadout = pk.class === EQUIP_WEAPON && pk.kind !== WEAPON_TURRET;
@@ -573,14 +609,14 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       g.lineWidth = 2 / res;
       // a loadout's rect is the size of its mount (as on its list card), not its native footprint
       const [fw, fh] = loadout && pk.mountClass ? loadoutWH(pk.mountClass, pk.forClass) : footprint(pk, rotOn);
-      const gx = hover.x * CELL,
-        gy = hover.y * CELL,
+      const gx = preview.x * CELL,
+        gy = preview.y * CELL,
         gw = fw * CELL,
         gh = fh * CELL;
       g.fillRect(gx, gy, gw, gh);
       g.strokeRect(gx + 1 / res, gy + 1 / res, gw - 2 / res, gh - 2 / res);
     }
-  }, [cells, layer, grid, hull, hullImg, res, draft, data, hover, pick, rotOn, available, spriteTick, tempTick]);
+  }, [cells, layer, grid, hull, hullImg, res, draft, data, hover, picked, preview, rotOn, spriteTick, tempTick]);
 
   const reload = (d: Draft) => {
     setDraft({ ...structuredClone(d), layers: d.layers.map(loaded) });
@@ -840,7 +876,6 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const showKinds = tab === "WEAPON" && loadouts;
   const art = (tech: string, forClass: number) => data.equip.find((x) => x.tech === tech && x.forClass === forClass);
   const placed = (l: number): PlacedItem[] => draft.layers[l] ?? [];
-  const picked = pick === undefined ? undefined : placeableItems(draft.bodyId, available).find((e) => e.tech === pick);
   // a module turns only when it is not square; engines, weapons (turret mounts too) and armour never turn
   const canRotate =
     !!picked && picked.class !== 4 && picked.class !== EQUIP_ENGINE && picked.class !== EQUIP_WEAPON && picked.cellsWH[0] !== picked.cellsWH[1];
@@ -855,6 +890,16 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         data.equip.find((e) => e.tech === prev));
   const dps = prevItem && simulatedDps[prevItem.tech]?.[prevItem.forClass];
   const dpsValues = [...new Set(dps?.map((value) => Number(value.toFixed(2))))];
+  const weaponCounts = new Map<string, number>();
+  for (const [index, deck] of draft.layers.entries()) {
+    for (const { turret } of deck) {
+      if (turret && turret.count > 0) {
+        const name = t(engineItem(turret.weapon)?.name ?? turret.weapon.tech);
+        const label = hull.layers > 1 ? `${t("Deck")} ${index + 1} · ${name}` : name;
+        weaponCounts.set(label, (weaponCounts.get(label) ?? 0) + turret.count);
+      }
+    }
+  }
   const stats = designStats(draft.bodyId, draft.layers);
   /** The figures of merit of a module for the info panel: [label, value] rows, by kind. Power is the module's output or draw, as a positive number;
    *  area is its size in cells. */
@@ -902,7 +947,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           cap = it.stats.DamageCapacity ?? 0;
         add(`${C} / ${W}`, cap, w);
         add(`${C} / ${P}`, cap, pw);
-        add(`${C} / (${W} × ${P})`, cap, w * pw);
+        add(t("Recharge per 1,000 frames"), (it.stats.ReloadValue ?? 0) * 1000, (it.stats.ReloadInterval ?? 0) + 1);
         break;
       }
       case "WEAPON":
@@ -981,11 +1026,6 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       y: Math.floor((e.clientY - r.top) / sc / CELL),
     };
   };
-  // the same rule the AI and the engine use (engine/ai/designeditor.ts); the UI only draws its answer
-  const verdict =
-    picked && hover && picked.class !== 4
-      ? placeCheck(draft.bodyId, layer, placed(layer), { ...picked, rot: rotOn }, hover.x, hover.y, available)
-      : undefined;
   const setLayer = (items: PlacedItem[]) =>
     setDraft({
       ...draft,
@@ -1014,8 +1054,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       setLayer(here.map((it) => (it === mount ? { ...it, turret } : it)));
       return;
     }
-    if (placeCheck(draft.bodyId, layer, here, { ...picked, rot: rotOn }, x, y, available).ok) {
-      setLayer(loaded([...here, { x, y, tech: picked.tech, forClass: picked.forClass, ...(rotOn ? { rot: true } : {}) }]));
+    const target = placementAt(x, y);
+    if (target?.verdict.ok) {
+      setLayer(loaded([...here, { x: target.x, y: target.y, tech: picked.tech, forClass: picked.forClass, ...(rotOn ? { rot: true } : {}) }]));
     }
   };
   // clicks are hit-tested on the cells: a module under the cursor is selected, except a turret mount: with a weapon in hand the click loads it, otherwise it toggles the mounts/loadouts list; then the click places
@@ -1371,6 +1412,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
               .map(([k, v]) => (
                 <dd key={k}>{`${t(k === "Output" && prevItem.kind === "ENGINE" ? "Thrust" : k)}: ${num(v)}`}</dd>
               ))}
+            {prevItem.kind === "SHIELD" && (
+              <dd>{`${t("Rocket damage bypassing shield")}: ${num(100 * (prevItem.stats.RocketsPass ?? prevItem.stats.RocketsPassOld ?? 0))}%`}</dd>
+            )}
             {picked?.class === EQUIP_WEAPON && picked.kind === WEAPON_TURRET && (
               <dd>{`${t("Range multiplier on this hull")}: ×${1 + (picked.rangeEnhancement ?? 0) / 100}`}</dd>
             )}
@@ -1473,6 +1517,13 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           onPointerDown={onPanStart}
           onAuxClick={(e) => e.preventDefault()}
         >
+          {weaponCounts.size > 0 && (
+            <ul className="constructor__loadouts">
+              {Array.from(weaponCounts, ([name, count]) => (
+                <li key={name}>{name} x{count}</li>
+              ))}
+            </ul>
+          )}
           <div className="constructor__zoom">
             <button aria-label={t("Zoom in")} title={t("Zoom in")} onClick={() => zoomBy(1)}>
               +
