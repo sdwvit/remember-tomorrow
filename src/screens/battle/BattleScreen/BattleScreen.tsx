@@ -135,17 +135,23 @@ export const BattleScreen = ({
   };
   const followPin = (v: BattleView) => {
     const pin = pinned.current;
-    if (!pin) return;
+    if (!pin) {
+      return;
+    }
     const center = pinCenter(v, pin.ids);
     if (!center) {
       releasePin();
       return;
     }
-    if (v.selected.length < pin.ids.size) pin.ids = new Set(v.selected);
+    if (v.selected.length < pin.ids.size) {
+      pin.ids = new Set(v.selected);
+    }
     // Apply only the group's displacement, preserving the framing chosen by the player.
     const dx = center.cx - pin.cx;
     const dy = center.cy - pin.cy;
-    if (!dx && !dy) return;
+    if (!dx && !dy) {
+      return;
+    }
     const camera = cam.current ?? home();
     cam.current = { ...camera, cx: camera.cx + dx, cy: camera.cy + dy };
     pin.cx = center.cx;
@@ -158,7 +164,9 @@ export const BattleScreen = ({
     }
     const ids = new Set(latest.current.selected);
     const center = pinCenter(latest.current, ids);
-    if (!center) return;
+    if (!center) {
+      return;
+    }
     pinned.current = { ids, ...center };
     redraw();
   };
@@ -712,6 +720,12 @@ export const BattleScreen = ({
   const raceColor = useGame((g) => raceByName(g.playerRace)?.color); // the hotkey keys and the sliders take the player's race colour
   const bars = strengthBars({ ...view, ships: view.roster }),
     pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+  let survivor: string | undefined;
+  if (!bars.enemy) {
+    survivor = bars.own ? "player" : "none";
+  } else if (!bars.own) {
+    survivor = "enemy";
+  }
   return (
     <div
       className={`battle${preview ? " battle--preview" : ""}`}
@@ -721,7 +735,7 @@ export const BattleScreen = ({
       {!preview && (
         <div
           className="battle__top"
-          data-survivor={bars.own && bars.enemy ? undefined : bars.own ? "player" : bars.enemy ? "enemy" : "none"}
+          data-survivor={survivor}
           // the star name's blue-to-red split sits at your share of the two bars' total
           style={{ "--own": pct(bars.own + bars.enemy > 0 ? bars.own / (bars.own + bars.enemy) : 0.5) } as React.CSSProperties}
         >

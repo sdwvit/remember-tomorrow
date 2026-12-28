@@ -134,7 +134,7 @@ const Audience = ({
 }) => {
   const t = useT();
   const lang = useGame((g) => g.settings.language);
-  const exchange = useGame((g) => g.settings.scientificExchange);
+  const exchange = useGame((g) => (g.gameRules ?? g.settings).scientificExchange);
   const inDialog = useGame((g) => !!g.dialog); // no new audience while a game dialogue waits
   const say = (pieces: string[]) => pieces.map((p) => tr(lang, p)).join(""); // the script glues the pieces together
   const [preview, setPreview] = useState(false);

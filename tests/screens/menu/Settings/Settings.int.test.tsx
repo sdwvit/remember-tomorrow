@@ -53,14 +53,14 @@ describe("Settings dialog", () => {
       ["Display", "Full screen"],
       ["Map", "Depth shade"],
       ["Sound", "Music volume"],
-      ["Gameplay", "Attitude recovery"],
+      ["Gameplay", "Language"],
       ["Battle", "Show projectiles"],
     ]) {
       await u.click(await screen.findByText(tab));
       expect(screen.getByText(row)).toBeInTheDocument();
     }
     await u.click(screen.getByText("Display"));
-    expect(screen.queryByText("Attitude recovery")).toBeNull();
+    expect(screen.queryByText("Language")).toBeNull();
     expect(document.querySelectorAll(".settings__row")).toHaveLength(2); // Full screen and Double size
     for (const gone of ["Scaling", "Window size", "Widescreen (next launch)"]) {
       expect(screen.queryByText(gone)).toBeNull();

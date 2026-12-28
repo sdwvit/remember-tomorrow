@@ -1,4 +1,5 @@
 // The AI's race design table (DAT_005e13a0, 7 types x 6 subs per race) as rows the custom-difficulty form lists, and the overrides that replace slots of it at game start.
+import { fuelOf } from "./equip";
 import { RACES } from "../races";
 import { DESIGN_TYPES, DESIGNS_PER_TYPE, designIndex, setDesign } from "./designs";
 import type { Galaxy, ShipDesign } from "./model";
@@ -6,6 +7,7 @@ import { designFromDraft, draftOf, type DesignDraft } from "./playerdesign";
 
 /** One slot of the race design table. `draft` is null for a design whose hull or items are unknown to the editor. */
 export type RaceDesignRow = {
+  stage?: "Mid" | "Late"; // absent for the actual starting slots
   race: string; // race name
   type: number; // 0..6, the table row (the AI role the design serves)
   sub: number; // 0..5
@@ -14,6 +16,7 @@ export type RaceDesignRow = {
   attack: number;
   defence: number;
   health: number;
+  shields: number;
   speed: number | undefined;
   range: number | undefined;
   costs: ShipDesign["costs"];
@@ -24,9 +27,27 @@ export type AiDesignOverride = {
   type: number;
   sub: number;
   draft: DesignDraft;
+  extra?: boolean;
+  previewStage?: RaceDesignRow["stage"];
 };
 /** Race name -> overrides. */
 export type AiDesigns = Record<string, AiDesignOverride[]>;
+
+export const designRow = (d: ShipDesign, race: string, type: number, sub: number): RaceDesignRow => ({
+  race,
+  type,
+  sub,
+  name: d.name,
+  bodyId: d.bodyId,
+  attack: d.attack,
+  defence: d.defence,
+  health: d.health,
+  shields: d.combat?.shield ?? 0,
+  speed: d.speed,
+  range: d.items ? fuelOf(d.items) : d.range,
+  costs: d.costs,
+  draft: draftOf(d),
+});
 
 /** The designs the table holds for the races now (a new game fills the table lazily: slots nobody asked for are not listed). */
 export const raceDesignRows = (g: Galaxy, raceName?: string): RaceDesignRow[] => {
@@ -39,20 +60,7 @@ export const raceDesignRows = (g: Galaxy, raceName?: string): RaceDesignRow[] =>
       for (let sub = 0; sub < DESIGNS_PER_TYPE; sub++) {
         const d = g.designs[designIndex(race, type, sub)];
         if (d) {
-          rows.push({
-            race: r.name,
-            type,
-            sub,
-            name: d.name,
-            bodyId: d.bodyId,
-            attack: d.attack,
-            defence: d.defence,
-            health: d.health,
-            speed: d.speed,
-            range: d.range,
-            costs: d.costs,
-            draft: draftOf(d),
-          });
+          rows.push(designRow(d, r.name, type, sub));
         }
       }
     }
@@ -95,7 +103,13 @@ export const applyAiDesigns = (g: Galaxy, o: AiDesigns): void => {
       if (!made.ok) {
         throw new Error(`aiDesigns: ${raceName} type ${x.type} sub ${x.sub}: ${made.message}`);
       }
-      setDesign(g, race, x.type, x.sub, made.design);
+      if (x.extra) {
+        const variants = (g.designVariants ??= {});
+        const slot = (variants[designIndex(race, x.type, x.sub)] ??= { extras: [], next: 0 });
+        slot.extras.push(made.design);
+      } else {
+        setDesign(g, race, x.type, x.sub, made.design);
+      }
     }
   }
 };

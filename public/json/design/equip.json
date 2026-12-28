@@ -716,7 +716,7 @@
   {
     "kind": "WEAPON",
     "name": "Heavy Neitrino accelerator",
-    "power": -1200000,
+    "power": -120000,
     "weight": 36,
     "forClass": 3,
     "movie": "LNTR",
@@ -1849,7 +1849,7 @@
   {
     "kind": "WEAPON",
     "name": "Heavy Antineitrino accelerator",
-    "power": -1500000,
+    "power": -150000,
     "weight": 36,
     "forClass": 3,
     "movie": "WANT",

@@ -1,3 +1,4 @@
+import { WIDTH_OF_TYPE } from "../../game/ships/hulls";
 import type { BattleHullClass, BattleShip } from "../../game/engine/battle/types";
 import { assetUrl } from "../../resources/assetUrl";
 
@@ -148,8 +149,6 @@ export const spriteOf = (s: BattleShip, nz: number, exact = false): Sprite | nul
   return best;
 };
 
-// Native ship widths by body type number (00464470): fighter, interceptor, heavy fighter, assault shuttle, corvette, light cruiser, heavy cruiser, battlecruiser, dreadnought, combat satellite (= corvette), orbital platform (= dreadnought).
-const WIDTH_OF_TYPE = [32, 35, 38, 50, 640, 800, 960, 1200, 1760, 640, 1760];
 /** A ship's native width (00464470) by its body type. */
 export const nativeWidthOf = (s: Pick<BattleShip, "race" | "hullClass" | "bodyId">): number =>
   WIDTH_OF_TYPE[(s.bodyId ?? s.race * 16 + GUESS_TYPE[s.hullClass]) % 16];

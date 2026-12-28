@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { preload } from "react-dom";
 import { Row } from "../../../components/Row/Row";
 import { Col } from "../../../components/Box/Box";
 import { Text } from "../../../components/Text/Text";
@@ -62,6 +63,9 @@ const useMenuScale = () => {
 // The rest of the layout (title shape, scenario list, button column) is in MainMenu.css.
 
 export function MainMenu() {
+  // CSS only requests these plates on the first hover and press.
+  preload(assetUrl("/ui/common/plates/hover.png"), { as: "image", fetchPriority: "low" });
+  preload(assetUrl("/ui/common/plates/pressed.png"), { as: "image", fetchPriority: "low" });
   const scenarios = useGame((g) => g.scenarios);
   const lang = useGame((g) => g.settings.language);
   const t = useT();

@@ -4,42 +4,57 @@ import {
   WIN_CONDITIONS,
   type WinCondition,
 } from "../../../game/engine/winConditions";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { RACES } from "../../../game/engine/races";
 import "./CustomDifficulty.css";
 import { Checkbox } from "../../../components/Checkbox/Checkbox";
 import { Text } from "../../../components/Text/Text";
 import { Constructor, type DesignEdit } from "../../constructor/Constructor/Constructor";
-import { designStats } from "../../../game/engine/ai/designeditor";
+import { hullById, withArmour } from "../../../game/engine/ai/designeditor";
+import { BODY_TYPE_NAMES } from "../../../game/ships/hulls";
+import { ShipDesignGrid, type DesignEntry } from "./ShipDesignGrid";
 import type { AiDesigns } from "../../../game/engine";
-import type { RaceDesignRow } from "../../../game/engine";
+
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { useT } from "../../../i18n/i18n";
-import { game } from "../../../app/state/store";
+import { defaultGameRules, game } from "../../../app/state/store";
 import type { AiSetupPreview } from "../../../game/engine/preview";
 import type { AiTuning } from "../../../game/engine";
 import type { AiTuningKey, AiTuningValues } from "../../../game/engine";
 
 // Custom difficulty (Shift+click on a difficulty in the main menu): the AI parameters of each race and the designs the races start with, edited before the new game.
 // The values start from the chosen difficulty; only the ones the player changed are sent to the engine (aiTuning), so the rest keep the native defaults.
-type DesignDraft = NonNullable<RaceDesignRow["draft"]>;
-const slotKey = (d: { race: string; type: number; sub: number }) => `${d.race}/${d.type}/${d.sub}`;
+const gameplayRules = [
+  {
+    key: "attitudeRecovery",
+    label: "Attitude recovery",
+    help: "Every 100 game years, relations below neutral improve by 1 point until they reach neutral. Relations do not recover during war.",
+  },
+  {
+    key: "scientificExchange",
+    label: "New Scientific exchange",
+    help: "Replaces the original joint-research bonus. Each scientific agreement swaps up to a tenth of the smaller race's scientists between the partners (at least one), and a scientist working abroad counts double. Gives up to +10% research per agreement; when a race runs out of scientists, the oldest agreements are served first.",
+  },
+] as const;
 type Start = { scenario: string; race: string; level: string };
 
 export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: () => void }) => {
+  const [gameRules, setGameRules] = useState(defaultGameRules);
   const [wins, setWins] = useState<readonly WinCondition[]>(DEFAULT_WIN_CONDITIONS);
   const t = useT();
   const [preview, setPreview] = useState<AiSetupPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [edits, setEdits] = useState<Record<string, DesignDraft>>({}); // edited starting designs by `race/type/sub`
-  const [editing, setEditing] = useState<RaceDesignRow | null>(null); // the design open in the Constructor
-  const [values, setValues] = useState<Record<string, AiTuningValues>>({});
+  const [aiDesigns, setDesigns] = useState<AiDesigns>({});
+  const [session, setSession] = useState<DesignEdit | null>(null);
+  const [race, selectRace] = useState<string | null>(null);
+  const [base, setBase] = useState<Partial<AiTuningValues>>({});
+  const [overrides, setOverrides] = useState<AiTuning>({});
   useEffect(() => {
     let live = true;
     game.previewAiSetup(start).then(
       (p) => {
         if (live) {
           setPreview(p);
-          setValues(structuredClone(p.tuning));
         }
       },
       (e) => {
@@ -53,22 +68,39 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
     };
   }, [start.scenario, start.race, start.level]);
   useEffect(() => {
+    if (session) {
+      return;
+    }
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
-  }, [onCancel]);
+  }, [onCancel, session]);
 
-  const set = (race: string, key: AiTuningKey, v: number) =>
-    setValues((all) => ({ ...all, [race]: { ...all[race], [key]: v } }));
+  const set = (key: AiTuningKey, value?: number) => {
+    if (!race) {
+      setBase((old) => ({ ...old, [key]: value }));
+      return;
+    }
+    setOverrides((old) => {
+      const row = { ...old[race] };
+      if (value === undefined) {
+        delete row[key];
+      } else {
+        row[key] = value;
+      }
+      return { ...old, [race]: row };
+    });
+  };
   const begin = () => {
     if (!preview) {
       return;
     }
     const changed: AiTuning = {}; // only what differs from the defaults of the difficulty
-    for (const [race, row] of Object.entries(values)) {
+    for (const [race, defaults] of Object.entries(preview.tuning)) {
+      const row = { ...defaults, ...base, ...overrides[race] };
       const diff: Partial<AiTuningValues> = {};
       for (const p of preview.params) {
-        if (row[p.key] !== preview.tuning[race][p.key]) {
+        if (row[p.key] !== defaults[p.key]) {
           diff[p.key] = row[p.key];
         }
       }
@@ -76,43 +108,64 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
         changed[race] = diff;
       }
     }
-    const aiDesigns: AiDesigns = {};
-    for (const d of preview.designs) {
-      const draft = edits[slotKey(d)];
-      if (draft) {
-        (aiDesigns[d.race] ??= []).push({ type: d.type, sub: d.sub, draft });
-      }
-    }
     game.chooseNewGameSlot({
       ...start,
+      gameRules,
       winConditions: wins === DEFAULT_WIN_CONDITIONS ? undefined : [...wins],
       aiTuning: Object.keys(changed).length ? changed : undefined,
       aiDesigns: Object.keys(aiDesigns).length ? aiDesigns : undefined,
     });
     onCancel();
   };
-  // one stable object per open design: the Constructor reloads its draft when it changes
-  const session = useMemo<DesignEdit | null>(
-    () =>
-      editing &&
-      editing.draft && {
-        draft: edits[slotKey(editing)] ?? editing.draft,
-        onSave: (d) => {
-          setEdits((all) => ({
-            ...all,
-            [slotKey(editing)]: {
-              name: d.name,
-              bodyId: d.bodyId,
-              layers: d.layers,
-            },
-          }));
-          setEditing(null);
-        },
-        onCancel: () => setEditing(null),
+  const editDesign = ({ original, change }: DesignEntry, add: boolean) => {
+    const hull = original.bodyId === undefined ? undefined : hullById(original.bodyId);
+    const draft =
+      change?.draft ??
+      original.draft ??
+      (add && hull
+        ? withArmour({
+            name: t(BODY_TYPE_NAMES[hull.typeNo]),
+            bodyId: hull.id,
+            layers: Array.from({ length: hull.layers }, () => []),
+          })
+        : null);
+    if (!draft) {
+      return;
+    }
+    const { race, type, sub } = original;
+    const list = aiDesigns[race] ?? [];
+    const number = list.filter((c) => c.extra && c.type === type && c.sub === sub).length + 2;
+    setSession({
+      draft: add ? { ...draft, name: draft.name + " " + number } : draft,
+      onSave: (saved) => {
+        const next = {
+          type,
+          sub,
+          draft: saved,
+          extra: add || !!original.stage || change?.extra,
+          previewStage: original.stage,
+        };
+        setDesigns({
+          ...aiDesigns,
+          [race]: change && !add ? list.map((c) => (c === change ? next : c)) : [...list, next],
+        });
+        setSession(null);
       },
-    [editing],
-  ); // eslint-disable-line react-hooks/exhaustive-deps
-  const races = preview ? Object.keys(preview.tuning) : [];
+      onCancel: () => setSession(null),
+    });
+  };
+  const removeDesign = (change: AiDesigns[string][number]) => {
+    if (!race) {
+      return;
+    }
+    const next = { ...aiDesigns, [race]: aiDesigns[race].filter((c) => c !== change) };
+    if (!next[race].length) {
+      delete next[race];
+    }
+    setDesigns(next);
+  };
+  const tabs = [null, ...RACES.filter((r) => preview?.tuning[r.name])];
+  const values = { ...preview?.tuning[race ?? RACES[0].name], ...base, ...(race ? overrides[race] : {}) };
   return (
     <div className="custom-difficulty" role="dialog" aria-label={t("Custom difficulty")}>
       <div className="custom-difficulty__panel">
@@ -123,81 +176,146 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
           </Text>
         )}
         {!preview && !error && <Text size={16}>{t("Loading...")}</Text>}
-        {WIN_CONDITIONS.map((rule) => (
-          <label key={rule} className="custom-difficulty__flag">
-            <Checkbox
-              label={t(conditionLabels[rule])}
-              checked={wins.includes(rule)}
-              onChange={(on) => setWins((old) => (on ? [...old, rule] : old.filter((x) => x !== rule)))}
-            />
-            <Text size={14}>{t(conditionLabels[rule])}</Text>
-          </label>
-        ))}
         {preview && (
           <div className="custom-difficulty__races">
-            {races.map((race) => (
-              <section key={race} className="custom-difficulty__race">
-                <Text size={18} bold>
-                  {t(race)}
-                </Text>
-                <div className="custom-difficulty__params">
-                  {preview.params.map((p) =>
-                    p.min === 0 && p.max === 1 ? (
-                      <label key={p.key} title={p.help} className="custom-difficulty__flag">
+            <div role="tablist" aria-orientation="vertical" aria-label={t("Custom difficulty")}>
+              {tabs.map((tab, index) => {
+                const name = tab?.name ?? null;
+                return (
+                  <button
+                    type="button"
+                    role="tab"
+                    key={index}
+                    id={`difficulty-tab-${index}`}
+                    aria-selected={race === name}
+                    tabIndex={race === name ? 0 : -1}
+                    aria-controls="difficulty-settings"
+                    onClick={() => selectRace(name)}
+                    onKeyDown={(e) => {
+                      const next = {
+                        ArrowDown: (index + 1) % tabs.length,
+                        ArrowUp: (index + tabs.length - 1) % tabs.length,
+                        Home: 0,
+                        End: tabs.length - 1,
+                      }[e.key];
+                      if (next === undefined) {
+                        return;
+                      }
+                      e.preventDefault();
+                      selectRace(tabs[next]?.name ?? null);
+                      e.currentTarget.parentElement?.querySelectorAll("button")[next].focus();
+                    }}
+                  >
+                    {tab && <img width={32} height={32} src={tab.photo} alt="" />}
+                    {t(name ?? "Main")}
+                    {name && Object.keys(overrides[name] ?? {}).length > 0 && <span aria-hidden="true">●</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <section
+              key={race ?? "main"}
+              role="tabpanel"
+              id="difficulty-settings"
+              aria-labelledby={`difficulty-tab-${tabs.findIndex((tab) => (tab?.name ?? null) === race)}`}
+              className="custom-difficulty__race"
+            >
+              {!race && (
+                <>
+                  <Text size={18} bold>
+                    {t("Gameplay")}
+                  </Text>
+                  {gameplayRules.map(({ key, label, help }) => (
+                    <label key={key} title={t(help)} className="custom-difficulty__flag">
+                      <Checkbox
+                        label={t(label)}
+                        checked={gameRules[key]}
+                        onChange={(on) => setGameRules((old) => ({ ...old, [key]: on }))}
+                      />
+                      <Text size={14}>{t(label)}</Text>
+                    </label>
+                  ))}
+                  <Text size={18} bold>
+                    {t("Victory conditions")}
+                  </Text>
+                  {WIN_CONDITIONS.map((rule) => (
+                    <label key={rule} className="custom-difficulty__flag">
+                      <Checkbox
+                        label={t(conditionLabels[rule])}
+                        checked={wins.includes(rule)}
+                        onChange={(on) => setWins((old) => (on ? [...old, rule] : old.filter((x) => x !== rule)))}
+                      />
+                      <Text size={14}>{t(conditionLabels[rule])}</Text>
+                    </label>
+                  ))}
+                </>
+              )}
+              <Text size={18} bold>
+                {race ? t(race) : t("Base values")}
+              </Text>
+              <Text size={14}>
+                {race ? t("Edit a value to override Main.") : t("Applies to all races unless overridden.")}
+              </Text>
+              <div className="custom-difficulty__params">
+                {preview.params.map((p) => (
+                  <div key={p.key} className="custom-difficulty__field">
+                    {p.min === 0 && p.max === 1 ? (
+                      <label title={t(p.help)} className="custom-difficulty__flag">
                         <Checkbox
                           label={t(p.label)}
-                          checked={(values[race]?.[p.key] ?? p.default) === 1}
-                          onChange={(v) => set(race, p.key, v ? 1 : 0)}
+                          checked={(values[p.key] ?? p.default) === 1}
+                          onChange={(v) => set(p.key, v ? 1 : 0)}
                         />
                         <Text size={14}>{t(p.label)}</Text>
                       </label>
                     ) : (
-                      <label key={p.key} title={p.help}>
+                      <label title={t(p.help)}>
                         <Text size={14}>{t(p.label)}</Text>
                         <input
                           type="number"
                           min={p.min}
                           max={p.max}
                           step={p.step}
-                          value={values[race]?.[p.key] ?? p.default}
+                          value={values[p.key] ?? p.default}
                           onChange={(e) => {
                             const n = Number(e.target.value);
                             if (Number.isFinite(n)) {
-                              set(race, p.key, Math.min(p.max, Math.max(p.min, n)));
+                              set(p.key, Math.min(p.max, Math.max(p.min, n)));
                             }
                           }}
                         />
                       </label>
-                    ),
-                  )}
-                </div>
-                <table className="custom-difficulty__designs">
-                  <tbody>
-                    {preview.designs
-                      .filter((d) => d.race === race)
-                      .map((d) => {
-                        const mine = edits[slotKey(d)];
-                        const st = mine ? designStats(mine.bodyId, mine.layers) : null;
-                        return (
-                          <tr
-                            key={`${d.type}-${d.sub}`}
-                            className={`custom-difficulty__design${mine ? " is-edited" : ""}${d.draft ? " is-editable" : ""}`}
-                            onClick={() => d.draft && setEditing(d)}
-                            title={d.draft ? t("Edit in the Constructor") : t("This design cannot be edited")}
-                          >
-                            <td>{mine?.name ?? d.name}</td>
-                            <td>
-                              {st ? `${st.attack}/${st.defence}/${st.health}` : `${d.attack}/${d.defence}/${d.health}`}
-                            </td>
-                            <td>{(st ? st.speed : d.speed) ?? "-"}</td>
-                            <td>{d.range ?? "-"}</td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
-              </section>
-            ))}
+                    )}
+                    {race && overrides[race]?.[p.key] !== undefined && (
+                      <button type="button" aria-label={t("Inherit") + " " + t(p.label)} onClick={() => set(p.key)}>
+                        {t("Inherit")}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {race && preview.designs.some((d) => d.race === race) && (
+                <>
+                  <Text size={18} bold>
+                    {t("Ship designs")}
+                  </Text>
+                  <Text size={14} className="custom-difficulty__design-help">
+                    {t(
+                      "Mid and late designs are examples. Actual ships depend on research and AI choices. Saving a preview or using + adds a variant to the build rotation. Custom ships can be built before research.",
+                    )}
+                  </Text>
+                  <ShipDesignGrid
+                    designs={[
+                      ...preview.designs.filter((d) => d.race === race),
+                      ...preview.laterDesigns(race, values.designMode ?? 1),
+                    ]}
+                    changes={aiDesigns[race] ?? []}
+                    edit={editDesign}
+                    remove={removeDesign}
+                  />
+                </>
+              )}
+            </section>
           </div>
         )}
         {session && (

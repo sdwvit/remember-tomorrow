@@ -27,7 +27,14 @@ import { assetUrl } from "../../resources/assetUrl";
 
 // Game-owned values live here; the game will push them in. Stub data for the browser.
 export type Slot = { n: number; date: string | null };
+export type GameRules = Pick<Settings, "attitudeRecovery" | "scientificExchange">;
+// Retain existing preferences as defaults for new games and saves made before rules were stored per game.
+export const defaultGameRules = (): GameRules => {
+  const { attitudeRecovery, scientificExchange } = useGame.getState().settings;
+  return { attitudeRecovery, scientificExchange };
+};
 export type NewGameArgs = {
+  gameRules?: GameRules;
   scenario: string;
   race: string;
   level: string;
@@ -145,6 +152,7 @@ export const useGame = create<{
   slots: Slot[];
   inGame: boolean;
   settings: Settings;
+  gameRules: GameRules | null;
   settingsOpen: boolean;
   screen: ScreenName;
   economyPlanetId: number | null; // the planet the economy screen shows (route /economy/<id>); null: none chosen
@@ -187,6 +195,7 @@ export const useGame = create<{
   pendingNewGame: NewGameArgs | null; // New game was pressed: the game starts once the player picks the slot it occupies
   running: { scenario: string; race: string; level: string } | null; // the game in progress (scenario file, race code, level code), shown selected in the menu
 }>(() => ({
+  gameRules: null,
   settings: {
     fullscreen: false,
     doubleSize: false,
@@ -317,6 +326,7 @@ export const game = {
         level: a.level,
         aiTuning: a.aiTuning,
         aiDesigns: a.aiDesigns,
+        gameRules: a.gameRules,
         winConditions: a.winConditions,
         slot: a.slot,
       }),

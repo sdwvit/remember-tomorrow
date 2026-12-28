@@ -10,11 +10,18 @@ vi.hoisted(() => {
     strokeRect() {},
   })) as never;
 });
+import type { DesignEdit } from "../../src/screens/constructor/Constructor/Constructor";
+vi.mock("../../src/screens/constructor/Constructor/Constructor", () => ({
+  Constructor: ({ edit }: { edit: DesignEdit }) => (
+    <button onClick={() => edit.onSave({ ...edit.draft, name: "Test variant" })}>Save variant</button>
+  ),
+}));
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
+import { BODY_TYPE_NAMES, WIDTH_OF_TYPE } from "../../src/game/ships/hulls";
 import { createHost } from "../../src/host/host";
 import { MainMenu } from "../../src/screens/menu/MainMenu/MainMenu";
 import { game, useGame } from "../../src/app/state/store";
@@ -55,13 +62,56 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   const dialog = await screen.findByRole("dialog", {
     name: "Custom difficulty",
   });
-  await waitFor(() => expect(within(dialog).getAllByLabelText("Stock pay multiplier").length).toBeGreaterThan(0));
+  await waitFor(() =>
+    expect(within(dialog).getAllByLabelText("Stockpile spending threshold").length).toBeGreaterThan(0),
+  );
   const technology = within(dialog).getByRole("checkbox", { name: "Technology victory" }) as HTMLInputElement;
   expect(technology.checked).toBe(true);
   await user.click(technology);
-  const pay = within(dialog).getAllByLabelText("Stock pay multiplier")[0] as HTMLInputElement;
+  const ui = within(dialog);
+  const [main, first, second] = ui.getAllByRole("tab");
+  expect(main.textContent).toBe("Main");
+  expect(first.querySelector("img")?.width).toBe(32);
+  const multiplier = () => ui.getByLabelText("Stockpile spending threshold") as HTMLInputElement;
+  fireEvent.change(multiplier(), { target: { value: "7" } });
+  await user.click(first);
+  expect(multiplier().value).toBe("7");
+  const range = await ui.findByText("Range");
+  await user.click(range);
+  await waitFor(() => expect(range.closest('[role="columnheader"]')?.getAttribute("aria-sort")).toBe("ascending"));
+  const classHeader = ui.getByText("Class");
+  const firstWidth = () => {
+    const name = dialog.querySelector('[row-index="0"] [col-id="hull"]')?.textContent;
+    return WIDTH_OF_TYPE[BODY_TYPE_NAMES.findIndex((n) => n === name)];
+  };
+  await user.click(classHeader);
+  await waitFor(() => expect(firstWidth()).toBeDefined());
+  const smallest = firstWidth();
+  await user.click(classHeader);
+  await waitFor(() => expect(firstWidth()).toBeGreaterThan(smallest));
+  await user.click(range);
+  expect(ui.getByText("Armor")).toBeTruthy();
+  expect(ui.getByText("Shields")).toBeTruthy();
+  const add = await ui.findAllByTitle("Add design");
+  await user.click(add[0]);
+  await user.click(ui.getByText("Save variant"));
+  await user.click(await ui.findByRole("button", { name: "Remove design Test variant" }));
+  expect(ui.queryByText("Test variant")).toBeNull();
+  const pay = multiplier();
   fireEvent.change(pay, { target: { value: "9" } });
   expect(pay.value).toBe("9");
+  await user.click(second);
+  expect(multiplier().value).toBe("7");
+  const shortages = ui.getByLabelText("Cover material shortages");
+  expect(shortages.closest("label")?.title).toContain("gets the missing 4 for free");
+  await user.click(shortages);
+  await user.click(ui.getByRole("button", { name: "Inherit Cover material shortages" }));
+  await user.click(main);
+  fireEvent.change(multiplier(), { target: { value: "3" } });
+  await user.click(first);
+  expect(multiplier().value).toBe("9");
+  await user.keyboard("{ArrowDown}");
+  expect(multiplier().value).toBe("3");
   await user.click(within(dialog).getByText("New game"));
   expect(start).not.toHaveBeenCalled(); // the menu asks for the save slot first
   await user.click(document.querySelector('img[src$="/ui/menu/slots/3.jpg"]')!.closest(".button") as HTMLElement);
@@ -81,4 +131,4 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   ).engine;
   expect(saved.winConditions).toEqual(["conquest"]);
   expect(saved.aiTuning).toEqual({ [races[0]]: { payMultiplier: 9 } });
-});
+}, 15000);

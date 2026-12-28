@@ -23,7 +23,10 @@ export interface Hull {
 export const parseHulls = (json: string): Hull[] => JSON.parse(json) as Hull[];
 export const hullById = (hulls: Hull[], id: number) => hulls.find((h) => h.id === id);
 
-/** The native ship class (body type number 0..10) names, in native order (see WIDTH_OF_TYPE in screens/battle/hullSprites.ts). */
+// Native ship widths by body type number (00464470): fighter, interceptor, heavy fighter, assault shuttle, corvette, light cruiser, heavy cruiser, battlecruiser, dreadnought, combat satellite (= corvette), orbital platform (= dreadnought).
+export const WIDTH_OF_TYPE = [32, 35, 38, 50, 640, 800, 960, 1200, 1760, 640, 1760];
+
+/** The native ship class (body type number 0..10) names, in native order (see WIDTH_OF_TYPE). */
 export const BODY_TYPE_NAMES = [
   "Fighter",
   "Interceptor",

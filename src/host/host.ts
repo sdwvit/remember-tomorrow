@@ -33,7 +33,7 @@ import { loadScriptData } from "./scriptData";
 import type { AiSkill, AiDesigns, WinCondition } from "../game/engine";
 import type { AiTuning } from "../game/engine";
 import { previewAiSetup, type AiSetupPreview } from "../game/engine/preview";
-import { game, useGame, type FleetMark, type StarSystem, type Tunnel } from "../app/state/store";
+import { game, useGame, defaultGameRules, type GameRules, type FleetMark, type StarSystem, type Tunnel } from "../app/state/store";
 import { assetUrl } from "../resources/assetUrl";
 import { NEUTRAL_OWNER, STAR_COLOUR, STAR_SIZE_WORDS } from "../game/engine/nativeWords";
 
@@ -404,6 +404,10 @@ export function createHost(over: Partial<HostDeps> = {}) {
   // While a conversation is open there is none either: the script VM is mid-run, so the save would carry no state snapshot, only the command log, whose
   // replay is refused at the open conversation ("replay failed"). The save made before it stays; answering it saves again.
   let unsaved = false; // a committed command since the last autosave
+  const savePayload = (state: SavedState) => ({
+    engine: state, scenarioFile, race: raceName, level: levelCode, view: mapState.view,
+    gameRules: useGame.getState().gameRules,
+  });
   const autosave = (atBattle = false) => {
     if (!engine || engine.dialogOpen?.() || (!atBattle && engine.pendingBattle?.())) {
       return saving;
@@ -412,7 +416,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     unsaved = false;
     const slot = homeSlot;
     const meta = { scenario: scenarioFile, revision: state.revision, ...(slot ? { slot } : {}) };
-    const payload = { engine: state, scenarioFile, race: raceName, level: levelCode, view: mapState.view };
+    const payload = savePayload(state);
     saving = saving.then(() =>
       d.persist
         .saveAuto(payload, meta)
@@ -517,7 +521,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
           continue;
         }
         stepsSinceMonth = 0;
-        if (useGame.getState().settings.attitudeRecovery) {
+        if (useGame.getState().gameRules?.attitudeRecovery) {
           engine.dispatch({ type: "recoverAttitudes" });
         }
         syncRules();
@@ -557,7 +561,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
     if (!engine) {
       return;
     }
-    const { scientificExchange, separateColonyFleets } = useGame.getState().settings;
+    const { gameRules, settings } = useGame.getState();
+    const { scientificExchange } = gameRules ?? settings;
+    const { separateColonyFleets } = settings;
     const snap = engine.rules?.() ?? engine.snapshot();
     if (!!snap.scientificExchange !== scientificExchange) {
       engine.dispatch({ type: "setScientificExchange", on: scientificExchange });
@@ -574,6 +580,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     bytes: Uint8Array | null,
     race: string,
     level = "NORM",
+    gameRules: GameRules = defaultGameRules(),
     extra?: SavedState["extraPlanets"],
     view?: Cam,
   ) => {
@@ -583,6 +590,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       exposeDebug(e);
     }
     sinceContactCheck = 0;
+    set({ gameRules });
     syncRules();
     resetMapState(); // a new / loaded game starts with a fresh map view
     startStar = null;
@@ -623,6 +631,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       seed?: number;
       aiTuning?: AiTuning;
       aiDesigns?: AiDesigns;
+      gameRules?: GameRules;
       winConditions?: WinCondition[];
       slot?: number; // the save slot the new game occupies
     }) {
@@ -652,6 +661,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
           bytes,
           (a.race && RACE_NAME[a.race]) || "",
           a.level || "NORM",
+          a.gameRules,
         );
         await autosave();
         return true;
@@ -757,10 +767,11 @@ export function createHost(over: Partial<HostDeps> = {}) {
           race?: string;
           level?: string;
           view?: Cam;
+          gameRules?: GameRules;
         };
         await loadScriptData().catch(() => {}); // the replay must run with the same AI scripts as the saved game: without them it diverges and the races do not talk
         const e = d.engine.restoreEngine(p.engine);
-        adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets, p.view);
+        adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, p.gameRules, e.save().extraPlanets, p.view);
         homeSlot = rec.meta?.slot ?? null;
         return true;
       } catch (e) {
@@ -782,7 +793,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
         homeSlot = n; // the game now lives in this slot: later autosaves go there
         await d.persist.saveSlot(
           n,
-          { engine: state, scenarioFile, race: raceName, level: levelCode, view: mapState.view },
+          savePayload(state),
           undefined,
           {
             scenario: scenarioFile,
@@ -810,13 +821,14 @@ export function createHost(over: Partial<HostDeps> = {}) {
           race?: string;
           level?: string;
           view?: Cam;
+          gameRules?: GameRules;
         };
         if (!p.engine) {
           throw new Error("This save cannot be read");
         }
         await loadScriptData().catch(() => {}); // the replay must run with the same AI scripts as the saved game: without them it diverges and the races do not talk
         const e = d.engine.restoreEngine(p.engine);
-        adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, e.save().extraPlanets, p.view);
+        adopt(e, p.scenarioFile, b64decode(p.engine.scenario), p.race ?? "", p.level, p.gameRules, e.save().extraPlanets, p.view);
         homeSlot = n; // a loaded game goes on in its slot
         await autosave();
         return true;
@@ -838,6 +850,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       levelCode = "NORM";
       set({
         running: null,
+        gameRules: null,
         slotsMode: null,
         inGame: false,
         systems: [],

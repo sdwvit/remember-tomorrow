@@ -308,7 +308,9 @@ describe("battle screen", () => {
     clickWorld(100, 400, true);
     tap({ key: "v", code: "KeyV" });
     for (const ship of s.view().ships) {
-      if (s.view().selected.includes(ship.id)) ship.pos.x += 150;
+      if (s.view().selected.includes(ship.id)) {
+        ship.pos.x += 150;
+      }
     }
     tap({ key: " ", code: "Space" });
     clickWorld(100, 400);

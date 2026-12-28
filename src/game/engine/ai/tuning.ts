@@ -32,7 +32,7 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   {
     key: "skill",
     label: "AI skill",
-    help: "0 easy, 1 normal, 2 hard: state-7 fleets, design renewal, peace makers, and the start value of the next four (free payment, science pause, design mode, secondary attack) when they are not set",
+    help: "0 = easy, 1 = normal, 2 = hard. Skill affects fleet management. On hard, the AI also upgrades existing fleets when it updates its ship designs.",
     min: 0,
     max: 2,
     step: 1,
@@ -40,8 +40,8 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   },
   {
     key: "freePayment",
-    label: "Free payment",
-    help: "0 / 1, 0042587a: the race's projects get their missing stock for free (native: hard only)",
+    label: "Cover material shortages",
+    help: "If an AI planet needs 10 units of a basic material and has 6, it spends the 6 and gets the missing 4 for free. Construction still takes time.",
     min: 0,
     max: 1,
     step: 1,
@@ -49,8 +49,8 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   },
   {
     key: "payMultiplier",
-    label: "Stock pay multiplier",
-    help: "0042ccf0 stock pay: the race pays its project costs from stock while its production is below this multiple of its demand (native 2 easy / 3 normal / 5 hard)",
+    label: "Stockpile spending threshold",
+    help: "Sets how high demand must be relative to production before the AI spends stockpiled resources. Higher values let the AI keep more of its reserves.",
     min: 1,
     max: 10,
     step: 1,
@@ -58,8 +58,8 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   },
   {
     key: "sciencePause",
-    label: "Science pause",
-    help: "0 / 1, 0048a150: the race stops researching for a while after each tech it opens (native: easy only; off by default now, a new tech ramps up instead)",
+    label: "Pause after discoveries",
+    help: "After unlocking a technology, the AI skips the next 7 research cycles. Leave this off for continuous research.",
     min: 0,
     max: 1,
     step: 1,
@@ -68,7 +68,7 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   {
     key: "researchRate",
     label: "Research rate, %",
-    help: "Not native: the race's research speed in percent (80 easy, 100 normal, 125 hard)",
+    help: "100% gives normal research speed. At 125%, the same scientists earn 25% more research points.",
     min: 25,
     max: 400,
     step: 5,
@@ -76,8 +76,8 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   },
   {
     key: "designMode",
-    label: "Design mode",
-    help: "0 / 1 / 2, 00406240: the design generator's mode byte: weapon choice and the cost divisor of the race's new designs (native: the difficulty)",
+    label: "Ship design difficulty",
+    help: "0 = easy, 1 = normal, 2 = hard. This affects which weapons the AI chooses and how much its new ships cost to build.",
     min: 0,
     max: 2,
     step: 1,
@@ -86,7 +86,7 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   {
     key: "secondaryAttack",
     label: "Secondary attacks",
-    help: "0 / 1, 00494a60: the race plans a second attack next to an invasion (native: hard only)",
+    help: "Allows the AI to plan a second attack alongside its main invasion.",
     min: 0,
     max: 1,
     step: 1,
@@ -94,8 +94,8 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   },
   {
     key: "turnDelayMin",
-    label: "AI turn delay, minimum",
-    help: "00493f90: steps the race waits between two AI turns, at least",
+    label: "Minimum turn delay",
+    help: "The fewest game steps the AI waits between decisions. Lower values let it react more often.",
     min: 1,
     max: 200,
     step: 1,
@@ -103,8 +103,8 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   },
   {
     key: "turnDelaySpread",
-    label: "AI turn delay, random part",
-    help: "00493f90: random extra steps added to the minimum delay",
+    label: "Random turn delay",
+    help: "Adds a random wait to the minimum. A value of 64 adds 0 to 63 game steps. Set it to 1 for a fixed delay.",
     min: 1,
     max: 200,
     step: 1,

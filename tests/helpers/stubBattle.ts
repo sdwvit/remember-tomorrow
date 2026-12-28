@@ -88,8 +88,11 @@ export const stubBattle = (opts: { canRetreat?: boolean; deployment?: boolean } 
         const selected = new Set(c.toggle ? v.selected : []);
         const remove = group.every((id) => selected.has(id));
         for (const id of group) {
-          if (remove) selected.delete(id);
-          else selected.add(id);
+          if (remove) {
+            selected.delete(id);
+          } else {
+            selected.add(id);
+          }
         }
         v = { ...v, selected: [...selected] };
       } else if (c.type === "start") {

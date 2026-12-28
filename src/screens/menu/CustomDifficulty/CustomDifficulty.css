@@ -8,11 +8,11 @@
   z-index: 6;
 }
 .custom-difficulty__panel {
-  width: 760px;
+  width: 1040px;
   max-width: 94%;
   max-height: 92%;
   box-sizing: border-box;
-  padding: 24px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -21,31 +21,107 @@
   border-radius: 8px;
   color: #7dff7d;
 }
+/* Give the scroll area a definite size so field hovers stay local to it. */
+.custom-difficulty__panel:has(> .custom-difficulty__races) {
+  height: 92%;
+}
 .custom-difficulty__races {
+  contain: strict;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  display: grid;
+  grid-template-columns: clamp(120px, 26%, 184px) minmax(0, 1fr);
+  gap: 16px;
+}
+.custom-difficulty__races [role="tablist"],
+.custom-difficulty__race {
+  overflow: auto;
+  padding: 3px 8px 3px 3px;
+}
+.custom-difficulty__races [role="tab"],
+.custom-difficulty__field button {
+  background: #082522;
+  border: 1px solid #245550;
+  border-radius: 4px;
+  color: #cfe;
+  font: inherit;
+  cursor: pointer;
+}
+.custom-difficulty__races [role="tab"] {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  margin-bottom: 4px;
+  padding: 4px 6px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.custom-difficulty__races [role="tab"] img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.custom-difficulty__races [role="tab"] span {
+  margin-left: auto;
+  color: #ffe08a;
+  font-size: 10px;
+}
+.custom-difficulty__races button:hover {
+  border-color: #7dff7d;
+}
+.custom-difficulty__races [aria-selected="true"] {
+  background: #14413a;
+  border-color: #ffe08a;
+  color: #ffe08a;
 }
 .custom-difficulty__race {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+.custom-difficulty__race > * {
+  flex: none;
+}
+.custom-difficulty__race > .custom-difficulty__flag {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
 }
 .custom-difficulty__params {
+  margin-bottom: 8px;
+}
+.custom-difficulty__field {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 6px 14px;
+  grid-template-columns: minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid #20413d;
 }
-.custom-difficulty__params label {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.custom-difficulty__field label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
 }
-.custom-difficulty__params input {
+.custom-difficulty__field .checkbox {
+  order: 1;
+  justify-self: center;
+}
+.custom-difficulty__field button {
+  color: #ffe08a;
+  font-size: 14px;
+  padding: 3px;
+}
+.custom-difficulty__params input[type="number"] {
   width: 100%;
+  text-align: center;
   box-sizing: border-box;
   background: #031412;
   color: #e1efef;
@@ -54,13 +130,24 @@
   padding: 3px 6px;
   font: inherit;
 }
-.custom-difficulty__designs {
-  border-collapse: collapse;
-  font-size: 13px;
-  color: #cfe;
+.custom-difficulty__race .custom-difficulty__design-help {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
 }
-.custom-difficulty__designs td {
-  padding: 1px 10px 1px 0;
+.custom-difficulty__designs {
+  height: 500px;
+  min-width: 0;
+}
+.custom-difficulty__designs button {
+  background: #082522;
+  border: 1px solid #43877f;
+  border-radius: 3px;
+  color: #7dff7d;
+  cursor: pointer;
+  width: 28px;
+  font-size: 16px;
+  line-height: 18px;
 }
 .custom-difficulty__buttons {
   display: flex;
@@ -73,18 +160,22 @@
 .custom-difficulty__error {
   color: #ff9a8a;
 }
-.custom-difficulty__flag {
-  flex-direction: row !important;
-  align-items: center;
-  gap: 8px !important;
+@media (max-width: 600px) {
+  .custom-difficulty__field {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .custom-difficulty__field button {
+    justify-self: end;
+  }
 }
-.custom-difficulty__design.is-editable {
+.custom-difficulty__designs .is-editable {
   cursor: pointer;
 }
-.custom-difficulty__design.is-editable:hover td {
+.custom-difficulty__designs .is-editable:hover .ag-cell {
   color: #fff;
 }
-.custom-difficulty__design.is-edited td:first-child {
+.custom-difficulty__designs .is-edited [col-id="name"] {
   color: #ffe9a0;
 }
 .custom-difficulty__editor {

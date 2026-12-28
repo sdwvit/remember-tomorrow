@@ -917,7 +917,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       : (data.equip.find((e) => e.tech === prev && e.forClass === prevClass) ??
         data.equip.find((e) => e.tech === prev));
   const dps = prevItem && simulatedDps[prevItem.tech]?.[prevItem.forClass];
-  const dpsValues = [...new Set(dps?.map((value) => Number(value.toFixed(2))))];
+  const dpsValues = [...new Set(dps?.slice(0, 2).map((value) => Number(value.toFixed(2))))];
   const weaponCounts = new Map<string, number>();
   for (const [index, deck] of draft.layers.entries()) {
     for (const { turret } of deck) {
@@ -1476,6 +1476,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                 {`${t("DPS")}: ${dpsValues.join(" / ")}`}
               </dd>
             )}
+            {dps?.[2] !== undefined && (
+              <dd className="constructor__dps" title={t("One volley against seven stationary heavy fighters with 80 HP each at 90% range. Total HP lost divided by reload time, including secondary hits.")}>
+                {`${t("Group DPS")}: ${Number(dps[2].toFixed(2))}`}
+              </dd>
+            )}
             {ratios(prevItem, picked?.cellsWH).map(([label, v]) => (
               <dd key={label}>{`${label}: ${num(v)}`}</dd>
             ))}
@@ -1679,7 +1684,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             }}
           >
             {hulls.filter((h) => {
-              if (h.typeNo !== hullOf(draft)?.typeNo) return false;
+              if (h.typeNo !== hullOf(draft)?.typeNo) {
+                return false;
+              }
               const tech = BODY_TYPE_TECH[h.typeNo];
               return h.id === draft.bodyId || !tech || research?.techs[tech]?.open !== false;
             }).map((h) => (

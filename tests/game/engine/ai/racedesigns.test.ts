@@ -3,13 +3,18 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createEngine, restoreEngine } from "../../../../src/game/engine/index";
 import { previewAiSetup } from "../../../../src/game/engine/preview";
+import type { AiCtx } from "../../../../src/game/engine/ai/aictx";
+import { takeShipToBuild } from "../../../../src/game/engine/economy/shiporders";
+import { EconPlanet } from "../../../../src/game/engine/economy/tickOutput";
+import { fuelOf } from "../../../../src/game/engine/ai/equip";
 import { designIndex } from "../../../../src/game/engine/ai/designs";
 import { BODY_TABLE } from "../../../../src/game/engine/ai/bodyTable";
 import { RACES } from "../../../../src/game/engine/races";
 import { validateAiDesigns } from "../../../../src/game/engine/ai/racedesigns";
 import { validateDecks } from "../../../../src/game/engine/ai/designeditor";
 
-const scenario = () => new Uint8Array(readFileSync(resolve(__dirname, "../../../../public/json/scenarios/TheKingOnAHill.scn.json")));
+const scenario = () =>
+  new Uint8Array(readFileSync(resolve(__dirname, "../../../../public/json/scenarios/TheKingOnAHill.scn.json")));
 
 describe("race designs (custom difficulty)", () => {
   it("the preview gives defaults for every race and the starting designs as editable drafts", () => {
@@ -18,8 +23,10 @@ describe("race designs (custom difficulty)", () => {
     expect(p.params.map((x) => x.key)).toContain("skill");
     expect(p.designs.length).toBeGreaterThan(0);
     const withDraft = p.designs.filter((d) => d.draft);
+    expect(withDraft.some((d) => (d.range ?? 0) > 0)).toBe(true);
     expect(withDraft.length).toBeGreaterThan(0);
     for (const d of withDraft) {
+      expect(d.range).toBe(fuelOf(d.draft!.layers.flat()));
       expect(d.draft!.layers.length).toBe(BODY_TABLE.find((b) => b?.id === d.bodyId)!.layers);
     }
     expect(
@@ -29,7 +36,9 @@ describe("race designs (custom difficulty)", () => {
     ).toBe(true);
   });
   it("an override replaces the slot of the race table and survives save / restore", () => {
-    const row = previewAiSetup(scenario(), { playerRace: "Humans" }).designs.find((d) => d.draft && d.race !== "Humans")!;
+    const row = previewAiSetup(scenario(), { playerRace: "Humans" }).designs.find(
+      (d) => d.draft && d.race !== "Humans",
+    )!;
     const draft = { ...row.draft!, name: "Custom-Hull" };
     const aiDesigns = { [row.race]: [{ type: row.type, sub: row.sub, draft }] };
     const e = createEngine({
@@ -45,6 +54,38 @@ describe("race designs (custom difficulty)", () => {
     expect(g.designs[designIndex(race, row.type, row.sub)]?.name).toBe("Custom-Hull");
     const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));
     expect(back.debugGalaxy!()!.designs[designIndex(race, row.type, row.sub)]?.name).toBe("Custom-Hull");
+  });
+  it("rotates added designs on actual orders and remembers the next variant after loading", () => {
+    const row = previewAiSetup(scenario(), { playerRace: "Humans" }).designs.find(
+      (d) => d.draft && d.race !== "Humans",
+    )!;
+    const { type, sub } = row;
+    const race = RACES.findIndex((r) => r.name === row.race);
+    const aiDesigns = {
+      [row.race]: ["Original", "Extra"].map((name, i) => ({ type, sub, extra: i > 0, draft: { ...row.draft!, name } })),
+    };
+    const engine = createEngine({
+      scenario: scenario(),
+      seed: 1,
+      newGameTick: true,
+      ai: true,
+      playerRace: "Humans",
+      aiDesigns,
+    });
+    const build = (e: typeof engine) => {
+      const g = e.debugGalaxy!()!;
+      const planet = new EconPlanet({ empire: race });
+      planet.star = g.stars[0];
+      g.ai[race].plans.q0 = [
+        { key: planet.star, nodes: [{ empire: race, kind: type, sub, target: null, flag: 0, serial: 1 }] },
+      ];
+      expect(takeShipToBuild({ g, ctx: () => ({ g }) as AiCtx }, planet)).toBe(true);
+      return planet.items[0].shipName;
+    };
+    expect(build(engine)).toBe("Original");
+    const restored = restoreEngine(JSON.parse(JSON.stringify(engine.save())));
+    expect(build(restored)).toBe("Extra");
+    expect(build(restored)).toBe("Original");
   });
   it("another race's hull is allowed for the AI; a bad slot, race or deck count is refused", () => {
     expect(validateAiDesigns({ nobody: [] })).toMatch(/unknown race/);

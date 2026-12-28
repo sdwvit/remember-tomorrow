@@ -280,6 +280,7 @@ export type Galaxy = {
   designGeneration: number[]; // DAT_00501328[race * 11 + bodyType]: design generation counter per body (env.generation, name suffix G%d)
   fleetCounter: number; // DAT_004dd5c4 ("N%i" fleet names, +2 per created fleet)
   loading: boolean; // DAT_005b4522 true only while a saved game is loaded
+  designVariants?: Record<number, { extras: ShipDesign[]; next: number }>; // per designIndex, next 0 selects the regular design
   designs: (ShipDesign | null)[]; // DAT_005e13a0 race design table, DESIGNS_PER_RACE (0x2a) entries per race, index = race*0x2a + type*6 + sub; entries are created lazily by 00494df0
   hiddenStockDesigns?: string[]; // stock designs ("<bodyId>/<name>") the player deleted in the Constructor: it lists them no more (deleteDesign with bodyId hides, saveDesign of the same name and hull shows again)
   mergedRaces?: number[]; // races whose hulls the player acquired through diplomacy

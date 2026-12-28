@@ -43,13 +43,19 @@ const FORMATIONS: [BattleFormation, string][] = [
 type Ship = BattleView["ships"][number];
 export const pinCenter = (view: BattleView, pinned: ReadonlySet<Ship["id"]>) => {
   // Reuse the pinned IDs while the selection is unchanged, even if reordered.
-  if (view.selected.some((id) => !pinned.has(id))) return null;
+  if (view.selected.some((id) => !pinned.has(id))) {
+    return null;
+  }
   const selected = view.selected.length === pinned.size ? pinned : new Set(view.selected);
   let x = 0, y = 0, count = 0;
   for (const ship of view.ships) {
-    if (!pinned.has(ship.id) || ship.docked || ship.retreated || ship.action === "destroyed") continue;
+    if (!pinned.has(ship.id) || ship.docked || ship.retreated || ship.action === "destroyed") {
+      continue;
+    }
     // Losing ships is fine, manually deselecting a surviving ship releases the pin.
-    if (!selected.has(ship.id)) return null;
+    if (!selected.has(ship.id)) {
+      return null;
+    }
     x += ship.pos.x;
     y += ship.pos.y;
     count++;

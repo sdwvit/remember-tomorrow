@@ -468,7 +468,7 @@ export const Economy = () => {
     return `${v} (${Math.round(v / m)} ${pct(m)})`;
   };
   const globalResearch = useGame((g) => g.research?.scientistsTotal);
-  const exchange = useGame((g) => g.settings.scientificExchange);
+  const exchange = useGame((g) => (g.gameRules ?? g.settings).scientificExchange);
   const bonusTip = t(
     exchange
       ? "With scientific agreements, each partner swaps up to a tenth of the smaller race's scientists with you; a scientist working abroad counts double."

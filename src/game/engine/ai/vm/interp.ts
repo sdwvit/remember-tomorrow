@@ -570,7 +570,9 @@ export class Interpreter {
         return !(yield* this.truthG(cond.children[0]));
       case Kind.block:
         for (const child of cond.children) {
-          if (!(yield* this.truthG(child))) return false;
+          if (!(yield* this.truthG(child))) {
+            return false;
+          }
         }
         return true;
       case Kind.equal:
@@ -578,7 +580,9 @@ export class Interpreter {
       case Kind.lessThan: {
         const x = yield* this.operandG(cond.children[0]);
         const y = yield* this.operandG(cond.children[1]);
-        if (cond.type === Kind.equal) return this.equalValues(x, y);
+        if (cond.type === Kind.equal) {
+          return this.equalValues(x, y);
+        }
         return cond.type === Kind.greaterThan ? toNumber(x) > toNumber(y) : toNumber(x) < toNumber(y);
       }
     }

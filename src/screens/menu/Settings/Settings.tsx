@@ -103,12 +103,6 @@ const CATS: { name: string; rows: Row[] }[] = [
           { v: "uk" as never, label: "Українська" },
         ],
       },
-      onOff("attitudeRecovery", "Attitude recovery"),
-      onOff(
-        "scientificExchange",
-        "New Scientific exchange",
-        "Replaces the original joint-research bonus. Each scientific agreement swaps up to a tenth of the smaller race's scientists between the partners (at least one), and a scientist working abroad counts double. Gives up to +10% research per agreement; when a race runs out of scientists, the oldest agreements are served first.",
-      ),
       onOff(
         "separateColonyFleets",
         "Separate Colonist ships on creation",

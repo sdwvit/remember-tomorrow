@@ -329,18 +329,20 @@ describe("Constructor", () => {
     await user.click(screen.getByText("Impulse"));
     await user.click(screen.getByLabelText("Gravitation gun"));
     expect(screen.getByText(/^Speed:/, { selector: ".constructor__info dd" })).toBeTruthy();
+    expect(screen.queryByText(/^Group DPS:/)).toBeNull();
     expect(screen.getByText("DPS: 4").title).toContain("Same DPS");
     expect(screen.getByText("Is homing: follows the target up to 1300 distance")).toBeTruthy();
     await user.click(screen.getByLabelText("Antimezon gun"));
     expect(screen.getByText("Can intercept rockets")).toBeTruthy();
     expect(screen.getByText("Second-stage damage: 8 per shot")).toBeTruthy();
     expect(screen.getByText("Shots per volley: 10")).toBeTruthy();
-    expect(screen.getByText("DPS: 0.75 / 16.6").title).toContain("Heavy fighter / Corvette");
+    expect(screen.getByText("Group DPS: 1.39").title).toContain("seven stationary");
+    expect(screen.getByText("DPS: 0.51 / 2.62").title).toContain("Heavy fighter / Corvette");
     await user.click(screen.getByLabelText("Auto antimezon gun"));
-    expect(screen.getByText("DPS: 1.21 / 25.17")).toBeTruthy();
+    expect(screen.getByText("DPS: 0.54 / 2.64")).toBeTruthy();
     await user.click(screen.getByLabelText("Auto blaster"));
     expect(screen.getByText("Shots per volley: 3")).toBeTruthy();
-    expect(screen.getByText("DPS: 5.33")).toBeTruthy();
+    expect(screen.getByText("DPS: 1.78")).toBeTruthy();
     expect(screen.queryByText("Scatters in flight")).toBeNull();
   });
   it("a turret mount comes with a default weapon and takes the chosen weapon with its count", async () => {

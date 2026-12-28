@@ -52,3 +52,37 @@ export const simulateDps = (mount: WeaponMount, typeNo: 2 | 4): number => {
   }
   return (before - target.pool) * NATIVE_FPS / (ticks * NATIVE_FRAMES_PER_TICK);
 };
+
+export const hasGroupEffect = (mount: WeaponMount): boolean =>
+  Boolean(mount.multiply || mount.scatter || mount.warheads);
+
+/** Effective damage per reload against a fresh formation. Let secondary shots
+ * finish even when they outlive the reload. Overkill earns no extra damage. */
+export const simulateGroupDps = (mount: WeaponMount): number => {
+  const formation = [[0, 0], [0, -1], [0, 1], [1, -1.5], [1, -0.5], [1, 0.5], [1, 1.5]];
+  const scale = fieldScaleOf([{ typeNo: 3, mounts: [mount] }, ...formation.map(() => ({ typeNo: 2, mounts: [] }))]);
+  const trials = mount.scatter || mount.warheads ? 128 : 1;
+  let seed = 47;
+  let total = 0;
+  for (let trial = 0; trial < trials; trial++) {
+    const gun = stationary(3, 100, scale, [mount]);
+    const targets = formation.map(([x, y], index) => {
+      const target = stationary(2, 100 + (mount.range * 0.9 + x * 60) * scale, scale, []);
+      target.ship.id = index + 2;
+      target.ship.pos.y += y * 60 * scale;
+      target.pool = target.ship.hp = target.ship.maxHp = 80;
+      return target;
+    });
+    const sim = createSim([gun, ...targets], () => {
+      seed = (Math.imul(214013, seed) + 2531011) >>> 0;
+      return (seed >>> 16) & 32767;
+    }, scale);
+    sim.step();
+    gun.reloads[0] = Infinity;
+    while (sim.projectiles().length) {
+      sim.step();
+    }
+    total += sim.tallies().get(gun.ship.id)!.dealt.hull;
+  }
+  return total * NATIVE_FPS / (trials * mount.reload);
+};

@@ -1,6 +1,6 @@
 // Ship orders of the AI empires on the economy side: a planet that is idle takes a ship the AI planned (native 004230e0),
 // queues it as an order item (004234c0), and when the item is paid the finished ship joins a fleet at the star (004ae5b0).
-import { designFor, idleFleetsFillHangarLimit } from "../ai/designs";
+import { designFor, designIndex, idleFleetsFillHangarLimit } from "../ai/designs";
 import { createFleet } from "../ai/fleetops";
 import { mergeIntoEarlier } from "../ai/fleetsort";
 import { hangarIsFull } from "../ai/invasion";
@@ -122,6 +122,20 @@ const scanFreeBuildQueue = (env: ShipOrderEnv, planet: EconPlanet, buckets: read
   return picked;
 };
 
+// Planning may inspect a slot many times. Only advance its rotation once a ship is queued.
+const orderSlot = (g: Galaxy, owner: number, node: PlanNode) => {
+  const kind = node.kind === KIND_COLONY_8 ? KIND_COLONY_5 : node.kind;
+  return g.designVariants?.[designIndex(owner, kind, node.sub)];
+};
+
+const orderDesign = (g: Galaxy, owner: number, node: PlanNode) => {
+  const slot = orderSlot(g, owner, node);
+  return (
+    (slot && slot.next > 0 ? slot.extras[slot.next - 1] : undefined) ??
+    designFor(g, owner, node.sub, node.kind === KIND_COLONY_8 ? KIND_COLONY_5 : node.kind)
+  );
+};
+
 /** 004afc70: scan queue 2 (build orders that need a design lookup). */
 const scanDesignQueue = (env: ShipOrderEnv, planet: EconPlanet, buckets: readonly PlanBucket[]): PlanNode | null => {
   if (factoryCount(planet) === 0) {
@@ -137,7 +151,7 @@ const scanDesignQueue = (env: ShipOrderEnv, planet: EconPlanet, buckets: readonl
       if (!unassigned(node)) {
         continue;
       }
-      const design = designFor(env.g, owner, node.sub, node.kind === KIND_COLONY_8 ? KIND_COLONY_5 : node.kind);
+      const design = orderDesign(env.g, owner, node);
       if (!design) {
         throw new Error(`004afc70: no design for race ${owner} kind ${node.kind} sub ${node.sub}`);
       }
@@ -243,12 +257,15 @@ export const takeShipToBuild = (env: ShipOrderEnv, planet: EconPlanet): boolean 
   if (!node) {
     return false;
   }
-  const kind = node.kind === KIND_COLONY_8 ? KIND_COLONY_5 : node.kind;
-  const design = node.kind === KIND_BUILD_DESIGN ? node.build : designFor(env.g, planet.owner, node.sub, kind);
+  const design = node.kind === KIND_BUILD_DESIGN ? node.build : orderDesign(env.g, planet.owner, node);
   if (!design) {
     throw new Error(`00423800: no design to build for plan ${node.serial}`);
   }
   queueShipOrder(planet, design, node.sub, node.serial);
+  const slot = node.kind === KIND_BUILD_DESIGN ? undefined : orderSlot(env.g, planet.owner, node);
+  if (slot) {
+    slot.next = (slot.next + 1) % (slot.extras.length + 1);
+  }
   node.build = design;
   node.buildStar = planet.star;
   planet.plannerState = "queued";
@@ -274,9 +291,9 @@ const shipBuilt = (env: ShipOrderEnv, serial: number, ship: ShipGroup, star: Sta
     // The new ship takes the fleet's next free slot, after the ships already in it.
     // Not native: with the "Separate Colonist ships on creation" rule a ship with colony modules always starts its own fleet (playercolony.ts gives colony orders to single-group fleets only).
     const alone = g.separateColonyFleets && (ship.design.colonyModules ?? 0) > 0;
-    const mate = !alone && star.fleets.find(
-      (f) => f.owner === owner && f.route.length === 0 && f.groups[0]?.design === ship.design,
-    );
+    const mate =
+      !alone &&
+      star.fleets.find((f) => f.owner === owner && f.route.length === 0 && f.groups[0]?.design === ship.design);
     if (mate) {
       mate.groups.push(ship);
       mate.owners.add(owner);

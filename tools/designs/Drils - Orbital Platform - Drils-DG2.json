@@ -1,0 +1,822 @@
+{
+  "format": "remember-tomorrow-design",
+  "version": 1,
+  "name": "Drils-DG2",
+  "bodyId": 42,
+  "layers": [
+    [
+      {
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "x": 57,
+        "y": 29,
+        "turret": {
+          "weapon": {
+            "tech": "SCWBR",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "x": 69,
+        "y": 29,
+        "turret": {
+          "weapon": {
+            "tech": "SCLNTR1",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "x": 84,
+        "y": 44,
+        "turret": {
+          "weapon": {
+            "tech": "SCWANT1",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "x": 42,
+        "y": 45,
+        "turret": {
+          "weapon": {
+            "tech": "SCWANT1",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "x": 42,
+        "y": 56,
+        "turret": {
+          "weapon": {
+            "tech": "SCWBR",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "x": 84,
+        "y": 56,
+        "turret": {
+          "weapon": {
+            "tech": "SCWANT1",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "x": 57,
+        "y": 71,
+        "turret": {
+          "weapon": {
+            "tech": "SCLFTN",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "x": 68,
+        "y": 71,
+        "turret": {
+          "weapon": {
+            "tech": "SCWANT1",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 17,
+        "y": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWPLZ",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 111,
+        "y": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWBL3",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 93,
+        "y": 7,
+        "turret": {
+          "weapon": {
+            "tech": "SCWBST",
+            "forClass": 3
+          },
+          "count": 2
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 25,
+        "y": 11,
+        "turret": {
+          "weapon": {
+            "tech": "SCWBL3",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 33,
+        "y": 18,
+        "turret": {
+          "weapon": {
+            "tech": "SCWBST",
+            "forClass": 3
+          },
+          "count": 2
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 93,
+        "y": 21,
+        "turret": {
+          "weapon": {
+            "tech": "SCWPLZ",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 107,
+        "y": 21,
+        "turret": {
+          "weapon": {
+            "tech": "SCLION",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 2,
+        "y": 50,
+        "turret": {
+          "weapon": {
+            "tech": "SCWBL3",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 17,
+        "y": 50,
+        "turret": {
+          "weapon": {
+            "tech": "SCWPLZ",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 111,
+        "y": 50,
+        "turret": {
+          "weapon": {
+            "tech": "SCWPLZ",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 127,
+        "y": 50,
+        "turret": {
+          "weapon": {
+            "tech": "SCLHVL",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 35,
+        "y": 79,
+        "turret": {
+          "weapon": {
+            "tech": "SCWBL3",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 22,
+        "y": 80,
+        "turret": {
+          "weapon": {
+            "tech": "SCLHVL",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 96,
+        "y": 82,
+        "turret": {
+          "weapon": {
+            "tech": "SCWPLZ",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 104,
+        "y": 89,
+        "turret": {
+          "weapon": {
+            "tech": "SCWBST",
+            "forClass": 3
+          },
+          "count": 2
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 35,
+        "y": 93,
+        "turret": {
+          "weapon": {
+            "tech": "SCWPLZ",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 18,
+        "y": 97,
+        "turret": {
+          "weapon": {
+            "tech": "SCLHVL",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "x": 111,
+        "y": 97,
+        "turret": {
+          "weapon": {
+            "tech": "SCWPLZ",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "tech": "SCABURA",
+        "forClass": 3
+      }
+    ],
+    [
+      {
+        "x": 77,
+        "y": 45,
+        "tech": "SCGNG2",
+        "forClass": 3
+      },
+      {
+        "x": 58,
+        "y": 25,
+        "tech": "SCGNG2",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 58,
+        "y": 63,
+        "tech": "SCGNG2",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 41,
+        "y": 44,
+        "tech": "SCGNAGR3",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 41,
+        "y": 38,
+        "tech": "SCSCAN2",
+        "forClass": 3
+      },
+      {
+        "x": 41,
+        "y": 60,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 52,
+        "y": 27,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 74,
+        "y": 28,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 84,
+        "y": 37,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 85,
+        "y": 60,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 74,
+        "y": 72,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 52,
+        "y": 71,
+        "tech": "SCGNAM",
+        "forClass": 3
+      }
+    ],
+    [
+      {
+        "x": 41,
+        "y": 41,
+        "tech": "SCGNAGR3",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 77,
+        "y": 37,
+        "tech": "SCGNAGR3",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 77,
+        "y": 52,
+        "tech": "SCGNAGR3",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 62,
+        "y": 65,
+        "tech": "SCGNAGR3",
+        "forClass": 3
+      },
+      {
+        "x": 64,
+        "y": 27,
+        "tech": "SCGNAGR3",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 55,
+        "y": 28,
+        "tech": "SCSHAG2",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 40,
+        "y": 56,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 47,
+        "y": 56,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 43,
+        "y": 62,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 49,
+        "y": 62,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 48,
+        "y": 68,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 55,
+        "y": 64,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 55,
+        "y": 70,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 78,
+        "y": 67,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 78,
+        "y": 31,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 97,
+        "y": 49,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 104,
+        "y": 49,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 110,
+        "y": 50,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 116,
+        "y": 50,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 99,
+        "y": 85,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 28,
+        "y": 86,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 28,
+        "y": 48,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 22,
+        "y": 49,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 16,
+        "y": 49,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 10,
+        "y": 49,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 30,
+        "y": 15,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 98,
+        "y": 14,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 44,
+        "y": 35,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 50,
+        "y": 31,
+        "tech": "SCGNEIT",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 92,
+        "y": 77,
+        "tech": "SCGNEIT",
+        "forClass": 3,
+        "rot": true
+      }
+    ],
+    [
+      {
+        "x": 55,
+        "y": 30,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 62,
+        "y": 30,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 68,
+        "y": 30,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 75,
+        "y": 32,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 80,
+        "y": 38,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 81,
+        "y": 44,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 82,
+        "y": 50,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 82,
+        "y": 56,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 79,
+        "y": 62,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 74,
+        "y": 68,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 68,
+        "y": 71,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 62,
+        "y": 71,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 63,
+        "y": 65,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 56,
+        "y": 70,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 50,
+        "y": 67,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 44,
+        "y": 59,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 43,
+        "y": 53,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 43,
+        "y": 47,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 44,
+        "y": 41,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 47,
+        "y": 35,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 11,
+        "y": 49,
+        "tech": "SCGNEIT",
+        "forClass": 3
+      },
+      {
+        "x": 18,
+        "y": 49,
+        "tech": "SCGNEIT",
+        "forClass": 3
+      },
+      {
+        "x": 25,
+        "y": 49,
+        "tech": "SCGNEIT",
+        "forClass": 3
+      },
+      {
+        "x": 99,
+        "y": 50,
+        "tech": "SCGNEIT",
+        "forClass": 3
+      },
+      {
+        "x": 106,
+        "y": 50,
+        "tech": "SCGNEIT",
+        "forClass": 3
+      },
+      {
+        "x": 113,
+        "y": 50,
+        "tech": "SCGNEIT",
+        "forClass": 3
+      }
+    ],
+    [
+      {
+        "x": 54,
+        "y": 32,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 60,
+        "y": 32,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 66,
+        "y": 32,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 72,
+        "y": 33,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 62,
+        "y": 38,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 48,
+        "y": 36,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 45,
+        "y": 42,
+        "tech": "SCGNAM",
+        "forClass": 3
+      }
+    ]
+  ]
+}

@@ -18,6 +18,7 @@ export const Button = ({
 }) => {
   const [hover, setHover] = useState(false);
   const [down, setDown] = useState(false);
+  const trackPointer = typeof children === "function" && !disabled;
   const u = ui(`button${disabled ? " is-disabled" : ""}`, p);
   return (
     <div
@@ -30,18 +31,20 @@ export const Button = ({
         if (ariaLabel && !disabled && (e.key === "Enter" || e.key === " ")) {
           e.preventDefault();
           e.stopPropagation();
-          if (!e.repeat) onPress?.();
+          if (!e.repeat) {
+            onPress?.();
+          }
         }
       }}
       onClick={(e) =>
         e.shiftKey && onShiftPress ? onShiftPress() : !disabled && onPress?.()
       }
-      onPointerEnter={() => !disabled && setHover(true)}
+      onPointerEnter={() => trackPointer && setHover(true)}
       onPointerLeave={() => {
         setHover(false);
         setDown(false);
       }}
-      onPointerDown={() => !disabled && setDown(true)}
+      onPointerDown={() => trackPointer && setDown(true)}
       onPointerUp={() => setDown(false)}
     >
       {typeof children === "function" ? children({ hover, down }) : children}

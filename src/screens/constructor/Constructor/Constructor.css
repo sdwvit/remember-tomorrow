@@ -247,7 +247,6 @@
   text-shadow:
     0 0 calc(var(--f) * 3) #000,
     0 0 calc(var(--f) * 6) #000;
-  pointer-events: none;
 }
 .constructor__info dd {
   margin: 0;

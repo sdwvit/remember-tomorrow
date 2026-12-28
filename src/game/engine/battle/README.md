@@ -50,7 +50,8 @@ Owner: rt-w1. The player's fights at a star are played by the player; AI-vs-AI f
 
 ### Constructor damage estimates
 
-Run `node tools/weapon-dps.mjs` after changing weapons, collision geometry or combat rules. It generates `weaponDps.json` by tech and hull class. Each pair gives sustained damage per second against a stationary heavy fighter and corvette respectively (race 0, front facing, no shields or defenders). One unmodified weapon fires at 90% of base range. The benchmark allows projectiles to reach the target before measuring four full reload cycles, or 128 for scatter and MIRV weapons, using a fixed seed. Damage to secondary targets after a Bozon kill is outside this single-target test.
+Run `node tools/weapon-dps.mjs` to refresh group results while preserving existing single-target values. Use `--all` for a full rebuild after base weapon or combat changes. It generates `weaponDps.json` by tech and hull class. The first two entries give sustained damage per second against a stationary heavy fighter and corvette respectively (race 0, front facing, no shields or defenders). One unmodified weapon fires at 90% of base range. The benchmark allows projectiles to reach the target before measuring four full reload cycles, or 128 for scatter and MIRV weapons, using a fixed seed.
+Only scatter, multiplying and MIRV weapons have a third entry for group DPS. One salvo hits a fresh formation of seven stationary, unshielded heavy fighters with 80 HP each. Three sit at 90% range and four sit just behind them, staggered at 60-unit spacing. Total hull damage divided by reload time includes secondary hits and Bozon chains and excludes overkill. Scatter and MIRV results average 128 trials. This measures damage per reload against a fresh group, so it excludes time spent acquiring new targets and the benefit of tracking evasive ships.
 
 ## After-battle report
 
