@@ -711,7 +711,21 @@
     "typeNo": 4,
     "class": 2,
     "mulA": 1,
-    "mulB": 0.5
+    "mulB": 0.5,
+    "adjustments": [
+      {
+        "scaleY": 1.02,
+        "y": -10,
+        "x": -6,
+        "scaleX": 1.03
+      },
+      {
+        "scaleX": 1.03,
+        "x": -6,
+        "y": -10,
+        "scaleY": 1.02
+      }
+    ]
   },
   {
     "id": 132,

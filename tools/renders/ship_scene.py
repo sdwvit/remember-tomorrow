@@ -54,7 +54,7 @@ if mode != "battle":
     render("top.png")
 
 if mode != "deck":
-    r.resolution_x, r.resolution_y = (400, 300) if Path(bpy.data.filepath).stem == "L6" else (800, 600)
+    r.resolution_x, r.resolution_y = (400, 300) if Path(bpy.data.filepath).stem == "Loganes-LightCruiser-Source" else (800, 600)
     elevation = math.radians(30)
     height = 2 * radius * math.sin(elevation) + depth * math.cos(elevation)
     cam.data.ortho_scale = max(2*radius, height*4/3) * 1.05

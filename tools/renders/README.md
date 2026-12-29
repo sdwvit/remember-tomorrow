@@ -4,7 +4,7 @@
 
 ## Regenerate ships
 
-Run from the repository root after saving the models in `public/ui/battle/ships/`. The runner uses Python 3 with Pillow, Node.js 20.9+ with Sharp (`npm ci --prefix tools`), and either native Blender or the Blender Flatpak with checkout access.
+Run from the repository root after saving the models in `public/ui/battle/ships/`. Use `Race-Hull-Source.blend` for models. Installed sheets use `Race-Hull-Fidelity.png`, where fidelity is the original two-digit zoom code. The runner uses Python 3 with Pillow, Node.js 20.9+ with Sharp (`npm ci --prefix tools`), and either native Blender or the Blender Flatpak with checkout access.
 
 ```sh
 python3 tools/renders/ships.py --all
@@ -20,14 +20,14 @@ By default, the runner installs finished files and updates the game catalogs. Us
 | --- | --- |
 | Numbered decks, e.g. Loganes-HeavyCruiser-1.png | public/ui/design/pic/ |
 | CELLINFO, e.g. Loganes-HeavyCruiser.json | public/json/design/cellinfo/ |
-| Battle sheets, e.g. L701.png, L744.png and L788.png | public/ui/battle/ships/ |
+| Battle sheets, e.g. Loganes-HeavyCruiser-01.png, Loganes-HeavyCruiser-44.png and Loganes-HeavyCruiser-88.png | public/ui/battle/ships/ |
 | Economy strips, e.g. E46ES.png | public/ui/economy/ships/ |
 | Normalized hull and balanced.json | tools/renders/output/<hull>/ |
 
 Deck exports update `public/json/design/hulls.json`. New entries inherit the class, cost and multipliers of a same-type hull. Battle exports update `public/json/battle/ships/manifest.json` and rebuild the affected entries in `src/game/engine/battle/hullMasks.json`. Generated masks stay in memory. The [deck renderer](deck/README.md) also accepts hand-drawn SVGs.
 
 - **Decks** start with a transparent 2160 px orthographic render. The runner derives a 10 px grid from the visible area and aspect ratio. Filenames ending in 7, 8 and 9 select heavy cruisers, battlecruisers and dreadnoughts. Same-class medians determine capacity, mounts and deck count. Inner deck weights decrease by 40% per step. The runner retries larger grids when necessary. The runner derives its settings from the model and game data. The engine uses turret slots for muzzle positions. The legacy firing-arc arrays remain empty.
-- **Battle** generates 64 transparent views at 30° elevation and packs three sheets per hull. For L7 these are L701.png, L744.png and L788.png. Frames 0, 16, 32 and 48 face down, right, up and left. Individual frames are temporary.
+- **Battle** generates 64 transparent views at 30° elevation and packs three sheets per hull. For L7 these are Loganes-HeavyCruiser-01.png, Loganes-HeavyCruiser-44.png and Loganes-HeavyCruiser-88.png. Frames 0, 16, 32 and 48 face down, right, up and left. Individual frames are temporary.
 - **Economy** uses all 64 headings from the 400 × 300 battle sheet, with a shared crop across frames. Full and battle runs refresh the strip and its entry in `public/json/economy/ships.json`. For L7–L9, `--only economy` reuses the installed sheets. L6 has its own Blender model for the economy preview. Run `python3 tools/renders/ships.py L6 --only economy` to refresh E45ES. Full runs also render this preview. L6 keeps its original battle sheets and constructor decks.
 - **Scene setup** assumes the bow points along +Y with +Z up. Keep the renderable geometry limited to the ship and keep its lights in the scene. The worker creates a temporary camera and uses Cycles. Defaults are 8 samples and 16 threads. Override with `--samples` and `--threads`.
 

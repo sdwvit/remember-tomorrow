@@ -100,14 +100,16 @@ it("a design saved in the Constructor reaches the snapshot and the ship picker, 
   await user.click(screen.getByLabelText(spot!.item.name));
   const ship = document.querySelector<HTMLElement>(".constructor__ship")!;
   const cvs = document.querySelector<HTMLCanvasElement>(".constructor__cells")!;
+  const width = Number(ship.style.getPropertyValue("--cw")) * 10;
+  const height = Number(ship.style.getPropertyValue("--ch")) * 10;
   ship.getBoundingClientRect = () =>
     ({
       left: 0,
       top: 0,
-      width: cvs.width,
-      height: cvs.height,
-      right: cvs.width,
-      bottom: cvs.height,
+      width,
+      height,
+      right: width,
+      bottom: height,
       x: 0,
       y: 0,
       toJSON() {},

@@ -1,3 +1,4 @@
+import { hullAlignment, isAlignmentSave } from "./tools/hullAlignment";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync, symlinkSync } from "node:fs";
@@ -81,6 +82,7 @@ const reloadPublicJson = (): Plugin => ({
     server.watcher.on("all", (event, file) => {
       if (event !== "change" && event !== "add" && event !== "unlink") return;
       if (!/\.json$/i.test(file) || relative(dir, file).startsWith("..")) return;
+      if (event !== "unlink" && isAlignmentSave(file)) return;
       clearTimeout(timer);
       timer = setTimeout(() => server.ws.send({ type: "full-reload", path: "*" }), 100);
     });
@@ -126,6 +128,7 @@ export default defineConfig({
   build: { copyPublicDir: !linkPublic },
   plugins: [
     react(),
+    hullAlignment(),
     reloadPublicJson(),
     scenarios(),
     ...(linkPublic ? [publicAssets()] : []),

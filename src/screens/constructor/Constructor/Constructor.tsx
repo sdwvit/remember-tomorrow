@@ -7,7 +7,8 @@ import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { GameClock } from "../../../components/GameClock/GameClock";
 import { game, useGame } from "../../../app/state/store";
-import { adjustedHulls, useAlignment } from "./alignment";
+import { useCellPainter } from "./cellPainter";
+import { hullEditorEnabled, useAlignment } from "./alignment";
 import { BODY_TYPE_NAMES } from "../../../game/ships/hulls";
 import { HANGAR_DIVISOR } from "../../../game/engine/ai/model";
 import weaponDps from "../../../game/engine/battle/weaponDps.json";
@@ -69,6 +70,7 @@ const TAB_CLASS: Record<EquipKind, number> = {
   SPECIAL: 6,
 };
 const DEFAULT_RACE = 6; // the Humans, when the designer is opened outside a game
+const ART_MARGIN = 2 * CELL; // let hull artwork extend beyond the interactive grid on every side
 const MAX_BITMAP = 4096; // longest side of the canvas bitmap, px
 const ZOOM_MAX = 4; // the most the view zooms in: 4 device pixels per native pixel (a whole number, so the sprites stay crisp)
 const MAX_MOUNT_WEAPONS = 5;
@@ -279,7 +281,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
 
   const hull = useMemo(() => data?.hulls.find((h) => h.id === draft?.bodyId), [data, draft?.bodyId]);
   const layer = Math.min(deck, (hull?.layers ?? 1) - 1);
-  const { active: aligning, setEnabled: setAligning, edits, stored: alignmentStored, x: artX, y: artY, width: artW, height: artH } = useAlignment(hull, layer, CELL);
+  const painter = useCellPainter(hull?.cells, layer, cells, setCells);
+  const { active: editingHull, setEnabled: setEditingHull, resetArtwork, status: alignmentStatus, retrySave, x: artX, y: artY, width: artW, height: artH } = useAlignment(hull, layer, CELL);
   const picked = draft && pick !== undefined ? placeableItems(draft.bodyId, available).find((e) => e.tech === pick) : undefined;
   const placementAt = useCallback((x: number, y: number) => {
     if (!draft || !picked || picked.class === 4) {
@@ -417,7 +420,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const S = Math.min(sMax, zoom.s || sFit);
   const gridW = cells?.w ?? hull?.gridW ?? 1;
   // the canvas bitmap is drawn at the shown size, one bitmap pixel per device pixel
-  const res = Math.min(S, MAX_BITMAP / (gridW * CELL));
+  const W = gridW * CELL;
+  const H = (cells?.h ?? hull?.gridH ?? 1) * CELL;
+  const canvasW = W + 2 * ART_MARGIN;
+  const canvasH = H + 2 * ART_MARGIN;
+  const res = Math.min(S, MAX_BITMAP / Math.max(canvasW, canvasH));
   useEffect(() => {
     const el = shipRef.current;
     if (!el) {
@@ -438,17 +445,17 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     if (!c || !g || !hull) {
       return;
     }
-    const cw = cells?.w ?? hull.gridW,
-      ch = cells?.h ?? hull.gridH;
     const css = getComputedStyle(c);
     const colour = (n: string) => css.getPropertyValue(n).trim() || "transparent";
     // a corner mark's length, in cells (a plain number in the CSS variable)
     const cornerLen = (n: string) => CELL * (Number.parseFloat(css.getPropertyValue(n)) || 0.3);
     const cellColour = (v: number, part: "tint" | "grid") => colour(`--cell-${CELL_KIND[Math.min(v, 3)]}-${part}`);
-    g.setTransform(c.width / (cw * CELL), 0, 0, c.height / (ch * CELL), 0, 0);
+    const sx = c.width / canvasW;
+    const sy = c.height / canvasH;
+    g.setTransform(sx, 0, 0, sy, ART_MARGIN * sx, ART_MARGIN * sy);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = "high";
-    g.clearRect(0, 0, cw * CELL, ch * CELL);
+    g.clearRect(-ART_MARGIN, -ART_MARGIN, canvasW, canvasH);
     // the hull picture, the cell washes over it, then the grid corners
     const m = cells?.cells[Math.min(layer, cells.cells.length - 1)];
     const eachCell = (f: (x: number, y: number, v: number) => void) => {
@@ -463,9 +470,29 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     if (hullImg) {
       g.drawImage(hullImg, artX, artY, artW, artH);
     }
+    if (editingHull) {
+      const cw = cells?.w ?? hull.gridW, ch = cells?.h ?? hull.gridH;
+      g.lineWidth = 1 / res;
+      g.strokeStyle = "#ffffff44";
+      g.beginPath();
+      for (let x = 0; x <= cw; x++) {
+        g.moveTo(x * CELL, 0);
+        g.lineTo(x * CELL, ch * CELL);
+      }
+      for (let y = 0; y <= ch; y++) {
+        g.moveTo(0, y * CELL);
+        g.lineTo(cw * CELL, y * CELL);
+      }
+      g.stroke();
+      eachCell((x, y, v) => {
+        g.fillStyle = cellColour(v, "grid") + "88";
+        g.fillRect(x * CELL + 0.5, y * CELL + 0.5, CELL - 1, CELL - 1);
+      });
+      return;
+    }
     // cells under a fitted module take --cell-occupied-tint and --cell-occupied-grid instead of their type's colours (engine cells use --cell-engine-occupied-tint for the tint)
     const taken = new Set<string>();
-    for (const it of aligning ? [] : draft?.layers[layer] ?? []) {
+    for (const it of draft?.layers[layer] ?? []) {
       const ei = engineItem(it);
       const size = ei && footprint(ei, it.rot);
       if (size && ei.class !== 4) {
@@ -484,7 +511,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         : colour(CELL_KIND[Math.min(v, 3)] === "engine" ? "--cell-engine-occupied-tint" : "--cell-occupied-tint");
       g.fillRect(x * CELL, y * CELL, CELL, CELL);
     });
-    if (grid || aligning) {
+    if (grid) {
       g.lineWidth = 1 / res;
       // only the corners of each cell: a short tick along both edges at each of the four corners, in the colour of the cell's type
       const tick = cornerLen("--cell-corner-size");
@@ -501,7 +528,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         g.stroke();
       }
     }
-    if (aligning || !draft || !data) {
+    if (!draft || !data) {
       return;
     }
     // the fitted modules: sprites enlarge in whole pixels, so no smoothing
@@ -620,7 +647,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       g.fillRect(gx, gy, gw, gh);
       g.strokeRect(gx + 1 / res, gy + 1 / res, gw - 2 / res, gh - 2 / res);
     }
-  }, [aligning, artX, artY, artW, artH, cells, layer, grid, hull, hullImg, res, draft, data, hover, picked, preview, rotOn, spriteTick, tempTick]);
+  }, [editingHull, artX, artY, artW, artH, canvasW, canvasH, cells, layer, grid, hull, hullImg, res, draft, data, hover, picked, preview, rotOn, spriteTick, tempTick]);
 
   const reload = (d: Draft) => {
     setDraft({ ...structuredClone(d), layers: d.layers.map(loaded) });
@@ -1322,8 +1349,6 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     setPick(undefined);
     setImportNote(skipped ? { draft: next, text: `${t("Imported; modules not researched were skipped")}: ${skipped}` } : undefined);
   };
-  const W = (cells?.w ?? hull.gridW) * CELL,
-    H = (cells?.h ?? hull.gridH) * CELL;
   const focusMount = (label: string, deck: number, mounts: PlacedItem[]) => {
     const previous = lastMount.current.get(label);
     const next = previous ? mounts.indexOf(previous) + 1 : 0;
@@ -1572,17 +1597,26 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           onPointerDown={onPanStart}
           onAuxClick={(e) => e.preventDefault()}
         >
-          {aligning && (
-            <div className="constructor__alignment">
+          {editingHull && (
+            <div className="constructor__alignment constructor__paint">
               <strong>{hullPic}</strong> · x {artX}, y {artY} · {artW} × {artH} px
-              <div>Arrows move · Shift + arrows resize · R resets deck</div>
-              <button onClick={() => downloadJson("hulls.json", JSON.stringify(adjustedHulls(data.hulls, edits), null, 2) + "\n")}>
-                Export hulls.json
-              </button>
-              {alignmentStored ? " Saved locally" : " Storage unavailable — export before leaving"}
+              <div>Arrows move · Shift + arrows resize</div>
+              <div>Drag to paint · Right-drag to erase</div>
+              <div>
+                {["Erase", "Normal", "Engine", "Weapon"].map((name, value) => (
+                  <button key={name} aria-pressed={painter.brush === value} onClick={() => painter.setBrush(value)}
+                    style={{color: ["#fff", "#78ff69", "#63d9ff", "#ff6363"][value]}}>{name}</button>
+                ))}
+                <button disabled={!painter.canUndo} onClick={painter.undo}>Undo</button>
+              </div>
+              <button onClick={resetArtwork}>Reset artwork (R)</button>
+              Artwork · {alignmentStatus}
+              {alignmentStatus === "Save failed" && <button onClick={retrySave}>Retry artwork</button>}
+              {!cells ? " · Loading cells…" : painter.status && ` · Cells · ${painter.status}`}
+              {painter.status === "Save failed" && <button onClick={painter.retry}>Retry</button>}
             </div>
           )}
-          {!aligning && loadoutRows.size > 0 && (
+          {!editingHull && loadoutRows.size > 0 && (
             <ul className="constructor__loadouts">
               {Array.from(loadoutRows, ([name, { deck, count, mounts }]) => (
                 <li key={name}>
@@ -1602,40 +1636,51 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             </button>
           </div>
           <div className="constructor__zoom constructor__rotate">
-            <button aria-label={t("Rotate module")} title={t("Rotate module")} disabled={aligning || !canRotate} onClick={rotate}>
+            <button aria-label={t("Rotate module")} title={t("Rotate module")} disabled={editingHull || !canRotate} onClick={rotate}>
               ↻
             </button>
-            {import.meta.env.DEV && (
-              <button aria-label="Align hull artwork" title="Align hull artwork" aria-pressed={aligning} onClick={() => setAligning(!aligning)}>
-                ⊹
+            {hullEditorEnabled() && (
+              <button
+                aria-label="Edit hull artwork and cells"
+                title="Edit hull artwork and cells"
+                aria-pressed={editingHull}
+                onClick={() => setEditingHull(!editingHull)}
+              >
+                ▦
               </button>
             )}
           </div>
           <div
             ref={shipRef}
             className="constructor__ship"
+            title={editingHull ? undefined : hoverTitle}
             style={
               {
+                "--art-margin": ART_MARGIN,
                 "--cw": W / CELL,
                 "--ch": H / CELL,
                 transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${S / (dpr * base)})`,
-                cursor,
-                pointerEvents: aligning ? "none" : undefined,
+                cursor: editingHull ? "crosshair" : cursor,
+                touchAction: editingHull ? "none" : undefined,
               } as React.CSSProperties
             }
-            onClick={shipClick}
-            onAuxClick={shipPick}
-            onContextMenu={shipMenu}
-            onMouseMove={(e) => setHover(cellAt(e))}
+            onPointerDown={editingHull ? (e) => painter.paint(e, cellAt(e)) : undefined}
+            onPointerMove={editingHull ? (e) => painter.paint(e, cellAt(e)) : undefined}
+            onPointerUp={editingHull ? painter.finish : undefined}
+            onLostPointerCapture={editingHull ? painter.finish : undefined}
+            onPointerCancel={editingHull ? painter.finish : undefined}
+            onClick={editingHull ? undefined : shipClick}
+            onAuxClick={editingHull ? undefined : shipPick}
+            onContextMenu={editingHull ? (e) => e.preventDefault() : shipMenu}
+            onMouseMove={editingHull ? undefined : (e) => setHover(cellAt(e))}
             onMouseLeave={() => setHover(undefined)}
           >
             <canvas
               ref={cv}
               className="constructor__cells"
-              title={hoverTitle}
               data-parts={JSON.stringify(partsData)}
-              width={Math.round(W * res)}
-              height={Math.round(H * res)}
+              width={Math.round(canvasW * res)}
+              height={Math.round(canvasH * res)}
             />
           </div>
         </div>

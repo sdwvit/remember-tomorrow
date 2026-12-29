@@ -1,47 +1,88 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Hull, HullAdjustment } from "../../../game/ships/hulls";
+
+export const hullEditorEnabled = () => import.meta.env.DEV && import.meta.env.VITE_HULL_EDITOR === "1";
 
 type Overrides = Record<string, HullAdjustment>;
 const storageKey = "rt.hullAlignment.v1";
 const keyFor = (id: number, layer: number) => `${id}/${layer}`;
 
-export function adjustedHulls(hulls: Hull[], edits: Overrides) {
-  return hulls.map((h) => {
-    if (!h.pictures.some((_, i) => edits[keyFor(h.id, i)])) {
-      return h;
-    }
-    const adjustments = h.pictures.map((_, i) => edits[keyFor(h.id, i)] ?? h.adjustments?.[i] ?? {});
-    return { ...h, adjustments };
-  });
-}
+// The design table is cached for the lifetime of the page, including between constructor visits.
+const saved: Overrides = {};
+let writes = Promise.resolve();
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let revision = 0;
 
 export function useAlignment(hull: Hull | undefined, layer: number, cell: number) {
   const [enabled, setEnabled] = useState(false);
   const [edits, setEdits] = useState<Overrides>(() => {
-    if (import.meta.env.DEV) {
+    if (hullEditorEnabled()) {
       try {
-        return JSON.parse(window.localStorage.getItem(storageKey) ?? "{}") ?? {};
+        return { ...saved, ...JSON.parse(window.localStorage.getItem(storageKey) ?? "{}") };
       } catch {
         // Storage may be unavailable in a private window.
       }
     }
     return {};
   });
-  const [stored, setStored] = useState(true);
+  const [status, setStatus] = useState("Auto-save enabled");
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (!import.meta.env.DEV) {
+    if (!hullEditorEnabled()) {
       return;
     }
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(edits));
-      setStored(true);
-    } catch {
-      setStored(false);
+    const pending = Object.fromEntries(Object.entries(edits).filter(([key, value]) => saved[key] !== value));
+    if (!Object.keys(pending).length) {
+      return;
     }
-  }, [edits]);
+    const backup = (value: Overrides) => {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(value));
+      } catch {
+        // The dev server can still save when browser storage is unavailable.
+      }
+    };
+    backup(pending);
+    setStatus("Saving…");
+    let current = true;
+    // Let the final save finish even if the constructor closes during the debounce.
+    const version = ++revision;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      writes = writes.then(async () => {
+        try {
+          const response = await fetch(import.meta.env.BASE_URL + "api/hull-alignment", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(pending),
+          });
+          if (response.status !== 204) {
+            throw Error("Save failed");
+          }
+          Object.assign(saved, pending);
+          if (version === revision) {
+            backup({});
+          }
+          if (current) {
+            setStatus("Saved to hulls.json");
+          }
+        } catch {
+          if (current) {
+            setStatus("Save failed");
+          }
+        }
+      });
+    }, 350);
+    return () => {
+      current = false;
+    };
+  }, [edits, retry]);
 
-  const active = enabled && !!hull;
+  const active = hullEditorEnabled() && enabled && !!hull;
   const key = keyFor(hull?.id ?? -1, layer);
+  const resetArtwork = useCallback(() => {
+    setEdits((prev) => ({ ...prev, [key]: {} }));
+  }, [key]);
   const base = hull?.adjustments?.[layer];
   const { x = 0, y = 0, scaleX = 1, scaleY = 1 } = edits[key] ?? base ?? {};
   const w = (hull?.gridW ?? 1) * cell;
@@ -61,16 +102,17 @@ export function useAlignment(hull: Hull | undefined, layer: number, cell: number
       }
       const dx = Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft");
       const dy = Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
-      if (!dx && !dy && e.key.toLowerCase() !== "r") {
+      if (!dx && !dy && e.code !== "KeyR" && e.key.toLowerCase() !== "r") {
         return;
       }
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (!dx && !dy) {
+        resetArtwork();
+        return;
+      }
       setEdits((prev) => {
         const next = { ...(prev[key] ?? base) };
-        if (!dx && !dy) {
-          return { ...prev, [key]: {} };
-        }
         if (e.shiftKey) {
           if (dx) {
             next.scaleX = Math.max(1, Math.round((next.scaleX ?? 1) * w) + dx) / w;
@@ -91,6 +133,16 @@ export function useAlignment(hull: Hull | undefined, layer: number, cell: number
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [active, key, base, w, h]);
-  return { active, setEnabled, edits, stored, x, y, width: Math.round(w * scaleX), height: Math.round(h * scaleY) };
+  }, [active, key, base, w, h, resetArtwork]);
+  return {
+    active,
+    setEnabled,
+    resetArtwork,
+    status,
+    retrySave: () => setRetry((n) => n + 1),
+    x,
+    y,
+    width: Math.round(w * scaleX),
+    height: Math.round(h * scaleY),
+  };
 }

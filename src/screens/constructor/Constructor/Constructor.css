@@ -371,10 +371,11 @@
   --loadout-noplace-tint: #a03c3c66;
   --loadout-noplace-grid: #ff7f7f;
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
+  left: calc(-1 * var(--art-margin) * var(--u));
+  top: calc(-1 * var(--art-margin) * var(--u));
+  width: calc(100% + 2 * var(--art-margin) * var(--u));
+  height: calc(100% + 2 * var(--art-margin) * var(--u));
+  pointer-events: none;
 }
 .constructor__title {
   text-align: center;
@@ -574,4 +575,17 @@
   background: #294858;
   border: 1px solid #87cbdc;
   color: #fff;
+}
+
+.constructor__paint button {
+  margin: 3px 4px 3px 0;
+  padding: 4px 7px;
+  background: #10191f;
+}
+.constructor__paint button[aria-pressed="true"] {
+  background: #324c5a;
+  outline: 2px solid currentColor;
+}
+.constructor__paint button:disabled {
+  opacity: 0.5;
 }

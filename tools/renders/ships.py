@@ -88,6 +88,13 @@ def economy_strip(sheet, dest, key):
     return dict(w=w, h=h, frames=len(frames), dx=left, dy=top, srcW=size[0], srcH=size[1])
 
 
+def ship_stems():
+    hulls = json.loads((ROOT / "public/json/design/hulls.json").read_text())
+    races = {h["race"]: h["cells"].split("-")[0] for h in hulls if h["typeNo"] == 0}
+    classes = {h["step"]: Path(h["cells"]).stem.split("-")[1] for h in hulls if h["typeNo"] < 9}
+    return {race + step: f"{species}-{kind}" for race, species in races.items() for step, kind in classes.items()}
+
+
 def export(name, dest, output=None, preview_sheet=None):
     """Install game resources, or redirect everything to an isolated preview."""
     local = (output or HERE / "output") / name
@@ -149,6 +156,7 @@ def export(name, dest, output=None, preview_sheet=None):
     if (dest / (name + "44.png")).exists():
         path = ROOT / "public/json/battle/ships/manifest.json"
         manifest = json.loads(path.read_text())
+        stem = ship_stems()[name]
         columns = manifest["bodies"].setdefault(str(body), {})
         for suffix in ("01", "44", "88"):
             key = name + suffix
@@ -158,8 +166,9 @@ def export(name, dest, output=None, preview_sheet=None):
                                 column=manifest["zoomOfColumn"].index(1.0))
             else:
                 template = manifest["sets"]["S98" + suffix]
-            copy(key + ".png", SOURCE)
-            manifest["sets"][key] = dict(template, source=name + ".blend", file=key + ".png",
+            filename = f"{stem}-{suffix}.png"
+            shutil.copy2(dest / (key + ".png"), SOURCE / filename)
+            manifest["sets"][key] = dict(template, source=stem + "-Source.blend", file=filename,
                                           race=race, hull=kind, body=body)
             columns[str(template["column"])] = key
         write_catalog(path, manifest)
@@ -178,7 +187,9 @@ def main():
     args = parser.parse_args()
     if args.all == bool(args.ships) or min(args.samples, args.threads) < 1:
         parser.error("Choose --all or hull names, and positive samples and threads")
-    models = {f.stem: f for f in sorted(SOURCE.glob("*.blend"))}
+    stems = ship_stems()
+    models = {name: SOURCE / f"{stem}-Source.blend" for name, stem in stems.items()}
+    models = {name: path for name, path in models.items() if path.is_file()}
     if not models or set(args.ships) - models.keys():
         parser.error(f"Available hulls: {', '.join(models)}")
     blender = ["blender"] if shutil.which("blender") else ["flatpak", "run", "org.blender.Blender"]
@@ -197,7 +208,7 @@ def main():
             dest = work / "result"
             dest.mkdir()
             if args.only == "economy" and not preview_only:
-                export(name, dest, args.output, preview_sheet=SOURCE / (name + "44.png"))
+                export(name, dest, args.output, preview_sheet=SOURCE / f"{stems[name]}-44.png")
                 continue
             (work / "frames").mkdir()
             cmd = blender + ["-b", "--factory-startup", "--disable-autoexec", models[name],

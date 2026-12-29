@@ -7,7 +7,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { Constructor } from "../../../../src/screens/constructor/Constructor/Constructor";
 import { fireEvent } from "@testing-library/react";
 import { designStats, itemRoles, ownHulls, placeableItems, placeCheck } from "../../../../src/game/engine/ai/designeditor";
-import { emptyDraft, loadDesignData } from "../../../../src/game/ships/designData";
+import { cellCache, emptyDraft, loadDesignData } from "../../../../src/game/ships/designData";
 import { game, useGame } from "../../../../src/app/state/store";
 import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../../../../src/game/engine/ai/equip";
 import { closeDesignDb, listDesigns, saveDesign } from "../../../../src/game/ships/designStore";
@@ -27,7 +27,10 @@ beforeEach(async () => {
   });
   useGame.setState((g) => ({ settings: { ...g.settings, language: "en" } }));
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 // the screen opens on the ship classes; this opens the Fighter folder and its stock prototype
 const openFighter = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -42,14 +45,18 @@ const parts = (): { tech: string; x: number; y: number; w: number; h: number; mo
 // happy-dom has no layout: 1 px = 1 native pixel
 const stubLayout = () => {
   const ship = document.querySelector<HTMLElement>(".constructor__ship")!;
+  const width = Number(ship.style.getPropertyValue("--cw")) * 10;
+  const height = Number(ship.style.getPropertyValue("--ch")) * 10;
+  expect(canvas().width).toBe(width + 40);
+  expect(canvas().height).toBe(height + 40);
   ship.getBoundingClientRect = () =>
     ({
       left: 0,
       top: 0,
-      width: canvas().width,
-      height: canvas().height,
-      right: canvas().width,
-      bottom: canvas().height,
+      width,
+      height,
+      right: width,
+      bottom: height,
       x: 0,
       y: 0,
       toJSON() {},
@@ -534,4 +541,58 @@ it("selects a project without a layout and creates an empty copy on its original
     run.mockRestore();
     useGame.setState(prev);
   }
+});
+
+it("hides the hull editor unless explicitly enabled", async () => {
+  vi.stubEnv("VITE_HULL_EDITOR", undefined);
+  render(<Constructor />);
+  await openFighter(userEvent.setup());
+  expect(screen.queryByRole("button", { name: "Edit hull artwork and cells" })).toBeNull();
+});
+
+it("moves artwork and paints, erases and undoes cells in one mode without editing modules", async () => {
+  vi.stubEnv("VITE_HULL_EDITOR", "1");
+  cellCache.clear();
+  const original = fetch;
+  let savedArtwork = false;
+  const patches: { layer: number; changes: Record<number, number> }[] = [];
+  vi.stubGlobal("fetch", async (url: string, options?: RequestInit) => {
+    if (url.endsWith("/api/hull-alignment")) {
+      savedArtwork = true;
+      return { status: 204 };
+    }
+    if (url.endsWith("/api/hull-cells")) {
+      patches.push(JSON.parse(String(options?.body)));
+      return { status: 204 };
+    }
+    if (url.includes("/cellinfo/")) {
+      return { json: async () => JSON.parse(pub(url.replace("/json/design/", "")).toString()) };
+    }
+    return original(url, options);
+  });
+  render(<Constructor />);
+  const user = userEvent.setup();
+  await openFighter(user);
+  const before = parts();
+  const ship = stubLayout();
+  await user.click(screen.getByRole("button", { name: "Edit hull artwork and cells" }));
+  await user.click(screen.getByRole("button", { name: "Weapon" }));
+  const point = { pointerId: 1, clientX: 5, clientY: 5, button: 0 };
+  const position = screen.getByText(/x -?\d+, y /);
+  const initial = position.textContent?.match(/x (-?\d+), y /)?.[1];
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  expect(position.textContent).toContain(`x ${Number(initial) + 1}, y `);
+  fireEvent.pointerDown(ship, point);
+  fireEvent.pointerMove(ship, { ...point, clientX: 35 });
+  fireEvent.pointerUp(ship, point);
+  await waitFor(() => expect(patches[0]?.changes).toEqual({ 0: 3, 1: 3, 2: 3, 3: 3 }));
+  fireEvent.pointerDown(ship, { ...point, button: 2 });
+  fireEvent.pointerUp(ship, { ...point, button: 2 });
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(patches.map(p => p.changes)).toEqual([{ 0: 3, 1: 3, 2: 3, 3: 3 }, { 0: 0 }, { 0: 3 }]);
+  await user.click(screen.getByRole("button", { name: "Reset artwork (R)" }));
+  expect(position.textContent).toContain("x 0, y 0");
+  await waitFor(() => expect(savedArtwork).toBe(true));
+  expect(parts()).toEqual(before);
+  cellCache.clear();
 });
