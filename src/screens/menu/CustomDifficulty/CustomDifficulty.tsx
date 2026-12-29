@@ -4,7 +4,7 @@ import {
   WIN_CONDITIONS,
   type WinCondition,
 } from "../../../game/engine/winConditions";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RACES } from "../../../game/engine/races";
 import "./CustomDifficulty.css";
 import { Checkbox } from "../../../components/Checkbox/Checkbox";
@@ -49,6 +49,7 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
   const [race, selectRace] = useState<string | null>(null);
   const [base, setBase] = useState<Partial<AiTuningValues>>({});
   const [overrides, setOverrides] = useState<AiTuning>({});
+
   useEffect(() => {
     let live = true;
     game.previewAiSetup(start).then(
@@ -122,9 +123,9 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
     const draft =
       change?.draft ??
       original.draft ??
-      (add && hull
+      (hull
         ? withArmour({
-            name: t(BODY_TYPE_NAMES[hull.typeNo]),
+            name: original.name || t(BODY_TYPE_NAMES[hull.typeNo]),
             bodyId: hull.id,
             layers: Array.from({ length: hull.layers }, () => []),
           })
@@ -144,6 +145,7 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
           draft: saved,
           extra: add || !!original.stage || change?.extra,
           previewStage: original.stage,
+          previewEdit: !!original.stage && !add && (!change || change.previewEdit),
         };
         setDesigns({
           ...aiDesigns,
@@ -165,7 +167,14 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
     setDesigns(next);
   };
   const tabs = [null, ...RACES.filter((r) => preview?.tuning[r.name])];
+  const enabledTabs = tabs.filter((tab) => !tab || preview?.presentRaces.includes(tab.name));
   const values = { ...preview?.tuning[race ?? RACES[0].name], ...base, ...(race ? overrides[race] : {}) };
+  const mode = values.designMode ?? 1;
+  const designs = useMemo(
+    () =>
+      preview && race ? [...preview.designs.filter((d) => d.race === race), ...preview.laterDesigns(race, mode)] : [],
+    [preview, race, mode],
+  );
   return (
     <div className="custom-difficulty" role="dialog" aria-label={t("Custom difficulty")}>
       <div className="custom-difficulty__panel">
@@ -181,10 +190,12 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
             <div role="tablist" aria-orientation="vertical" aria-label={t("Custom difficulty")}>
               {tabs.map((tab, index) => {
                 const name = tab?.name ?? null;
+                const position = enabledTabs.indexOf(tab);
                 return (
                   <button
                     type="button"
                     role="tab"
+                    disabled={position < 0}
                     key={index}
                     id={`difficulty-tab-${index}`}
                     aria-selected={race === name}
@@ -193,17 +204,17 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
                     onClick={() => selectRace(name)}
                     onKeyDown={(e) => {
                       const next = {
-                        ArrowDown: (index + 1) % tabs.length,
-                        ArrowUp: (index + tabs.length - 1) % tabs.length,
+                        ArrowDown: (position + 1) % enabledTabs.length,
+                        ArrowUp: (position + enabledTabs.length - 1) % enabledTabs.length,
                         Home: 0,
-                        End: tabs.length - 1,
+                        End: enabledTabs.length - 1,
                       }[e.key];
                       if (next === undefined) {
                         return;
                       }
                       e.preventDefault();
-                      selectRace(tabs[next]?.name ?? null);
-                      e.currentTarget.parentElement?.querySelectorAll("button")[next].focus();
+                      selectRace(enabledTabs[next]?.name ?? null);
+                      e.currentTarget.parentElement?.querySelectorAll("button")[tabs.indexOf(enabledTabs[next])].focus();
                     }}
                   >
                     {tab && <img width={32} height={32} src={tab.photo} alt="" />}
@@ -294,25 +305,17 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
                   </div>
                 ))}
               </div>
-              {race && preview.designs.some((d) => d.race === race) && (
+              {race && (
                 <>
                   <Text size={18} bold>
                     {t("Ship designs")}
                   </Text>
                   <Text size={14} className="custom-difficulty__design-help">
                     {t(
-                      "Mid and late designs are examples. Actual ships depend on research and AI choices. Saving a preview or using + adds a variant to the build rotation. Custom ships can be built before research.",
+                      "Click a row to edit it. Saved designs are highlighted. Mid and late designs are examples. Saving one adds a variant to the build rotation. Custom ships can be built before research.",
                     )}
                   </Text>
-                  <ShipDesignGrid
-                    designs={[
-                      ...preview.designs.filter((d) => d.race === race),
-                      ...preview.laterDesigns(race, values.designMode ?? 1),
-                    ]}
-                    changes={aiDesigns[race] ?? []}
-                    edit={editDesign}
-                    remove={removeDesign}
-                  />
+                  <ShipDesignGrid designs={designs} changes={aiDesigns[race]} edit={editDesign} remove={removeDesign} />
                 </>
               )}
             </section>

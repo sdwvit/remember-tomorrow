@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createEngine, restoreEngine } from "../../../../src/game/engine/index";
@@ -11,12 +11,28 @@ import { designIndex } from "../../../../src/game/engine/ai/designs";
 import { BODY_TABLE } from "../../../../src/game/engine/ai/bodyTable";
 import { RACES } from "../../../../src/game/engine/races";
 import { validateAiDesigns } from "../../../../src/game/engine/ai/racedesigns";
+import * as playerDesign from "../../../../src/game/engine/ai/playerdesign";
 import { validateDecks } from "../../../../src/game/engine/ai/designeditor";
 
 const scenario = () =>
   new Uint8Array(readFileSync(resolve(__dirname, "../../../../public/json/scenarios/TheKingOnAHill.scn.json")));
 
 describe("race designs (custom difficulty)", () => {
+  it("builds later layouts only on demand and reuses them across tab switches", () => {
+    const preview = previewAiSetup(scenario(), { playerRace: "Humans" });
+    const race = preview.designs[0].race;
+    const layout = vi.spyOn(playerDesign, "draftOf");
+    try {
+      const rows = preview.laterDesigns(race, 1);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(layout).not.toHaveBeenCalled();
+      const draft = rows[0].draft;
+      expect(preview.laterDesigns(race, 1)[0].draft).toBe(draft);
+      expect(layout).toHaveBeenCalledTimes(1);
+    } finally {
+      layout.mockRestore();
+    }
+  });
   it("the preview gives defaults for every race and the starting designs as editable drafts", () => {
     const p = previewAiSetup(scenario(), { playerRace: "Humans" });
     expect(Object.keys(p.tuning)).toHaveLength(RACES.length);

@@ -28,26 +28,43 @@ export type AiDesignOverride = {
   sub: number;
   draft: DesignDraft;
   extra?: boolean;
+  previewEdit?: boolean; // Show this variant in place of its preview in the editor.
   previewStage?: RaceDesignRow["stage"];
 };
 /** Race name -> overrides. */
 export type AiDesigns = Record<string, AiDesignOverride[]>;
 
-export const designRow = (d: ShipDesign, race: string, type: number, sub: number): RaceDesignRow => ({
-  race,
-  type,
-  sub,
-  name: d.name,
-  bodyId: d.bodyId,
-  attack: d.attack,
-  defence: d.defence,
-  health: d.health,
-  shields: d.combat?.shield ?? 0,
-  speed: d.speed,
-  range: d.items ? fuelOf(d.items) : d.range,
-  costs: d.costs,
-  draft: draftOf(d),
-});
+export const designRow = (
+  d: ShipDesign,
+  race: string,
+  type: number,
+  sub: number,
+  stage?: RaceDesignRow["stage"],
+): RaceDesignRow => {
+  // Grid sorting only needs stats. Cache both successful and failed layouts on first access.
+  let draft: DesignDraft | null | undefined;
+  return {
+    ...(stage && { stage }),
+    race,
+    type,
+    sub,
+    name: d.name,
+    bodyId: d.bodyId,
+    attack: d.attack,
+    defence: d.defence,
+    health: d.health,
+    shields: d.combat?.shield ?? 0,
+    speed: d.speed,
+    range: d.items ? fuelOf(d.items) : d.range,
+    costs: d.costs,
+    get draft() {
+      if (draft === undefined) {
+        draft = draftOf(d);
+      }
+      return draft;
+    },
+  };
+};
 
 /** The designs the table holds for the races now (a new game fills the table lazily: slots nobody asked for are not listed). */
 export const raceDesignRows = (g: Galaxy, raceName?: string): RaceDesignRow[] => {

@@ -62,6 +62,8 @@ const useMenuScale = () => {
 
 // The rest of the layout (title shape, scenario list, button column) is in MainMenu.css.
 
+const scenarioId = (file: string) => file.replace(/\.scn$/i, "");
+
 export function MainMenu() {
   // CSS only requests these plates on the first hover and press.
   preload(assetUrl("/ui/common/plates/hover.png"), { as: "image", fetchPriority: "low" });
@@ -74,23 +76,46 @@ export function MainMenu() {
   const inGame = useGame((g) => g.inGame);
   useMenuScale();
   // UI-only state stays local until we commit.
-  const [scenario, setScenario] = useState<number | null>(null);
-  const [race, setRace] = useState("HUMAN");
-  const [level, setLevel] = useState("NORM");
-  const [custom, setCustom] = useState<{
-    scenario: string;
-    race: string;
-    level: string;
-  } | null>(null); // the custom-difficulty form (Shift+click on a difficulty)
-  const openCustom = (lv: string) => {
-    if (scenario === null || !canStart(scenario)) {
-      return;
-    }
-    setLevel(lv);
-    setCustom({ scenario: scenarios[scenario].file, race, level: lv });
-  };
+  const [selection, setSelection] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    const difficulty = params.get("difficulty");
+    return {
+      id: params.get("scenario"),
+      race: params.get("race") ?? "HUMAN",
+      level: difficulty === "EASY" || difficulty === "HARD" ? difficulty : "NORM",
+      custom: !inGame && params.get("custom") === "1",
+    };
+  });
+  // Resolve the id when the host supplies the scenario list. Full .SCN links belong to the router.
+  const index = scenarios.findIndex(({ file }) => scenarioId(file) === selection.id);
+  const scenario = index < 0 ? null : index;
+  const level = selection.level;
   // the picked scenario decides which races are playable; with none picked, none are
   const allowed = scenario === null ? [] : (scenarios[scenario]?.races ?? []);
+  const race = scenario === null || allowed.includes(selection.race) ? selection.race : (allowed[0] ?? "HUMAN");
+  const update = (changes: Partial<typeof selection>) => {
+    const next = { ...selection, race, ...changes };
+    setSelection(next);
+    const url = new URL(location.href);
+    const params = url.searchParams;
+    if (next.id) {
+      params.set("scenario", next.id);
+      params.set("race", next.race);
+      params.set("difficulty", next.level);
+    } else {
+      params.delete("scenario");
+      params.delete("race");
+      params.delete("difficulty");
+    }
+    if (next.custom) params.set("custom", "1");
+    else params.delete("custom");
+    history.replaceState(history.state, "", url);
+  };
+  const setRace = (race: string) => update({ race });
+  const setLevel = (level: string) => update({ level });
+  const openCustom = (level: string) => {
+    if (canStart(scenario)) update({ level, custom: true });
+  };
   // in a game the menu shows that game: its scenario, race and level selected, nothing else pickable (Terminate game first)
   const running = useGame((g) => g.running);
   const engineError = useGame((g) => g.engineError);
@@ -133,7 +158,12 @@ export function MainMenu() {
     <Frame grow={1} pad={20}>
       <Settings />
       {slotsMode === "load" && slotMenu && <SlotMenu position={slotMenu} close={() => setSlotMenu(null)} />}
-      {custom && <CustomDifficulty start={custom} onCancel={() => setCustom(null)} />}
+      {selection.custom && scenario !== null && !live && (
+        <CustomDifficulty
+          start={{ scenario: scenarios[scenario].file, race, level }}
+          onCancel={() => update({ custom: false })}
+        />
+      )}
       <Col className="menu__body" shrink>
         <Row className="menu__main" shrink>
           <Col className="menu__races">
@@ -195,12 +225,11 @@ export function MainMenu() {
                     disabled={live || modal}
                     onPress={() => {
                       const next = scenario === i ? null : i;
-                      setScenario(next);
-                      // keep the race if the new scenario allows it, else take its first one
-                      const rs = next === null ? [] : scenarios[next].races;
-                      if (rs.length && !rs.includes(race)) {
-                        setRace(rs[0]);
-                      }
+                      const races = scenarios[i].races;
+                      update({
+                        id: next === null ? null : scenarioId(file),
+                        race: races.includes(race) ? race : (races[0] ?? "HUMAN"),
+                      });
                     }}
                   >
                     <Text className={`menu__scenario${i === shownScenario ? " is-picked" : ""}`}>
@@ -249,9 +278,7 @@ export function MainMenu() {
                   disabled={modal}
                   onPress={() => {
                     game.terminateGame();
-                    setScenario(null);
-                    setRace("HUMAN");
-                    setLevel("NORM");
+                    update({ id: null, race: "HUMAN", level: "NORM", custom: false });
                   }}
                 >
                   {t("Terminate game")}

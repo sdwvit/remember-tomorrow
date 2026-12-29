@@ -54,6 +54,7 @@ const setup = () => {
 const withScenarios = () => useGame.setState({ scenarios: SCENARIOS });
 
 beforeEach(() => {
+  history.replaceState(null, "", "/");
   vi.restoreAllMocks();
   vi.spyOn(console, "log").mockImplementation(() => {});
   useGame.setState({ screen: "menu", settingsOpen: false });
@@ -445,4 +446,37 @@ it("downloads the complete slot, deletes after confirmation and restores the ori
   expect(await loadSlotRecord(8)).toEqual(original);
   vi.unstubAllGlobals();
   await deleteSlot(8);
+});
+
+it("restores menu choices and custom difficulty when scenarios arrive after reload", async () => {
+  history.replaceState(null, "", "/?other=keep#section");
+  withScenarios();
+  const preview = vi.spyOn(game, "previewAiSetup").mockImplementation(() => new Promise(() => {}));
+  const user = setup();
+  await user.click(screen.getByText("Split 2"));
+  await user.click(raceButton("VAGAL"));
+  await user.keyboard("{Shift>}");
+  await user.click(document.querySelector('img[src*="levels/HARD"]')!);
+  await user.keyboard("{/Shift}");
+  expect(Object.fromEntries(new URLSearchParams(location.search))).toEqual({
+    other: "keep",
+    scenario: "Split2",
+    race: "VAGAL",
+    difficulty: "HARD",
+    custom: "1",
+  });
+  expect(location.hash).toBe("#section");
+  cleanup();
+  useGame.setState({ scenarios: [] });
+  preview.mockClear();
+  setup();
+  act(withScenarios);
+  expect(screen.getByRole("dialog", { name: "Custom difficulty" })).toBeInTheDocument();
+  expect(preview).toHaveBeenCalledWith({ scenario: "Split2.SCN", race: "VAGAL", level: "HARD" });
+  await user.keyboard("{Escape}");
+  expect(new URLSearchParams(location.search).has("custom")).toBe(false);
+  await user.click(screen.getByText("The King On a Hill"));
+  expect(new URLSearchParams(location.search).get("race")).toBe("HUMAN");
+  await user.click(screen.getByText("The King On a Hill"));
+  expect(location.search).toBe("?other=keep");
 });

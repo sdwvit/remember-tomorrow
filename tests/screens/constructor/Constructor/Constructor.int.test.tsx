@@ -86,6 +86,7 @@ describe("Constructor", () => {
     for (const index of [0, 2]) {
       draft.layers[index].push({ tech, forClass, x: 10, y: 10, turret: { weapon: { tech: "SCWBST", forClass }, count: 1 } });
     }
+    draft.layers[0].push({ ...draft.layers[0].at(-1)!, x: 16 });
     await saveDesign(draft);
     history.replaceState(null, "", "/design?class=10&design=Platform&deck=3");
     render(<Constructor />);
@@ -94,7 +95,19 @@ describe("Constructor", () => {
     await user.click(await screen.findByText("Decks 3/5"));
     expect(location.search).toBe("?class=10&design=Platform&deck=4");
     const rows = document.querySelectorAll(".constructor__loadouts li");
-    expect(Array.from(rows, (row) => row.textContent)).toEqual(["Deck 1 · Blaster x1", "Deck 3 · Blaster x1"]);
+    expect(Array.from(rows, (row) => row.textContent)).toEqual(["Deck 1 · Blaster x2", "Deck 3 · Blaster x1"]);
+    const first = screen.getByRole("button", { name: "Deck 1 · Blaster x2" });
+    const ship = document.querySelector<HTMLElement>(".constructor__ship")!;
+    await user.click(first);
+    expect(screen.getByText("Decks 1/5")).toBeTruthy();
+    const centered = ship.style.transform;
+    await user.click(first);
+    const panX = (transform: string) => parseFloat(transform.slice("translate(".length));
+    expect(panX(ship.style.transform) - panX(centered)).toBe(-60); // six cells at 10 px per cell
+    await user.click(first);
+    expect(ship.style.transform).toBe(centered);
+    await user.click(screen.getByText("Deck 3 · Blaster x1"));
+    expect(location.search).toBe("?class=10&design=Platform&deck=3");
   });
   it("Shift-selects a range in either direction and confirms deletion of only that range", async () => {
     render(<Constructor />);
@@ -392,7 +405,7 @@ describe("Constructor", () => {
     fireEvent.click(ship, at);
     const fits = Math.trunc((spot!.m.weightCapacity ?? 0) / Math.trunc(twice.weight));
     expect(parts().find((p) => p.mount)!.load).toBe(Math.min(2, fits));
-    expect(screen.getByText(`${twice.name} x${Math.min(2, fits)}`, { selector: ".constructor__view li" })).toBeTruthy();
+    expect(screen.getByText(`${twice.name} x${Math.min(2, fits)}`, { selector: ".constructor__loadouts button" })).toBeTruthy();
   });
   describe("Import and Export", () => {
     // Export hands a Blob to an <a download>: catch it instead of downloading

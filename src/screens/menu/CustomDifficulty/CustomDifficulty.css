@@ -70,7 +70,11 @@
   color: #ffe08a;
   font-size: 10px;
 }
-.custom-difficulty__races button:hover {
+.custom-difficulty__races [role="tab"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.custom-difficulty__races button:enabled:hover {
   border-color: #7dff7d;
 }
 .custom-difficulty__races [aria-selected="true"] {
@@ -175,12 +179,39 @@
 .custom-difficulty__designs .is-editable:hover .ag-cell {
   color: #fff;
 }
-.custom-difficulty__designs .is-edited [col-id="name"] {
-  color: #ffe9a0;
-}
 .custom-difficulty__editor {
   position: fixed;
   inset: 0;
   z-index: 7;
   background: #000;
+}
+.custom-difficulty__designs .is-edited .ag-cell {
+  background: rgba(184, 139, 37, 0.26);
+  color: #ffe9a0;
+}
+.custom-difficulty__designs button {
+  margin-right: 6px;
+}
+.custom-difficulty__add-design {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+.custom-difficulty__add-design select,
+.custom-difficulty__add-design button {
+  background: #082522;
+  border: 1px solid #43877f;
+  border-radius: 4px;
+  color: #e1efef;
+  font: inherit;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.custom-difficulty__add-design select {
+  margin-left: 8px;
+}
+.custom-difficulty__add-design button {
+  color: #7dff7d;
 }

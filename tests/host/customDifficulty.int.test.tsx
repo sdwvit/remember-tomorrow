@@ -22,6 +22,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
 import { BODY_TYPE_NAMES, WIDTH_OF_TYPE } from "../../src/game/ships/hulls";
+import { RACES } from "../../src/game/engine/races";
 import { createHost } from "../../src/host/host";
 import { MainMenu } from "../../src/screens/menu/MainMenu/MainMenu";
 import { game, useGame } from "../../src/app/state/store";
@@ -48,7 +49,16 @@ beforeEach(async () => {
 
 it("Shift+click on a difficulty opens the form; a changed AI knob reaches the engine, the unchanged ones and the win rule keep their defaults", async () => {
   const h = createHost({ fetchScenario: async () => bytes });
-  vi.spyOn(game, "previewAiSetup").mockImplementation((a) => h.previewAiSetup(a));
+  vi.spyOn(game, "previewAiSetup").mockImplementation(async (a) => {
+    const preview = await h.previewAiSetup(a);
+    // Exercise a preview-only race followed by one with no designs at all.
+    return {
+      ...preview,
+      presentRaces: [RACES[0].name, RACES[2].name],
+      designs: preview.designs.filter((d) => d.race !== RACES[0].name && d.race !== RACES[2].name),
+      laterDesigns: (race, mode) => race === RACES[2].name ? [] : preview.laterDesigns(race, mode),
+    };
+  });
   const start = vi.spyOn(game, "newGame").mockImplementation((a) => {
     void h.newGame(a);
   });
@@ -69,7 +79,10 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   expect(technology.checked).toBe(true);
   await user.click(technology);
   const ui = within(dialog);
-  const [main, first, second] = ui.getAllByRole("tab");
+  const [main, first, disabled, second] = ui.getAllByRole("tab");
+  expect((disabled as HTMLButtonElement).disabled).toBe(true);
+  await user.click(disabled);
+  expect(main.getAttribute("aria-selected")).toBe("true");
   expect(main.textContent).toBe("Main");
   expect(first.querySelector("img")?.width).toBe(32);
   const multiplier = () => ui.getByLabelText("Stockpile spending threshold") as HTMLInputElement;
@@ -77,23 +90,32 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   await user.click(first);
   expect(multiplier().value).toBe("7");
   const range = await ui.findByText("Range");
-  await user.click(range);
-  await waitFor(() => expect(range.closest('[role="columnheader"]')?.getAttribute("aria-sort")).toBe("ascending"));
-  const classHeader = ui.getByText("Class");
+  const classHeader = ui.getByText("Class", { selector: ".ag-header-cell-text" });
   const firstWidth = () => {
     const name = dialog.querySelector('[row-index="0"] [col-id="hull"]')?.textContent;
     return WIDTH_OF_TYPE[BODY_TYPE_NAMES.findIndex((n) => n === name)];
   };
-  await user.click(classHeader);
+  await waitFor(() => expect(classHeader.closest('[role="columnheader"]')?.getAttribute("aria-sort")).toBe("ascending"));
   await waitFor(() => expect(firstWidth()).toBeDefined());
   const smallest = firstWidth();
   await user.click(classHeader);
   await waitFor(() => expect(firstWidth()).toBeGreaterThan(smallest));
   await user.click(range);
+  await waitFor(() => expect(range.closest('[role="columnheader"]')?.getAttribute("aria-sort")).toBe("ascending"));
   expect(ui.getByText("Armor")).toBeTruthy();
   expect(ui.getByText("Shields")).toBeTruthy();
-  const add = await ui.findAllByTitle("Add design");
-  await user.click(add[0]);
+  await user.click(dialog.querySelector('[row-index="0"] [col-id="name"]')!);
+  await user.click(ui.getByText("Save variant"));
+  const reset = await ui.findByRole("button", { name: "Reset Test variant" });
+  expect(reset.closest(".is-edited")).toBeTruthy();
+  await user.click(reset);
+  await waitFor(() => expect(ui.queryByText("Test variant")).toBeNull());
+  const selector = ui.getByRole("combobox", { name: "Class" }) as HTMLSelectElement;
+  const classes = Array.from(selector.options, (option) => option.text);
+  expect(classes).toContain("Combat Satellite");
+  expect(classes.indexOf("Combat Satellite")).toBeLessThan(classes.indexOf("Corvette"));
+  await user.selectOptions(selector, selector.options[0]);
+  await user.click(ui.getByRole("button", { name: "Add design" }));
   await user.click(ui.getByText("Save variant"));
   await user.click(await ui.findByRole("button", { name: "Remove design Test variant" }));
   expect(ui.queryByText("Test variant")).toBeNull();
@@ -101,6 +123,8 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   fireEvent.change(pay, { target: { value: "9" } });
   expect(pay.value).toBe("9");
   await user.click(second);
+  expect(await ui.findByText("No ship designs are available for this race in this scenario.")).toBeTruthy();
+  expect((ui.getByRole("button", { name: "Add design" }) as HTMLButtonElement).disabled).toBe(true);
   expect(multiplier().value).toBe("7");
   const shortages = ui.getByLabelText("Cover material shortages");
   expect(shortages.closest("label")?.title).toContain("gets the missing 4 for free");
@@ -111,6 +135,7 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   await user.click(first);
   expect(multiplier().value).toBe("9");
   await user.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(second);
   expect(multiplier().value).toBe("3");
   await user.click(within(dialog).getByText("New game"));
   expect(start).not.toHaveBeenCalled(); // the menu asks for the save slot first

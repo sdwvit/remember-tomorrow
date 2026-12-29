@@ -20,6 +20,7 @@ import type { AiSkill } from "./types";
 
 export type AiSetupPreview = {
   params: typeof AI_TUNING_PARAMS;
+  presentRaces: readonly string[];
   tuning: Record<string, AiTuningValues>; // every race with the default of the chosen difficulty
   laterDesigns: (race: string, mode: number) => RaceDesignRow[];
   designs: RaceDesignRow[]; // the table slots the races would fill first (designs are created lazily in a game; these come from a throwaway engine, so a live game may pick other hulls where the native picks at random)
@@ -64,7 +65,7 @@ function laterDesigns(context: DesignContext, race: number, mode: number, midTec
           }
           const record = createDesign(env, type, args.traits, size, race, sum);
           if (record) {
-            rows.push({ ...designRow(toShipDesign(record), RACES[race].name, type, sub), stage });
+            rows.push(designRow(toShipDesign(record), RACES[race].name, type, sub, stage));
           }
         }
       }
@@ -128,6 +129,7 @@ export const previewAiSetup = (
       }
       return rows;
     },
+    presentRaces: RACES.filter((r) => g.races[r.slot].present).map((r) => r.name),
     params: AI_TUNING_PARAMS,
     tuning: defaultAiTuning(opts.aiSkill ?? 1),
     designs: raceDesignRows(g),

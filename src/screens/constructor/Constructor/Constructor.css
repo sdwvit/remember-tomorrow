@@ -469,8 +469,21 @@
   font-size: calc(var(--f) * 15);
   line-height: 1.4;
   text-shadow: 0 1px 3px #000, 0 0 4px #000;
-  pointer-events: none;
   user-select: none;
+}
+.constructor__loadouts button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  text-shadow: inherit;
+}
+.constructor__loadouts button:hover,
+.constructor__loadouts button:focus-visible {
+  text-decoration: underline;
 }
 .constructor__zoom {
   position: absolute;
@@ -542,4 +555,23 @@
 .constructor__slot.is-pair > .constructor__btn {
   height: auto; /* stretched over its grid row, not the 32 px of a single plate */
   min-height: 0;
+}
+
+.constructor__alignment {
+  position: absolute;
+  top: calc(var(--u) * 8);
+  left: calc(var(--u) * 8);
+  max-width: calc(100% - var(--u) * 68);
+  z-index: 2;
+  padding: 6px 10px;
+  background: #111b21eb;
+  color: #cfe3ea;
+  font-size: calc(var(--f) * 14);
+  line-height: 1.5;
+}
+.constructor__alignment button,
+.constructor__zoom button[aria-pressed="true"] {
+  background: #294858;
+  border: 1px solid #87cbdc;
+  color: #fff;
 }

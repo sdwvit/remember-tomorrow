@@ -7,6 +7,7 @@ import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { GameClock } from "../../../components/GameClock/GameClock";
 import { game, useGame } from "../../../app/state/store";
+import { adjustedHulls, useAlignment } from "./alignment";
 import { BODY_TYPE_NAMES } from "../../../game/ships/hulls";
 import { HANGAR_DIVISOR } from "../../../game/engine/ai/model";
 import weaponDps from "../../../game/engine/battle/weaponDps.json";
@@ -193,6 +194,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   const [selection, setSelection] = useState<string[]>([]); // first entry anchors Shift-click ranges
   const listSel = selection[0];
   const [factOn, setFactOn] = useState<number>(); // the selected line of the prototype facts
+  const lastMount = useRef(new Map<string, PlacedItem>());
   const [deck, setDeck] = useState(0);
   const [cells, setCells] = useState<CellInfo>();
   const [zoom, setZoom] = useState({ s: 0, x: 0, y: 0 }); // the hull view: whole device pixels per native pixel (0 = the fitted size) and the pan offset (px) from the centred position
@@ -277,6 +279,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
 
   const hull = useMemo(() => data?.hulls.find((h) => h.id === draft?.bodyId), [data, draft?.bodyId]);
   const layer = Math.min(deck, (hull?.layers ?? 1) - 1);
+  const { active: aligning, setEnabled: setAligning, edits, stored: alignmentStored, x: artX, y: artY, width: artW, height: artH } = useAlignment(hull, layer, CELL);
   const picked = draft && pick !== undefined ? placeableItems(draft.bodyId, available).find((e) => e.tech === pick) : undefined;
   const placementAt = useCallback((x: number, y: number) => {
     if (!draft || !picked || picked.class === 4) {
@@ -458,11 +461,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       }
     };
     if (hullImg) {
-      g.drawImage(hullImg, 0, 0, cw * CELL, ch * CELL);
+      g.drawImage(hullImg, artX, artY, artW, artH);
     }
     // cells under a fitted module take --cell-occupied-tint and --cell-occupied-grid instead of their type's colours (engine cells use --cell-engine-occupied-tint for the tint)
     const taken = new Set<string>();
-    for (const it of draft?.layers[layer] ?? []) {
+    for (const it of aligning ? [] : draft?.layers[layer] ?? []) {
       const ei = engineItem(it);
       const size = ei && footprint(ei, it.rot);
       if (size && ei.class !== 4) {
@@ -481,7 +484,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         : colour(CELL_KIND[Math.min(v, 3)] === "engine" ? "--cell-engine-occupied-tint" : "--cell-occupied-tint");
       g.fillRect(x * CELL, y * CELL, CELL, CELL);
     });
-    if (grid) {
+    if (grid || aligning) {
       g.lineWidth = 1 / res;
       // only the corners of each cell: a short tick along both edges at each of the four corners, in the colour of the cell's type
       const tick = cornerLen("--cell-corner-size");
@@ -498,7 +501,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         g.stroke();
       }
     }
-    if (!draft || !data) {
+    if (aligning || !draft || !data) {
       return;
     }
     // the fitted modules: sprites enlarge in whole pixels, so no smoothing
@@ -617,7 +620,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       g.fillRect(gx, gy, gw, gh);
       g.strokeRect(gx + 1 / res, gy + 1 / res, gw - 2 / res, gh - 2 / res);
     }
-  }, [cells, layer, grid, hull, hullImg, res, draft, data, hover, picked, preview, rotOn, spriteTick, tempTick]);
+  }, [aligning, artX, artY, artW, artH, cells, layer, grid, hull, hullImg, res, draft, data, hover, picked, preview, rotOn, spriteTick, tempTick]);
 
   const reload = (d: Draft) => {
     setDraft({ ...structuredClone(d), layers: d.layers.map(loaded) });
@@ -918,13 +921,17 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         data.equip.find((e) => e.tech === prev));
   const dps = prevItem && simulatedDps[prevItem.tech]?.[prevItem.forClass];
   const dpsValues = [...new Set(dps?.slice(0, 2).map((value) => Number(value.toFixed(2))))];
-  const weaponCounts = new Map<string, number>();
+  const loadoutRows = new Map<string, { deck: number; count: number; mounts: PlacedItem[] }>();
   for (const [index, deck] of draft.layers.entries()) {
-    for (const { turret } of deck) {
+    for (const mount of deck) {
+      const { turret } = mount;
       if (turret && turret.count > 0) {
         const name = t(engineItem(turret.weapon)?.name ?? turret.weapon.tech);
         const label = hull.layers > 1 ? `${t("Deck")} ${index + 1} · ${name}` : name;
-        weaponCounts.set(label, (weaponCounts.get(label) ?? 0) + turret.count);
+        const row = loadoutRows.get(label) ?? { deck: index, count: 0, mounts: [] as PlacedItem[] };
+        row.count += turret.count;
+        row.mounts.push(mount);
+        loadoutRows.set(label, row);
       }
     }
   }
@@ -1234,14 +1241,15 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     }
   };
   // Export: the open design as a JSON file (designFile.ts)
-  const exportDesign = () => {
-    const url = URL.createObjectURL(new Blob([designToFile(draft)], { type: "application/json" }));
+  const downloadJson = (filename: string, content: string) => {
+    const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = designFileName(draft);
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   };
+  const exportDesign = () => downloadJson(designFileName(draft), designToFile(draft));
   // Import: a design file's modules are added to the open design when it has the same hull (its armour replaces the open one); a design of another hull
   // opens as a new, unsaved design. A wrong file, a layout the hull refuses or a module over one already placed is reported in the status line and nothing
   // changes; modules of techs not researched yet (in this game) are left out, and the status line says how many.
@@ -1316,6 +1324,20 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   };
   const W = (cells?.w ?? hull.gridW) * CELL,
     H = (cells?.h ?? hull.gridH) * CELL;
+  const focusMount = (label: string, deck: number, mounts: PlacedItem[]) => {
+    const previous = lastMount.current.get(label);
+    const next = previous ? mounts.indexOf(previous) + 1 : 0;
+    const mount = mounts[next % mounts.length];
+    lastMount.current.set(label, mount);
+    const item = engineItem(mount);
+    const [w, h] = item ? footprint(item, mount.rot) : [1, 1];
+    setDeck(deck);
+    setZoom({
+      s: zoom.s,
+      x: ((W / 2 - (mount.x + w / 2) * CELL) * S) / dpr,
+      y: ((H / 2 - (mount.y + h / 2) * CELL) * S) / dpr,
+    });
+  };
   const statusText = verdict && !verdict.ok ? t(FAIL_LABEL[verdict.reason]) : "";
   // The prototype's facts in the shipyard list, as the native game shows them. Construction months (native 00431620): the design's capacity over what the queued items of each own planet produce per tick,
   // first = the planet selected on the economy screen; second = the own planet with the most queued production (the fastest). A planet with nothing queued counts as one production point.
@@ -1550,10 +1572,24 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           onPointerDown={onPanStart}
           onAuxClick={(e) => e.preventDefault()}
         >
-          {weaponCounts.size > 0 && (
+          {aligning && (
+            <div className="constructor__alignment">
+              <strong>{hullPic}</strong> · x {artX}, y {artY} · {artW} × {artH} px
+              <div>Arrows move · Shift + arrows resize · R resets deck</div>
+              <button onClick={() => downloadJson("hulls.json", JSON.stringify(adjustedHulls(data.hulls, edits), null, 2) + "\n")}>
+                Export hulls.json
+              </button>
+              {alignmentStored ? " Saved locally" : " Storage unavailable — export before leaving"}
+            </div>
+          )}
+          {!aligning && loadoutRows.size > 0 && (
             <ul className="constructor__loadouts">
-              {Array.from(weaponCounts, ([name, count]) => (
-                <li key={name}>{name} x{count}</li>
+              {Array.from(loadoutRows, ([name, { deck, count, mounts }]) => (
+                <li key={name}>
+                  <button type="button" onClick={() => focusMount(name, deck, mounts)}>
+                    {name} x{count}
+                  </button>
+                </li>
               ))}
             </ul>
           )}
@@ -1566,9 +1602,14 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             </button>
           </div>
           <div className="constructor__zoom constructor__rotate">
-            <button aria-label={t("Rotate module")} title={t("Rotate module")} disabled={!canRotate} onClick={rotate}>
+            <button aria-label={t("Rotate module")} title={t("Rotate module")} disabled={aligning || !canRotate} onClick={rotate}>
               ↻
             </button>
+            {import.meta.env.DEV && (
+              <button aria-label="Align hull artwork" title="Align hull artwork" aria-pressed={aligning} onClick={() => setAligning(!aligning)}>
+                ⊹
+              </button>
+            )}
           </div>
           <div
             ref={shipRef}
@@ -1579,6 +1620,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                 "--ch": H / CELL,
                 transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${S / (dpr * base)})`,
                 cursor,
+                pointerEvents: aligning ? "none" : undefined,
               } as React.CSSProperties
             }
             onClick={shipClick}
