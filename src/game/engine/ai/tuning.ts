@@ -68,7 +68,7 @@ export const AI_TUNING_PARAMS: readonly AiTuningParam[] = [
   {
     key: "researchRate",
     label: "Research rate, %",
-    help: "100% gives normal research speed. At 125%, the same scientists earn 25% more research points.",
+    help: "Only AI opponents use this setting. Your research rate stays at 100%. At 125%, AI scientists earn 25% more research points than at 100%.",
     min: 25,
     max: 400,
     step: 5,

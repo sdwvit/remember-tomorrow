@@ -1,0 +1,30 @@
+.starmap__menu,
+.menu__context-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 130px;
+  background: #000d;
+  border: 1px solid #3a6a3a;
+  padding: 2px;
+}
+.starmap__menu-item:disabled,
+.menu__context-menu button:disabled {
+  opacity: 0.45;
+}
+.starmap__menu-item,
+.menu__context-menu button {
+  font:
+    14px PTN77F,
+    sans-serif;
+  color: #7dff7d;
+  background: none;
+  border: 0;
+  text-align: left;
+  padding: 4px 8px;
+  cursor: default;
+}
+.starmap__menu-item:hover,
+.menu__context-menu button:enabled:is(:hover, :focus-visible) {
+  background: #1c3a1c;
+  color: #fff;
+}

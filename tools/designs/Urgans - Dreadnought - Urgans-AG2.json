@@ -1,0 +1,471 @@
+{
+  "format": "remember-tomorrow-design",
+  "version": 1,
+  "name": "Urgans-AG2",
+  "bodyId": 136,
+  "layers": [
+    [
+      {
+        "x": 5,
+        "y": 34,
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWANT1",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 4,
+        "y": 59,
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWANT1",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 49,
+        "y": 37,
+        "tech": "SCTWR4",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWANT1",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 15,
+        "y": 87,
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCLION",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 42,
+        "y": 87,
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCLION",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 13,
+        "y": 11,
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWGRV",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 29,
+        "y": 26,
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCLION",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "tech": "SCABURA",
+        "forClass": 3
+      }
+    ],
+    [
+      {
+        "x": 13,
+        "y": 8,
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCLION",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 13,
+        "y": 12,
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCLION",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 13,
+        "y": 16,
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCLION",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 13,
+        "y": 20,
+        "tech": "SCTWR2",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCLION",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 3,
+        "y": 32,
+        "tech": "SCTWR3",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWAZA",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 3,
+        "y": 41,
+        "tech": "SCTWR3",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWAZA",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 33,
+        "y": 95,
+        "tech": "SCDRAM",
+        "forClass": 3
+      },
+      {
+        "x": 28,
+        "y": 95,
+        "tech": "SCDRAM",
+        "forClass": 3
+      },
+      {
+        "x": 23,
+        "y": 95,
+        "tech": "SCDRAM",
+        "forClass": 3
+      },
+      {
+        "x": 17,
+        "y": 95,
+        "tech": "SCDRQA",
+        "forClass": 3
+      },
+      {
+        "x": 44,
+        "y": 23,
+        "tech": "SCCL4",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 49,
+        "y": 74,
+        "tech": "SCCL4",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 3,
+        "y": 37,
+        "tech": "SCCL4",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 4,
+        "y": 28,
+        "tech": "SCCL4",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 21,
+        "y": 80,
+        "tech": "SCGNG2",
+        "forClass": 3
+      }
+    ],
+    [
+      {
+        "x": 21,
+        "y": 92,
+        "tech": "SCDRAM",
+        "forClass": 3
+      },
+      {
+        "x": 26,
+        "y": 94,
+        "tech": "SCDRAM",
+        "forClass": 3
+      },
+      {
+        "x": 31,
+        "y": 93,
+        "tech": "SCDRAM",
+        "forClass": 3
+      },
+      {
+        "x": 36,
+        "y": 92,
+        "tech": "SCDRQA",
+        "forClass": 3
+      },
+      {
+        "x": 45,
+        "y": 62,
+        "tech": "SCSHAG1",
+        "forClass": 3
+      },
+      {
+        "x": 45,
+        "y": 53,
+        "tech": "SCSHAG2",
+        "forClass": 3
+      },
+      {
+        "x": 44,
+        "y": 44,
+        "tech": "SCSHAG2",
+        "forClass": 3
+      },
+      {
+        "x": 4,
+        "y": 35,
+        "tech": "SCGNAGR3",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 4,
+        "y": 50,
+        "tech": "SCGNAGR3",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 23,
+        "y": 77,
+        "tech": "SCGNG2",
+        "forClass": 3
+      },
+      {
+        "x": 44,
+        "y": 38,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 50,
+        "y": 38,
+        "tech": "SCGNAM",
+        "forClass": 3
+      },
+      {
+        "x": 44,
+        "y": 32,
+        "tech": "SCGNAM",
+        "forClass": 3
+      }
+    ],
+    [
+      {
+        "x": 6,
+        "y": 44,
+        "tech": "SCTWR3",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWAZA",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 6,
+        "y": 60,
+        "tech": "SCTWR3",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWAZA",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 5,
+        "y": 73,
+        "tech": "SCTWR3",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWAZA",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 54,
+        "y": 65,
+        "tech": "SCTWR3",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWAZA",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 52,
+        "y": 53,
+        "tech": "SCTWR3",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWAZA",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 54,
+        "y": 41,
+        "tech": "SCTWR3",
+        "forClass": 3,
+        "turret": {
+          "weapon": {
+            "tech": "SCWAZA",
+            "forClass": 3
+          },
+          "count": 1
+        }
+      },
+      {
+        "x": 20,
+        "y": 89,
+        "tech": "SCDRQA",
+        "forClass": 3
+      },
+      {
+        "x": 27,
+        "y": 93,
+        "tech": "SCDRQA",
+        "forClass": 3
+      },
+      {
+        "x": 35,
+        "y": 89,
+        "tech": "SCDRQA",
+        "forClass": 3
+      },
+      {
+        "x": 27,
+        "y": 89,
+        "tech": "SCDRQA",
+        "forClass": 3
+      },
+      {
+        "x": 23,
+        "y": 74,
+        "tech": "SCGNG2",
+        "forClass": 3
+      },
+      {
+        "x": 8,
+        "y": 27,
+        "tech": "SCSCAN2",
+        "forClass": 3
+      },
+      {
+        "x": 19,
+        "y": 70,
+        "tech": "SCCL4",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 25,
+        "y": 70,
+        "tech": "SCCL4",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 31,
+        "y": 70,
+        "tech": "SCCL4",
+        "forClass": 3,
+        "rot": true
+      },
+      {
+        "x": 37,
+        "y": 70,
+        "tech": "SCCL4",
+        "forClass": 3,
+        "rot": true
+      }
+    ]
+  ]
+}

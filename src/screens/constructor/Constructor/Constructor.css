@@ -570,6 +570,7 @@
   font-size: calc(var(--f) * 14);
   line-height: 1.5;
 }
+.constructor__paint select,
 .constructor__alignment button,
 .constructor__zoom button[aria-pressed="true"] {
   background: #294858;
@@ -577,6 +578,7 @@
   color: #fff;
 }
 
+.constructor__paint select,
 .constructor__paint button {
   margin: 3px 4px 3px 0;
   padding: 4px 7px;

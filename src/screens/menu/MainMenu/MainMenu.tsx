@@ -1,3 +1,4 @@
+import { ContextMenu } from "./ContextMenu";
 import { useEffect, useState } from "react";
 import { preload } from "react-dom";
 import { Row } from "../../../components/Row/Row";
@@ -113,8 +114,9 @@ export function MainMenu() {
   };
   const setRace = (race: string) => update({ race });
   const setLevel = (level: string) => update({ level });
-  const openCustom = (level: string) => {
-    if (canStart(scenario)) update({ level, custom: true });
+  const [difficultyMenu, setDifficultyMenu] = useState<{ level: string; x: number; y: number } | null>(null);
+  const showDifficultyMenu = (level: string) => (event: React.MouseEvent) => {
+    if (canStart(scenario)) setDifficultyMenu({ level, x: event.clientX, y: event.clientY });
   };
   // in a game the menu shows that game: its scenario, race and level selected, nothing else pickable (Terminate game first)
   const running = useGame((g) => g.running);
@@ -158,6 +160,19 @@ export function MainMenu() {
     <Frame grow={1} pad={20}>
       <Settings />
       {slotsMode === "load" && slotMenu && <SlotMenu position={slotMenu} close={() => setSlotMenu(null)} />}
+      {difficultyMenu && !modal && !live && (
+        <ContextMenu x={difficultyMenu.x} y={difficultyMenu.y} close={() => setDifficultyMenu(null)}>
+          <button
+            role="menuitem"
+            onClick={() => {
+              setDifficultyMenu(null);
+              update({ level: difficultyMenu.level, custom: true });
+            }}
+          >
+            {t("Custom difficulty")}
+          </button>
+        </ContextMenu>
+      )}
       {selection.custom && scenario !== null && !live && (
         <CustomDifficulty
           start={{ scenario: scenarios[scenario].file, race, level }}
@@ -345,7 +360,7 @@ export function MainMenu() {
             h={160}
             selected={shownLevel === "EASY"}
             onPress={() => setLevel("EASY")}
-            onShiftPress={() => openCustom("EASY")}
+            onContextMenu={showDifficultyMenu("EASY")}
           />
           <LevelButton
             pic="NORM"
@@ -358,7 +373,7 @@ export function MainMenu() {
             h={160}
             selected={shownLevel === "NORM"}
             onPress={() => setLevel("NORM")}
-            onShiftPress={() => openCustom("NORM")}
+            onContextMenu={showDifficultyMenu("NORM")}
           />
           <LevelButton
             pic="HARD"
@@ -371,7 +386,7 @@ export function MainMenu() {
             h={160}
             selected={shownLevel === "HARD"}
             onPress={() => setLevel("HARD")}
-            onShiftPress={() => openCustom("HARD")}
+            onContextMenu={showDifficultyMenu("HARD")}
           />
         </Row>
       </Col>

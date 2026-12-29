@@ -455,9 +455,13 @@ it("restores menu choices and custom difficulty when scenarios arrive after relo
   const user = setup();
   await user.click(screen.getByText("Split 2"));
   await user.click(raceButton("VAGAL"));
-  await user.keyboard("{Shift>}");
-  await user.click(document.querySelector('img[src*="levels/HARD"]')!);
-  await user.keyboard("{/Shift}");
+  await user.pointer({
+    target: document.querySelector('img[src*="levels/HARD"]')!,
+    keys: "[MouseRight]",
+  });
+  expect(screen.queryByRole("dialog", { name: "Custom difficulty" })).toBeNull();
+  await user.click(screen.getByRole("menuitem", { name: "Custom difficulty" }));
+  expect(screen.queryByRole("menu")).toBeNull();
   expect(Object.fromEntries(new URLSearchParams(location.search))).toEqual({
     other: "keep",
     scenario: "Split2",

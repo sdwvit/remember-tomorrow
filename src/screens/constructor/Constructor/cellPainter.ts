@@ -7,6 +7,16 @@ type Changes = Record<number, number>;
 type Patch = { file: string; layer: number; changes: Changes };
 type Stroke = { mask: Uint8Array; pointer: number; last: Point; value: number; before: Changes; patch: Patch };
 
+export function brushRows(cx: number, cy: number, size: number, w: number, h: number) {
+  const radius = (size - 1) / 2;
+  const rows = [];
+  for (let y = Math.max(0, cy - radius); y <= Math.min(h - 1, cy + radius); y++) {
+    const span = Math.floor(Math.sqrt(radius ** 2 - (y - cy) ** 2));
+    rows.push({ y, left: Math.max(0, cx - span), right: Math.min(w, cx + span + 1) });
+  }
+  return rows;
+}
+
 // Serialize strokes across deck changes. Retain failed writes in order for Retry.
 const queue: Patch[] = [];
 const listeners = new Set<() => void>();
@@ -52,6 +62,7 @@ export function useCellPainter(
   setCells: (cells: CellInfo) => void,
 ) {
   const [brush, setBrush] = useState(1);
+  const [brushSize, setBrushSize] = useState(1);
   const stroke = useRef<Stroke | undefined>(undefined);
   const [history, setHistory] = useState<Patch[]>([]);
   const state = useSyncExternalStore(subscribe, () => status);
@@ -104,12 +115,18 @@ export function useCellPainter(
     const next = s.mask.slice();
     let changed = false;
     for (let i = 1; i <= steps; i++) {
-      const index = Math.round(s.last.y + (dy * i) / steps) * w + Math.round(s.last.x + (dx * i) / steps);
-      if (next[index] !== s.value) {
-        changed = true;
-        s.before[index] ??= next[index];
-        s.patch.changes[index] = s.value;
-        next[index] = s.value;
+      const cx = Math.round(s.last.x + (dx * i) / steps);
+      const cy = Math.round(s.last.y + (dy * i) / steps);
+      for (const { y, left, right } of brushRows(cx, cy, brushSize, w, h)) {
+        for (let x = left; x < right; x++) {
+          const index = y * w + x;
+          if (next[index] !== s.value) {
+            changed = true;
+            s.before[index] ??= next[index];
+            s.patch.changes[index] = s.value;
+            next[index] = s.value;
+          }
+        }
       }
     }
     s.last = point;
@@ -135,6 +152,8 @@ export function useCellPainter(
   return {
     brush,
     setBrush,
+    brushSize,
+    setBrushSize,
     paint,
     finish,
     undo,

@@ -1,3 +1,5 @@
+@import "../../../components/ContextMenu.css";
+
 /* Star map screen. Dynamic values arrive as custom properties (--px, --py, --d, --c, --x ...). */
 
 /* nine-slice skins: border-image slice = top right bottom left, insets from rtui/skins_starmap.ui */
@@ -167,12 +169,6 @@
   z-index: 1000; /* over every star, fleet and name */
   left: var(--mx);
   top: var(--my);
-  display: flex;
-  flex-direction: column;
-  min-width: 130px;
-  background: #000d;
-  border: 1px solid #3a6a3a;
-  padding: 2px;
 }
 .starmap__menu-sub {
   position: relative;
@@ -194,24 +190,6 @@
   flex: none;
 }
 .starmap__menu-row--on {
-  background: #1c3a1c;
-  color: #fff;
-}
-.starmap__menu-item:disabled {
-  opacity: 0.45;
-}
-.starmap__menu-item {
-  font:
-    14px PTN77F,
-    sans-serif;
-  color: #7dff7d;
-  background: none;
-  border: 0;
-  text-align: left;
-  padding: 4px 8px;
-  cursor: default;
-}
-.starmap__menu-item:hover {
   background: #1c3a1c;
   color: #fff;
 }

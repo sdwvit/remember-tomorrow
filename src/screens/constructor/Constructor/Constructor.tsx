@@ -7,7 +7,7 @@ import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { GameClock } from "../../../components/GameClock/GameClock";
 import { game, useGame } from "../../../app/state/store";
-import { useCellPainter } from "./cellPainter";
+import { brushRows, useCellPainter } from "./cellPainter";
 import { hullEditorEnabled, useAlignment } from "./alignment";
 import { BODY_TYPE_NAMES } from "../../../game/ships/hulls";
 import { HANGAR_DIVISOR } from "../../../game/engine/ai/model";
@@ -488,6 +488,26 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         g.fillStyle = cellColour(v, "grid") + "88";
         g.fillRect(x * CELL + 0.5, y * CELL + 0.5, CELL - 1, CELL - 1);
       });
+      if (hover && m && hover.x >= 0 && hover.x < cw && hover.y >= 0 && hover.y < ch) {
+        const rows = brushRows(hover.x, hover.y, painter.brushSize, cw, ch);
+        g.beginPath();
+        g.moveTo(rows[0].left * CELL, rows[0].y * CELL);
+        for (const { right, y } of rows) {
+          g.lineTo(right * CELL, y * CELL);
+          g.lineTo(right * CELL, (y + 1) * CELL);
+        }
+        for (const { left, y } of rows.reverse()) {
+          g.lineTo(left * CELL, (y + 1) * CELL);
+          g.lineTo(left * CELL, y * CELL);
+        }
+        g.closePath();
+        g.strokeStyle = "#000";
+        g.lineWidth = 3 / res;
+        g.stroke();
+        g.strokeStyle = "#fff";
+        g.lineWidth = 1.5 / res;
+        g.stroke();
+      }
       return;
     }
     // cells under a fitted module take --cell-occupied-tint and --cell-occupied-grid instead of their type's colours (engine cells use --cell-engine-occupied-tint for the tint)
@@ -647,7 +667,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       g.fillRect(gx, gy, gw, gh);
       g.strokeRect(gx + 1 / res, gy + 1 / res, gw - 2 / res, gh - 2 / res);
     }
-  }, [editingHull, artX, artY, artW, artH, canvasW, canvasH, cells, layer, grid, hull, hullImg, res, draft, data, hover, picked, preview, rotOn, spriteTick, tempTick]);
+  }, [editingHull, painter.brushSize, artX, artY, artW, artH, canvasW, canvasH, cells, layer, grid, hull, hullImg, res, draft, data, hover, picked, preview, rotOn, spriteTick, tempTick]);
 
   const reload = (d: Draft) => {
     setDraft({ ...structuredClone(d), layers: d.layers.map(loaded) });
@@ -1087,6 +1107,11 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       x: Math.floor((e.clientX - r.left) / sc / CELL),
       y: Math.floor((e.clientY - r.top) / sc / CELL),
     };
+  };
+  const paintAtPointer = (e: React.PointerEvent) => {
+    const point = cellAt(e);
+    setHover(point);
+    painter.paint(e, point);
   };
   const setLayer = (items: PlacedItem[]) =>
     setDraft({
@@ -1607,6 +1632,14 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                   <button key={name} aria-pressed={painter.brush === value} onClick={() => painter.setBrush(value)}
                     style={{color: ["#fff", "#78ff69", "#63d9ff", "#ff6363"][value]}}>{name}</button>
                 ))}
+                <label>
+                  Brush size{" "}
+                  <select value={painter.brushSize} onChange={(e) => painter.setBrushSize(Number(e.target.value))}>
+                    {[1, 3, 5, 7, 9, 11, 13, 15].map((size) => (
+                      <option key={size} value={size}>{size} px</option>
+                    ))}
+                  </select>
+                </label>
                 <button disabled={!painter.canUndo} onClick={painter.undo}>Undo</button>
               </div>
               <button onClick={resetArtwork}>Reset artwork (R)</button>
@@ -1664,8 +1697,8 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                 touchAction: editingHull ? "none" : undefined,
               } as React.CSSProperties
             }
-            onPointerDown={editingHull ? (e) => painter.paint(e, cellAt(e)) : undefined}
-            onPointerMove={editingHull ? (e) => painter.paint(e, cellAt(e)) : undefined}
+            onPointerDown={editingHull ? paintAtPointer : undefined}
+            onPointerMove={editingHull ? paintAtPointer : undefined}
             onPointerUp={editingHull ? painter.finish : undefined}
             onLostPointerCapture={editingHull ? painter.finish : undefined}
             onPointerCancel={editingHull ? painter.finish : undefined}
@@ -1673,7 +1706,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
             onAuxClick={editingHull ? undefined : shipPick}
             onContextMenu={editingHull ? (e) => e.preventDefault() : shipMenu}
             onMouseMove={editingHull ? undefined : (e) => setHover(cellAt(e))}
-            onMouseLeave={() => setHover(undefined)}
+            onPointerLeave={() => setHover(undefined)}
           >
             <canvas
               ref={cv}

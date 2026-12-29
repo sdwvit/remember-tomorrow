@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
+import { ContextMenu } from "./ContextMenu";
 import { deleteSlot, loadSlotRecord, parseSlotBackup, restoreSlot } from "../../../app/state/persist";
 import { refreshSlots, useGame } from "../../../app/state/store";
 import { host } from "../../../host/host";
@@ -10,27 +9,6 @@ export type SlotPosition = { n: number; x: number; y: number };
 export function SlotMenu({ position: { n, x, y }, close }: { position: SlotPosition; close: () => void }) {
   const t = useT();
   const empty = useGame((g) => !g.slots[n - 1].date);
-  const menu = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const outside = (e: PointerEvent) => {
-      if (!menu.current?.contains(e.target as Node)) {
-        close();
-      }
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        close();
-      }
-    };
-    window.addEventListener("pointerdown", outside, true);
-    window.addEventListener("keydown", escape, true);
-    return () => {
-      window.removeEventListener("pointerdown", outside, true);
-      window.removeEventListener("keydown", escape, true);
-    };
-  }, [close]);
-
   const canChange = (slot: number) => {
     if (host.activeSlot() !== slot) {
       return true;
@@ -94,16 +72,8 @@ export function SlotMenu({ position: { n, x, y }, close }: { position: SlotPosit
     input.click();
   };
 
-  return createPortal(
-    <div
-      ref={menu}
-      role="menu"
-      className="menu__slot-actions"
-      style={{
-        [x > window.innerWidth / 2 ? "right" : "left"]: Math.min(x, window.innerWidth - x),
-        [y > window.innerHeight / 2 ? "bottom" : "top"]: Math.min(y, window.innerHeight - y),
-      }}
-    >
+  return (
+    <ContextMenu x={x} y={y} close={close}>
       <button role="menuitem" disabled={empty} onClick={() => backup(false)}>
         {t("Backup")}
       </button>
@@ -113,7 +83,6 @@ export function SlotMenu({ position: { n, x, y }, close }: { position: SlotPosit
       <button role="menuitem" onClick={restore}>
         {t("Restore from backup")}
       </button>
-    </div>,
-    document.body,
+    </ContextMenu>
   );
 }

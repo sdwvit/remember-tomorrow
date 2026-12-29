@@ -590,6 +590,14 @@ it("moves artwork and paints, erases and undoes cells in one mode without editin
   fireEvent.pointerUp(ship, { ...point, button: 2 });
   await user.click(screen.getByRole("button", { name: "Undo" }));
   expect(patches.map(p => p.changes)).toEqual([{ 0: 3, 1: 3, 2: 3, 3: 3 }, { 0: 0 }, { 0: 3 }]);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Brush size" }), "3");
+  const width = Number(ship.style.getPropertyValue("--cw"));
+  fireEvent.pointerDown(ship, point);
+  fireEvent.pointerUp(ship, point);
+  expect(patches[3]?.changes).toEqual({ [width]: 3 });
+  fireEvent.pointerDown(ship, { ...point, button: 2 });
+  fireEvent.pointerUp(ship, { ...point, button: 2 });
+  await waitFor(() => expect(patches[4]?.changes).toEqual({ 0: 0, 1: 0, [width]: 0 }));
   await user.click(screen.getByRole("button", { name: "Reset artwork (R)" }));
   expect(position.textContent).toContain("x 0, y 0");
   await waitFor(() => expect(savedArtwork).toBe(true));

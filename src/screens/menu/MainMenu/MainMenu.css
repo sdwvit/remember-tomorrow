@@ -1,3 +1,5 @@
+@import "../../../components/ContextMenu.css";
+
 /* Title menu layout. Sizes of the pictures (race art, save slots, difficulty art) stay props of ArtButton/SlotButton. */
 .menu__body {
   --grow: 1;
@@ -127,28 +129,8 @@
   --min-w: 340px;
 }
 
-.menu__slot-actions {
+.menu__context-menu {
   position: fixed;
   z-index: 1000;
-  display: grid;
-  padding: 4px;
-  background: #101820;
-  border: 1px solid #889da9;
-  box-shadow: 0 4px 16px #000b;
-}
-.menu__slot-actions button {
-  font: inherit;
-  text-align: left;
-  padding: 8px 14px;
-  border: 0;
-  background: transparent;
-  color: #eee;
   white-space: nowrap;
-}
-.menu__slot-actions button:disabled {
-  opacity: 0.4;
-}
-.menu__slot-actions button:enabled:is(:hover, :focus-visible) {
-  background: #334556;
-  color: #ffda87;
 }

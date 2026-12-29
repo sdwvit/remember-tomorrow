@@ -309,7 +309,7 @@ const rememberWeight = (id: string, w: number) => {
 };
 let battleDone: ((result: BattleResult) => void) | null = null; // set by openBattle, run once by endBattle
 export const game = {
-  // The custom-difficulty form's defaults for a scenario (the menu's Shift+click on a difficulty).
+  // The custom-difficulty form's defaults for a scenario (the difficulty context menu).
   previewAiSetup: (a: { scenario: string; race: string; level: string }) => host.previewAiSetup(a),
   // New game in the menu first asks for the save slot the game will occupy (its autosaves go there); pressing a slot starts it.
   chooseNewGameSlot: (a: NewGameArgs) => useGame.setState({ slotsMode: "new", pendingNewGame: a }),

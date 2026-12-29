@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Custom difficulty against the real engine: Shift+click a difficulty, change an AI knob, start, and the override is in the engine state.
+// Custom difficulty against the real engine: choose Custom difficulty from the context menu, change an AI knob, start, and the override is in the engine state.
 import { beforeEach, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -47,7 +47,7 @@ beforeEach(async () => {
   }));
 });
 
-it("Shift+click on a difficulty opens the form; a changed AI knob reaches the engine, the unchanged ones and the win rule keep their defaults", async () => {
+it("Choosing Custom difficulty from the context menu opens the form; a changed AI knob reaches the engine, the unchanged ones and the win rule keep their defaults", async () => {
   const h = createHost({ fetchScenario: async () => bytes });
   vi.spyOn(game, "previewAiSetup").mockImplementation(async (a) => {
     const preview = await h.previewAiSetup(a);
@@ -66,9 +66,10 @@ it("Shift+click on a difficulty opens the form; a changed AI knob reaches the en
   const user = userEvent.setup();
   await user.click(screen.getByText("The King On a Hill"));
   const norm = document.querySelector('img[src*="levels/NORM"]')!;
-  await user.keyboard("{Shift>}");
-  await user.click(norm);
-  await user.keyboard("{/Shift}");
+  await user.pointer({ target: norm, keys: "[MouseRight]" });
+  expect(screen.queryByRole("dialog", { name: "Custom difficulty" })).toBeNull();
+  await user.click(screen.getByRole("menuitem", { name: "Custom difficulty" }));
+  expect(screen.queryByRole("menu")).toBeNull();
   const dialog = await screen.findByRole("dialog", {
     name: "Custom difficulty",
   });

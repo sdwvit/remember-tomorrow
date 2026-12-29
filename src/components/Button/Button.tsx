@@ -6,7 +6,7 @@ export const Button = ({
   onPress,
   ariaLabel,
   ariaPressed,
-  onShiftPress,
+  onContextMenu,
   children,
   disabled,
   ...p
@@ -14,7 +14,7 @@ export const Button = ({
   onPress?: () => void;
   ariaLabel?: string;
   ariaPressed?: boolean;
-  onShiftPress?: () => void; // Shift+click: runs instead of onPress, also when the button is disabled
+  onContextMenu?: React.MouseEventHandler<HTMLDivElement>;
   disabled?: boolean; // greyed by the caller; no press, hover or down state
   children?: ReactNode | ((s: BtnState) => ReactNode);
 }) => {
@@ -39,9 +39,13 @@ export const Button = ({
           }
         }
       }}
-      onClick={(e) =>
-        e.shiftKey && onShiftPress ? onShiftPress() : !disabled && onPress?.()
-      }
+      onClick={() => !disabled && onPress?.()}
+      onContextMenu={(e) => {
+        if (!disabled && onContextMenu) {
+          e.preventDefault();
+          onContextMenu(e);
+        }
+      }}
       onPointerEnter={() => trackPointer && setHover(true)}
       onPointerLeave={() => {
         setHover(false);

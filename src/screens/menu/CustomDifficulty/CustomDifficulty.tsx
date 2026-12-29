@@ -22,7 +22,7 @@ import type { AiSetupPreview } from "../../../game/engine/preview";
 import type { AiTuning } from "../../../game/engine";
 import type { AiTuningKey, AiTuningValues } from "../../../game/engine";
 
-// Custom difficulty (Shift+click on a difficulty in the main menu): the AI parameters of each race and the designs the races start with, edited before the new game.
+// Custom difficulty (from the difficulty context menu): the AI parameters of each race and the designs the races start with, edited before the new game.
 // The values start from the chosen difficulty; only the ones the player changed are sent to the engine (aiTuning), so the rest keep the native defaults.
 const gameplayRules = [
   {

@@ -30,7 +30,7 @@ const slotState = (on: boolean, active: boolean) => {
 // A race: its photo cropped to w x h, dim until hover or selected, an optional label on hover.
 export const ArtButton = ({
   onPress,
-  onShiftPress,
+  onContextMenu,
   selected,
   label,
   w,
@@ -45,7 +45,7 @@ export const ArtButton = ({
   className,
 }: {
   onPress: () => void;
-  onShiftPress?: () => void; // Shift+click: runs instead of onPress
+  onContextMenu?: React.MouseEventHandler<HTMLDivElement>;
   selected?: boolean;
   label?: string | null;
   w?: number;
@@ -63,7 +63,7 @@ export const ArtButton = ({
     className={className}
     disabled={disabled || inert}
     onPress={onPress}
-    onShiftPress={onShiftPress}
+    onContextMenu={onContextMenu}
     w={w}
     grow={grow}
     shrink={of !== undefined}
@@ -152,7 +152,7 @@ export const LevelButton = ({
   inert,
   disabled,
   onPress,
-  onShiftPress,
+  onContextMenu,
 }: {
   pic: string;
   label: string;
@@ -166,12 +166,12 @@ export const LevelButton = ({
   inert?: boolean;
   disabled?: boolean;
   onPress: () => void;
-  onShiftPress?: () => void;
+  onContextMenu?: React.MouseEventHandler<HTMLDivElement>;
 }) => (
   <Button
     disabled={disabled || inert}
     onPress={onPress}
-    onShiftPress={onShiftPress}
+    onContextMenu={onContextMenu}
     w={w}
     shrink
     h={`${(h / of) * 100}%`}
