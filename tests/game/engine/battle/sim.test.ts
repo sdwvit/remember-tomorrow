@@ -56,7 +56,7 @@ const entry = (
   shield = 0,
 ): SideEntry => {
   const combat: DesignCombat = {
-    hullPoints: 300,
+    hullPoints: 40,
     armour: 5,
     shield,
     shieldInterval: 40,
@@ -97,6 +97,23 @@ const fight = (player: SideEntry[], enemy: SideEntry[], now?: () => number, roll
 };
 
 describe("battle sim", () => {
+  it.each([0, 1, 2, 3, 4, 9])("moves small craft at design speed inside firing range (type %i)", (type) => {
+    const craft = entry(6, "Craft", 1000, [laser]);
+    craft.design.sizeIndex = type;
+    const s = fight(
+      [{ ...craft, pos: { x: 200, y: 200 } }],
+      [{ ...entry(2, "Target", 1000, []), pos: { x: 230, y: 200 } }],
+    );
+    const expected = type < 4 ? 4 * s.view().fieldScale! : 0;
+    for (let i = 0; i < 40; i++) {
+      const before = s.view().ships[0].pos;
+      const ship = s.step(1).ships[0];
+      expect(ship.action).toBe("attacking");
+      expect(ship.speed).toBeCloseTo(expected);
+      expect(Math.hypot(ship.pos.x - before.x, ship.pos.y - before.y)).toBeCloseTo(expected);
+    }
+  });
+
   it.each([
     ["Auto blaster", 3],
     ["Antimezon gun", 10],
@@ -245,7 +262,7 @@ describe("battle sim", () => {
     expect(shot?.kind).toBe("rocket");
     s.command({ type: "move", ships: [target.id], to: { x: 100, y: 400 } });
     const second = s.step(1).projectiles[0];
-    const later = s.step(30); // Allow the target to cross a native heading boundary.
+    const later = s.step(90); // Allow the target to cross a native heading boundary.
     expect(later.ships[0].pos.y).toBeGreaterThan(target.pos.y);
     const last = later.projectiles[0];
     expect(second.id).toBe(shot.id);

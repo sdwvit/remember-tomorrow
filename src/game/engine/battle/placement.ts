@@ -10,13 +10,11 @@
 // APPROXIMATION: a box is width x width (the native height +0x18 comes from the sprite); the big-hull pass re-tests the overlap after each throw (the
 // native walks its collision list once, so its first overlapping hull takes every throw); hangar children stay docked in their carrier.
 import { ARENA } from "./ship";
-import { widthOf, type SimShip } from "./sim";
+import { FIRST_LARGE_TYPE, widthOf, type SimShip } from "./sim";
 import type { BattleRng } from "./ship";
 import type { BattleSide, ShipId } from "./types";
 
 const TRIES = 30;
-/** Body type from which a hull is big (the native `< 4` test on the body type: fighters, interceptors, heavy fighters and shuttles are small). */
-export const FIRST_LARGE_TYPE = 4;
 
 type Box = { s: SimShip; x: number; y: number; w: number };
 

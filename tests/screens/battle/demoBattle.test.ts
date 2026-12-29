@@ -2,7 +2,21 @@ import { expect, it } from "vitest";
 import { BATTLE_MS } from "../../../src/game/engine/battle/session";
 import { NATIVE_FPS } from "../../../src/game/engine/battle/sim";
 import { ARENA } from "../../../src/game/engine/battle/ship";
-import { createDemoBattle, DEMO_COUNTS } from "../../../src/screens/battle/demoBattle";
+import { createDemoBattle, DEMO_COUNTS, demoSides } from "../../../src/screens/battle/demoBattle";
+
+it("arms every demo design and launches each ship at its scaled design speed", () => {
+  const sides = demoSides();
+  const view = createDemoBattle().step(1);
+  const entries = [...sides.player, ...sides.enemy];
+  for (const design of new Set(entries.map((entry) => entry.design))) {
+    expect(design.combat!.mounts.some((m) => m.count > 0 && m.range > 0 && m.damage > 0), design.name).toBe(true);
+  }
+  view.ships.forEach((ship, i) => {
+    const speed = entries[i].design.combat!.hullPoints / 10;
+    expect(speed).toBeGreaterThan(0);
+    expect(ship.speed).toBeCloseTo(speed * view.fieldScale!, 8);
+  });
+});
 
 it("the demo fight: two races near midfield, 2^(8 - size) real designs of each hull, spread out", () => {
   let clock = 0;

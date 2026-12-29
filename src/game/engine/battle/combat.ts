@@ -43,7 +43,7 @@ export type WeaponMount = {
 };
 
 export type DesignCombat = {
-  /** Design +0x44: the hit points before the /10 of 0045bcc0. */
+  /** Design +0x44: the engine speed before the /10 of 0045bcc0. */
   hullPoints: number;
   /** Design +0x48: armour value (health in the AI's design record). */
   armour: number;

@@ -1,7 +1,7 @@
 // One frame step of the tactical battle (native frame loop 0045ac70: ship AI 004575d0, weapons 0047fb10, projectiles 00465cc0, impacts 004720f0, removal 0045d230).
 // A simplified, data-driven port: the native numbers of the design (ranges, reload, damage, shield) drive the fight, the geometry is scaled to our smaller arena.
 // The arena shows the battle's whole native field (fieldScaleOf, 0045d970), so ranges, ship sizes and projectile speeds keep their native proportions.
-// APPROXIMATION: ship speed and projectile flight are tuned, not read from the native code; the field wraps at its edges as the native one (00469680, ship.ts wrapPos / delta).
+// APPROXIMATION: projectile flight is tuned, not read from the native code; the field wraps at its edges as the native one (00469680, ship.ts wrapPos / delta).
 import type { BattleRng } from "./ship";
 import { ARENA, delta, topSpeedOf, wrapDist, wrapPos } from "./ship";
 import { createFieldGrid, createRangeGrid } from "./field";
@@ -18,13 +18,9 @@ export const NATIVE_FRAMES_PER_TICK = 1;
 export const NATIVE_FPS = 40;
 /** The tuned numbers below (speeds, periods in ticks) were set for a tick of 4 native frames: this share of them makes one tick. */
 export const TUNED_TICK_SHARE = NATIVE_FRAMES_PER_TICK / 4;
-/** Ship speed: at least MIN_SPEED world units per 4 native frames, else the design's top speed times SPEED_SCALE. A design with no speed (no engines:
- * combat satellites and orbital platforms, 0045bcc0 +0x2c = design +0x44 / 10 = 0) stays where it was placed. */
-export const MIN_SPEED = 0.4;
-export const SPEED_SCALE = 0.1;
-/** A design's top speed in world units per tick (before a "match speed" cap). */
-export const shipSpeedOf = (combat: DesignCombat): number =>
-  topSpeedOf(combat) > 0 ? Math.max(MIN_SPEED, topSpeedOf(combat) * SPEED_SCALE) * TUNED_TICK_SHARE : 0;
+/** Arena distance per tick before a match-speed cap. */
+export const shipSpeedOf = (combat: DesignCombat, scale: number): number =>
+  Math.max(0, topSpeedOf(combat)) * scale * NATIVE_FRAMES_PER_TICK;
 /** The tightest circle a ship can fly, in native field units (NOT NATIVE: tuned): a ship turns at most its step / this radius a tick, so it never turns on the spot. */
 export const TURN_RADIUS = 50;
 /** The widest arc a ship flies towards a point, in native field units (NOT NATIVE: tuned): a point far off to the side would otherwise give an arc as big as
@@ -39,13 +35,13 @@ const DOCK_DISTANCE = 12;
 const ESCORT_RADII = 3;
 const RETARGET_EVERY_TICKS = Math.round(8 / TUNED_TICK_SHARE); // 004575d0 retargets every 8 frames of its own timer (tuned: 8 ticks of 4 frames)
 const HOLD_FRACTION = 0.8;
-/** Body types below this (fighter, interceptor, heavy fighter; smaller than the assault shuttle) do not hold still in a fight: they circle their target (NOT NATIVE). */
-const AGILE_BELOW_TYPE = 3;
+/** Body type from which a hull is big (the native `< 4` test on the body type: fighters, interceptors, heavy fighters and shuttles are small). */
+export const FIRST_LARGE_TYPE = 4;
 /** A circling ship weaves between this fraction of its holding distance and all of it, once every WEAVE_TICKS. */
 const WEAVE_MIN = 0.6;
 const WEAVE_TICKS = Math.round(60 / TUNED_TICK_SHARE);
 /** Point defence bolts overshoot the predicted interception point by this fraction.
- * While no big ship (body type >= AGILE_BELOW_TYPE) with guns is left on the field (checked once a real second), bolts home instead: circling small craft would otherwise never hit each other. */
+ * While no big ship (body type >= FIRST_LARGE_TYPE) with guns is left on the field (checked once a real second), bolts home instead: circling small craft would otherwise never hit each other. */
 const BOLT_OVERSHOOT = 0.25;
 
 export type ShipOrder =
@@ -166,7 +162,7 @@ export const nativeFieldWidth = (
   let reach = 0;
   for (const r of records) {
     const w = widthOf(r.typeNo);
-    if (r.typeNo < 4) {
+    if (r.typeNo < FIRST_LARGE_TYPE) {
       sum += Math.trunc((w * 3) / 2);
     } else {
       sum += Math.trunc((w * 5) / 2);
@@ -273,7 +269,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   let lastDamage = 0; // tick of the last hit that did damage
   let boltsHome = false; // no big ship with guns on the field at the last checkHoming (BOLT_OVERSHOOT)
   const checkHoming = (): void => {
-    boltsHome = !ships.some((s) => onField(s) && (s.typeNo ?? 0) >= AGILE_BELOW_TYPE && s.combat.mounts.length > 0);
+    boltsHome = !ships.some((s) => onField(s) && (s.typeNo ?? 0) >= FIRST_LARGE_TYPE && s.combat.mounts.length > 0);
   };
   checkHoming();
   let nextProjectile = 1;
@@ -398,7 +394,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   };
 
   const maxSpeedOf = (s: SimShip): number => {
-    const ownTop = shipSpeedOf(s.combat);
+    const ownTop = shipSpeedOf(s.combat, scale);
     return s.speedCap === null ? ownTop : Math.min(ownTop, s.speedCap);
   };
   const turnRadius = TURN_RADIUS * scale,
@@ -508,7 +504,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       s.ship.action = "idle";
     } else if (target && guns.longest > 0) {
       const hold = s.radius + guns.shortest * HOLD_FRACTION;
-      if (s.typeNo !== undefined && s.typeNo < AGILE_BELOW_TYPE) {
+      if (s.typeNo !== undefined && s.typeNo < FIRST_LARGE_TYPE) {
         circle(s, target, hold);
       } else {
         moveToward(s, target.ship.pos, hold);

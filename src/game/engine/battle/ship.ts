@@ -56,7 +56,7 @@ export const weaponsOf = (combat: DesignCombat): { name: string; count: number }
   return [...totals].map(([name, count]) => ({ name, count }));
 };
 
-/** Top speed in world units per tick: the native +0x2c, design +0x44 / 10 (0045bcc0). */
+/** Top speed in native field units per frame: the native +0x2c, design +0x44 / 10 (0045bcc0). */
 export const topSpeedOf = (combat: DesignCombat): number => combat.hullPoints / 10;
 
 const EMPTY_COMBAT: DesignCombat = {

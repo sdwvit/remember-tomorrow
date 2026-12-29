@@ -2,9 +2,9 @@
 import type { BattleSides, SideEntry } from "./sides";
 import { shipStrength, winProbability, type Strength } from "../ai/strength";
 import { formationOffsets } from "./formation";
-import { FIRST_LARGE_TYPE, placeShips } from "./placement";
+import { placeShips } from "./placement";
 import { ARENA, createShip, delta, wrapPos, type BattleRng } from "./ship";
-import { createSim, fieldScaleOf, radiusOf, shipSpeedOf, type ShipOrder, type ShipTally, type SimShip } from "./sim";
+import { createSim, FIRST_LARGE_TYPE, fieldScaleOf, radiusOf, shipSpeedOf, type ShipOrder, type ShipTally, type SimShip } from "./sim";
 import type {
   BattleCommand,
   BattleResult,
@@ -439,7 +439,7 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
   const speedCommand = (ids: ShipId[], matched: boolean): void => {
     const group = mine(ids).filter((s) => !s.ship.docked);
     // a ship that cannot move (a satellite, a platform) does not hold the group still
-    const slowest = Math.min(...group.map((s) => shipSpeedOf(s.combat)).filter((v) => v > 0));
+    const slowest = Math.min(...group.map((s) => shipSpeedOf(s.combat, scale)).filter((v) => v > 0));
     for (const s of group) {
       s.speedCap = matched ? slowest : null;
     }

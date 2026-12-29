@@ -401,7 +401,7 @@ describe("order queue", () => {
   const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < 3;
   it("flies to the clicked copy past the nearer waypoint and repeats in the same direction", () => {
     const s = make(false);
-    const c = idOf(s, "Cruiser", 1);
+    const c = idOf(s, "Cruiser", 0);
     const start = posOf(s, c).pos;
     const to = { x: start.x + 500, y: start.y };
     s.command({ type: "move", ships: [c], to, origins: { [c]: start } });

@@ -1,7 +1,6 @@
 import { HOME, project, unproject, zoomAround, ZMIN, type Cam } from "./camera";
 import { nativeWidthOf, radiusOf, type Sprite } from "./hullSprites";
-import { radiusOf as simRadiusOf } from "../../game/engine/battle/sim";
-import { FIRST_LARGE_TYPE } from "../../game/engine/battle/placement";
+import { FIRST_LARGE_TYPE, radiusOf as simRadiusOf } from "../../game/engine/battle/sim";
 import { createRangeGrid } from "../../game/engine/battle/field";
 import { delta } from "../../game/engine/battle/ship";
 import type { BattleCommand, BattleShip, BattleView, ShipId, Vec2 } from "../../game/engine/battle/types";
