@@ -13,12 +13,12 @@ import { RACES } from "../../game/engine/races";
 
 // A deterministic demo fight for the Battle settings preview, no game state: the AI designer (createDesign, 00406240) draws real designs for two races with every
 // item available, and the real battle session plays them, so hulls, sprites, sizes, weapons and the field scale (0045d970) are those of a real battle.
-// Each race holds an opposite corner of the field (top left against bottom right), with 2^n of the smallest hull down to one of the biggest (256 fighters ...
-// 1 dreadnought), every ship on its own and spread out in arcs around its corner, the big hulls deepest. When the fight ends (a side is gone, or the session's
+// The races face off near midfield (top left against bottom right), with 2^n of the smallest hull down to one of the biggest (256 fighters ...
+// 1 dreadnought), every ship on its own and spread out in arcs around its starting point, the big hulls deepest. When the fight ends (a side is gone, or the session's
 // 20 real minutes, BATTLE_MS, pass) it stays on for 3 s, then a new one starts with the next seed, so the backdrop never ends.
 /** Real ms the ended fight stays on screen before the next starts. */
 const LINGER_MS = 3000;
-/** Two races with battle art for every hull 0..8 (races 2 and 4 have none for the big ones), in opposite corners. */
+/** Two races with battle art for every hull 0..8 (races 2 and 4 have none for the big ones), on opposite sides. */
 const CORNERS: { race: number; side: "player" | "enemy"; x: 0 | 1; y: 0 | 1 }[] = [
   { race: 0, side: "player", x: 0, y: 0 },
   { race: 1, side: "enemy", x: 1, y: 1 },
@@ -28,8 +28,9 @@ const BIGGEST = 8;
 export const DEMO_COUNTS = Array.from({ length: BIGGEST + 1 }, (_, size) => 2 ** (BIGGEST - size));
 /** The design type of 00406240 per hull: fighters for the small craft (body type < 4), cruisers for the big ships. */
 const typeOfSize = (size: number): number => (size < 4 ? 0 : 5);
-/** Free space between two neighbours and from the field edge, in arena units. */
+/** Free space between two neighbours and from the formation axes, in arena units. */
 const GAP = 3;
+const INSET = 0.3;
 const TRAITS: Record<number, DesignTraits> = {
   0: designTraits("turretsFirst"),
   5: designTraits(),
@@ -67,13 +68,13 @@ const group = (design: ShipDesign): ShipGroup => ({
   state: 0,
   target: null,
   design,
-  count: 1,
+  count: design.health,
   modules: 0,
   loaded: 0,
   children: [],
 });
 
-/** Lays `radii` (biggest first) out in quarter rings around a corner of the arena: each ring as thick as its first (biggest) ship, neighbours GAP apart along the arc. */
+/** Lays `radii` (biggest first) out in quarter rings around an inset corner: each ring as thick as its first (biggest) ship, neighbours GAP apart along the arc. */
 const cornerSpots = (radii: number[], corner: { x: 0 | 1; y: 0 | 1 }): Vec2[] => {
   const spots: Vec2[] = [];
   let i = 0;
@@ -81,14 +82,14 @@ const cornerSpots = (radii: number[], corner: { x: 0 | 1; y: 0 | 1 }): Vec2[] =>
   while (i < radii.length) {
     const thick = 2 * radii[i];
     const mid = inner + thick / 2;
-    let angle = (radii[i] + GAP) / mid; // clear of the field edge
+    let angle = (radii[i] + GAP) / mid; // clear of the formation axis
     while (i < radii.length) {
       const step = (2 * radii[i] + GAP) / mid;
       if (angle + radii[i] / mid > Math.PI / 2 - GAP / mid) {
         break;
       }
-      const dx = mid * Math.cos(angle),
-        dy = mid * Math.sin(angle);
+      const dx = ARENA.width * INSET + mid * Math.cos(angle),
+        dy = ARENA.height * INSET + mid * Math.sin(angle);
       spots.push({ x: corner.x ? ARENA.width - dx : dx, y: corner.y ? ARENA.height - dy : dy });
       angle += step;
       i++;
@@ -110,7 +111,7 @@ export const demoSides = (): BattleSides => {
       c,
     );
     designs[k].forEach((design, i) =>
-      sides[c.side].push({ group: group(design), fleet, design, count: 1, carrier: null, canRetreat: false, pos: spots[i] }),
+      sides[c.side].push({ group: group(design), fleet, design, count: design.health, carrier: null, canRetreat: false, pos: spots[i] }),
     );
   });
   return sides;

@@ -4,7 +4,7 @@ import { NATIVE_FPS } from "../../../src/game/engine/battle/sim";
 import { ARENA } from "../../../src/game/engine/battle/ship";
 import { createDemoBattle, DEMO_COUNTS } from "../../../src/screens/battle/demoBattle";
 
-it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of each hull, spread out", () => {
+it("the demo fight: two races near midfield, 2^(8 - size) real designs of each hull, spread out", () => {
   let clock = 0;
   const s = createDemoBattle(() => clock);
   const v0 = s.view();
@@ -20,9 +20,12 @@ it("the demo fight: two races in opposite corners, 2^(8 - size) real designs of 
     expect(bySize, `race ${race}`).toEqual(DEMO_COUNTS);
     for (const x of mine) {
       expect(x.name).toMatch(/G1$/); // an AI design name
-      // in its own quarter of the field, at its corner
-      expect(Math.abs(x.pos.x - corner[race].x)).toBeLessThan(ARENA.width / 2);
-      expect(Math.abs(x.pos.y - corner[race].y)).toBeLessThan(ARENA.height / 2);
+      expect(x.hp).toBe(x.maxHp);
+      expect(x.shipCount).toBe(1);
+      expect(Math.abs(x.pos.x - corner[race].x)).toBeGreaterThan(ARENA.width / 4);
+      expect(Math.abs(x.pos.y - corner[race].y)).toBeGreaterThan(ARENA.height / 4);
+      expect(Math.abs(x.pos.x - corner[race].x)).toBeLessThan(ARENA.width * 0.6);
+      expect(Math.abs(x.pos.y - corner[race].y)).toBeLessThan(ARENA.height * 0.6);
     }
   }
   const ships = v0.ships;
