@@ -225,6 +225,12 @@ canvas,
   }
 }
 
+.panel-frame {
+  box-sizing: border-box;
+  border: 24px solid transparent;
+  border-image: url(/ui/common/div-border.svg) 30 / 24px stretch;
+}
+
 /* Frame: a teal band (--edge wide) with a dark outer hairline, a lit inner edge and a grey rivet in each corner, over a star-map sky. */
 .frame {
   --edge: 3px;

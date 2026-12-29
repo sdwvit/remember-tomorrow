@@ -30,6 +30,7 @@ export const PlateButton = ({
     className={className}
     onPress={onPress}
     ariaLabel={ariaLabel}
+    ariaPressed={ariaLabel ? selected : undefined}
     disabled={disabled}
     opacity={disabled ? 0.45 : undefined}
     grow={grow}

@@ -1,3 +1,4 @@
+import { recordEmpires } from "../empireHistory";
 import { advanceGate } from "../tomorrowGate";
 import { raceOfScript } from "../views/dialogView";
 import { trackTreaties } from "../mergerHistory";
@@ -77,6 +78,9 @@ export function advance(ctx: EngineCtx, cmd: Advance): CommandResult {
     }
     trackTreaties(ctx.galaxy, ctx.tick);
     aiMergers(ctx);
+    if (ctx.aiGalaxy) {
+      recordEmpires(ctx);
+    }
     if (ctx.gameOver || stopsClock(ctx)) {
       break;
     }

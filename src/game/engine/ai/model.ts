@@ -245,6 +245,7 @@ export type ReachState = {
 
 /** The whole galaxy as the AI sees it. */
 export type Galaxy = {
+  empireHistory?: import("../empireHistory").EmpireSeries[];
   victory?: import("../winConditions").Victory;
   temporal?: Record<number, import("../types").TechState>;
   gateCaptured?: Record<number,number>;

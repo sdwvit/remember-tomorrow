@@ -40,6 +40,20 @@ const dropPresence = (g: Galaxy, keep: (empire: number) => boolean): void => {
 };
 
 describe("game over", () => {
+  it("samples on scenario anniversaries and keeps midyear elimination markers", () => {
+    const { e, g } = fresh();
+    const start = e.snapshot().date.tick;
+    const samples = g.empireHistory![g.player].samples;
+    runSteps(e, 119);
+    expect(samples.map(([turn]) => turn)).toEqual([start]);
+    runSteps(e, 1);
+    expect(samples.map(([turn]) => turn)).toEqual([start, start + 120]);
+    dropPresence(g, (race) => race === g.player);
+    runSteps(e, 1);
+    expect(samples.at(-1)?.[0]).toBe(start + 121);
+    const rival = g.empireHistory!.find((series) => series.end === "Eliminated" && series.samples.length);
+    expect(rival?.samples.at(-1)?.[0]).toBe(start + 121);
+  });
   it("goes on while everyone has a presence", () => {
     const { e } = fresh();
     expect(e.gameOver!()).toBeNull();
@@ -61,6 +75,7 @@ describe("game over", () => {
     e.dispatch({ type: "advanceTick" });
     expect(e.gameOver!()).toBe("victory");
     expect(e.snapshot().gameOver).toBe("victory");
+    expect(e.snapshot().victorySummary).toMatchObject({ survivors: [], merged: [], elapsedTurns: e.snapshot().date.tick - e.snapshot().victorySummary!.startTurn });
     expect(e.dispatch({ type: "advanceTick" }).ok).toBe(false);
   });
   it("conquest is enabled by default and can be listed; with no condition the game is not won (non-native option)", () => {
@@ -184,6 +199,10 @@ describe("Tomorrow Gate", () => {
       runSteps(engine);
       expect(engine.snapshot().victory).toEqual({ winner: g.player, condition: "technology" });
     }
+    const summary = e.snapshot().victorySummary!;
+    expect(summary.technologies).toBeGreaterThan(0);
+    expect(summary.population).toBeGreaterThan(0);
+    expect(loaded.snapshot().victorySummary).toEqual(summary);
   });
   it("alerts once per AI attempt, resets and awards an AI win", () => {
     const { g, e } = fresh(["technology"]);

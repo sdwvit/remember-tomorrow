@@ -40,14 +40,6 @@
   text-align: center;
   color: #e8c46a;
 } /* research efficiency, shown only above the soft cap */
-.tech__disc,
-.tech__details,
-.tech__app {
-  box-sizing: border-box;
-  border: 24px solid transparent;
-  border-image: url(/ui/common/div-border.svg) 30 / 24px stretch;
-  background: none;
-}
 .tech__disc {
   flex: 0 1 auto;
   min-height: 0;

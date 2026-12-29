@@ -335,6 +335,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       diplomacy: snap.diplomacy ?? null,
       dialog: snap.dialog ?? null,
       victory: snap.victory,
+      victorySummary: snap.victorySummary,
       gameOver: snap.gameOver ?? null,
       notifications: snap.notifications ?? {},
       events: sameEvents(useGame.getState().events, snap.events ?? [])

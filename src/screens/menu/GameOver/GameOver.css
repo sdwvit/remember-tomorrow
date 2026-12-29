@@ -1,29 +1,113 @@
-/* Game-over screen: backdrop picture centred and scaled to fit, the story over it. Layout is a placeholder. */
 .gameover {
   position: absolute;
   inset: 0;
   z-index: 50;
-  background: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.gameover__pic {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  background: #000 center / cover no-repeat;
   image-rendering: auto;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  cursor: pointer;
+  container-type: size;
 }
 .gameover__text {
-  position: relative;
-  max-width: 60%;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-  background: rgba(0, 0, 0, 0.6);
+  border-radius: 14px;
+  width: min(94%, 850px);
+  max-height: 96%;
+  overflow-y: auto;
+  padding: 6px 10px;
+  background: rgb(0 0 0 / 82%);
+  font:
+    16px/1.25 PTN77F,
+    sans-serif;
+  color: #e8f6ee;
+  overflow-wrap: anywhere;
+}
+.gameover__text > .text,
+.gameover__text header .text,
+.gameover__story {
+  display: block;
   white-space: pre-wrap;
+}
+.gameover__text header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 10px;
+}
+.gameover__text header .is-bold {
+  color: #81ff99;
+}
+.gameover__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 9px 0;
+  border-block: 1px solid #99ecbe42;
+}
+.gameover__stats > div + div {
+  padding-left: 10px;
+  border-left: 1px solid #99ecbe30;
+}
+.gameover__stats dt,
+.gameover__stats small {
+  color: #a3c8ba;
+  font-size: 14px;
+}
+.gameover__stats dd {
+  margin: 0;
+  font-size: 22px;
+}
+.gameover__history {
+  cursor: default;
+  margin: 10px 0;
+}
+.gameover__history nav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.gameover__history .gameover__epilogue {
+  margin-left: auto;
+}
+.gameover__chart,
+.gameover__story {
+  height: clamp(200px, 100cqh - 385px, 340px);
+  margin-top: 6px;
+  background: #0003;
+}
+.gameover__story[hidden] {
+  display: none;
+}
+.gameover__story {
+  box-sizing: border-box;
+  padding: 12px;
+  line-height: 1.45;
+  overflow: auto;
+}
+.gameover__rivals {
+  border-top: 1px solid #99ecbe42;
+  padding-top: 8px;
+  font-size: 15px;
+}
+.gameover__rivals > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-bottom: 3px;
+}
+.gameover__rivals strong {
+  min-width: 144px;
+  color: #a3c8ba;
+  font-weight: normal;
+}
+.gameover__rivals span {
+  flex: 1 1 240px;
+}
+.gameover__text .gameover__continue {
+  margin-top: 8px;
+  text-align: right;
+  color: #96ffae;
 }

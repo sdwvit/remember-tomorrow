@@ -1,5 +1,5 @@
 import { mergerPowers, mergerView } from "../mergers";
-import type { PlanetEconView, Snapshot } from "../types";
+import type { PlanetEconView, Snapshot, VictorySummary } from "../types";
 import { planetQueue } from "../economy/projects";
 import { plannedProduction } from "../economy/buildtime";
 import { MESSAGE_KINDS, notificationOn } from "../ai/messages";
@@ -10,7 +10,7 @@ import { incomeChangePerMonth, planetRate, type EconPlanet, type TickOutTables }
 import { stepsPerSecond } from "../types";
 import { localFleetUpkeep } from "../economy/fleetUpkeep";
 import { fleetViews } from "../fleetViews";
-import { researchEfficiency, researchTotals, spreadTechScientists } from "../research";
+import { DISCIPLINES, researchEfficiency, researchTotals, spreadTechScientists } from "../research";
 import { techStanding, type DiplomacyView } from "../diplomacy";
 import { EMPIRE_RACES } from "../races";
 import { playerKnows } from "../ai/playerorders";
@@ -106,6 +106,43 @@ const diplomacyView = (ctx: EngineCtx): DiplomacyView => {
  */
 export const knownStarsOf = (g: EngineCtx["galaxy"]): number[] => g.stars.filter(playerKnows(g)).map((s) => s.id);
 
+function victorySummary(ctx: EngineCtx, fleets: Snapshot["fleets"], diplomacy: DiplomacyView): VictorySummary {
+  const g = ctx.galaxy;
+  const colonies = ctx.econPlanets.filter((p): p is EconPlanet => p?.empire === g.player);
+  const technologies = Object.entries(ctx.research?.techs ?? {}).filter(
+    ([id]) => !(DISCIPLINES as readonly string[]).includes(id),
+  );
+  const summary: VictorySummary = {
+    startTurn: ctx.header.time?.[0] ?? 0,
+    elapsedTurns: ctx.tick - (ctx.header.time?.[0] ?? 0),
+    history: structuredClone(g.empireHistory ?? []),
+    colonies: colonies.length,
+    population: colonies.reduce((total, p) => total + Math.trunc(p.population), 0),
+    ships: fleets.reduce((total, f) => total + (f.owner === g.player ? f.shipCount : 0), 0),
+    technologies: technologies.filter(([, tech]) => tech.open).length,
+    totalTechnologies: technologies.length,
+    merged: [],
+    eliminated: [],
+    survivors: [],
+  };
+  for (const entry of diplomacy.entries) {
+    const race = EMPIRE_RACES.indexOf(entry.race);
+    // Absorbed lists are inherited. The smallest containing list is the immediate recipient.
+    const recipient = g.mergers
+      ?.map((h, into) => ({ into, absorbed: h.absorbed }))
+      .filter((h) => h.absorbed.includes(race))
+      .sort((a, b) => a.absorbed.length - b.absorbed.length)[0];
+    if (recipient || g.mergedRaces?.includes(race)) {
+      summary.merged.push({ race, into: recipient?.into ?? g.player });
+    } else if (!g.races[race].present || !g.stars.some((star) => star.presence.has(race))) {
+      summary.eliminated.push(race);
+    } else {
+      summary.survivors.push({ race, band: ctx.diplomacy.towardPlayer(race) });
+    }
+  }
+  return summary;
+}
+
 /** The whole visible state (before it is frozen). */
 export function buildSnapshot(ctx: EngineCtx): Snapshot {
   ctx.refreshTotal();
@@ -113,6 +150,8 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
     spreadTechScientists(ctx.research);
   }
   const { research } = ctx;
+  const diplomacy = diplomacyView(ctx);
+  const fleets = liveFleets(ctx);
   return {
     date: ctx.dateOf(ctx.tick),
     clock: clockView(ctx),
@@ -125,7 +164,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
     },
     stars: ctx.stars,
     knownStars: knownStarsOf(ctx.galaxy),
-    diplomacy: diplomacyView(ctx),
+    diplomacy,
     scientificExchange: !!ctx.galaxy.scientificExchange,
     separateColonyFleets: !!ctx.galaxy.separateColonyFleets,
     ...(research
@@ -142,8 +181,9 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
       const e = ctx.econPlanets[p.id];
       return e ? { ...p, econ: econView(e, ctx.tables) } : p;
     }),
-    fleets: liveFleets(ctx),
-    ...(ctx.galaxy.victory ? {victory: {...ctx.galaxy.victory}} : {}),
+    fleets,
+    ...(ctx.gameOver === "victory" ? { victorySummary: victorySummary(ctx, fleets, diplomacy) } : {}),
+    ...(ctx.galaxy.victory ? { victory: { ...ctx.galaxy.victory } } : {}),
     ...(ctx.gameOver ? { gameOver: ctx.gameOver } : {}),
     mergedRaces: [...(ctx.aiGalaxy?.mergedRaces ?? [])],
     playerDesigns: playerDesignViews(ctx),

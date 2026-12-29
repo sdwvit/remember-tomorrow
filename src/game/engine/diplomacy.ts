@@ -124,6 +124,11 @@ export class Diplomacy {
     this.changed.delete(e);
   }
   private readonly changed = new Set<number>(); // empires whose value a diplomacy action here set (the actions are not scripts yet), shown instead of the script's value
+  /** The rival's script value excludes local overrides made by the player's diplomacy actions. */
+  towardPlayer(e: number): RelationBand {
+    return attitudeBand(this.attitudeSource?.(e) ?? this.derived(e));
+  }
+
   shown(e: number): number {
     return (!this.changed.has(e) ? this.attitudeSource?.(e) : undefined) ?? this.attitude[e];
   }

@@ -878,7 +878,17 @@
     "typeNo": 5,
     "class": 2,
     "mulA": 1,
-    "mulB": 1
+    "mulB": 1,
+    "adjustments": [
+      {
+        "scaleX": 1.05,
+        "scaleY": 1.01,
+        "x": -6,
+        "y": -1
+      },
+      {},
+      {}
+    ]
   },
   {
     "id": 133,

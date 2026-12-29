@@ -389,10 +389,10 @@ export const Tech = () => {
         <div className="tech__topbar">
           <Allocation share={share} efficiency={research?.efficiency ?? 1} />
         </div>
-        <section className="tech__disc">
+        <section className="tech__disc panel-frame">
           <DisciplineGrid research={research} locks={locks} dname={(d) => name(byId.get(d.id) ?? d)} />
         </section>
-        <aside className="tech__details">
+        <aside className="tech__details panel-frame">
           <div className="tech__area-head">
             <Text bold className="tech__area-title">
               {t("Research area")}
@@ -430,7 +430,7 @@ export const Tech = () => {
           </ScrollBox>
         </aside>
       </div>
-      <div className="tech__app">
+      <div className="tech__app panel-frame">
         <Text bold className="tech__app-title">
           {t("Applied research")}
         </Text>

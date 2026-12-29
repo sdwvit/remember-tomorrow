@@ -314,6 +314,20 @@ export type ResearchView = {
   locks: boolean[]; // per core science (BIOLOGY, CHEMISTRY, MATHEMATICS, PHYSICS): a locked bar keeps its share when the others change; default all false
 };
 
+export type VictorySummary = {
+  startTurn: number;
+  elapsedTurns: number;
+  history: import("./empireHistory").EmpireSeries[];
+  colonies: number;
+  population: number;
+  ships: number;
+  technologies: number;
+  totalTechnologies: number;
+  merged: { race: number; into?: number }[];
+  eliminated: number[];
+  survivors: { race: number; band: import("./diplomacy").RelationBand }[];
+};
+
 /** How a game ends (native states 4 = victory, 5 = failure of the main loop 004bf510; audio tracks "victory" / "failure"). */
 export type GameOutcome = "victory" | "failure";
 
@@ -360,6 +374,7 @@ export type Snapshot = {
   separateColonyFleets?: boolean; // the "Separate Colonist ships on creation" rule is on (economy/shiporders.ts shipBuilt)
   research?: ResearchView; // undefined until the tech state is bundled
   /** The game ended: the player's race is gone (failure) or is the last one standing (victory). Native: the end screens of 004bf510; time stops, the screen shows the story text and the player's click ends the game. */
+  victorySummary?: VictorySummary;
   victory?: import("./winConditions").Victory;
   gameOver?: GameOutcome | null;
   hiddenStockDesigns?: string[]; // stock designs ("<bodyId>/<name>") the player deleted: the Constructor leaves them out

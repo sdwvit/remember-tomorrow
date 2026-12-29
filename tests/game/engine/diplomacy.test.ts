@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createEngine, restoreEngine } from "../../../src/game/engine/index";
-import { attitudeBand, ATTITUDE_RECOVERY_MONTHS, techStanding } from "../../../src/game/engine/diplomacy";
+import { Diplomacy, attitudeBand, ATTITUDE_RECOVERY_MONTHS, techStanding } from "../../../src/game/engine/diplomacy";
 
 const king = new Uint8Array(readFileSync(new URL("../../../public/json/scenarios/TheKingOnAHill.scn.json", import.meta.url)));
 const mk = () => createEngine({ scenario: king, seed: 1 });
 
 describe("diplomacy", () => {
+  it("keeps the rival's attitude toward the winner separate from a local override", () => {
+    const diplomacy = new Diplomacy([], 0);
+    const saved = diplomacy.dump();
+    saved.attitude[1] = 1;
+    diplomacy.load({ ...saved, changed: [1] });
+    diplomacy.attitudeSource = () => 8;
+    expect(diplomacy.shown(1)).toBe(1);
+    expect(diplomacy.towardPlayer(1)).toBe("friendly");
+  });
   it("attitude bands use the native thresholds", () => {
     expect([0, 1, 2, 4, 5, 6, 8, 9].map(attitudeBand)).toEqual([
       "war",

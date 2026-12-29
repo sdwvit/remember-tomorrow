@@ -1,3 +1,4 @@
+import { recordEmpires } from "./empireHistory";
 import { revealGate } from "./tomorrowGate";
 import { DEFAULT_WIN_CONDITIONS } from "./winConditions";
 import { initMergers } from "./mergers";
@@ -399,6 +400,9 @@ export function createEngine(init: EngineInit): Engine {
       ctx.refreshTotal();
     }
     ctx.meetNeighbours();
+  }
+  if (ctx.aiGalaxy && !galaxy.empireHistory) {
+    recordEmpires(ctx);
   }
   return {
     ...planetViews(ctx),

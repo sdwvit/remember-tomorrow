@@ -40,11 +40,48 @@ beforeEach(() => {
     inGame: true,
     gameOver: null,
     victory: undefined,
+    victorySummary: undefined,
     settings: { ...useGame.getState().settings, language: "en" },
   });
 });
 
 describe("game-over screen", () => {
+  it.each(["technology", "conquest"] as const)("shows the %s recap with each rival in one group", (condition) => {
+    useGame.setState({
+      gameOver: "victory",
+      victory: { winner: 0, condition },
+      victorySummary: {
+        startTurn: 28000,
+        elapsedTurns: 300,
+        history: [],
+        totalTechnologies: 60,
+        colonies: 3,
+        population: 123456789,
+        ships: 0,
+        technologies: 42,
+        merged: [{ race: 1, into: 0 }],
+        eliminated: [2],
+        survivors: [{ race: 3, band: "friendly" }],
+      },
+    });
+    render(<Screen />);
+    expect(screen.getByText("Years elapsed").nextElementSibling?.textContent).toBe("2.5");
+    expect(screen.getByText("Technologies").nextElementSibling?.textContent).toBe("70% 42/60");
+    fireEvent.click(screen.getByRole("button", { name: "Fleet power" }));
+    expect(screen.getByRole("button", { name: "Fleet power" }).getAttribute("aria-pressed")).toBe("true");
+    if (condition === "conquest") {
+      fireEvent.click(screen.getByRole("button", { name: "Epilogue" }));
+    }
+    expect(screen.getByText("Population", { selector: "dt" }).nextElementSibling?.textContent).toBe("123,456,789");
+    expect(screen.getByText("Ships").nextElementSibling?.textContent).toBe("0");
+    expect(screen.getByText("Merged (1)").nextElementSibling?.textContent).toBe("Erians → Sharatars");
+    expect(screen.getByText("Eliminated (1)").nextElementSibling?.textContent).toBe("Drils");
+    expect(screen.getByText("Surviving rivals (1)").nextElementSibling?.textContent).toBe("Gavakens — Friendly");
+    expect(!!screen.queryByText(/final battle/i)).toBe(condition === "conquest");
+    act(() => useGame.setState({ settings: { ...useGame.getState().settings, language: "uk" } }));
+    expect(screen.getByText("Минуло років")).toBeTruthy();
+    expect(screen.getByText(/— Дружні/)).toBeTruthy();
+  });
   it("names the empire that opened the Gate", () => {
     useGame.setState({ gameOver: "failure", victory: { winner: 0, condition: "technology" } });
     render(<Screen />);
@@ -58,7 +95,7 @@ describe("game-over screen", () => {
     const terminate = vi.spyOn(host, "terminate").mockResolvedValue(undefined as never);
     useGame.setState({ gameOver: "victory" });
     render(<Screen />);
-    expect(document.querySelector<HTMLImageElement>(".gameover__pic")!.src).toContain("/ui/menu/gameover/COL4NEW.jpg");
+    expect(screen.getByRole("dialog").style.backgroundImage).toContain("/ui/menu/gameover/COL4NEW.jpg");
     expect(screen.getByText(/final battle/i)).toBeTruthy();
     expect(setGameOverMusic).toHaveBeenCalledWith("victory");
     await act(async () => {
@@ -73,7 +110,7 @@ describe("game-over screen", () => {
   it("failure: PERNEW backdrop", () => {
     useGame.setState({ gameOver: "failure" });
     render(<Screen />);
-    expect(document.querySelector<HTMLImageElement>(".gameover__pic")!.src).toContain("/ui/menu/gameover/PERNEW.jpg");
+    expect(screen.getByRole("dialog").style.backgroundImage).toContain("/ui/menu/gameover/PERNEW.jpg");
     expect(setGameOverMusic).toHaveBeenCalledWith("failure");
   });
 });

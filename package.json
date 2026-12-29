@@ -20,6 +20,7 @@
     "test:fast": "RT_TESTS=-engine,-host vitest run"
   },
   "dependencies": {
+    "ag-charts-community": "^15.0.0",
     "ag-grid-community": "^37.0.0",
     "ag-grid-react": "^37.0.0",
     "react": "^19.0.0",
