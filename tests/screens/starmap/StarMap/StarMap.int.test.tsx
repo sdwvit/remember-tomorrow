@@ -415,6 +415,59 @@ describe("fleets", () => {
     expect(bars[2]).toHaveClass("fleetp__bar--damaged");
     expect(bars[3]).toHaveClass("fleetp__bar", { exact: true });
   });
+  it("opens Colonize beside the fleet menu and sends the selected free slot", () => {
+    const menu = vi.spyOn(game, "fleetMenu").mockReturnValue(["landColonists", "colonize"]);
+    const slots = vi.spyOn(game, "fleetSlots").mockImplementation((_, order) => (order === "colonize" ? [2] : [0]));
+    const dispatch = vi.spyOn(game, "runCommand");
+    try {
+      useGame.setState({ playerRace: "Humans", fleets: [F(1, 1, 3, 0.4)] });
+      render(<Screen />);
+      clickFleet(1);
+      clickAt(5, 5, 2);
+      fireEvent.click(screen.getByRole("menuitem", { name: /Land colonists/ }));
+      expect(screen.getByRole("menuitem", { name: "Sol-I" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("menuitem", { name: /Colonize/ }));
+      expect(screen.getAllByRole("menu")).toHaveLength(2);
+      expect(screen.queryByRole("menuitem", { name: "Sol-I" })).toBeNull();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Sol-III" }));
+      expect(dispatch).toHaveBeenCalledWith({ type: "fleetOrder", fleetId: 1, order: "colonize", slot: 2 });
+      expect(screen.queryByRole("menu")).toBeNull();
+    } finally {
+      dispatch.mockRestore();
+      slots.mockRestore();
+      menu.mockRestore();
+    }
+  });
+  it("shows boarding for colony ships and dispatches it only when available", () => {
+    const problem = vi.spyOn(game, "boardingProblem").mockReturnValue("No empty colony modules.");
+    const menu = vi.spyOn(game, "fleetMenu").mockReturnValue(["route"]);
+    const dispatch = vi.spyOn(game, "runCommand");
+    try {
+      useGame.setState({
+        playerRace: "Humans",
+        fleets: [{ ...F(1, 1, 3, 0.4), colonyShips: 1 }, F(2, 1, 1, 0.4)],
+      });
+      render(<Screen />);
+      const boarding = () => screen.queryByRole("menuitem", { name: /Take colonists onboard/ });
+      clickFleet(2);
+      clickAt(5, 5, 2);
+      expect(boarding()).toBeNull();
+      clickFleet(1);
+      clickAt(5, 5, 2);
+      fireEvent.click(boarding()!);
+      expect(screen.getByText("No empty colony modules.")).toBeTruthy();
+      expect(problem).toHaveBeenCalledWith(1);
+      fireEvent.click(screen.getByRole("menuitem", { name: "Exit menu" }));
+      menu.mockReturnValue(["route", "boardColonists"]);
+      clickAt(5, 5, 2);
+      fireEvent.click(boarding()!);
+      expect(dispatch).toHaveBeenCalledWith({ type: "fleetOrder", fleetId: 1, order: "boardColonists" });
+    } finally {
+      dispatch.mockRestore();
+      problem.mockRestore();
+      menu.mockRestore();
+    }
+  });
   it("Break down fleet is offered under Fleet formation for eligible fleets", () => {
     const menu = vi.spyOn(game, "fleetMenu").mockReturnValue(["breakDownFleet"]);
     const dispatch = vi.spyOn(game, "runCommand");
@@ -497,6 +550,17 @@ describe("fleets", () => {
       });
       useGame.setState({
         playerRace: "Humans",
+        systems: [
+          {
+            ...SYSTEMS[0],
+            id: 0,
+            x: 0.4,
+            owner: "Humans",
+            planetList: [{ ...SYSTEMS[0].planetList[0], owner: "Humans" }],
+          },
+          { ...SYSTEMS[1], id: 1, x: 0.6 },
+        ],
+        tunnels: [{ a: 0, b: 1, cost: 1 }],
         fleets: [
           fleet(1, 0, "Cruiser"),
           fleet(2, 1, "Scout"),
@@ -553,8 +617,17 @@ describe("fleets", () => {
     vi.spyOn(game, "fleetMenu").mockReturnValue(["attack"]);
     useGame.setState({
       playerRace: "Humans",
+      tunnels: [{ a: 0, b: 4, cost: 1 }],
       systems: [
-        { ...SYSTEMS[0], id: 0, x: 0.4, y: 0.5, z: 0, explored: true },
+        {
+          ...SYSTEMS[0],
+          planetList: [{ ...SYSTEMS[0].planetList[0], owner: "Humans" }],
+          id: 0,
+          x: 0.4,
+          y: 0.5,
+          z: 0,
+          explored: true,
+        },
         { ...SYSTEMS[3], id: 4, x: 0.6, y: 0.5, z: 0, explored: true },
       ],
       fleets: [F(1, 0, 3, 0.4), { ...F(2, 0, 5, 0.4), owner: "Aliens" }, { ...F(3, 4, 7, 0.6), owner: "Aliens" }],
@@ -718,16 +791,24 @@ describe("what the player may know", () => {
     expect(screen.getAllByText(/Vagalars/).length).toBeGreaterThan(0);
   });
 
-  it("other races' fleets show parked at, or flying nearest to, an explored star; own fleets always", () => {
+  it("fleet sight extends one link from a player planet, even in a shared system", () => {
     useGame.setState({
       playerRace: "Humans",
-      systems: [E(0, true), E(1, false)],
+      systems: [
+        E(0, false),
+        E(1, true),
+        { ...E(2, true), planetList: [...E(2, true).planetList, { ...SYSTEMS[0].planetList[0], owner: "Humans" }] },
+      ],
+      tunnels: [
+        { a: 0, b: 2, cost: 1 },
+        { a: 0, b: 1, cost: 1 },
+      ],
       fleets: [
         f(1, "Vagalars", 0),
         f(2, "Vagalars", 1),
-        f(3, "Vagalars", null, 0.32), // in flight over the explored star E0 (x 0.3)
+        f(3, "Vagalars", null, 0.32), // in flight over the linked star E0 (x 0.3)
         f(4, "Humans", null),
-        f(5, "Vagalars", null, 0.48), // in flight over the unexplored E1 (x 0.5)
+        f(5, "Vagalars", null, 0.48), // in flight over explored E1 two links away (x 0.5)
       ],
     });
     render(<Screen />);

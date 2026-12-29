@@ -32,10 +32,17 @@
   gap: 4px;
 }
 .journal__row {
-  white-space: pre-line;
+  width: 100%;
+  box-sizing: border-box;
+  flex-shrink: 0;
   display: flex;
   gap: 12px;
   padding: 4px 8px;
+}
+.journal__row .journal__message {
+  min-width: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .journal__row--go {
   cursor: pointer;

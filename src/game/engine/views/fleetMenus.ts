@@ -2,6 +2,7 @@ import type { Engine } from "../types";
 import type { EngineCtx } from "../context";
 import { slowestSpeed } from "../ai/fleetmove";
 import {
+  boardingProblem,
   fleetMenuItems,
   fuelRoute,
   hostileStar,
@@ -14,13 +15,18 @@ import {
 import { atWarWith, hostileTo } from "../ai/playercolony";
 
 /** The player's fleet context menu (native fleet menu, ai/playerorders.ts): only fleets at a star that belong to the player have one. */
-export function fleetMenus(ctx: EngineCtx): Pick<Engine, "fleetMenu" | "fleetSlots" | "routePreview"> {
+export function fleetMenus(ctx: EngineCtx): Pick<Engine, "boardingProblem" | "fleetMenu" | "fleetSlots" | "routePreview"> {
   const ownFleet = (fleetId: number) => {
     const g = ctx.aiGalaxy;
     const f = g?.fleets.find((q) => q.id === fleetId);
     return g && f?.star && f.owner === g.player ? { g, f } : undefined;
   };
   return {
+    boardingProblem(fleetId) {
+      const g = ctx.aiGalaxy;
+      const fleet = g?.fleets.find((f) => f.id === fleetId && f.owner === g.player);
+      return g && fleet ? boardingProblem(g, fleet) : null;
+    },
     fleetMenu(fleetId) {
       const own = ownFleet(fleetId);
       return own ? fleetMenuItems(own.g, own.f) : [];

@@ -5,6 +5,7 @@ import { partnersCover } from "./starlists";
 import { createFleet, moveToTransit, setFleetRoute } from "./fleetops";
 import {
   applyPartnerRange,
+  colonyLoadingProblem,
   hasAcademyAt,
   loadColonyModules,
   loadDescentModules,
@@ -60,6 +61,19 @@ const hasForeignSlot = (g: Galaxy, star: Star): boolean =>
 const hasFreeSlot = (star: Star): boolean => star.slots.some((s) => s.owner === NO_EMPIRE);
 const hasSlotOf = (star: Star, e: number): boolean => star.slots.some((s) => s.owner === e);
 
+export function boardingProblem(g: Galaxy, fleet: Fleet): string | null {
+  if (fleet.route.length) {
+    return "This fleet has an active route.";
+  }
+  if (!fleet.star) {
+    return "This fleet is between stars.";
+  }
+  if (colonistsAboard(fleet) >= colonistCapacity(fleet)) {
+    return "No empty colony modules.";
+  }
+  return colonyLoadingProblem(g, fleet.star, fleet.owner);
+}
+
 /** 004a51e0: what the menu of a fleet offers. A fleet with a route only offers to abort it (and the auto colonization); the order of the items is the native order. */
 export function fleetMenuItems(g: Galaxy, fleet: Fleet): FleetMenuItem[] {
   const items: FleetMenuItem[] = [];
@@ -106,13 +120,11 @@ export function fleetMenuItems(g: Galaxy, fleet: Fleet): FleetMenuItem[] {
   } else if (!autoColonizing && !fleet.autoScout && troopCapacity(fleet) > 0 && canScout(fleet)) {
     items.push("autoTroops");
   }
-  if (hasAcademyAt(g, star, fleet.owner)) {
-    if (colonistsAboard(fleet) < colonistCapacity(fleet)) {
-      items.push("boardColonists");
-    }
-    if (troopsAboard(fleet) < troopCapacity(fleet)) {
-      items.push("boardTroops");
-    }
+  if (!boardingProblem(g, fleet)) {
+    items.push("boardColonists");
+  }
+  if (troopsAboard(fleet) < troopCapacity(fleet) && hasAcademyAt(g, star, fleet.owner)) {
+    items.push("boardTroops");
   }
   if (fleet.groups.length > 1 && !star.transit.includes(fleet) && fleet.groups.some(canSeparateShip)) {
     items.push("breakDownFleet");

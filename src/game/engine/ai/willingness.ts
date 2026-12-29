@@ -1,4 +1,3 @@
-import { logMessage, MESSAGE_KIND } from "./messages";
 import type { Galaxy } from "./model";
 import { GATE_COST } from "../research";
 import { RACES } from "../races";
@@ -37,16 +36,6 @@ export function trackConquest(g: Galaxy) {
   delete g.attackScores;
   for (const ai of g.ai) {
     ai.due = true;
-  }
-  if (leader) {
-    logMessage(
-      g,
-      MESSAGE_KIND.planetCaptured,
-      null,
-      `${leader.name} now control at least 75% of settled planets and are close to conquest.`,
-    );
-  } else if (g.conquestLeader !== undefined) {
-    logMessage(g, MESSAGE_KIND.planetCaptured, null, `${RACES[g.conquestLeader].name} have lost their conquest lead.`);
   }
   g.conquestLeader = leader?.slot;
 }

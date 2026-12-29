@@ -39,6 +39,7 @@ export type ProjectItem = {
     scanner: number;
     colony: number;
     descent: number;
+    hangarLimit: number;
     months: number | null; // until built here: the planet's unpaid work plus the ship's, over its production, plus 1 (as monthsLeftOf)
     costs: number[];
   };
@@ -130,6 +131,7 @@ export const projectChoices = (g: Galaxy, p: EconPlanet, item: string): ProjectI
           scanner: design.scannerRange ?? 0,
           colony: design.colonyModules ?? 0,
           descent: design.invasionModules,
+          hangarLimit: design.hangarLimit ?? 0,
           months: p.production > 0 ? Math.trunc((unpaidProduction(p) + design.capacity) / p.production + 1) : null,
           costs: [...design.costs],
         },

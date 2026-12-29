@@ -670,6 +670,9 @@ export function createHost(over: Partial<HostDeps> = {}) {
         return false;
       }
     },
+    boardingProblem(fleetId: number) {
+      return engine?.boardingProblem?.(fleetId) ?? null;
+    },
     /** The context-menu entries of a player fleet (engine.fleetMenu); empty without an engine. */
     fleetMenu(fleetId: number): FleetMenuItem[] {
       return engine?.fleetMenu?.(fleetId) ?? [];

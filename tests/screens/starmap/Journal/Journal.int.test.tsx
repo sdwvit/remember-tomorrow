@@ -6,6 +6,7 @@ vi.hoisted(() => {
 });
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { Journal } from "../../../../src/screens/starmap/Journal/Journal";
+import { readFileSync } from "node:fs";
 import { game, useGame } from "../../../../src/app/state/store";
 import { host } from "../../../../src/host/host";
 import { mapState } from "../../../../src/screens/starmap/mapState";
@@ -33,6 +34,22 @@ beforeEach(() => {
 });
 
 describe("message journal", () => {
+  it("wraps long messages and preserves line breaks within one event", () => {
+    const journalCss = readFileSync("src/screens/starmap/Journal/Journal.css", "utf8");
+    const uiCss = readFileSync("src/components/common/ui.css", "utf8");
+    render(<style>{uiCss + journalCss}</style>);
+    const text = `Fleet arrived\n${"A".repeat(100)}`;
+    useGame.setState({ journalOpen: true, events: [ev(1, 5, { text })] });
+    render(<Journal />);
+    const row = screen.getByRole("listitem");
+    expect(getComputedStyle(row).width).toBe("100%");
+    expect(getComputedStyle(row).boxSizing).toBe("border-box");
+    const message = row.lastElementChild!;
+    expect(message.textContent).toBe(text);
+    expect(getComputedStyle(message).flexShrink).toBe("1");
+    expect(getComputedStyle(message).whiteSpace).toBe("pre-line");
+    expect(getComputedStyle(message).overflowWrap).toBe("anywhere");
+  });
   it("shows the race for Temporal Engineering unlocks from older saves", () => {
     useGame.setState({
       journalOpen: true,

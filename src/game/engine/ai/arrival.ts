@@ -106,24 +106,11 @@ export const loadColonyModules = (g: Galaxy, fleet: Fleet, race: Empire): boolea
   for (const grp of fleet.groups) {
     const limit = grp.design.colonyModules ?? 0;
     while (grp.modules < limit) {
-      let rest = 1000;
-      let cash = race === g.player ? 10000 : 0;
-      for (const p of run) {
-        const s = stocks(p);
-        if (s.owner === race && s.s5c > 2000) {
-          if (s.s50 > 1000) {
-            rest = Math.trunc(rest - s.s50);
-          }
-          if (s.s48 > 6000) {
-            cash = Math.trunc(cash - (s.s48 - 5000));
-          }
-        }
-      }
-      if (rest > 0 || cash > 0) {
+      if (colonyShortage(run, race, race === g.player)) {
         break;
       }
-      rest = 1000;
-      cash = race === g.player ? 10000 : 0;
+      let rest = 1000;
+      let cash = race === g.player ? 10000 : 0;
       for (const p of run) {
         const s = stocks(p);
         if (s.owner === race && s.s5c > 2000) {
@@ -154,25 +141,38 @@ export const loadColonyModules = (g: Galaxy, fleet: Fleet, race: Empire): boolea
 };
 
 /** 0042fc00(star, e, out, 1) in its check-only form: true when the planets of the star can pay one colony module (1000 of the +0x50 stocks of e's planets above 2000 total, and for the player 10000 of the +0x48 stocks above 6000). */
-export const canPayColony = (g: Galaxy, star: Star, e: Empire): boolean => {
-  if (!hasAcademyAt(g, star, e)) {
-    return false;
-  }
-  let rest = 1000;
-  let cash = e === g.player ? 10000 : 0;
-  for (const p of planetRun(g, star)) {
+const colonyShortage = (run: PlanetMods[], e: Empire, player: boolean): string | null => {
+  let eligible = false;
+  let budget = 1000;
+  let food = player ? 10000 : 0;
+  for (const p of run) {
     const s = stocks(p);
     if (s.owner === e && s.s5c > 2000) {
+      eligible = true;
       if (s.s50 > 1000) {
-        rest = Math.trunc(rest - s.s50);
+        budget = Math.trunc(budget - s.s50);
       }
       if (s.s48 > 6000) {
-        cash = Math.trunc(cash - (s.s48 - 5000));
+        food = Math.trunc(food - (s.s48 - 5000));
       }
     }
   }
-  return rest <= 0 && cash <= 0;
+  if (!eligible) {
+    return "No owned planet here has more than 2,000 population.";
+  }
+  if (budget > 0) {
+    return "No planet with over 2,000 population has more than 1,000 budget available.";
+  }
+  return food > 0 ? "Not enough surplus food here to supply 10,000." : null;
 };
+
+export const colonyLoadingProblem = (g: Galaxy, star: Star, e: Empire): string | null =>
+  hasAcademyAt(g, star, e)
+    ? colonyShortage(planetRun(g, star), e, e === g.player)
+    : "You have no completed Academy at this star.";
+
+export const canPayColony = (g: Galaxy, star: Star, e: Empire): boolean =>
+  colonyLoadingProblem(g, star, e) === null;
 
 /** 0042fe50(star, e, 1) in its check-only form: true when e's planets at the star hold enough (+0x50 above 1000 each) to pay one descent module (1000). */
 export const canPayDescent = (g: Galaxy, star: Star, e: Empire): boolean => {

@@ -120,7 +120,9 @@ export const Journal = () => {
                 <Text
                   size={12}
                 >{`${e.date.year}-${String(e.date.month).padStart(2, "0")}-${String(e.date.day).padStart(2, "0")}`}</Text>
-                <Text size={12}>{textOf(e)}</Text>
+                <Text shrink className="journal__message" size={12}>
+                  {textOf(e)}
+                </Text>
               </li>
             );
           })}

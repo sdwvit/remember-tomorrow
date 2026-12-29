@@ -463,6 +463,7 @@ export interface Engine {
   pendingBattle?(): import("./battle/types").BattleSession | null;
   /** The end of the game (victory / failure), null while it goes on. */
   gameOver?(): GameOutcome | null;
+  boardingProblem?(fleetId: number): string | null;
   fleetMenu?(fleetId: number): FleetMenuItem[];
   /** The star ids of the route the "Shortest route" (or with `safe` the "Safe route") order would give the player fleet to the star (ai/playerorders.ts playerRoute, range included); null when there is no path, noFuel set when the range falls short. */
   routePreview?(fleetId: number, starId: number, safe?: boolean): RoutePreview | null;

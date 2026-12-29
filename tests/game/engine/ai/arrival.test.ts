@@ -16,7 +16,7 @@ import {
   unwiredOrderHost,
   type OrderHost,
 } from "../../../../src/game/engine/ai/arrival";
-import { fleetMenuItems } from "../../../../src/game/engine/ai/playerorders";
+import { boardingProblem, fleetMenuItems } from "../../../../src/game/engine/ai/playerorders";
 import { type Fleet, type ShipDesign, type ShipGroup } from "../../../../src/game/engine/ai/model";
 
 const g0 = () =>
@@ -99,6 +99,32 @@ const withPlanet = (
 };
 
 describe("module loading (004aa520 / 004aa380)", () => {
+  it("explains the first unmet boarding requirement", () => {
+    const g = g0();
+    const p = withPlanet(g, 0, g.player, 15000, 1001, 2000);
+    const f = createFleet(g, [grp(1, 6, null, { owner: g.player })], g.stars[0]);
+    f.owner = g.player;
+    f.route = [g.stars[1]];
+    expect(boardingProblem(g, f)).toMatch(/route/);
+    f.route = [];
+    f.groups[0].modules = d.colonyModules!;
+    expect(boardingProblem(g, f)).toMatch(/empty/);
+    f.groups[0].modules = 0;
+    p.items[0].type = PROJECT_ORDER_TYPE + ACADEMY_KIND;
+    expect(boardingProblem(g, f)).toMatch(/Academy/);
+    p.items[0].type = ACADEMY_KIND;
+    expect(boardingProblem(g, f)).toMatch(/population/);
+    p.stock5c = 2001;
+    p.stock50 = 1000;
+    expect(boardingProblem(g, f)).toMatch(/budget/);
+    p.stock50 = 1001;
+    p.stock48 = 14999;
+    expect(boardingProblem(g, f)).toMatch(/food/);
+    expect(fleetMenuItems(g, f)).not.toContain("boardColonists");
+    p.stock48 = 15000;
+    expect(boardingProblem(g, f)).toBeNull();
+    expect(fleetMenuItems(g, f)).toContain("boardColonists");
+  });
   it("requires an owned, completed academy for both kinds of module", () => {
     const g = g0();
     const s = g.stars[0];

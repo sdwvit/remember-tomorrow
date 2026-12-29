@@ -177,6 +177,36 @@ describe("Economy screen", () => {
     await u.keyboard("{Escape}");
     expect(useGame.getState().screen).toBe("starmap");
   });
+  it.each([0, 120])("shows hangar capacity only when positive (%i)", async (hangarLimit) => {
+    vi.spyOn(game, "projectMenu").mockReturnValue([{ id: "ship", label: "Build ship", enabled: true }]);
+    vi.spyOn(game, "projectChoices").mockReturnValue([
+      {
+        id: "design:0",
+        label: "Carrier",
+        enabled: true,
+        design: {
+          bodyId: 0,
+          speed: 3,
+          range: 4,
+          armor: 5,
+          shields: 6,
+          scanner: 7,
+          colony: 0,
+          descent: 0,
+          hangarLimit,
+          months: 2,
+          costs: [],
+        },
+      },
+    ]);
+    render(<Economy />);
+    const u = userEvent.setup();
+    await u.click(nav("Construction"));
+    await u.dblClick(screen.getByText("Build ship"));
+    const preview = within(screen.getByRole("dialog", { name: "Carrier" }));
+    expect(preview.getByText("Scanner")).toBeTruthy();
+    expect(preview.queryByText("Hangar")?.nextElementSibling?.textContent).toBe(hangarLimit ? "120" : undefined);
+  });
   it("Ukrainian", () => {
     useGame.setState({
       settings: { ...useGame.getState().settings, language: "uk" },

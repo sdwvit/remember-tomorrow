@@ -368,6 +368,7 @@ export const game = {
   runCommand: (cmd: Command) => host.dispatch(cmd),
   talkTo: (race: number) => host.dispatch({ type: "talkTo", race })?.ok ?? false, // the race script opens its talk menu as a conversation
   answerDialog: (choice: number) => host.dispatch({ type: "answerDialog", choice }),
+  boardingProblem: (fleetId: number) => host.boardingProblem(fleetId),
   fleetMenu: (fleetId: number) => host.fleetMenu(fleetId),
   routePreview: (fleetId: number, starId: number, safe?: boolean) => host.routePreview(fleetId, starId, safe),
   spaceportFleets: (planetId: number) => host.spaceportFleets(planetId),

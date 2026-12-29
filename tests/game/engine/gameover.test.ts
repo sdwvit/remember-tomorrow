@@ -5,14 +5,14 @@ import { describe, expect, it } from "vitest";
 import { TEMPORAL, GATE_COST, TECH_TREE, isApplied } from "../../../src/game/engine/research";
 import { RACES } from "../../../src/game/engine/races";
 import { resetGate } from "../../../src/game/engine/tomorrowGate";
-import { willingness, colonyCounts } from "../../../src/game/engine/ai/willingness";
+import { willingness, colonyCounts, trackConquest } from "../../../src/game/engine/ai/willingness";
 import { kingEconomy } from "../../helpers/kingEconomy";
 import { loadTables, loadPlannerData } from "../../../src/game/engine/economy/state";
 import { changePlanetOwner } from "../../../src/game/engine/economy/colonize";
 import { MsvcRng } from "../../../src/game/engine/rng";
 import { createEngine, restoreEngine } from "../../../src/game/engine/index";
 import { installScriptData } from "../../../src/game/engine/ai/vmhost";
-import { type Galaxy } from "../../../src/game/engine/ai/model";
+import { type Galaxy, NO_EMPIRE } from "../../../src/game/engine/ai/model";
 import { EMPIRE_COUNT } from "../../../src/game/engine/races";
 import { validateWinConditions, type WinCondition } from "../../../src/game/engine/winConditions";
 import { readScriptText } from "../../../src/game/engine/ai/vm/scriptFile";
@@ -238,6 +238,31 @@ describe("Tomorrow Gate", () => {
     changePlanetOwner(env, slot, star, g.player, true);
     expect(field).toMatchObject({ points: 0, open: true });
     expect(g.messages.events.at(-1)?.text).toContain(star.name + "-" + (slot + 1));
+  });
+  it("reassesses conquest pressure silently when gaining and losing the lead", () => {
+    const { g, e } = fresh(["conquest"]);
+    const rival = g.races.findIndex((r, i) => r.present && i !== g.player);
+    for (const planet of g.planets) {
+      planet.owner = NO_EMPIRE;
+    }
+    g.planets[0].owner = rival;
+    g.planets[1].owner = g.player;
+    g.conquestStart = colonyCounts(g);
+    g.planets[2].owner = g.player;
+    trackConquest(g);
+    expect(g.conquestLeader).toBeUndefined();
+    const events = [...g.messages.events];
+    for (const owner of [g.player, NO_EMPIRE]) {
+      for (const ai of g.ai) {
+        ai.due = false;
+      }
+      g.planets[3].owner = owner;
+      trackConquest(g);
+      expect(g.conquestLeader).toBe(owner === g.player ? g.player : undefined);
+      expect(g.ai.every((ai) => ai.due)).toBe(true);
+      expect(g.messages.events).toEqual(events);
+    }
+    expect(e.snapshot().victory).toBeUndefined();
   });
   it("combines pressure only after conquest expansion and removes it after loss", () => {
     const { g } = fresh(["technology", "conquest"]);

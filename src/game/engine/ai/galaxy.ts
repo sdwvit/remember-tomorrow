@@ -268,8 +268,12 @@ export const buildGalaxy = (
   const byFile = scn.stars.map((s, id) => emptyStar(id, s));
   for (const t of scn.tunnels) {
     // g_004b1480: A->B, then B->A, in file order
-    insertLink(byFile[t.a], byFile[t.b], t.cost);
-    insertLink(byFile[t.b], byFile[t.a], t.cost);
+    const a = byFile[t.a], b = byFile[t.b];
+    // Preserve explicit costs (KING dump above). For unset costs use the native
+    // new-game calculation (00492967): truncate the 3D length before normalization.
+    const cost = t.cost || Math.trunc(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z));
+    insertLink(a, b, cost);
+    insertLink(b, a, cost);
   }
   const linkStats = normalizeStars(byFile, Number(scn.settings["FixMin"] ?? 0) || 0); // g_004941c0 (in file order; the order of the star list does not change the sums)
   return {

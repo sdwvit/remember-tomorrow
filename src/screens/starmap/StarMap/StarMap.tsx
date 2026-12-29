@@ -322,7 +322,6 @@ export const StarMap = ({
       ),
     [rawSystems],
   );
-  const unexploredIds = useMemo(() => new Set(systems.filter((y) => y.explored === false).map((y) => y.id)), [systems]);
   // One small "*" per owner race of the star's planets, unless that race has a fleet parked there: the marks show planets nobody guards
   const unprotected = (y: Sys): string[] => {
     let owners: string[] = [];
@@ -331,24 +330,29 @@ export const StarMap = ({
     } else if (y.owner) {
       owners = [y.owner];
     }
-    return owners.filter((o) => !fleets.some((f) => f.starId === y.id && f.owner === o));
+    return owners.filter((o) => !fleets.some((f) => f.starId === y.id && f.owner === o && fleetSeen(f)));
   };
   // Every race owning a planet at the star (guarded or not): the lanes leaving it take their colours
   const starOwners = (y: Sys): string[] =>
     y.planetList ? [...new Set(y.planetList.map((p) => p.owner).filter(owned))] : [y.owner].filter(owned);
-  // stars the player can see into: explored ones, and those one tunnel away from an explored star (a route leads there; visited or not)
+  // Only stars with a player colony extend fleet visibility across a tunnel.
   const seeableIds = useMemo(() => {
-    const ids = new Set(systems.filter((y) => y.explored !== false).map((y) => y.id));
-    for (const l of tunnels) {
-      if (!unexploredIds.has(l.a)) {
-        ids.add(l.b);
+    const colonies = new Set(
+      rawSystems
+        .filter((y) => playerRace && (y.planetList?.some((p) => p.owner === playerRace) ?? y.owner === playerRace))
+        .map((y) => y.id),
+    );
+    const ids = new Set(colonies);
+    for (const { a, b } of tunnels) {
+      if (colonies.has(a)) {
+        ids.add(b);
       }
-      if (!unexploredIds.has(l.b)) {
-        ids.add(l.a);
+      if (colonies.has(b)) {
+        ids.add(a);
       }
     }
     return ids;
-  }, [systems, tunnels, unexploredIds]);
+  }, [rawSystems, tunnels, playerRace]);
   // the star nearest a fleet's position: where a fleet in flight is "at" for what the player can see
   const nearestStarId = (f: FleetMark): number | undefined => {
     let best: number | undefined;
@@ -362,7 +366,6 @@ export const StarMap = ({
     }
     return best;
   };
-  // other races' fleets show at an explored star or a neighbour of one: parked there, or in flight with that star the nearest
   const seenNow = (f: FleetMark) => {
     if (f.owner === playerRace) {
       return true;
@@ -465,7 +468,7 @@ export const StarMap = ({
       return;
     }
     mapState.focusFleet = null;
-    const f = fleets.find((x) => x.id === id);
+    const f = fleets.find((x) => x.id === id && fleetSeen(x));
     if (!f) {
       return;
     }
@@ -500,7 +503,8 @@ export const StarMap = ({
   const setLabels = (on: boolean) => game.setSetting("starNames", on);
   const [dragging, setDragging] = useState<"box" | "pan" | "rotate" | null>(null); // active drag mode: sets the cursor
   const [formationOpen, setFormationOpen] = useState(false); // the "Fleet formation" submenu of the fleet menu
-  const [landOpen, setLandOpen] = useState(false); // the "Land colonists" submenu of the fleet menu: the planets of the star
+  const [boardingOpen, setBoardingOpen] = useState(false);
+  const [planetMenu, setPlanetMenu] = useState<"colonize" | "landColonists" | null>(null);
   const [formationRows, setFormationRows] = useState<Map<number, number>>(new Map()); // its selected ships per design row (index into the fleet's cards -> how many; absent = none)
   // "Shortest route" / "Safe route" picked: the next star click gives the selected fleets their route (native DAT_005b451a; the safe route avoids hostile stars, not native)
   const [routeArmed, setRouteArmed] = useState<false | "shortest" | "safe">(false);
@@ -517,7 +521,7 @@ export const StarMap = ({
     fleetId: number;
     slots: number[];
     starId: number;
-  } | null>(null); // the planet dialog of colonize / land colonists / land troops (native 004a4cd0)
+  } | null>(null); // troop landing dialog
   const [menu, setMenu] = useState<{
     id: number | null;
     x: number;
@@ -1086,6 +1090,11 @@ export const StarMap = ({
     const lists = ownSelected.map((id) => game.fleetMenu(id));
     return lists.length ? lists[0].filter((it) => lists.every((l) => l.includes(it))) : [];
   };
+  const availableOrders = menu ? fleetMenuItems() : [];
+  const showBoardingHint =
+    !availableOrders.includes("boardColonists") &&
+    ownSelected.length > 0 &&
+    ownSelected.every((id) => (fleets.find((f) => f.id === id)?.colonyShips ?? 0) > 0);
   useEffect(() => {
     if (routeArmed && ownSelected.length === 0) {
       setRouteArmed(false);
@@ -1136,7 +1145,8 @@ export const StarMap = ({
   };
   useEffect(() => {
     setFormationOpen(false);
-    setLandOpen(false);
+    setPlanetMenu(null);
+    setBoardingOpen(false);
     setFormationRows(new Map());
   }, [menu]);
   const formationFleets = ownSelected.map((id) => fleets.find((f) => f.id === id)).filter((f) => f != null);
@@ -1208,7 +1218,7 @@ export const StarMap = ({
     cancelAutoScout: { label: "Cancel auto scouting", order: "cancelAutoScout" },
     autoTroops: { label: "Auto troops", order: "autoTroops" },
     cancelAutoTroops: { label: "Cancel auto troops", order: "cancelAutoTroops" },
-    boardColonists: { label: "Take colonists aboard", order: "boardColonists" },
+    boardColonists: { label: "Take colonists onboard", order: "boardColonists" },
     boardTroops: { label: "Take troops aboard", order: "boardTroops" },
     breakDownFleet: { label: "Break down fleet", order: "breakDownFleet" },
   };
@@ -1244,8 +1254,7 @@ export const StarMap = ({
       setAttackArmed(true);
       return;
     }
-    if (item === "colonize" || item === "landColonists" || item === "landTroops") {
-      // native: one fleet, the planet is picked in a list (004a4cd0 modes 0, 2, 1)
+    if (item === "landTroops") {
       const fleetId = ownSelected[0],
         starId = fleets.find((f) => f.id === fleetId)?.starId;
       if (fleetId != null && starId != null) {
@@ -1315,7 +1324,7 @@ export const StarMap = ({
   } else if (selFleets.length > 1) {
     sideContent = (
       <FleetSummary
-        fleets={selFleets.flatMap((id) => fleets.find((f) => f.id === id) ?? [])}
+        fleets={selFleets.flatMap((id) => fleets.find((f) => f.id === id && fleetSeen(f)) ?? [])}
         playerRace={playerRace}
         onPick={(id) => setSelFleets([id])}
         t={t}
@@ -1585,28 +1594,29 @@ export const StarMap = ({
               >
                 {selFleets.length > 0
                   ? [
-                      ...fleetMenuItems().flatMap((it) => {
+                      ...availableOrders.flatMap((it) => {
                         if (it === "breakDownFleet") {
                           return [];
                         }
-                        if (it === "landColonists") {
+                        if (it === "landColonists" || it === "colonize") {
                           return [
-                            <div key="landColonists" className="starmap__menu-sub">
+                            <div key={it} className="starmap__menu-sub">
                               <button
                                 role="menuitem"
                                 aria-haspopup="menu"
-                                aria-expanded={landOpen}
+                                aria-expanded={planetMenu === it}
                                 className="starmap__menu-item"
                                 onClick={() => {
                                   setFormationOpen(false);
-                                  setLandOpen((o) => !o);
+                                  setBoardingOpen(false);
+                                  setPlanetMenu((open) => (open === it ? null : it));
                                 }}
                               >
                                 {t(FLEET_ORDERS[it].label)} ▸
                               </button>
-                              {landOpen && landFleet?.starId != null && (
+                              {planetMenu === it && landFleet?.starId != null && (
                                 <div className="starmap__menu starmap__menu--sub" role="menu">
-                                  {game.fleetSlots(landFleet.id, "landColonists").map((i) => (
+                                  {game.fleetSlots(landFleet.id, it).map((i) => (
                                     <button
                                       key={i}
                                       role="menuitem"
@@ -1615,7 +1625,7 @@ export const StarMap = ({
                                         game.runCommand({
                                           type: "fleetOrder",
                                           fleetId: landFleet.id,
-                                          order: "landColonists",
+                                          order: it,
                                           slot: i,
                                         });
                                         setMenu(null);
@@ -1625,7 +1635,7 @@ export const StarMap = ({
                                   <button
                                     role="menuitem"
                                     className="starmap__menu-item"
-                                    onClick={() => setLandOpen(false)}
+                                    onClick={() => setPlanetMenu(null)}
                                   >
                                     {t("Exit menu")}
                                   </button>
@@ -1665,6 +1675,39 @@ export const StarMap = ({
                           </button>,
                         ];
                       }),
+                      showBoardingHint && (
+                        <div key="boardColonists" className="starmap__menu-sub">
+                          <button
+                            role="menuitem"
+                            aria-haspopup="menu"
+                            aria-expanded={boardingOpen}
+                            className="starmap__menu-item"
+                            onClick={() => {
+                              setFormationOpen(false);
+                              setPlanetMenu(null);
+                              setBoardingOpen((open) => !open);
+                            }}
+                          >
+                            {t(FLEET_ORDERS.boardColonists.label)} ▸
+                          </button>
+                          {boardingOpen && (
+                            <div className="starmap__menu starmap__menu--sub" role="menu">
+                              {ownSelected.map((id) => {
+                                const reason = game.boardingProblem(id);
+                                return reason && (
+                                  <div key={id} role="menuitem" aria-disabled="true" className="starmap__menu-item">
+                                    {ownSelected.length > 1 && `${t("Fleet")} #${id} — `}
+                                    {t(reason)}
+                                  </div>
+                                );
+                              })}
+                              <button role="menuitem" className="starmap__menu-item" onClick={() => setBoardingOpen(false)}>
+                                {t("Exit menu")}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ),
                       <div key="formation" className="starmap__menu-sub">
                         <button
                           role="menuitem"
@@ -1672,7 +1715,8 @@ export const StarMap = ({
                           aria-expanded={formationOpen}
                           className="starmap__menu-item"
                           onClick={() => {
-                            setLandOpen(false);
+                            setPlanetMenu(null);
+                            setBoardingOpen(false);
                             if (!formationOpen) {
                               setFormationRows(new Map(formationCards.map((c, i) => [i, c.shipCount ?? 1]))); // every ship starts selected
                             }
@@ -1774,7 +1818,7 @@ export const StarMap = ({
                                 {t(label)}
                               </button>
                             ))}
-                            {fleetMenuItems().includes("breakDownFleet") && (
+                            {availableOrders.includes("breakDownFleet") && (
                               <button
                                 role="menuitem"
                                 className="starmap__menu-item"

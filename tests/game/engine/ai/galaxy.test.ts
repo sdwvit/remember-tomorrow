@@ -27,6 +27,19 @@ describe("galaxy graph (g_00492910, g_00492fe0)", () => {
     const last = [...t].reverse().find((x) => x.a === 0 || x.b === 0)!;
     expect(g.stars.find((s) => s.id === 0)!.links[0].star.id).toBe(last.a === 0 ? last.b : last.a);
   });
+  it.each(["Tryptophan", "Peptide", "Polypeptide", "HoldTheSirius"])(
+    "derives missing tunnel lengths from coordinates in %s",
+    (name) => {
+      const scenario = parseScenarioFull(readFileSync(resolve(__dirname, `../../../../public/json/scenarios/${name}.scn.json`)));
+      const g = buildGalaxy(scenario);
+      const lengths = g.stars.flatMap((star) => star.links.map((link) => link.dist));
+      expect(Math.min(...lengths)).toBeGreaterThan(0);
+      expect(g.linkStats.mean).toBeCloseTo(2000);
+      if (name === "Tryptophan") {
+        expect(lengths).toEqual(Array(64).fill(2000));
+      }
+    },
+  );
   it("Star::Normalize link statistics match DAT_005a727c / DAT_005a950c / DAT_005a9510", () => {
     const g = buildGalaxy(scn);
     expect(g.linkStats.min).toBe(0x495);
