@@ -67,6 +67,14 @@ beforeEach(() => useGame.setState((g) => ({ settings: { ...g.settings, language:
 afterEach(() => vi.useRealTimers());
 
 describe("StarPanel", () => {
+  it("loads planet sprites under the GitHub Pages base", ({ onTestFinished }) => {
+    vi.stubEnv("BASE_URL", "/remember-tomorrow/");
+    onTestFinished(() => vi.unstubAllEnvs());
+    render(<StarPanel system={own} playerRace="Земляне" />);
+    const sphere = document.querySelector<HTMLElement>(".starpanel__sphere");
+    expect(sphere?.style.backgroundImage).toContain("/remember-tomorrow/ui/economy/planets/planet");
+  });
+
   it("own star: Pop/Free numbers and the modifier rows, roman numerals", () => {
     render(<StarPanel system={own} playerRace="Земляне" />);
     expect(document.querySelectorAll(".starpanel__planet")).toHaveLength(2);

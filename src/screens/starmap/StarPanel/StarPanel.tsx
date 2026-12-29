@@ -55,7 +55,7 @@ const Sphere = ({ movie }: { movie: number }) => (
     data-movie={movie}
     style={
       {
-        backgroundImage: `url(/ui/economy/planets/planet${movie}.png)`,
+        backgroundImage: `url(${assetUrl(`/ui/economy/planets/planet${movie}.png`)})`,
         "--frames": FRAMES[movie] ?? 31,
       } as React.CSSProperties
     }

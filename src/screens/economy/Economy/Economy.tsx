@@ -605,7 +605,7 @@ export const Economy = () => {
                         className="eco__icon"
                         aria-hidden="true"
                         style={{
-                          backgroundImage: `url(/ui/economy/planets/resource${r.i}_anim.png)`,
+                          backgroundImage: `url(${assetUrl(`/ui/economy/planets/resource${r.i}_anim.png`)})`,
                         }}
                       />
                       <span className="eco__resnametext">{t(r.name)}</span>
@@ -672,7 +672,7 @@ export const Economy = () => {
         className="eco__view"
         style={
           {
-            "--backdrop": planet ? `url(/ui/economy/backdrop/L${backdrop(planet.type, planet.id)}.png)` : "none",
+            "--backdrop": planet ? `url(${assetUrl(`/ui/economy/backdrop/L${backdrop(planet.type, planet.id)}.png`)})` : "none",
           } as React.CSSProperties
         }
       >
@@ -701,7 +701,7 @@ export const Economy = () => {
                   }
                 }}
               >
-                <img data-kind={s.kind} src={`/ui/economy/buildings/${s.slug}.png`} alt="" draggable={false} />
+                <img data-kind={s.kind} src={assetUrl(`/ui/economy/buildings/${s.slug}.png`)} alt="" draggable={false} />
                 {(built(s.kind)?.built ?? 0) > 1 && <span className="eco__count">{built(s.kind)?.built}</span>}
               </button>
             ))}
