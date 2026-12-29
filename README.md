@@ -1,6 +1,6 @@
 # Remember Tomorrow
 
-[Play Remember Tomorrow on GitHub Pages](https://sdwvit.github.io/remember-tomorrow-tools/)
+[Play Remember Tomorrow on GitHub Pages](https://sdwvit.github.io/remember-tomorrow/)
 
 This project reimplements the classic 4X space strategy game *Remember Tomorrow* for the web using React 19, TypeScript, and Vite. Choose a scenario, explore the star map, manage colonies, design ships, and command fleets in battle.
 
