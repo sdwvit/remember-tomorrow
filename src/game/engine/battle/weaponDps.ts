@@ -1,4 +1,4 @@
-import type { EquipItem } from "../ai/equip";
+import { WEAPON_ROCKET, type EquipItem } from "../ai/equip";
 import { weaponExtras, type WeaponMount } from "./combat";
 import { createSim, fieldScaleOf, NATIVE_FPS, NATIVE_FRAMES_PER_TICK, radiusOf, type SimShip } from "./sim";
 
@@ -33,7 +33,9 @@ const stationary = (typeNo: number, x: number, scale: number, mounts: WeaponMoun
 /** Sustained single-target damage. Warm up for a full flight, then measure whole reload cycles. */
 export const simulateDps = (mount: WeaponMount, typeNo: 2 | 4): number => {
   const scale = fieldScaleOf([{ typeNo: 3, mounts: [mount] }, { typeNo, mounts: [] }]);
-  const gun = stationary(3, 100, scale, [mount]);
+  // The constructor measures firing rate with a continuous supply of rockets.
+  const supplied = mount.weaponKind === WEAPON_ROCKET ? { ...mount, count: Infinity } : mount;
+  const gun = stationary(3, 100, scale, [supplied]);
   const target = stationary(typeNo, 100 + mount.range * 0.9 * scale, scale, []);
   let seed = 47;
   const sim = createSim([gun, target], () => {

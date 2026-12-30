@@ -274,7 +274,7 @@ export const rightClick = (
 };
 
 /** "Move" and "Attack" of the command panel arm the next click (native 8 / 9): the click then gives exactly that order, wherever it lands. */
-export type Armed = "move" | "attack" | "escort" | "add" | null;
+export type Armed = "move" | "attack" | "add" | null;
 export const orderForArmedClick = (
   view: BattleView,
   pr: Proj,
@@ -294,9 +294,6 @@ export const orderForArmedClick = (
   }
   if (mode === "attack") {
     return s && s.side === "enemy" ? { type: "attack", ships: own, target: s.id } : null;
-  }
-  if (mode === "escort") {
-    return s && s.side === "player" && !own.includes(s.id) ? { type: "escort", ships: own, target: s.id } : null;
   }
   const to = toWorld(pr, sx, sy);
   return to ? { type: "move", ships: own, to, origins: moveOrigins(view, pr, own) } : null;

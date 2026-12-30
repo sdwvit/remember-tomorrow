@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BattleScreen } from "../../../../src/screens/battle/BattleScreen/BattleScreen";
 import { useGame } from "../../../../src/app/state/store";
@@ -150,6 +150,39 @@ describe("battle command panel", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.keyUp(window, { key: "Escape" });
     expect(screen.getByText("100x Fighters, 50x Corvettes, 10x Light Cruisers")).toBeTruthy();
+  });
+  it("distinguishes immobile enemies from stopped ships", async () => {
+    const s = stubBattle();
+    const view = s.view();
+    const ships = view.ships.filter((ship) => ship.side === "enemy").map((ship, i) => ({
+      ...ship, speed: 0, designSpeed: i === 0 ? 0 : 6,
+    }));
+    s.view = () => ({ ...view, ships, selected: ships.map((ship) => ship.id) });
+    render(<BattleScreen session={s} onFinish={() => {}} />);
+    fireEvent.click(btn("Orders"));
+    expect(await screen.findByText("Can't move")).toBeTruthy();
+    expect(screen.getByText("Speed: 6")).toBeTruthy();
+  });
+  it("shows live ship stats and only counts docked craft", async () => {
+    const s = stubBattle();
+    const view = s.view();
+    const carrier = { ...view.ships[0], shield: 8, maxShield: 12, speed: 0.5, designSpeed: 7, hangarLimit: 300 };
+    const fighter = { ...view.ships[1], carrierId: carrier.id, docked: true, name: "Swift", typeNo: 0, shipCount: 30 };
+    s.view = () => ({ ...view, selected: [carrier.id], ships: [carrier, fighter] });
+    render(<BattleScreen session={s} onFinish={() => {}} />);
+    fireEvent.click(btn("Orders"));
+    expect(await screen.findByText("Shields: 8 / 12")).toBeTruthy();
+    expect(screen.getByText("Speed: 7")).toBeTruthy();
+    expect(screen.getByText("Hangars: 300/300")).toBeTruthy();
+    expect(screen.getByText("Swift x30")).toBeTruthy();
+    s.view = () => ({
+      ...view, selected: [carrier.id], ships: [{ ...carrier, shield: 0, speed: 0 }, { ...fighter, docked: false }],
+    });
+    fireEvent.keyDown(window, { key: " " });
+    await waitFor(() => expect(screen.queryByText(/^Shields:/)).toBeNull());
+    expect(screen.getByText("Speed: 7")).toBeTruthy();
+    expect(screen.queryByText(/^Hangars:/)).toBeNull();
+    expect(screen.queryByText("Swift x30")).toBeNull();
   });
   it("virtualizes a large selection while counting every ship", async () => {
     const s = stubBattle();

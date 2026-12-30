@@ -37,12 +37,28 @@ const withFighter = (fighter: Partial<BattleShip> = {}, selected = [1]): BattleV
     ships: [
       { ...view.ships[0], hullClass: "carrier" },
       ...view.ships.slice(1),
-      { ...view.ships[0], id: 5, hullClass: "fighter", carrierId: 1, ...fighter },
+      { ...view.ships[0], id: 5, typeNo: 1, hullClass: "fighter", carrierId: 1, ...fighter },
     ],
   };
 };
 
 describe("battle command card", () => {
+  it("requires both deployed small and large ships to escort", () => {
+    expect(makeCard(withFighter({}, [5])).card.E?.disabled).toBe(true);
+    expect(makeCard(withFighter({}, [1])).card.E?.disabled).toBe(true);
+    expect(makeCard(withFighter({ docked: true }, [1, 5])).card.E?.disabled).toBe(true);
+    expect(makeCard(withFighter({ typeNo: 3 }, [1, 5])).card.E?.disabled).toBe(false);
+  });
+
+  it("lets active escorts stand down with or without their leader selected", () => {
+    for (const selection of [[1, 5], [5]]) {
+      const { card, send } = makeCard(withFighter({ order: "escort" }, selection));
+      expect(card.E).toMatchObject({ selected: true, disabled: false });
+      card.E?.run(false);
+      expect(send).toHaveBeenCalledWith({ type: "cancelEscort", ships: [5] });
+    }
+  });
+
   it("enables V for one or more ships on the field", () => {
     expect(makeCard(withFighter({}, [])).card.V?.disabled).toBe(true);
     expect(makeCard(withFighter({}, [1, 5])).card.V?.disabled).toBe(false);

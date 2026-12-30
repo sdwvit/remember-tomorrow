@@ -41,6 +41,8 @@ export type BattleShip = {
   /** Heading in radians, 0 = +x, counter-clockwise. */
   facing: number;
   speed: number; // world units per tick, current
+  designSpeed?: number; // constructor engine rating (+0x44)
+  hangarLimit?: number;
   /** Hit points: the group's health (native group +0x24, ship record +0x44, 004720f0), 0 when destroyed. maxHp is the full health of its ships (ships x design health), above hp when it came in damaged. */
   hp: number;
   maxHp: number;
@@ -229,7 +231,8 @@ export type BattleCommand =
   /** Control groups, slot 1..10 (native Create group Alt+F1..F10 / Group n F1..F10). */
   | { type: "createGroup"; slot: number; ships: ShipId[] }
   | { type: "selectGroup"; slot: number; toggle?: boolean }
-  /** Follow and protect a friendly ship (native Escort). */
+  /** Small ships follow the target and any other selected large ships, defending the whole group. */
+  | { type: "cancelEscort"; ships: ShipId[] }
   | { type: "escort"; ships: ShipId[]; target: ShipId }
   /** Stop, drop the target and act on command from now on: the ship stays put after later orders too (native Wait, 00472e00 case 6). */
   | { type: "wait"; ships: ShipId[] }

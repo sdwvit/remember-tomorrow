@@ -545,3 +545,13 @@
 .starmap__status-btn:hover {
   text-decoration: underline;
 }
+
+.starmap__menu--hangar {
+  z-index: 1002;
+}
+.starmap__carrier {
+  display: flex;
+}
+.starmap__carrier > .starmap__menu-row {
+  flex: 1;
+}

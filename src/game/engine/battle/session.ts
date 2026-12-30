@@ -368,6 +368,10 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
       if (deployment) {
         s.ship.pos = inZone(to);
       } else {
+        // Moving the whole group leaves its escorts free to intercept.
+        if (s.order?.kind === "escort" && ids.includes(s.order.target)) {
+          continue;
+        }
         give(s, moveOrder(s, to, origins?.[s.ship.id]), push);
       }
     }
@@ -453,15 +457,16 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
         continue;
       }
       s.ship.order = s.order?.kind ?? "none";
+      if (deployment) {
+        continue;
+      }
       s.ship.destination = s.order?.kind === "move" ? s.order.to : null;
       s.ship.attackId = s.order?.kind === "attack" ? s.order.target : null;
     }
   };
   const command = (cmd: BattleCommand): void => {
     apply(cmd);
-    if (!deployment) {
-      showOrders();
-    }
+    showOrders();
   };
   const apply = (cmd: BattleCommand): void => {
     if (result !== null) {
@@ -526,12 +531,26 @@ export const createBattleSession = (setup: BattleSetup): BattleSession => {
           give(s, { kind: "attack", target: cmd.target }, cmd.push === true);
         }
         return;
+      case "cancelEscort":
+        for (const s of mine(cmd.ships)) {
+          if (s.order?.kind === "escort") {
+            s.order = null;
+            s.ship.targetId = null;
+          }
+        }
+        return;
       // 00472e00 case 3: only small ships (class < 4) escort; the others ignore the command.
-      case "escort":
-        return setOrder(
-          cmd.ships.filter((id) => shipById.get(id)?.hullClass === "fighter"),
-          { kind: "escort", target: cmd.target },
-        );
+      case "escort": {
+        const group = mine([...cmd.ships, cmd.target]).filter((s) => !s.ship.docked);
+        const guards = group.filter((s) => (s.typeNo ?? 0) < FIRST_LARGE_TYPE);
+        const wards = group.filter((s) => (s.typeNo ?? 0) >= FIRST_LARGE_TYPE).map((s) => s.ship.id);
+        if (!wards.includes(cmd.target)) {
+          return;
+        }
+        const members = new Set(group.map((s) => s.ship.id));
+        guards.forEach((s, i) => give(s, { kind: "escort", target: wards[i % wards.length], wards, members }, false));
+        return;
+      }
       case "hold":
         return setOrder(cmd.ships, { kind: "hold" });
       // 00472e00 case 6: Wait stops the ship in place (0045e720), drops its target (+0x2c) and switches it to "act on command" (+0x2b = 0);

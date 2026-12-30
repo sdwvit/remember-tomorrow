@@ -240,9 +240,16 @@
   justify-self: end;
   align-self: center;
   display: flex;
-  gap: 56px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  width: 100%;
+  gap: 8px 56px;
   align-items: center;
   flex: none;
+}
+.dip .dip__wars {
+  max-width: 220px;
+  white-space: normal;
 }
 .dip__col {
   display: grid;

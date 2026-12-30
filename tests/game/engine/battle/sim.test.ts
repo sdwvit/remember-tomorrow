@@ -109,6 +109,36 @@ describe("battle sim", () => {
     expect(s.step(1).projectiles.length > 0).toBe(scout);
   });
 
+  it.each([2, 6])("closes inside radar range before firing on a fighter (type %i)", (type) => {
+    const gun = entry(6, "Gun", 1, [{ ...laser, range: 2000 }]);
+    gun.design.sizeIndex = type;
+    gun.design.scannerRange = 250;
+    const s = fight(
+      [{ ...gun, pos: { x: 100, y: 200 } }],
+      [{ ...entry(2, "Fighter", 1, []), pos: { x: 220, y: 200 } }],
+    );
+    expect(s.step(1).projectiles).toHaveLength(0);
+    for (let i = 0; i < 300 && !s.view().projectiles.length; i++) {
+      s.step(1);
+    }
+    expect(s.view().projectiles.length).toBeGreaterThan(0);
+  });
+
+  it.each([0, 16, 32])("turns a stationary large hull to bring mount %i to bear", (arcA) => {
+    const gun = entry(6, "Gun", 1, [{ ...laser, arcA, arcB: 1 }]);
+    gun.design.sizeIndex = 6;
+    const pos = { x: 200, y: 200 };
+    const s = fight(
+      [{ ...gun, pos: { ...pos } }],
+      [{ ...entry(2, "Target", 1, []), pos: { x: 230, y: 230 } }],
+    );
+    for (let i = 0; i < 200 && !s.view().projectiles.length; i++) {
+      s.step(1);
+    }
+    expect(s.view().ships[0].pos).toEqual(pos);
+    expect(s.view().projectiles.length).toBeGreaterThan(0);
+  });
+
   it.each([0, 1, 2, 3, 4, 9])("moves small craft at design speed inside firing range (type %i)", (type) => {
     const craft = entry(6, "Craft", 1000, [laser]);
     craft.design.sizeIndex = type;
@@ -167,6 +197,21 @@ describe("battle sim", () => {
       [foe(150, 200, 20), foe(190, 240, 100), foe(190, 160, 100)],
     );
     expect(s.step(240).ships.slice(1).map((ship) => ship.hp)).toEqual([0, 50, 50]);
+  });
+
+  it.each([3, 4])("type %i spends one rocket per launch and only large hulls refill", (size) => {
+    const gun = entry(6, "Launcher", 1, [{ ...rocket, count: 2, reload: 2, range: 2000, speed: 2000, homing: true, damage: 5 }]);
+    gun.design.sizeIndex = size;
+    const s = fight(
+      [{ ...gun, pos: { x: 100, y: 200 } }],
+      [{ ...entry(2, "Target", 100, []), pos: { x: 210, y: 200 } }],
+    );
+    const [shooter, target] = s.view().ships;
+    s.command({ type: "attack", ships: [shooter.id], target: target.id });
+    expect(s.step(1).ships[1].hp).toBe(target.hp - 5);
+    expect(s.step(2).ships[1].hp).toBe(target.hp - 10);
+    expect(s.step(29).ships[1].hp).toBe(target.hp - 10);
+    expect(s.step(1).ships[1].hp).toBe(target.hp - (size === 4 ? 15 : 10));
   });
 
   it.each([2, 4])("a type %i shooter hits the first enemy along the bolt's path", (size) => {

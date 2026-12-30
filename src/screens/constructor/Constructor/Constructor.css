@@ -258,6 +258,22 @@
   text-decoration: underline dotted;
   text-underline-offset: 0.2em;
 }
+.constructor__materials,
+.constructor__materials span {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--f) * 3);
+}
+.constructor__materials {
+  flex-wrap: wrap;
+  gap: calc(var(--f) * 8);
+  pointer-events: auto;
+}
+.constructor__materials img {
+  width: calc(var(--f) * 16);
+  height: calc(var(--f) * 16);
+  filter: none;
+}
 .constructor__info-name {
   font-size: calc(var(--f) * 16);
   font-weight: bold;

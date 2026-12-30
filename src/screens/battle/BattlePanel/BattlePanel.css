@@ -73,10 +73,18 @@
 }
 .battlepanel__thumb {
   flex: none;
-  width: 96px;
-  height: 72px;
+  width: min(24%, 96px);
+  height: auto;
+}
+.battlepanel__craft {
+  padding-inline-start: 12px;
+}
+.battlepanel__cardtext .text {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .battlepanel__cardtext {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;

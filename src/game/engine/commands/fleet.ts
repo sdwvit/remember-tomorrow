@@ -21,7 +21,7 @@ import {
 } from "../ai/playerorders";
 import { atWarWith, hostileTo } from "../ai/playercolony";
 import { createFleet, releaseGroupRefs, removeFleet } from "../ai/fleetops";
-import type { ShipGroup } from "../ai/model";
+import { hangarDivisor, type Fleet, type ShipGroup } from "../ai/model";
 import { accepted, fail } from "./result";
 
 /** An order for one of the player's fleets at a star; it must be one the fleet menu offers. */
@@ -84,7 +84,9 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
 
 /** The groups (one per ship) of the picked designs: all of them, or only the first `counts[name]` ships of a design. */
 const pickedGroups = (groups: readonly ShipGroup[], designs: readonly string[], counts?: Record<string, number>) => {
-  const left = new Map(designs.map((n) => [n, counts && Object.hasOwn(counts, n) ? (counts[n] ?? Infinity) : Infinity]));
+  const left = new Map(
+    designs.map((n) => [n, counts && Object.hasOwn(counts, n) ? (counts[n] ?? Infinity) : Infinity]),
+  );
   const moved = new Set<ShipGroup>();
   for (const grp of groups) {
     const n = left.get(grp.design.name) ?? 0;
@@ -95,6 +97,46 @@ const pickedGroups = (groups: readonly ShipGroup[], designs: readonly string[], 
   }
   return moved;
 };
+
+function carriersOf(fleet: Fleet, carrier: { model: string; owner: number }) {
+  return fleet.groups.filter(
+    (group) => group.design.name === carrier.model && (group.owner ?? fleet.owner) === carrier.owner,
+  );
+}
+
+function unload(carriers: Iterable<ShipGroup>, picked?: Set<ShipGroup>) {
+  const moved: ShipGroup[] = [];
+  for (const ship of carriers) {
+    ship.children = ship.children.filter((child) => {
+      if (picked && !picked.has(child)) {
+        return true;
+      }
+      ship.loaded += hangarDivisor(child.design);
+      moved.push(child);
+      return false;
+    });
+  }
+  return moved;
+}
+
+function takeShips(fleet: Fleet, cmd: Extract<Command, { type: "splitFleet" | "transferShips" }>) {
+  const { carrier, designs, counts } = cmd;
+  if (!carrier) {
+    const picked = pickedGroups(fleet.groups, designs, counts);
+    if (!picked.size || (cmd.type === "splitFleet" && picked.size === fleet.groups.length)) {
+      return [];
+    }
+    fleet.groups = fleet.groups.filter((group) => !picked.has(group));
+    return [...picked];
+  }
+  const carriers = carriersOf(fleet, carrier);
+  const picked = pickedGroups(
+    carriers.flatMap((group) => group.children),
+    designs,
+    counts,
+  );
+  return unload(carriers, picked);
+}
 
 /** 004a6b30 as the Split fleet button calls it: the groups of the picked designs go into a new fleet (004ab220 names it "N<n>") at the star, the old fleet keeps the others. */
 export function splitFleet(ctx: EngineCtx, cmd: Extract<Command, { type: "splitFleet" }>): CommandResult {
@@ -112,12 +154,10 @@ export function splitFleet(ctx: EngineCtx, cmd: Extract<Command, { type: "splitF
   if (fleet.route.length > 0 || fleet.star.transit.includes(fleet)) {
     return fail(ctx, "refused", "the fleet is underway");
   }
-  const picked = pickedGroups(fleet.groups, cmd.designs, cmd.counts);
-  const moved = fleet.groups.filter((grp) => picked.has(grp));
-  if (moved.length === 0 || moved.length === fleet.groups.length) {
+  const moved = takeShips(fleet, cmd);
+  if (!moved.length) {
     return fail(ctx, "refused", "pick some of the ships, not none or all");
   }
-  fleet.groups = fleet.groups.filter((grp) => !picked.has(grp));
   fleet.owners = new Set(fleet.groups.map((grp) => grp.owner ?? fleet.owner)); // +0x50
   createFleet(g, moved, fleet.star);
   return accepted(ctx, cmd, "fleet");
@@ -125,7 +165,7 @@ export function splitFleet(ctx: EngineCtx, cmd: Extract<Command, { type: "splitF
 
 export function loadHangars(
   ctx: EngineCtx,
-  cmd: Extract<Command, { type: "fillHangars" | "putIntoHangar" }>,
+  cmd: Extract<Command, { type: "fillHangars" | "putIntoHangar" | "emptyHangars" }>,
 ): CommandResult {
   const g = ctx.aiGalaxy;
   if (!g) {
@@ -137,6 +177,20 @@ export function loadHangars(
   }
   if (fleet.owner !== g.player || fleet.route.length || fleet.star.transit.includes(fleet)) {
     return fail(ctx, "refused", "select a stationary player fleet");
+  }
+  if (cmd.type === "emptyHangars") {
+    const selected = cmd.carriers.flatMap((row) =>
+      carriersOf(fleet, row)
+        .filter((ship) => ship.children.length > 0)
+        .slice(0, Math.max(0, row.count)),
+    );
+    const moved = unload(selected);
+    if (!moved.length) {
+      return fail(ctx, "refused", "no docked ships selected");
+    }
+    fleet.groups.push(...moved);
+    fleet.owners = new Set(fleet.groups.map((group) => group.owner ?? fleet.owner));
+    return accepted(ctx, cmd, "fleet");
   }
   const candidates = cmd.type === "fillHangars" ? fleet.groups : pickedGroups(fleet.groups, cmd.designs, cmd.counts);
   const carriers = fleet.groups.filter((group) => availableHangar(group) > 0);
@@ -226,12 +280,10 @@ export function transferShips(ctx: EngineCtx, cmd: Extract<Command, { type: "tra
   if (from.star !== to.star || from.route.length > 0 || to.route.length > 0) {
     return fail(ctx, "refused", "the fleets must rest at the same star");
   }
-  const picked = pickedGroups(from.groups, cmd.designs, cmd.counts);
-  const moved = from.groups.filter((grp) => picked.has(grp));
-  if (moved.length === 0) {
+  const moved = takeShips(from, cmd);
+  if (!moved.length) {
     return fail(ctx, "refused", "no such ships in the fleet");
   }
-  from.groups = from.groups.filter((grp) => !picked.has(grp));
   to.groups.push(...moved);
   const ownersOf = (f: typeof from) => new Set(f.groups.map((grp) => grp.owner ?? f.owner)); // +0x50
   to.owners = ownersOf(to);

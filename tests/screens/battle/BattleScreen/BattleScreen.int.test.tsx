@@ -123,9 +123,10 @@ describe("battle screen", () => {
     expect(s.view().selected).toEqual([3]);
   });
 
-  it("left-drag from empty space still box-selects ships; an armed escort click keeps its target", () => {
+  it("box-selecting mixed ships lets E assign escorts immediately", () => {
     const s = stubBattle();
     s.view().ships[0].hullClass = "fighter";
+    s.view().ships[0].typeNo = 1;
     const command = vi.spyOn(s, "command");
     render(<BattleScreen session={s} onFinish={() => {}} />);
     const c = screen.getByTestId("battle-field");
@@ -137,14 +138,9 @@ describe("battle screen", () => {
     fireEvent.pointerUp(c, { clientX: end.sx, clientY: end.sy, button: 0 });
     expect(s.view().selected).toEqual([1, 2]);
 
-    clickWorld(100, 200);
     fireEvent.keyDown(window, { key: "e", code: "KeyE" });
     fireEvent.keyUp(window, { key: "e", code: "KeyE" });
-    const target = toScreen(pr(), 100, 400);
-    fireEvent.pointerDown(c, { clientX: target.sx, clientY: target.sy, button: 0 });
-    fireEvent.pointerMove(c, { clientX: target.sx + 30, clientY: target.sy, buttons: 1 });
-    fireEvent.pointerUp(c, { clientX: target.sx + 30, clientY: target.sy, button: 0 });
-    expect(command).toHaveBeenLastCalledWith({ type: "escort", ships: [1], target: 2 });
+    expect(command).toHaveBeenLastCalledWith({ type: "escort", ships: [1, 2], target: 2 });
   });
 
   it("the battle settings: starts paused / running and at the chosen speed", () => {

@@ -47,7 +47,7 @@ const BOLT_OVERSHOOT = 0.25;
 export type ShipOrder =
   | { kind: "move"; to: Vec2; vector: Vec2; remaining?: Vec2 }
   | { kind: "attack"; target: ShipId }
-  | { kind: "escort"; target: ShipId }
+  | { kind: "escort"; target: ShipId; wards: ShipId[]; members: Set<ShipId> }
   /** Stay put but keep fighting: turn on the spot to the target and fire (NOT NATIVE: the native has no such order). */
   | { kind: "hold" }
   /** Native Wait (00472e00 case 6): stay put, act on command; the ship fires at what comes into its arcs but does not turn to it. */
@@ -362,6 +362,8 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   const weapons = ships.map(({ ship, combat }) => {
     const ranges = combat.mounts.map((m) => m.range);
     return {
+      rockets: combat.mounts.map((m) => m.count),
+      directional: combat.mounts.find((m) => kindOf(m) !== "rocket" && m.arcB < HEADINGS / 2),
       longest: Math.max(0, ...ranges) * scale,
       defenceRange: combat.mounts.reduce((r, m) => kindOf(m) === "rocket" ? r : Math.max(r, m.range * scale), 0),
       shortest: ranges.length ? Math.min(...ranges) * scale : 0,
@@ -442,14 +444,37 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
   };
 
   /** A holding ship turns on the spot towards `to`, as fast as it turns at its top speed on its tightest turn; a ship that cannot move does not turn. */
-  const turnInPlace = (s: SimShip, to: Vec2): void => {
+  const turnInPlace = (s: SimShip, to: Vec2, arcA?: number): void => {
     const most = maxSpeedOf(s) / turnRadius;
-    let diff = Math.atan2(to.y - s.ship.pos.y, to.x - s.ship.pos.x) - s.ship.facing;
+    const v = delta(s.ship.pos, to);
+    const bearing = Math.atan2(v.y, v.x);
+    // Aim at the centre of the firing sector to avoid rounding across a heading boundary.
+    const facing = arcA === undefined ? bearing : Math.PI / 2 - ((headingIndex(bearing) - arcA - 0.5) * 2 * Math.PI) / HEADINGS;
+    let diff = facing - s.ship.facing;
     diff -= 2 * Math.PI * Math.round(diff / (2 * Math.PI));
     s.ship.facing += Math.max(-most, Math.min(most, diff));
   };
 
   const orderKind = (s: SimShip): BattleOrderKind => s.order?.kind ?? "none";
+
+  const engage = (s: SimShip, target: SimShip, guns: Weapons): void => {
+    let hold = s.radius + guns.shortest * HOLD_FRACTION;
+    // Radar measures centre to centre. Close until we have contact, even with long-range guns.
+    const radar = s.ship.scannerRange ?? 0;
+    if (radar > 0 && radar < hold && !detected(s, target)) {
+      hold = radar * HOLD_FRACTION;
+    }
+    if (s.typeNo !== undefined && s.typeNo < FIRST_LARGE_TYPE) {
+      circle(s, target, hold);
+    } else {
+      moveToward(s, target.ship.pos, hold);
+      // Keep tracking after stopping, including ships with side or rear guns.
+      if (s.ship.speed === 0 && guns.directional) {
+        turnInPlace(s, target.ship.pos, guns.directional.arcA);
+      }
+    }
+    s.ship.action = "attacking";
+  };
 
   /** Carries out the standing order; returns the target to fire at (null = none). */
   const act = (s: SimShip, guns: Weapons): SimShip | null => {
@@ -463,7 +488,8 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
       flee(s, order.heading);
       return null;
     }
-    const target = chooseTarget(s);
+    const attacker = order?.kind === "escort" && guns.longest > 0 ? threatTo(s, order.members) : null;
+    const target = attacker ?? chooseTarget(s);
     s.ship.targetId = target?.ship.id ?? null;
     s.ship.speed = 0;
     s.ship.order = orderKind(s);
@@ -494,7 +520,11 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     } else if (order?.kind === "toHangars") {
       returnToHangar(s);
     } else if (order?.kind === "escort") {
-      escort(s, order.target);
+      if (attacker) {
+        engage(s, attacker, guns);
+      } else {
+        escort(s, order);
+      }
     } else if (order?.kind === "hold") {
       if (target) {
         turnInPlace(s, target.ship.pos);
@@ -503,13 +533,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     } else if (order?.kind === "wait" || s.ship.autonomy === "on-command") {
       s.ship.action = "idle";
     } else if (target && guns.longest > 0) {
-      const hold = s.radius + guns.shortest * HOLD_FRACTION;
-      if (s.typeNo !== undefined && s.typeNo < FIRST_LARGE_TYPE) {
-        circle(s, target, hold);
-      } else {
-        moveToward(s, target.ship.pos, hold);
-      }
-      s.ship.action = "attacking";
+      engage(s, target, guns);
     } else {
       s.ship.action = "idle";
     }
@@ -612,14 +636,39 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     place(s);
   };
 
-  const escort = (s: SimShip, charge: ShipId): void => {
-    const ward = byId.get(charge);
-    if (!ward || !present(ward)) {
-      nextOrder(s);
-      s.ship.action = "idle";
-      return;
+  // Remember actual fire through reloads. Merely acquiring a distant target isn't an attack.
+  const recentFire = new Map<SimShip, { victim: ShipId; until: number }>();
+  const threatTo = (guard: SimShip, members: Set<ShipId>): SimShip | null => {
+    let closest = Infinity;
+    let threat: SimShip | null = null;
+    for (const [enemy, shot] of recentFire) {
+      if (shot.until < tick || !onField(enemy)) {
+        recentFire.delete(enemy);
+      } else if (members.has(shot.victim) && enemy.order?.kind !== "retreat") {
+        const distance = dist(guard.ship.pos, enemy.ship.pos);
+        if (distance < closest) {
+          closest = distance;
+          threat = enemy;
+        }
+      }
     }
-    moveToward(s, ward.ship.pos, (s.radius + ward.radius) * ESCORT_RADII);
+    return threat;
+  };
+
+  const escort = (s: SimShip, order: Extract<ShipOrder, { kind: "escort" }>): void => {
+    let ward = byId.get(order.target);
+    if (!ward || !onField(ward)) {
+      ward = order.wards.map((id) => byId.get(id)!).find(onField);
+      if (!ward) {
+        nextOrder(s);
+        s.ship.action = "idle";
+        return;
+      }
+      order.target = ward.ship.id;
+    }
+    // Leave room for the tightest turn even at the inward edge of the weave.
+    const orbit = Math.max((s.radius + ward.radius) * ESCORT_RADII, turnRadius / WEAVE_MIN);
+    circle(s, ward, orbit);
     s.ship.action = s.ship.speed > 0 ? "moving" : "idle";
   };
 
@@ -961,7 +1010,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         return;
       }
       const kind = kindOf(mount);
-      if (kind === "rocket" && !missileAllowed(s)) {
+      if (kind === "rocket" && (guns.rockets[i] <= 0 || !missileAllowed(s))) {
         return;
       }
       // The shooter's hull edge determines range. Only aiming needs the muzzle.
@@ -986,10 +1035,18 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         return;
       }
       s.reloads[i] = Math.max(1, Math.round(mount.reload / NATIVE_FRAMES_PER_TICK));
+      if (s.ship.side === "enemy") {
+        recentFire.set(s, { victim: now.ship.id, until: tick + Math.max(RETARGET_EVERY_TICKS, s.reloads[i]) });
+      }
       if (kind === "rocket" && s.ship.missiles === "allow-one") {
         s.ship.missiles = "forbid";
       }
-      const damage = mount.damage * mount.count;
+      // 00453490 spends one round. Only large hulls refill an empty launcher (00457d40).
+      if (kind === "rocket" && --guns.rockets[i] === 0 && typeOf(s) >= FIRST_LARGE_TYPE) {
+        guns.rockets[i] = mount.count;
+        s.reloads[i] *= 15;
+      }
+      const damage = kind === "rocket" ? mount.damage : mount.damage * mount.count;
       if (kind !== "bolt") {
         tallyOf(s).shots[kind].fired++;
       }
@@ -1316,7 +1373,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         sim: f.sim,
         target,
         kind: "rocket",
-        damage: mount.damage2 * mount.count,
+        damage: mount.damage2,
         pos: { ...f.pos },
         speed,
         weapon: f.weapon,

@@ -93,7 +93,7 @@ const OwnCard = ({
   arrival,
   onStar,
 }: {
-  f: FleetMark & Pick<FleetCard, "hangar">;
+  f: FleetMark & Pick<FleetCard, "hangar" | "hangarSpace">;
   hp: number;
   maxHp?: number;
   model?: string;
@@ -151,11 +151,11 @@ const OwnCard = ({
           {t("Fuel reserve")} {fuelReserve}
         </Text>
       )}
-      {f.hangar && (
+      {f.hangar && f.hangarSpace && (
         <>
-          <Text size={16}>{t("Hangar")} {f.hangar.reduce((sum, craft) => sum + craft.count, 0)}</Text>
-          {f.hangar.map(({ hullClass, count }) => (
-            <Text key={hullClass} size={16}>· {t(hullClass)} x{count}</Text>
+          <Text size={16}>{t("Hangar")} {f.hangarSpace.used}/{f.hangarSpace.capacity}</Text>
+          {f.hangar.map(({ project, hullClass, count }) => (
+            <Text className="fleetpanel__craft" key={project} size={16}>· {project} ({t(hullClass)}) x{count}</Text>
           ))}
         </>
       )}

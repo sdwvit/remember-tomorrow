@@ -28,6 +28,7 @@ const design = (name: string, speed: number, mounts: WeaponMount[] = []): ShipDe
     sizeIndex: name === "Fighter" ? 0 : 5,
     name,
     capacity: 1,
+    hangarLimit: name === "Carrier" ? 300 : 0,
     range: 5,
     combat: {
       hullPoints: speed * 10,
@@ -187,6 +188,11 @@ describe("deployment phase", () => {
     expect(docked()).toBe(false);
   });
 
+  it("exposes constructor ratings on both sides before ships move", () => {
+    const { ships } = make(true).view();
+    expect(ships.find((ship) => ship.name === "Carrier")).toMatchObject({ designSpeed: 400, hangarLimit: 300 });
+    expect(ships.find((ship) => ship.side === "enemy")).toMatchObject({ designSpeed: 300, speed: 0 });
+  });
   it("hangar fighters start docked and launch on command at the carrier", () => {
     const s = make(true);
     const fighters = s.view().ships.filter((x) => x.name === "Fighter");
@@ -371,6 +377,72 @@ describe("orders", () => {
     s.step(400);
     expect(s.view().ships.find((x) => x.id === f)!.docked).toBe(true);
   });
+  it("keeps an interceptor project on launch and defends its moving group under fire", () => {
+    const carrier = entry(6, "Carrier", 1);
+    const interceptor = entry(6, "Swift", 1, 80, [{ ...rocket, weaponName: "Custom", count: 2 }], carrier.group);
+    interceptor.design.sizeIndex = 1;
+    carrier.group.children = [interceptor.group];
+    const raider = entry(2, "Raider", 1, 30, [rocket]);
+    carrier.pos = { x: 300, y: 300 };
+    raider.pos = { x: 230, y: 300 };
+    const decoy = entry(2, "Decoy", 1);
+    decoy.pos = { x: 340, y: 330 };
+    const s = createBattleSession({
+      starName: "Sol", sides: { player: [carrier, interceptor], enemy: [decoy, raider] },
+      rng: seeded(), canRetreat: false, deployment: false, attacker: "player",
+    });
+    const target = idOf(s, "Carrier");
+    const guard = idOf(s, "Swift");
+    const ships = [target, guard];
+    s.command({ type: "launchFighters", ships: [target] });
+    s.command({ type: "escort", ships, target });
+    s.command({ type: "move", ships, to: { x: 500, y: 300 } });
+    s.step(1);
+    expect(s.view().ships.find((x) => x.id === guard)?.targetId).toBe(idOf(s, "Decoy"));
+    s.step(1);
+    expect(s.view().ships.find((x) => x.id === guard)).toMatchObject({
+      name: "Swift", docked: false, weapons: [{ name: "Custom", count: 2 }],
+      order: "escort", action: "attacking", targetId: idOf(s, "Raider"),
+    });
+    s.command({ type: "cancelEscort", ships });
+    expect(s.view().ships.find((x) => x.id === guard)).toMatchObject({ order: "none", targetId: null });
+    expect(s.view().ships.find((x) => x.id === target)?.order).toBe("move");
+  });
+
+  it("shows escort toggles during deployment", () => {
+    const s = make(true);
+    const guard = idOf(s, "Fighter");
+    const ships = [guard];
+    s.command({ type: "launchFighters", ships: [] });
+    s.command({ type: "escort", ships, target: idOf(s, "Cruiser", 0) });
+    expect(s.view().ships.find((x) => x.id === guard)?.order).toBe("escort");
+    s.command({ type: "cancelEscort", ships });
+    expect(s.view().ships.find((x) => x.id === guard)?.order).toBe("none");
+  });
+
+  it("keeps circling a stationary cruiser while nobody fires", () => {
+    const centre = { x: 300, y: 300 };
+    const cruiser = { ...entry(6, "Cruiser", 1), pos: centre };
+    const fighter = { ...entry(6, "Fighter", 1), pos: { x: 320, y: 300 } };
+    const s = createBattleSession({
+      starName: "Sol", sides: { player: [cruiser, fighter], enemy: [entry(2, "Scout", 1)] },
+      rng: seeded(), canRetreat: false, deployment: false, attacker: "player",
+    });
+    const guard = idOf(s, "Fighter");
+    s.command({ type: "escort", ships: [guard], target: idOf(s, "Cruiser") });
+    let previous = 0;
+    let rotation = 0;
+    for (let i = 0; i < 1200; i++) {
+      const ship = s.step(1).ships.find((x) => x.id === guard)!;
+      expect(ship.speed).toBeGreaterThan(0);
+      const angle = Math.atan2(ship.pos.y - centre.y, ship.pos.x - centre.x);
+      const change = angle - previous;
+      rotation += Math.atan2(Math.sin(change), Math.cos(change));
+      previous = angle;
+    }
+    expect(Math.abs(rotation)).toBeGreaterThan(4 * Math.PI);
+  });
+
   it("escort follows a friendly ship", () => {
     const s = make(true);
     const guard = idOf(s, "Fighter");

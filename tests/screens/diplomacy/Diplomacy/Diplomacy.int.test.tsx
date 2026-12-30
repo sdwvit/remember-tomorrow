@@ -23,7 +23,7 @@ beforeEach(() => {
     [
       {
         name: "Sharatars",
-        enemies: ["Humans"],
+        enemies: ["Humans", "Erians"],
         allies: [],
         partners: [],
         partnerLevel: {},
@@ -109,6 +109,18 @@ describe("Diplomacy screen", () => {
     expect(off("Start conversation")).toBe(true); // our own empire: the summary is shown, talking is off
     meet("Erians");
     expect(screen.getByRole("button", { name: /Erians/ }).textContent).toContain("Neutral");
+  });
+
+  it("lists the selected empire's wars, including wars between other races", async () => {
+    const u = userEvent.setup();
+    meet("Sharatars");
+    render(<Diplomacy />);
+    const wars = () => side().querySelector(".dip__facts .dip__col .dip__wars")?.textContent;
+    await u.click(screen.getByRole("button", { name: /Sharatars/ }));
+    expect(side().querySelector(".dip__attitude")?.closest(".dip__col")).toHaveTextContent("At war with");
+    expect(wars()).toMatch(/(Humans, Erians|Erians, Humans)/);
+    await u.click(document.querySelector(".dip__cell.is-own") as HTMLElement);
+    expect(wars()).toBe("Sharatars");
   });
 
   it("picking a cell only selects it: a read-only summary and a Start button, no audience; our own empire cannot be talked to", async () => {

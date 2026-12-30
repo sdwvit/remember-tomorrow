@@ -142,6 +142,13 @@ const Audience = ({
   const [picked, setPicked] = useState<number | null>(null); // the chosen answer, sent by a second click on it
   const dialogKey = script ? `${script.text}|${script.options.map((o) => o.value).join(",")}` : "";
   useEffect(() => setPicked(null), [dialogKey]);
+  const view = useGame((g) => g.diplomacy);
+  const opponents = e.own
+    ? view?.entries.filter((other) => other.status === "war").map((other) => other.race)
+    : e.enemies;
+  const enemyNames = opponents
+    ?.filter((race) => !view?.entries.some((other) => other.race === race && other.fate))
+    .map((race) => t(empireOf(race)?.name ?? race));
   const info = empireOf(e.race);
   const trait = info && racePersonality(info.code);
   const colonies = useGame((g) => {
@@ -220,21 +227,25 @@ const Audience = ({
           </div>
         </div>
         <div className="dip__facts">
-          {!e.own && (
-            <div className="dip__col">
-              <Text className="dip__label">{t("Attitude")}</Text>
-              <ProgressSlider
-                className="dip__attitude"
-                label={t("Attitude")}
-                value={e.attitude / e.attitudeMax}
-                disabled
-                onChange={() => {}}
-              />
-              <Text className="dip__value">{`${e.attitude}/${e.attitudeMax}`}</Text>
-              <Text className="dip__label">{t("Status")}</Text>
-              <Text className="dip__value is-wide">{t(STATUS_LABEL[e.status])}</Text>
-            </div>
-          )}
+          <div className="dip__col">
+            {!e.own && (
+              <>
+                <Text className="dip__label">{t("Attitude")}</Text>
+                <ProgressSlider
+                  className="dip__attitude"
+                  label={t("Attitude")}
+                  value={e.attitude / e.attitudeMax}
+                  disabled
+                  onChange={() => {}}
+                />
+                <Text className="dip__value">{`${e.attitude}/${e.attitudeMax}`}</Text>
+                <Text className="dip__label">{t("Status")}</Text>
+                <Text className="dip__value is-wide">{t(STATUS_LABEL[e.status])}</Text>
+              </>
+            )}
+            <Text className="dip__label">{t("At war with")}</Text>
+            <Text className="dip__value is-wide dip__wars">{enemyNames?.join(", ") || t("None")}</Text>
+          </div>
           {!e.own && (
             <div className="dip__col">
               <span className="dip__tip" title={t("Partners do not fight each other and share enemies.")}>

@@ -95,8 +95,15 @@ export type Command =
       safe?: boolean;
     }
   // "Fleet formation" > "Split fleet" (native 004a6b30): the ships of the named designs leave the player's fleet for a new fleet at the same star; the rest stays. Both parts must be non-empty.
-  | { type: "splitFleet"; fleetId: number; designs: string[]; counts?: Record<string, number> }
+  | {
+      type: "splitFleet";
+      carrier?: { model: string; owner: number };
+      fleetId: number;
+      designs: string[];
+      counts?: Record<string, number>;
+    }
   // "Fleet formation" > "Destroy" (native 004a5f70): destroy the selected ships and their attached fighters; retire an emptied fleet.
+  | { type: "emptyHangars"; fleetId: number; carriers: { model: string; owner: number; count: number }[] }
   | { type: "fillHangars"; fleetId: number }
   | { type: "putIntoHangar"; fleetId: number; designs: string[]; counts?: Record<string, number> }
   | { type: "destroyShips"; fleetIds: number[] }
@@ -104,6 +111,7 @@ export type Command =
   // "Fleet formation" > "Transfer to another fleet": the ships of the named designs join another player fleet at the same star; an emptied fleet is retired.
   | {
       type: "transferShips";
+      carrier?: { model: string; owner: number };
       fromFleetId: number;
       toFleetId: number;
       designs: string[];
@@ -225,7 +233,9 @@ export type FleetCard = {
   hp: number;
   maxHp: number;
   canBoard?: boolean;
-  hangar?: { hullClass: string; count: number }[];
+  hangarOwner?: number;
+  hangarSpace?: { used: number; capacity: number };
+  hangar?: { project: string; hullClass: string; count: number }[];
 } & Pick<
   FleetView,
   "shipCount" | "hullClass" | "model" | "designSpeed" | "fuelReserve" | "fuelTank" | "colony" | "troops"

@@ -112,6 +112,7 @@ const FAIL_LABEL: Record<PlaceFailure, string> = {
   "bad-weapon": "This weapon does not fit the mount",
 };
 // stat values: whole numbers from 100 up, one decimal up to 100, three significant digits below 1 (the engine's raw numbers carry float noise)
+const MATERIALS = ["Burmiton", "Riidium", "Metal", "Organics", "Plutonium"] as const;
 const simulatedDps: Record<string, Record<number, number[]>> = weaponDps;
 const num = (n: number) => {
   if (Math.abs(n) >= 100) {
@@ -997,7 +998,6 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
       case "GENERATOR":
         add(`${P} / ${W}`, pw, w);
         add(`${P} / ${A}`, pw, area);
-        add(`${P} / (${A} × ${W})`, pw, area * w);
         break;
       case "ENGINE": {
         const T = t("Thrust"),
@@ -1005,7 +1005,6 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         add(`${T} / ${W}`, thrust, w);
         add(`${T} / ${P}`, thrust, pw);
         add(`${T} / ${A}`, thrust, area);
-        add(`${T} / (${P} × ${W} × ${A})`, thrust, pw * w * area);
         break;
       }
       case "ARMOUR": {
@@ -1053,7 +1052,6 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
           add(`${C} / ${W}`, cap, w);
           add(`${C} / ${P}`, cap, pw);
           add(`${C} / ${S}`, cap, area);
-          add(`10⁵ × ${C} / (${W} × ${P} × ${S})`, 1e5 * cap, w * pw * area);
         }
         break;
     }
@@ -1434,16 +1432,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     if (armour) {
       row({ label: t(armour.name) });
     }
-    // the five resource costs, in the stock order of the economy screen (costs[k] is resource k): Burmiton, Riidium, Metal, Organics, Plutonium
-    (
-      [
-        [0, "Burmiton"],
-        [1, "Riidium"],
-        [2, "Metal"],
-        [3, "Organics"],
-        [4, "Plutonium"],
-      ] as const
-    ).forEach(([k, name]) => row({ label: t(name), value: stats.costs[k].toFixed(0) }));
+    MATERIALS.forEach((name, k) => row({ label: t(name), value: stats.costs[k].toFixed(0) }));
     row(fact("Colony modules : {n}", stats.colonyModules));
     row(fact("Landing modules : {n}", stats.invasionModules));
     row(fact("Hangar size : {n}", stats.hangarLimit));
@@ -1552,6 +1541,14 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                 {`${t("Group DPS")}: ${Number(dps[2].toFixed(2))}`}
               </dd>
             )}
+            <dd className="constructor__materials">
+              {MATERIALS.map((name, i) => prevItem.resReq[i] > 0 && (
+                <span key={name} title={t(name)}>
+                  <img src={assetUrl(`/ui/economy/planets/resource${i}.png`)} alt={t(name)} />
+                  {prevItem.resReq[i]}
+                </span>
+              ))}
+            </dd>
             {ratios(prevItem, picked?.cellsWH).map(([label, v]) => (
               <dd key={label}>{`${label}: ${num(v)}`}</dd>
             ))}

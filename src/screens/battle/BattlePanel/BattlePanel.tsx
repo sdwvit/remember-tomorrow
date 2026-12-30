@@ -3,6 +3,7 @@ import { PlateButton } from "../../../components/PlateButton/PlateButton";
 import { Text } from "../../../components/Text/Text";
 import { useT } from "../../../i18n/i18n";
 import { useGame } from "../../../app/state/store";
+import { HANGAR_DIVISOR } from "../../../game/engine/ai/model";
 import { raceByName } from "../../../game/engine/races";
 import type { BattleCommand, BattleView, ShipId } from "../../../game/engine/battle/types";
 import { frameFor } from "../battleField";
@@ -85,13 +86,30 @@ export const Thumb = ({
   return <canvas ref={ref} width={canvasW} height={canvasH} className={className} />;
 };
 
-type CardRow = { ship: BattleShip; lit: boolean };
+type Hangar = { used: number; contents: Map<string, number> };
+type CardRow = { ship: BattleShip; lit: boolean; hangar?: Hangar };
+
+const dockedCraft = (ships: BattleView["ships"]) => {
+  const hangars = new Map<ShipId, Hangar>();
+  for (const ship of ships) {
+    if (!ship.docked || ship.carrierId === null || ship.action === "destroyed") {
+      continue;
+    }
+    const hangar = hangars.get(ship.carrierId) ?? { used: 0, contents: new Map<string, number>() };
+    const count = ship.shipCount ?? 1;
+    hangar.used += count * HANGAR_DIVISOR[ship.typeNo ?? 0];
+    hangar.contents.set(ship.name, (hangar.contents.get(ship.name) ?? 0) + count);
+    hangars.set(ship.carrierId, hangar);
+  }
+  return hangars;
+};
 
 // Battle snapshots copy every ship on every tick. Only invalidate grid rows when card content changes.
 const createCardRows = () => {
   let previous: CardRow[] = [];
   return (view: BattleView, fighter: ShipId | null) => {
     const selected = new Set(view.selected);
+    const hangars = dockedCraft(view.ships);
     const rows: CardRow[] = [];
     let changed = false;
     for (const ship of view.ships) {
@@ -101,16 +119,21 @@ const createCardRows = () => {
       const lit = fighter === null || fighter === ship.id;
       const row = previous[rows.length];
       const old = row?.ship;
+      const hangar = hangars.get(ship.id);
       if (
         old && old.id === ship.id && row.lit === lit && old.name === ship.name && old.side === ship.side &&
         old.docked === ship.docked && Math.ceil(old.hp) === Math.ceil(ship.hp) && old.maxHp === ship.maxHp &&
+        Math.ceil(old.shield) === Math.ceil(ship.shield) && old.maxShield === ship.maxShield &&
+        old.designSpeed === ship.designSpeed && old.hangarLimit === ship.hangarLimit &&
+        row.hangar?.used === hangar?.used && row.hangar?.contents.size === hangar?.contents.size &&
+        (!hangar || [...hangar.contents].every(([name, count]) => row.hangar?.contents.get(name) === count)) &&
         old.weapons === ship.weapons && old.bodyId === ship.bodyId && old.race === ship.race &&
         old.hullClass === ship.hullClass && old.typeNo === ship.typeNo && old.shipCount === ship.shipCount
       ) {
         rows.push(row);
       } else {
         changed = true;
-        rows.push({ ship, lit });
+        rows.push({ ship, lit, hangar });
       }
     }
     if (changed || rows.length !== previous.length) {
@@ -126,7 +149,7 @@ const ShipCard = ({ data }: CustomCellRendererProps<CardRow>) => {
   if (!data) {
     return null;
   }
-  const { ship: s, lit } = data;
+  const { ship: s, lit, hangar } = data;
   return (
     <div className={`battlepanel__card${lit ? " is-selected" : ""}`}>
       <Thumb ship={s} />
@@ -140,6 +163,18 @@ const ShipCard = ({ data }: CustomCellRendererProps<CardRow>) => {
         {s.side === "player" && s.weapons?.map((w) => (
           <Text key={w.name} size={12}>{`${w.name} x${w.count}`}</Text>
         ))}
+      </div>
+      <div className="battlepanel__cardtext">
+        {s.shield > 0 && <Text size={12}>{`${t("Shields")}: ${Math.ceil(s.shield)} / ${s.maxShield}`}</Text>}
+        <Text size={12}>{s.designSpeed ? `${t("Speed")}: ${s.designSpeed}` : t("Can't move")}</Text>
+        {hangar && (
+          <>
+            <Text size={12}>{`${t("Hangars")}: ${hangar.used}/${s.hangarLimit ?? 0}`}</Text>
+            {[...hangar.contents].map(([name, count]) => (
+              <Text className="battlepanel__craft" key={name} size={12}>{`${name} x${count}`}</Text>
+            ))}
+          </>
+        )}
       </div>
     </div>
   );

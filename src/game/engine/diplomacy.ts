@@ -22,6 +22,7 @@ export type DiplomacyEntry = {
   attitude: number; // 1..9, 5 = neutral
   attitudeMax: number; // 9
   band: RelationBand; // word of the attitude (rt_attitude_word, native thresholds)
+  enemies?: string[];
   status: RelationStatus; // from the race's enemies / allies masks toward the local empire
   partner: boolean; // partnership level toward the local empire > 0 (military agreement)
   partnerLevel?: number; // the local empire's partnership level byte toward this race: 1+ no fighting, 2+ our fleets refuel at their stars (004aadd0), 3 after an alliance
@@ -197,6 +198,7 @@ export class Diplomacy {
             attitudeMax: ATTITUDE_MAX,
             band: attitudeBand(this.shown(e)),
             status: this.statusOf(r),
+            enemies: EMPIRE_RACES.filter((_, id) => r.enemies.has(id)),
             partner: (r.partners[this.local] ?? 0) > 0,
             partnerLevel: this.rec[this.local].partners[e] ?? 0,
             sharedScience: r.scientific.has(this.local),

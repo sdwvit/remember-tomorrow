@@ -16,7 +16,7 @@ export type WeaponMount = {
   speed: number;
   /** Ticks between shots. */
   reload: number;
-  /** Weapons in the turret (1..5). */
+  /** Rounds per launcher for rockets, otherwise weapons in the turret (1..5). */
   count: number;
   arcA: number;
   arcB: number;

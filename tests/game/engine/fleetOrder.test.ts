@@ -2,7 +2,7 @@ import { makeShipDesign, makeShipGroup } from "../../helpers/ships";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createEngine } from "../../../src/game/engine/index";
+import { createEngine, restoreEngine } from "../../../src/game/engine/index";
 import { fleetMenuItems } from "../../../src/game/engine/ai/playerorders";
 import { createFleet, moveToTransit } from "../../../src/game/engine/ai/fleetops";
 import type { ShipGroup } from "../../../src/game/engine/ai/model";
@@ -243,11 +243,65 @@ describe("fleetOrder command", () => {
     const fill = () => e.dispatch({ type: "fillHangars", fleetId: fleet.id });
     expect(fill().ok).toBe(true);
     expect(b.children).toEqual([scouts[1]]);
+    expect(cards()?.find((card) => card.model === "Carrier")?.hangar).toMatchObject([{ project: "Scout", count: 2 }]);
+    expect(cards()?.find((card) => card.model === "Carrier")?.hangarSpace).toEqual({ used: 20, capacity: 30 });
     expect(fleet.groups).toEqual([a, b, scouts[2]]);
     expect([a.loaded, b.loaded]).toEqual([5, 5]);
     expect(design.refs).toBe(3);
     expect(cards()?.some((card) => card.canBoard)).toBe(false);
     expect(fill().ok).toBe(false);
+  });
+
+  it("splits and transfers docked ships separately and empties just the selected carriers", () => {
+    const e = createEngine({ scenario: scenario(), seed: 3, ai: true, playerRace: "Humans" });
+    const g = e.debugGalaxy!()!;
+    const owner = g.player;
+    const carrier = makeShipDesign({ name: "Carrier", sizeIndex: 8, hangarLimit: 30 });
+    const design = makeShipDesign({ name: "Scout", refs: 5 });
+    const scout = () => makeShipGroup(design, { owner });
+    const a = makeShipGroup(carrier, { owner, loaded: 0, children: [scout(), scout(), scout()] });
+    const b = makeShipGroup(carrier, { owner, loaded: 20, children: [scout()] });
+    const free = scout();
+    const fleet = createFleet(g, [a, b, free], g.stars[0]);
+    const [first, second, third] = a.children;
+    const source = { model: "Carrier", owner };
+    const pick = { carrier: source, designs: ["Scout"], counts: { Scout: 1 } };
+    expect(e.dispatch({ type: "splitFleet", fleetId: fleet.id, ...pick }).ok).toBe(true);
+    const target = g.fleets.find((f) => f.groups.includes(first))!;
+    expect(target.groups).toEqual([first]);
+    expect(e.dispatch({ type: "transferShips", fromFleetId: fleet.id, toFleetId: target.id, ...pick }).ok).toBe(true);
+    expect(target.groups).toEqual([first, second]);
+    expect(a.loaded).toBe(20);
+    expect(e.dispatch({ type: "emptyHangars", fleetId: fleet.id, carriers: [{ ...source, count: 1 }] }).ok).toBe(true);
+    expect(fleet.groups).toEqual([a, b, free, third]);
+    expect(a.children).toHaveLength(0);
+    expect(b.children).toHaveLength(1);
+    expect([a.loaded, b.loaded]).toEqual([30, 20]);
+  });
+
+  it("saves distinct interceptor projects and their weapons in the same hangar", () => {
+    const e = createEngine({ scenario: scenario(), seed: 3, ai: true, playerRace: "Humans" });
+    const g = e.debugGalaxy!()!;
+    const carrier = makeShipGroup(makeShipDesign({ name: "Carrier", sizeIndex: 8, hangarLimit: 100 }), { loaded: 100, owner: g.player });
+    const interceptor = (name: string, weaponName: string) => makeShipGroup(makeShipDesign({
+      name, sizeIndex: 1,
+      combat: {
+        hullPoints: 30, armour: 10, shield: 0, shieldInterval: 0, shieldReload: 0, shieldPass: 1, speed: 3,
+        mounts: [{
+          weaponName, hullSlot: 0, damage: 10, damage2: 0, range: 500, range2: 0, speed: 20,
+          reload: 8, count: 2, arcA: 0, arcB: 64, weaponKind: 100,
+        }],
+      },
+    }), { owner: g.player });
+    const fleet = createFleet(g, [carrier, interceptor("Swift", "Rocket"), interceptor("Kite", "Torpedo")], g.stars[0]);
+    expect(e.dispatch({ type: "fillHangars", fleetId: fleet.id }).ok).toBe(true);
+    const restored = restoreEngine(JSON.parse(JSON.stringify(e.save())));
+    const savedFleet = restored.debugGalaxy!()!.fleets.find((f) => f.id === fleet.id)!;
+    expect(savedFleet.groups[0].children.map(({ design }) => [design.name, design.combat?.mounts[0].weaponName]))
+      .toEqual([["Kite", "Torpedo"], ["Swift", "Rocket"]]);
+    expect(restored.snapshot().fleets.find((f) => f.id === fleet.id)?.cards?.[0].hangar).toMatchObject([
+      { project: "Kite", count: 1 }, { project: "Swift", count: 1 },
+    ]);
   });
 
   it("destroyShips removes the selected number of ships and their fighters, then retires an emptied fleet", () => {

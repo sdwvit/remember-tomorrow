@@ -1,5 +1,5 @@
 // The UI's fleet list, read from the AI galaxy (the single fleet state of the engine once the AI runs).
-import { GroupState, NO_EMPIRE, type Galaxy, type IdleReason } from "./ai/model";
+import { hangarDivisor, GroupState, NO_EMPIRE, type Galaxy, type IdleReason } from "./ai/model";
 import type { FleetCard, FleetIcon, FleetInit, FleetView } from "./types";
 import type { Fleet } from "./ai/model";
 import { availableHangar, boardingCost } from "./ai/playerorders";
@@ -132,18 +132,26 @@ const hullsOf = (f: Fleet): { cls: number; count: number }[] => {
   return [...n].sort((a, b) => a[0] - b[0]).map(([cls, count]) => ({ cls, count }));
 };
 
-const hangarOf = (groups: Fleet["groups"]): FleetCard["hangar"] => {
-  const counts = new Map<number, number>();
+const hangarOf = (groups: Fleet["groups"]): Pick<FleetCard, "hangar" | "hangarSpace"> => {
+  let used = 0;
+  let capacity = 0;
+  const projects = new Map<string, { type: number; count: number }>();
   for (const group of groups) {
-    for (const child of group.children) {
-      const type = child.design.sizeIndex;
-      counts.set(type, (counts.get(type) ?? 0) + 1);
+    capacity += group.design.hangarLimit ?? 0;
+    for (const { design } of group.children) {
+      used += hangarDivisor(design);
+      const row = projects.get(design.name) ?? { type: design.sizeIndex, count: 0 };
+      row.count++;
+      projects.set(design.name, row);
     }
   }
-  if (!counts.size && !groups.some((g) => (g.design.hangarLimit ?? 0) > 0)) {
-    return undefined;
+  if (!projects.size && !capacity) {
+    return {};
   }
-  return [...counts].sort(([a], [b]) => a - b).map(([type, count]) => ({ hullClass: HULL_CLASS_NAMES[type], count }));
+  const hangar = [...projects]
+    .sort(([, a], [, b]) => a.type - b.type)
+    .map(([project, { type, count }]) => ({ project, hullClass: HULL_CLASS_NAMES[type], count }));
+  return { hangar, hangarSpace: { used, capacity } };
 };
 
 /** One card per project (design) name and owner: the ships of that pair only, with the same details as the whole fleet. */
@@ -163,7 +171,8 @@ const cardsOf = (f: Fleet, details: ReturnType<typeof detailsOf>): FleetCard[] =
     : f.groups.reduce((max, group) => Math.max(max, availableHangar(group)), 0);
   return [...byKey.values()].map((groups) => ({
     shipCount: groups.length,
-    hangar: hangarOf(groups),
+    ...hangarOf(groups),
+    ...(groups.some((group) => group.children.length) && { hangarOwner: groups[0].owner ?? f.owner }),
     ...(groups.some((group) => boardingCost(group) <= room) && { canBoard: true }),
     hp: groups.reduce((n, g) => n + g.count, 0),
     maxHp: groups.reduce((n, g) => n + g.design.health, 0),

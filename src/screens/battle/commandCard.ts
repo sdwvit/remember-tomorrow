@@ -1,3 +1,4 @@
+import { FIRST_LARGE_TYPE } from "../../game/engine/battle/sim";
 import type { BattleCommand, BattleFormation, BattleView } from "../../game/engine/battle/types";
 import { ownSelected, type Armed } from "./battleField";
 
@@ -156,7 +157,7 @@ export const commandCard = (o: {
   retreatAsk: boolean;
   setRetreatAsk: (a: boolean) => void;
 }): Card => {
-  const { view, send, armed } = o;
+  const { view, send } = o;
   const sel = ownSelected(view), // orders go to the player's selected ships
     selectedIds = new Set(sel),
     none = !sel.length,
@@ -213,11 +214,27 @@ export const commandCard = (o: {
     true,
     "Stop here and act only on your orders from now on: fire at what comes into the guns' arcs, never turn or chase on its own.",
   );
+  const onField = view.ships.filter((s) => selectedIds.has(s.id) && !s.docked && !s.retreated && s.action !== "destroyed");
+  const small = (s: Ship) =>
+    s.typeNo === undefined ? s.hullClass === "fighter" : s.typeNo < FIRST_LARGE_TYPE;
+  const leader = onField.find((s) => !small(s));
+  const guards = onField.filter(small);
+  const escorting = guards.length > 0 && guards.every((s) => s.order === "escort");
   card.E = {
-    label: "Escort", // fighters only (rt-w1)
-    run: () => o.setArmed(armed === "escort" ? null : "escort"),
-    selected: armed === "escort",
-    disabled: !view.ships.some((x) => selectedIds.has(x.id) && x.hullClass === "fighter"),
+    selected: escorting,
+    label: "Escort",
+    hint: "Select small and large ships on the field together",
+    about: escorting ? "Stop escorting" : "Small ships follow the large ships and defend the group against attackers.",
+    disabled: !escorting && (!leader || !guards.length),
+    run: () => {
+      if (escorting) {
+        o.setArmed(null);
+        send({ type: "cancelEscort", ships: guards.map((s) => s.id) });
+      } else if (leader && guards.length) {
+        o.setArmed(null);
+        send({ type: "escort", ships: onField.map((s) => s.id), target: leader.id });
+      }
+    },
   };
   Object.assign(card, hangarCards(view, sel, send));
   let retreatHint: string | undefined;
@@ -258,7 +275,6 @@ export const commandCard = (o: {
     { type: "autonomy", ships: sel, mode: aNext },
     "Select your ships to set how they act",
   );
-  const onField = view.ships.filter((x) => selectedIds.has(x.id) && !x.docked);
   card.S = {
     label: "Keep straight",
     about: "Switch to Act on command and repeat each move in a straight line. Press S again to stop repeating.",

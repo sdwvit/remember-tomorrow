@@ -528,6 +528,56 @@ describe("fleets", () => {
     expect(row).toHaveTextContent("3/3");
   });
 
+  it.each(["Split fleet", "Transfer to another fleet", "Empty hangars"])("opens hangars on hover for %s", (action) => {
+    const dispatch = vi.spyOn(game, "runCommand").mockReturnValue(null);
+    try {
+      const carrier = { model: "Carrier", owner: 0 };
+      const card = {
+        model: carrier.model,
+        shipCount: 1,
+        hp: 10,
+        maxHp: 10,
+        hangarOwner: 0,
+        hangar: [{ project: "Scout", hullClass: "Fighter", count: 3 }],
+      };
+      useGame.setState({
+        playerRace: "Humans",
+        fleets: [{ ...F(1, 1, 2, 0.4), cards: [card, { ...card, model: "Other" }] }, F(2, 1, 1, 0.7)],
+      });
+      render(<Screen />);
+      clickFleet(1);
+      clickAt(5, 5, 2);
+      const formation = screen.getByRole("menuitem", { name: /Fleet formation/ });
+      fireEvent.mouseEnter(formation);
+      const row = screen.getByRole("menuitemcheckbox", { name: "Carrier" });
+      fireEvent.click(formation);
+      fireEvent.mouseEnter(row);
+      const menu = within(screen.getByRole("menu", { name: "Hangar" }));
+      fireEvent.contextMenu(menu.getByRole("menuitemcheckbox", { name: "Scout 3/3" }));
+      expect(menu.getByRole("menuitemcheckbox", { name: "Scout 2/3" })).toBeInTheDocument();
+      if (action === "Empty hangars") {
+        fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Other" }));
+        fireEvent.click(screen.getByRole("menuitem", { name: action }));
+        expect(dispatch).toHaveBeenCalledWith({
+          type: "emptyHangars",
+          fleetId: 1,
+          carriers: [{ ...carrier, count: 1 }],
+        });
+      } else {
+        fireEvent.click(menu.getByRole("menuitem", { name: action }));
+        const pick = { carrier, designs: ["Scout"], counts: { Scout: 2 } };
+        if (action === "Split fleet") {
+          expect(dispatch).toHaveBeenCalledWith({ type: "splitFleet", fleetId: 1, ...pick });
+        } else {
+          clickFleet(2);
+          expect(dispatch).toHaveBeenCalledWith({ type: "transferShips", fromFleetId: 1, toFleetId: 2, ...pick });
+        }
+      }
+    } finally {
+      dispatch.mockRestore();
+    }
+  });
+
   it.each(["Put into hangar", "Fill hangars"])("Fleet formation dispatches %s", (label) => {
     const dispatch = vi.spyOn(game, "runCommand").mockReturnValue(null);
     try {

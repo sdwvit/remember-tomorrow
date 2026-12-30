@@ -321,6 +321,9 @@ describe("Constructor", () => {
     await openFighter(user);
     await user.click(screen.getByText("Shields", { selector: ".constructor__tab span" }));
     await user.click(screen.getByLabelText("Ion shield"));
+    const costs = screen.getByAltText("Burmiton").closest("dd")!;
+    expect([...costs.querySelectorAll("span")].map((entry) => entry.textContent)).toEqual(["14", "1", "3", "10"]);
+    expect(within(costs).queryByAltText("Plutonium")).toBeNull();
     expect(screen.getByText("Rocket shield bypass chance: 15%")).toBeTruthy();
     expect(screen.getByText("Recharge per 1,000 frames: 62.5")).toBeTruthy();
     expect(screen.queryByText(/DamageCapacity \/ \(Weight × Power\)/)).toBeNull();

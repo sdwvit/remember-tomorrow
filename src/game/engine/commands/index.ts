@@ -30,6 +30,7 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       cmd.type === "advanceStep" ||
       cmd.type === "fleetOrder" ||
       cmd.type === "splitFleet" ||
+      cmd.type === "emptyHangars" ||
       cmd.type === "fillHangars" ||
       cmd.type === "putIntoHangar" ||
       cmd.type === "destroyShips" ||
@@ -43,6 +44,7 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       cmd.type === "advanceStep" ||
       cmd.type === "fleetOrder" ||
       cmd.type === "splitFleet" ||
+      cmd.type === "emptyHangars" ||
       cmd.type === "fillHangars" ||
       cmd.type === "putIntoHangar" ||
       cmd.type === "destroyShips" ||
@@ -56,6 +58,7 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       cmd.type === "advanceStep" ||
       cmd.type === "fleetOrder" ||
       cmd.type === "splitFleet" ||
+      cmd.type === "emptyHangars" ||
       cmd.type === "fillHangars" ||
       cmd.type === "putIntoHangar" ||
       cmd.type === "destroyShips" ||
@@ -107,6 +110,7 @@ export function dispatchCommand(ctx: EngineCtx, cmd: Command): CommandResult {
       return fleetOrder(ctx, cmd);
     case "splitFleet":
       return splitFleet(ctx, cmd);
+    case "emptyHangars":
     case "fillHangars":
     case "putIntoHangar":
       return loadHangars(ctx, cmd);

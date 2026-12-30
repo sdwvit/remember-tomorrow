@@ -102,6 +102,8 @@ export const createShip = (
     pos: entry.pos ? { ...entry.pos } : spawnPosition(side, rng),
     facing: side === "player" ? 0 : Math.PI,
     speed: 0,
+    designSpeed: entry.design.combat?.hullPoints ?? (entry.design.speed ?? 0) / 3,
+    hangarLimit: entry.design.hangarLimit,
     hp,
     maxHp,
     shield: shieldTotal,

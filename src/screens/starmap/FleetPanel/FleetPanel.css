@@ -59,3 +59,7 @@
 .fleetp .fleetp__link:hover {
   color: #fff;
 }
+
+.fleetpanel__craft {
+  padding-inline-start: 12px;
+}

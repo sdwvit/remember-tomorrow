@@ -110,6 +110,7 @@ function MapMenu({ at, children }: { at?: { x: number; y: number }; children: Re
     const root = ref.current!;
     const viewport = root.parentElement!;
     const sub = viewport.querySelector<HTMLElement>(".starmap__menu--sub");
+    const third = viewport.querySelector<HTMLElement>(".starmap__menu--hangar");
     const anchor = root.querySelector<HTMLElement>('[aria-expanded="true"]');
     const position = () => {
       const w = viewport.clientWidth;
@@ -124,6 +125,13 @@ function MapMenu({ at, children }: { at?: { x: number; y: number }; children: Re
         const left = root.offsetLeft - sub.offsetWidth;
         const x = right + sub.offsetWidth <= w || w - right >= root.offsetLeft ? right : left;
         place(sub, x, root.offsetTop + anchor.offsetTop - root.scrollTop);
+        const row = sub.querySelector<HTMLElement>('[aria-expanded="true"]');
+        if (third && row) {
+          const after = sub.offsetLeft + sub.offsetWidth;
+          const before = sub.offsetLeft - third.offsetWidth;
+          const useRight = after + third.offsetWidth <= w && (x === right || before < 0);
+          place(third, useRight ? after : before, sub.offsetTop + row.offsetTop - sub.scrollTop);
+        }
       }
     };
     const observer = new ResizeObserver(position);
@@ -131,11 +139,16 @@ function MapMenu({ at, children }: { at?: { x: number; y: number }; children: Re
     observer.observe(root);
     if (sub) {
       observer.observe(sub);
+      sub.addEventListener("scroll", position);
+    }
+    if (third) {
+      observer.observe(third);
     }
     root.addEventListener("scroll", position);
     position();
     return () => {
       observer.disconnect();
+      sub?.removeEventListener("scroll", position);
       root.removeEventListener("scroll", position);
     };
   });
@@ -287,6 +300,7 @@ const FORMATION_BUTTONS = [
   { label: "Destroy", needsSelection: true },
   { label: "Put into hangar", needsSelection: true },
   { label: "Fill hangars", needsSelection: false },
+  { label: "Empty hangars", needsSelection: true },
 ] as const;
 
 const GateProgress = () => {
@@ -308,7 +322,9 @@ const GateProgress = () => {
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <Text size={12}>{label} {Math.floor(fraction * 100)}%</Text>
+      <Text size={12}>
+        {label} {Math.floor(fraction * 100)}%
+      </Text>
       <div
         className="pslider__range"
         role="progressbar"
@@ -545,6 +561,8 @@ export const StarMap = ({
   const labels = useGame((g) => g.settings.starNames);
   const setLabels = (on: boolean) => game.setSetting("starNames", on);
   const [dragging, setDragging] = useState<"box" | "pan" | "rotate" | null>(null); // active drag mode: sets the cursor
+  const [hangarRow, setHangarRow] = useState<number | null>(null);
+  const [dockCounts, setDockCounts] = useState<Record<string, number>>({});
   const [formationOpen, setFormationOpen] = useState(false); // the "Fleet formation" submenu of the fleet menu
   const [boardingOpen, setBoardingOpen] = useState(false);
   const [planetMenu, setPlanetMenu] = useState<"colonize" | "landColonists" | null>(null);
@@ -553,6 +571,7 @@ export const StarMap = ({
   const [routeArmed, setRouteArmed] = useState<false | "shortest" | "safe">(false);
   const [transfer, setTransfer] = useState<{
     fleetId: number;
+    carrier?: { model: string; owner: number };
     designs: string[];
     counts: Record<string, number>;
   } | null>(null); // "Transfer to another fleet" picked: the next click on another own fleet at the same star takes the designs over
@@ -994,7 +1013,12 @@ export const StarMap = ({
           d.additive ? [...new Set([...current, ...ids])] : ids;
         if (pick.length) {
           selectMany([]);
-          setSelFleets(boxSelection(selFleets, pick.map((f) => f.id)));
+          setSelFleets(
+            boxSelection(
+              selFleets,
+              pick.map((f) => f.id),
+            ),
+          );
         } else {
           const stars = systems.filter((y) => {
             const q = toScreen(y);
@@ -1060,6 +1084,8 @@ export const StarMap = ({
           fromFleetId: transfer.fleetId,
           toFleetId: f.id,
           designs: transfer.designs,
+          counts: transfer.counts,
+          ...(transfer.carrier && { carrier: transfer.carrier }),
         });
         setTransfer(null);
         setSelFleets([f.id]);
@@ -1217,6 +1243,37 @@ export const StarMap = ({
   };
   const landFleet = formationFleet;
   const formationCards = formationFleet?.cards ?? [];
+  const selectedCarriers = formationCards.flatMap((card, i) => {
+    const count = formationRows.get(i) ?? 0;
+    return count && card.hangarOwner != null && card.model != null
+      ? [{ model: card.model, owner: card.hangarOwner, count }]
+      : [];
+  });
+  const openPlanetMenu = (order: "colonize" | "landColonists") => {
+    setFormationOpen(false);
+    setBoardingOpen(false);
+    setPlanetMenu(order);
+  };
+  const openBoarding = () => {
+    setFormationOpen(false);
+    setPlanetMenu(null);
+    setBoardingOpen(true);
+  };
+  const openFormation = () => {
+    if (!formationOpen) {
+      setPlanetMenu(null);
+      setBoardingOpen(false);
+      setHangarRow(null);
+      setFormationRows(new Map(formationCards.map((c, i) => [i, c.shipCount ?? 1])));
+      setFormationOpen(true);
+    }
+  };
+  const openHangar = (i: number) => {
+    if (hangarRow !== i) {
+      setHangarRow(i);
+      setDockCounts(Object.fromEntries(formationCards[i].hangar!.map(({ project, count }) => [project, count])));
+    }
+  };
   const shipTotal = formationCards.reduce((n, c) => n + (c.shipCount ?? 1), 0);
   const pickedTotal = formationCards.reduce((n, _, i) => n + (formationRows.get(i) ?? 0), 0);
   const pickedCounts: Record<string, number> = Object.create(null); // ships picked per design name
@@ -1345,8 +1402,7 @@ export const StarMap = ({
       routeStatus =
         t("Need {days} days and {fuel} fuel")
           .replace("{days}", String(routeInfo.days))
-          .replace("{fuel}", String(routeInfo.fuel)) +
-        (routeInfo.hostile ? `, ${t("some hostilities risk")}` : "");
+          .replace("{fuel}", String(routeInfo.fuel)) + (routeInfo.hostile ? `, ${t("some hostilities risk")}` : "");
     } else {
       routeStatus = t("Route is unknown");
     }
@@ -1642,11 +1698,8 @@ export const StarMap = ({
                                 aria-haspopup="menu"
                                 aria-expanded={planetMenu === it}
                                 className="starmap__menu-item"
-                                onClick={() => {
-                                  setFormationOpen(false);
-                                  setBoardingOpen(false);
-                                  setPlanetMenu((open) => (open === it ? null : it));
-                                }}
+                                onMouseEnter={() => openPlanetMenu(it)}
+                                onClick={() => openPlanetMenu(it)}
                               >
                                 {t(FLEET_ORDERS[it].label)} ▸
                               </button>
@@ -1721,11 +1774,8 @@ export const StarMap = ({
                             aria-haspopup="menu"
                             aria-expanded={boardingOpen}
                             className="starmap__menu-item"
-                            onClick={() => {
-                              setFormationOpen(false);
-                              setPlanetMenu(null);
-                              setBoardingOpen((open) => !open);
-                            }}
+                            onMouseEnter={openBoarding}
+                            onClick={openBoarding}
                           >
                             {t(FLEET_ORDERS.boardColonists.label)} ▸
                           </button>
@@ -1761,14 +1811,8 @@ export const StarMap = ({
                           aria-haspopup="menu"
                           aria-expanded={formationOpen}
                           className="starmap__menu-item"
-                          onClick={() => {
-                            setPlanetMenu(null);
-                            setBoardingOpen(false);
-                            if (!formationOpen) {
-                              setFormationRows(new Map(formationCards.map((c, i) => [i, c.shipCount ?? 1]))); // every ship starts selected
-                            }
-                            setFormationOpen((o) => !o);
-                          }}
+                          onMouseEnter={openFormation}
+                          onClick={openFormation}
                         >
                           {t("Fleet formation")} ▸
                         </button>
@@ -1779,7 +1823,28 @@ export const StarMap = ({
                                 const total = c.shipCount ?? 1;
                                 const picked = formationRows.get(i) ?? 0;
                                 const setPicked = (n: number) => setFormationRows((r) => new Map(r).set(i, n));
-                                return (
+                                const docked = c.hangar?.reduce((sum, row) => sum + row.count, 0) ?? 0;
+                                const expanded = hangarRow === i && docked > 0;
+                                const designs = Object.keys(dockCounts).filter((name) => dockCounts[name] > 0);
+                                const moveDocked = (split: boolean) => {
+                                  if (!formationFleet || c.hangarOwner == null || c.model == null) {
+                                    return;
+                                  }
+                                  const selection = {
+                                    fleetId: formationFleet.id,
+                                    carrier: { model: c.model, owner: c.hangarOwner },
+                                    designs,
+                                    counts: dockCounts,
+                                  };
+                                  if (split) {
+                                    game.runCommand({ type: "splitFleet", ...selection });
+                                  } else {
+                                    setTransfer(selection);
+                                    setTransferPos(null);
+                                  }
+                                  setMenu(null);
+                                };
+                                const button = (
                                   <button
                                     key={i}
                                     role="menuitemcheckbox"
@@ -1788,10 +1853,14 @@ export const StarMap = ({
                                     onClick={() => setPicked(picked >= total ? 0 : picked + 1)}
                                     onContextMenu={(e) => {
                                       e.preventDefault();
+                                      if (docked) {
+                                        openHangar(i);
+                                        return;
+                                      }
                                       setPicked(picked === 0 ? total : picked - 1);
                                     }}
                                     onWheel={(e) => {
-                                      const list = e.currentTarget.parentElement!;
+                                      const list = e.currentTarget.closest<HTMLElement>(".starmap__menu")!;
                                       if (list.scrollHeight <= list.clientHeight) {
                                         setPicked(Math.min(total, Math.max(0, picked + (e.deltaY < 0 ? 1 : -1))));
                                       }
@@ -1809,6 +1878,82 @@ export const StarMap = ({
                                     )}
                                   </button>
                                 );
+                                if (!docked) {
+                                  return button;
+                                }
+                                return (
+                                  <div key={i} className="starmap__carrier" onMouseEnter={() => openHangar(i)}>
+                                    {button}
+                                    <button
+                                      className="starmap__menu-item"
+                                      role="menuitem"
+                                      aria-haspopup="menu"
+                                      aria-expanded={expanded}
+                                      onClick={() => openHangar(i)}
+                                    >
+                                      {t("Hangar")} {docked} ▸
+                                    </button>
+                                    {expanded &&
+                                      createPortal(
+                                        <div
+                                          className="starmap__menu starmap__menu--hangar"
+                                          role="menu"
+                                          aria-label={t("Hangar")}
+                                        >
+                                          {c.hangar?.map(({ project, count }) => {
+                                            const n = dockCounts[project] ?? 0;
+                                            const pick = (value: number) =>
+                                              setDockCounts((prev) => ({ ...prev, [project]: value }));
+                                            return (
+                                              <button
+                                                key={project}
+                                                role="menuitemcheckbox"
+                                                aria-checked={n > 0}
+                                                className={`starmap__menu-item starmap__menu-row${n ? " starmap__menu-row--on" : ""}`}
+                                                onClick={() => pick(n >= count ? 0 : n + 1)}
+                                                onContextMenu={(event) => {
+                                                  event.preventDefault();
+                                                  pick(n ? n - 1 : count);
+                                                }}
+                                                onWheel={(event) => {
+                                                  const list = event.currentTarget.parentElement!;
+                                                  if (list.scrollHeight <= list.clientHeight) {
+                                                    pick(Math.min(count, Math.max(0, n + (event.deltaY < 0 ? 1 : -1))));
+                                                  }
+                                                }}
+                                              >
+                                                {t(project)} {n}/{count}
+                                              </button>
+                                            );
+                                          })}
+                                          <button
+                                            className="starmap__menu-item"
+                                            role="menuitem"
+                                            disabled={!designs.length}
+                                            onClick={() => moveDocked(true)}
+                                          >
+                                            {t("Split fleet")}
+                                          </button>
+                                          <button
+                                            className="starmap__menu-item"
+                                            role="menuitem"
+                                            disabled={!designs.length}
+                                            onClick={() => moveDocked(false)}
+                                          >
+                                            {t("Transfer to another fleet")}
+                                          </button>
+                                          <button
+                                            className="starmap__menu-item"
+                                            role="menuitem"
+                                            onClick={() => setHangarRow(null)}
+                                          >
+                                            {t("Exit menu")}
+                                          </button>
+                                        </div>,
+                                        vp.current!,
+                                      )}
+                                  </div>
+                                );
                               })}
                               {FORMATION_BUTTONS.map(({ label, needsSelection }) => (
                                 <button
@@ -1816,6 +1961,7 @@ export const StarMap = ({
                                   role="menuitem"
                                   className="starmap__menu-item"
                                   disabled={
+                                    (label === "Empty hangars" && !selectedCarriers.length) ||
                                     (label === "Fill hangars" && !formationCards.some((card) => card.canBoard)) ||
                                     (label === "Put into hangar" &&
                                       !formationCards.some(
@@ -1851,6 +1997,13 @@ export const StarMap = ({
                                         counts: pickedCounts,
                                       });
                                       setTransferPos(null);
+                                      setMenu(null);
+                                    } else if (label === "Empty hangars" && formationFleet) {
+                                      game.runCommand({
+                                        type: "emptyHangars",
+                                        fleetId: formationFleet.id,
+                                        carriers: selectedCarriers,
+                                      });
                                       setMenu(null);
                                     } else if (label === "Fill hangars" && formationFleet) {
                                       game.runCommand({ type: "fillHangars", fleetId: formationFleet.id });
