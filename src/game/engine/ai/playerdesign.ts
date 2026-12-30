@@ -233,8 +233,11 @@ export const stockForPlayer = (stock: DesignDraft[], player: number): DesignDraf
 
 /** A new game: the player's race's stock designs become player designs, so the project window's ship picker lists them as the Constructor does.
  * A stock design the player cannot build yet (an item not researched) is left out; the Constructor still shows it and saving it there adds it. */
-export const seedStockDesigns = (g: Galaxy, race = g.player): void => {
+export const seedStockDesigns = (g: Galaxy, race = g.player, onlyBodyId?: number): void => {
   for (const draft of stockForPlayer(STOCK_DRAFTS, g.player)) {
+    if ((onlyBodyId !== undefined && draft.bodyId !== onlyBodyId) || g.hiddenStockDesigns?.includes(`${draft.bodyId}/${draft.name}`)) {
+      continue;
+    }
     const body = BODY_TABLE.find((b) => b !== null && b.id === draft.bodyId);
     if (body?.race === race && !(g.playerDesigns ?? []).some((d) => d.name === draft.name)) {
       addPlayerDesign(g, structuredClone(draft) as DesignDraft);

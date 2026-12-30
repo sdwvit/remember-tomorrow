@@ -6,7 +6,7 @@ import { recordBreach } from "../mergerHistory";
 import { setScientific } from "../scientificExchange";
 import { buildTimeRange } from "../economy/buildtime";
 import { inheritDesigns } from "./playerdesign";
-import { designFor, designIndex } from "./designs";
+import { DESIGNS_PER_RACE, designFor, designIndex } from "./designs";
 import { refreshFleetOwnership, releaseGroupRefs, removeFleet } from "./fleetops";
 import { deleteInvasion } from "./invasionlist";
 import { addPlan } from "./plans";
@@ -381,12 +381,14 @@ const designBindings = (c: ScriptContext): Partial<ScriptEngineState> => {
       return d ? designOwner(d) : NO_EMPIRE;
     },
     designOf: (race, bodyType, sub) => handles.of(designFor(g, race, sub, bodyType === OLD_COLONY_BODY ? 5 : bodyType)),
-    // id 65 (0044c640): the strongest small-hull design plays 20 ships against 20 ships of the race's own first design in the battle screen (StartE1XE), whose result byte is
+    // id 65 (0044c640): the player's strongest small-hull design plays 20 ships against 20 ships of the race's own first design in the battle screen (StartE1XE), whose result byte is
     // the answer: 0 = the strongest design's side has ships left, 1 = it has none (or no such design exists). The engine shows the fight (env.duel, `resume` continues the script).
     // DEVIATION: with no battle screen (tests, another fight waiting) the fight is resolved by the strength formula of the brief battle (00499520).
     startStrongestDesignBattle: (race, resume) => {
       let strongest: ShipDesign | null = null;
-      for (const d of g.designs) {
+      const start = designIndex(g.player, 0, 0);
+      const playerSlots = g.designs.slice(start, start + DESIGNS_PER_RACE);
+      for (const d of [...playerSlots, ...(g.playerDesigns ?? [])]) {
         if (d && d.sizeIndex < SMALL_HULL_LIMIT && (strongest === null || strongest.attack < d.attack)) {
           strongest = d;
         }

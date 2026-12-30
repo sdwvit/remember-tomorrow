@@ -68,6 +68,7 @@ const entry = (
   const design = makeShipDesign({
     health,
     sizeIndex: 2,
+    scannerRange: 10000, // Keep weapon tests within fleet radar coverage.
     name,
     capacity: 1,
     range: 5,
@@ -97,6 +98,17 @@ const fight = (player: SideEntry[], enemy: SideEntry[], now?: () => number, roll
 };
 
 describe("battle sim", () => {
+  it.each([false, true])("requires fleet radar to shoot a fighter (scout present %s)", (scout) => {
+    const gun = entry(6, "Gun", 1, [laser]);
+    gun.design.scannerRange = 0;
+    const s = fight(
+      [{ ...gun, pos: { x: 100, y: 200 } },
+        ...(scout ? [{ ...entry(6, "Scout", 1, []), pos: { x: 180, y: 200 } }] : [])],
+      [{ ...entry(2, "Fighter", 1, []), pos: { x: 190, y: 200 } }],
+    );
+    expect(s.step(1).projectiles.length > 0).toBe(scout);
+  });
+
   it.each([0, 1, 2, 3, 4, 9])("moves small craft at design speed inside firing range (type %i)", (type) => {
     const craft = entry(6, "Craft", 1000, [laser]);
     craft.design.sizeIndex = type;

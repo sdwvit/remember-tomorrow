@@ -106,6 +106,8 @@ export function startAi(
     ctx.battle,
   );
   if (restored) {
+    // Older games skipped the Human Fighter because its stock turrets no longer fit the hull.
+    seedStockDesigns(g, g.player, 96);
     // the galaxy of the save already holds the designs, the science model and the fleets; a fight that was waiting is set up again from its start
     if (restored.battle) {
       const setup = restored.battle;

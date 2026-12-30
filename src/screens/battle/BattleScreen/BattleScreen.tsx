@@ -32,6 +32,7 @@ import {
   zoomLimit,
   type SelBox,
 } from "../battleField";
+import { spriteRevision } from "../spriteRevision";
 import { spriteOf } from "../hullSprites";
 import { player, playPress, useBattleMusic } from "../../../audio";
 import { createBattleMixer } from "../battleSounds";
@@ -49,7 +50,7 @@ const TICK_MS = 1000 / NATIVE_FPS; // real time a sim tick (one native frame) ta
 const MAX_FRAME_MS = 250; // a longer gap between animation frames (a hidden tab, a stall) counts as this much: the fight does not race to catch up
 const STEP_BUDGET_MS = 8; // sim time a frame may take: a big fight at a high speed runs slower than asked instead of dropping frames
 const RETREAT_ASK_MS = 4000; // how long the Retreat key waits for Shift + Y
-const HUD_MS = 100; // the HUD (bars, panel, footer) re-renders at most this often while the fight runs; the field is drawn every frame
+const HUD_MS = 100; // the HUD (bars, panel, footer) re-renders at most this often while the fight runs; the field follows each new view
 const LINGER_MS = 1500; // real time the field stays on after the fight ends, before the outcome dialog
 const SPEEDS = [1, 2, 4, 8, 16] as const;
 /** Real ms as m:ss, rounded up so the clock shows 0:00 only when time is out. */
@@ -638,6 +639,7 @@ export const BattleScreen = ({
   // requestAnimationFrame loop: steps the sim by the ticks due since the last frame (TICK_MS each at speed 1), then draws the field;
   // the backing store follows the box size times devicePixelRatio; no 2D context (happy-dom) just skips drawing.
   useEffect(() => {
+    let painted: unknown[] = [];
     let raf = 0,
       last = performance.now(),
       due = 0, // ticks owed, a fraction carried to the next frame
@@ -693,24 +695,36 @@ export const BattleScreen = ({
           mixer.current!.follow(pr, fs); // 0046a5f0, every frame
         }
         const mc = mini.current,
-          mctx = mc?.getContext("2d");
-        if (mc && mctx) {
-          const mw = mc.clientWidth,
-            mh = mc.clientHeight;
-          if (mc.width !== Math.round(mw * dpr) || mc.height !== Math.round(mh * dpr)) {
-            mc.width = Math.round(mw * dpr);
-            mc.height = Math.round(mh * dpr);
-          }
-          drawMinimap(mctx, shown, pr, mw, mh, dpr);
+          mw = mc?.clientWidth ?? 0,
+          mh = mc?.clientHeight ?? 0;
+        const { battleShowProjectiles: projectiles, battleShowOrders: orders } = useGame.getState().settings;
+        // Views, cameras and selection boxes are replaced on change. Paint once more when the last ping expires.
+        if (pings.current.length) {
+          pings.current = livePings(pings.current, now);
         }
-        drawField(ctx, shown, pr, dpr, box.current, {
-          sprite: spriteOf,
-          healthBars: healthBars.current,
-          projectiles: useGame.getState().settings.battleShowProjectiles,
-          orders: useGame.getState().settings.battleShowOrders,
-          pings: pings.current,
-          now,
-        });
+        const inputs = [
+          shown, cam.current, zoom0.current, w, h, dpr, mc, mw, mh, box.current,
+          healthBars.current, projectiles, orders, spriteRevision, pings.current.length > 0,
+        ];
+        if (pings.current.length || inputs.some((value, i) => value !== painted[i])) {
+          painted = inputs;
+          const mctx = mc?.getContext("2d");
+          if (mc && mctx) {
+            if (mc.width !== Math.round(mw * dpr) || mc.height !== Math.round(mh * dpr)) {
+              mc.width = Math.round(mw * dpr);
+              mc.height = Math.round(mh * dpr);
+            }
+            drawMinimap(mctx, shown, pr, mw, mh, dpr);
+          }
+          drawField(ctx, shown, pr, dpr, box.current, {
+            sprite: spriteOf,
+            healthBars: healthBars.current,
+            projectiles,
+            orders,
+            pings: pings.current,
+            now,
+          });
+        }
       }
       raf = requestAnimationFrame(frame);
     };

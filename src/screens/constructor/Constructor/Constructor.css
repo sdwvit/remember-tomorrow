@@ -31,11 +31,8 @@
   grid-template-rows: 72fr 773fr 96fr;
   /* the colours of the three cell types: the hull cells on the canvas and the list items of that type both use them */
   --cell-standard-tint: transparent;
-  --cell-standard-grid: #78ff69;
   --cell-engine-tint: #4afff20f;
-  --cell-engine-grid: #63d9ff;
   --cell-weapons-tint: transparent;
-  --cell-weapons-grid: #df0000;
 }
 .constructor__desk > * {
   box-sizing: border-box;

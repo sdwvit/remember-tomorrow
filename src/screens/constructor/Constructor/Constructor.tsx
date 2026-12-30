@@ -33,7 +33,7 @@ import { designFileName, designToFile, parseDesignFile } from "../../../game/shi
 import { loadDesignData, loadCells, emptyDraft, itemOf, withArmour, type DesignData, type Draft } from "../../../game/ships/designData";
 import { listDesigns, saveDesign, deleteDesign, listHiddenDesigns, hideStockDesign, stockKey } from "../../../game/ships/designStore";
 import type { CellInfo } from "../../../game/ships/cellinfo";
-import type { EquipKind } from "../../../game/ships/equip";
+import { CELL_KIND, type EquipKind } from "../../../game/ships/equip";
 import { picOf, type TechPics } from "../../../game/tech/techPics";
 import { assetUrl } from "../../../resources/assetUrl";
 
@@ -164,8 +164,7 @@ const hitPart = (items: PlacedItem[], x: number, y: number): number => {
   }
   return -1;
 };
-const CELL_KIND = ["", "standard", "engine", "weapons"]; // what the hull cell values 1..3 take: standard items, engines (and standard), weapons (and the rest)
-// the cell colours are CSS variables on the canvas (Constructor.css): --cell-<kind>-tint over the hull picture and --cell-<kind>-grid for the corner marks (kind: standard, engine, weapons); cell type 0 = outside the hull
+// the cell colours are CSS variables on the canvas: --cell-<kind>-tint over the hull picture and --cell-<kind>-grid for the corner marks (kind: standard, engine, weapons); cell type 0 = outside the hull
 
 // The ship designer: category tabs, item list, the hull grid with the fitted items, the design list and the control buttons.
 // Layout follows the original designer (rtui/binds/designer.txt). Totals are provisional until the native cost formulas are ported.
@@ -1630,7 +1629,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
               <div>
                 {["Erase", "Normal", "Engine", "Weapon"].map((name, value) => (
                   <button key={name} aria-pressed={painter.brush === value} onClick={() => painter.setBrush(value)}
-                    style={{color: ["#fff", "#78ff69", "#63d9ff", "#ff6363"][value]}}>{name}</button>
+                    style={{color: ["#fff", "var(--cell-standard-grid)", "#63d9ff", "#ff6363"][value]}}>{name}</button>
                 ))}
                 <label>
                   Brush size{" "}

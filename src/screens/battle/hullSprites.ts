@@ -1,3 +1,4 @@
+import { spriteLoaded } from "./spriteRevision";
 import { WIDTH_OF_TYPE } from "../../game/ships/hulls";
 import type { BattleHullClass, BattleShip } from "../../game/engine/battle/types";
 import { assetUrl } from "../../resources/assetUrl";
@@ -34,6 +35,7 @@ const load = () =>
     .then(
       (m: Manifest) => {
         manifest = m && m.bodies ? m : { bodies: {}, sets: {}, zoomOfColumn: [] };
+        spriteLoaded();
       },
       () => {
         manifest = { bodies: {}, sets: {}, zoomOfColumn: [] };
@@ -97,6 +99,7 @@ const ready = (name: string, set: Set, fetch: boolean): Sprite | null => {
       return null;
     }
     img = new Image();
+    img.onload = spriteLoaded;
     img.src = assetUrl(`/ui/battle/ships/${set.file}`);
     images.set(name, img);
     return null;

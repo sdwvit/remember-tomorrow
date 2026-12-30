@@ -167,15 +167,20 @@
 .starmap__menu {
   position: absolute;
   z-index: 1000; /* over every star, fleet and name */
-  left: var(--mx);
-  top: var(--my);
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(130px, 100%);
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
 }
-.starmap__menu-sub {
-  position: relative;
+.starmap__menu > * {
+  flex: none;
 }
 .starmap__menu--sub {
-  left: 100%;
-  top: -3px;
+  z-index: 1001;
 }
 .starmap__menu-row {
   display: flex;

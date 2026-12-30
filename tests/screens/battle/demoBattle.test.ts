@@ -72,7 +72,12 @@ it("the demo fight: two races near midfield, 2^(8 - size) real designs of each h
     peakProjectiles = Math.max(peakProjectiles, current.projectiles.length);
   }
   expect(peakProjectiles).toBeGreaterThan(50);
-  expect(["won", "lost"]).toContain(current.result?.outcome);
+  if (current.result?.outcome === "retreated") {
+    // Surviving small craft can outlast the opposing fleet's scanners.
+    expect(current.timeLeft).toBe(0);
+  } else {
+    expect(["won", "lost"]).toContain(current.result?.outcome);
+  }
   expect(s.step(1).result).not.toBeNull(); // linger while the real-time clock is stopped
   clock += 30_000;
   const next = s.step(1);

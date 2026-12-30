@@ -9,6 +9,8 @@ import { ScrollBox } from "../../../components/ScrollBox/ScrollBox";
 import { useT } from "../../../i18n/i18n";
 import { game, useGame } from "../../../app/state/store";
 import { loadTech, requires, unlocks, type Tech as TechEntry } from "../../../game/tech/tech";
+import { EQUIPMENT, EQUIP_GENERATOR } from "../../../game/engine/ai/equip";
+import { CELL_KIND } from "../../../game/ships/equip";
 import type { Discipline, ResearchView } from "../../../game/engine";
 import {
   TEMPORAL,
@@ -18,6 +20,14 @@ import {
   RESEARCH_SOFT_CAP,
   TECH_TREE,
 } from "../../../game/engine/research";
+
+const FIELD_LABELS: Record<string, string> = {
+  standard: "Standard",
+  engine: "Engines",
+  weapons: "Weapons",
+  generator: "Generators",
+  hulls: "Hulls",
+};
 
 type Data = Awaited<ReturnType<typeof loadTech>>;
 // the native order of the four disciplines in the left window (row pitch 60)
@@ -246,6 +256,7 @@ export const Tech = () => {
   const [needId, setNeedId] = useState<string>(); // the greyed field whose needs panel is open
   const needRef = useRef<string | undefined>(undefined);
   needRef.current = needId;
+  const [filter, setFilter] = useState("");
   const [sel, setSel] = useState<string>();
   useEffect(() => {
     let live = true;
@@ -413,16 +424,43 @@ export const Tech = () => {
                 </Text>
               </>
             )}
+            <label className="tech__category">
+              {t("Category")}
+              <select
+                value={filter}
+                disabled={!fields.length}
+                onChange={(event) => {
+                  setFilter(event.target.value);
+                  setPicked(undefined);
+                  setNeedId(undefined);
+                }}
+              >
+                <option value="">{t("All")}</option>
+                {Object.entries(FIELD_LABELS).map(([value, label]) => (
+                  <option key={value} value={value} data-category={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <ScrollBox className="tech__fields">
             {fields.map((f) => {
+              const item = EQUIPMENT.find((e) => e.tech === f.id);
+              const cells = item && CELL_KIND[Math.min(item.cellsType, 3)];
+              const category = item?.class === EQUIP_GENERATOR ? "generator" : cells || "hulls";
+              if (filter && category !== filter) {
+                return null;
+              }
               const open = !research || st(f.id)?.open === true;
               return (
                 <button
                   key={f.id}
+                  data-category={category}
                   className={`tech__field${open ? "" : " is-closed"}${f.id === (needId ?? picked) ? " is-selected" : ""}`}
                   onClick={() => pickField(f.id)}
                 >
+                  <span className="tech__field-dot" title={t(FIELD_LABELS[category])} aria-hidden="true" />
                   {name(f)}
                 </button>
               );

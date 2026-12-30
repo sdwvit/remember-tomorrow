@@ -1,3 +1,4 @@
+import * as field from "../../../../src/screens/battle/battleField";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BattleScreen } from "../../../../src/screens/battle/BattleScreen/BattleScreen";
@@ -47,6 +48,23 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("battle screen", () => {
+  it("skips unchanged paused frames and redraws on selection", () => {
+    vi.useFakeTimers();
+    render(<BattleScreen session={stubBattle()} onFinish={() => {}} />);
+    const canvas = screen.getByTestId("battle-field") as HTMLCanvasElement;
+    vi.spyOn(canvas, "getContext").mockReturnValue({} as CanvasRenderingContext2D);
+    const draw = vi.spyOn(field, "drawField").mockReturnValue(0);
+    try {
+      act(() => { vi.advanceTimersByTime(160); });
+      expect(draw).toHaveBeenCalledTimes(1);
+      clickWorld(100, 200);
+      act(() => { vi.advanceTimersByTime(160); });
+      expect(draw).toHaveBeenCalledTimes(2);
+    } finally {
+      draw.mockRestore();
+    }
+  });
+
   it("left-click selects an enemy without attacking and empty space clears the selection", () => {
     const s = stubBattle();
     const cmds: string[] = [];

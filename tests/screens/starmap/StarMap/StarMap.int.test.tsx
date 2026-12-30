@@ -158,6 +158,21 @@ it("updates the clock without rebuilding the map scene when only the date change
 });
 
 describe("star map right click", () => {
+  it("fits the measured menu inside the map and leaves wheel scrolling to the list", () => {
+    render(<Screen />);
+    const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(850);
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(580);
+    try {
+      rightClickStar("Sol");
+      const menu = screen.getByRole("menu");
+      expect(menu.style.left).toBe("50px");
+      expect(menu.style.top).toBe("20px");
+      expect(fireEvent.wheel(menu, { deltaY: 100, cancelable: true })).toBe(true);
+    } finally {
+      width.mockRestore();
+      height.mockRestore();
+    }
+  });
   it("suppresses the browser menu, selects the system and opens the menu listing its owned planets", () => {
     render(<Screen />);
     expect(fireEvent.contextMenu(mapCanvas())).toBe(false); // false = default prevented

@@ -1,3 +1,4 @@
+import { spriteLoaded } from "./spriteRevision";
 import { assetUrl } from "../../resources/assetUrl";
 import type { BattleEffect, BattleProjectile, Vec2 } from "../../game/engine/battle/types";
 import { NATIVE_FRAMES_PER_TICK } from "../../game/engine/battle/sim";
@@ -40,6 +41,7 @@ const load = () =>
     .then(
       (m: Manifest) => {
         manifest = m?.weapons ? m : null;
+        spriteLoaded();
       },
       () => undefined,
     ));
@@ -457,6 +459,7 @@ const sheetOf = (name: string): Sheet | null => {
       return null;
     }
     const img = new Image();
+    img.onload = spriteLoaded;
     img.src = assetUrl(`/ui/battle/shots/${set.file}`);
     sheet = { img, set };
     sheets.set(name, sheet);

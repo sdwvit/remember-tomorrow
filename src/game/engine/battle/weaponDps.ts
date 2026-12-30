@@ -23,6 +23,7 @@ const stationary = (typeNo: number, x: number, scale: number, mounts: WeaponMoun
     ship: {
       id: shooter ? 1 : 2, side: shooter ? "player" : "enemy", race: 0, name: "Range",
       hullClass: typeNo < 3 ? "frigate" : "cruiser", bodyId: shooter ? undefined : typeNo,
+      scannerRange: shooter ? mounts[0].range * scale : 0, // Assume a detected target on the firing range.
       pos: { x, y: 288 }, facing: shooter ? 0 : Math.PI, speed: 0, hp: HP, maxHp: HP,
       shield: 0, maxShield: 0, targetId: null, action: "idle", destination: null, carrierId: null,
     },

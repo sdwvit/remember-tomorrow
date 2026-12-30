@@ -14,6 +14,9 @@
   grid-template-areas: "top top" "field panel" "foot foot";
   background: #000;
 }
+.battle .text:not(.plate__label) {
+  color: var(--race, #7dff7d);
+}
 /* the battle covers the screen it started on (the star map stays mounted underneath) */
 .battle:not(.battle--preview) {
   position: fixed;

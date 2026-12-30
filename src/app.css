@@ -19,3 +19,9 @@ body {
   height: calc(100vh / var(--ui-zoom, 1));
   display: flex;
 }
+
+:root {
+  --cell-standard-grid: #78ff69;
+  --cell-engine-grid: #63d9ff;
+  --cell-weapons-grid: #df0000;
+}

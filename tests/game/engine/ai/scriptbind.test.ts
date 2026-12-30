@@ -1,3 +1,5 @@
+import { designIndex } from "../../../../src/game/engine/ai/designs";
+import { makeShipDesign } from "../../../helpers/ships";
 import { describe, expect, it } from "vitest";
 import { makeGalaxyScriptState } from "../../../../src/game/engine/ai/scriptbind";
 import { newGameScienceModel } from "../../../../src/game/engine/ai/science";
@@ -69,5 +71,32 @@ describe("script state bound to the galaxy race rows", () => {
     s.declareWar(1, 2);
     expect(g.races[1].scientificSigned?.has(2)).toBeFalsy();
     expect(g.races[2].scientificSigned?.has(1)).toBeFalsy();
+  });
+});
+
+describe("political duel", () => {
+  it.each([false, true])("uses the player's strongest small ship with Constructor designs present = %s", (custom) => {
+    const g = galaxy();
+    g.player = 3;
+    g.designs = [];
+    const opponent = makeShipDesign({ attack: 100 });
+    const stock = makeShipDesign({ attack: 2 });
+    const fighter = makeShipDesign({ attack: 5 });
+    g.designs[designIndex(0, 0, 1)] = opponent;
+    g.designs[designIndex(g.player, 0, 1)] = stock;
+    g.designs[designIndex(g.player, 3, 0)] = makeShipDesign({ sizeIndex: 4, attack: 50 });
+    if (custom) {
+      g.playerDesigns = [fighter];
+    }
+    const state = makeGalaxyScriptState(g, {
+      random: () => 0,
+      colonize: () => {},
+      duel: (first, second) => {
+        expect(first).toBe(custom ? fighter : stock);
+        expect(second).toBe(opponent);
+        return true;
+      },
+    });
+    expect(state.startStrongestDesignBattle(0, () => {})).toBeNull();
   });
 });

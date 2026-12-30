@@ -51,6 +51,35 @@ describe("Tech screen", () => {
     expect(document.querySelectorAll(".tech__field").length).toBeGreaterThan(0);
     expect(document.querySelector(".tech__field.is-closed")).toBeNull(); // without a game nothing is known to be closed
   });
+  it("filters research fields by category and restores the list with All", async () => {
+    render(<Tech />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Automation" }));
+    const picker = screen.getByRole("combobox", { name: "Category" });
+    const fields = () => Array.from(document.querySelectorAll<HTMLElement>(".tech__field"));
+    const all = fields();
+    expect(screen.getByRole("option", { name: "Hulls" }).getAttribute("data-category")).toBe("hulls");
+    await user.selectOptions(picker, "hulls");
+    expect(fields().length).toBeGreaterThan(0);
+    expect(fields().length).toBeLessThan(all.length);
+    expect(fields()).toEqual(all.filter((field) => field.dataset.category === "hulls"));
+    await user.selectOptions(picker, "");
+    expect(fields()).toHaveLength(all.length);
+  });
+  it("keeps the category across applied research areas until Tech reopens", async () => {
+    const { unmount } = render(<Tech />);
+    const user = userEvent.setup();
+    const picker = () => screen.getByRole("combobox", { name: "Category" });
+    await user.click(await screen.findByRole("button", { name: "Automation" }));
+    await user.selectOptions(picker(), "hulls");
+    await user.click(await readyList());
+    expect(picker()).toHaveProperty("value", "hulls");
+    expect(document.querySelector(".tech__field")).toBeNull(); // Force Fields has no hulls
+    unmount();
+    render(<Tech />);
+    await readyList();
+    expect(picker()).toHaveProperty("value", "");
+  });
   it("shows Tomorrow Gate when a loaded game has unlocked Temporal Engineering", async () => {
     const core = { points: 0, scientists: 0 };
     useGame.setState({
@@ -66,7 +95,8 @@ describe("Tech screen", () => {
     expect(screen.queryByText(/Funding Temporal Engineering/)).toBeNull();
     await userEvent.setup().click(field);
     expect(screen.getByText(/Funding Temporal Engineering/).closest(".tech__area-name")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Tomorrow Gate" })).toBeTruthy();
+    const gate = screen.getByRole("button", { name: "Tomorrow Gate" });
+    expect(gate.querySelector(".tech__field-dot")?.getAttribute("title")).toBe("Hulls");
     expect(document.querySelectorAll(".tech__field")).toHaveLength(1);
   });
   it("shows the four disciplines and, without engine data, no numbers", async () => {

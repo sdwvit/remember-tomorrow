@@ -130,3 +130,5 @@ export const parseEquip = (bytes: Uint8Array): Equip[] => {
 export const byKind = (all: Equip[], kind: EquipKind) => all.filter((e) => e.kind === kind);
 /** What fits a hull class. */
 export const forHullClass = (all: Equip[], cls: number) => all.filter((e) => e.forClass === cls);
+
+export const CELL_KIND = ["", "standard", "engine", "weapons"]; // what the hull cell values 1..3 take: standard items, engines (and standard), weapons (and the rest)

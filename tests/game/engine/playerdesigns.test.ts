@@ -138,6 +138,26 @@ describe("the player's Constructor designs in the engine", () => {
     expect(save()).toMatchObject({ ok: true });
   });
 
+  it("recovers a missing Human Fighter for duels on restore unless explicitly deleted", () => {
+    const { e, g } = start();
+    g.playerDesigns = g.playerDesigns!.filter((d) => d.bodyId !== 96);
+    const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));
+    const restored = back.debugGalaxy!()!;
+    restored.designs[designIndex(1, 0, 1)] = makeShipDesign();
+    const state = makeGalaxyScriptState(restored, {
+      colonize: () => {},
+      random: () => 0,
+      duel: (first) => {
+        expect(first).toMatchObject({ name: "Fighter", bodyId: 96 });
+        return true;
+      },
+    });
+    expect(state.startStrongestDesignBattle(1, () => {})).toBeNull();
+    expect(back.dispatch({ type: "deleteDesign", name: "Fighter", bodyId: 96 }).ok).toBe(true);
+    const again = restoreEngine(JSON.parse(JSON.stringify(back.save())));
+    expect(again.snapshot().playerDesigns.some((d) => d.bodyId === 96)).toBe(false);
+  });
+
   it("the restored game keeps one record of the player's research", () => {
     const { e } = start();
     const back = restoreEngine(JSON.parse(JSON.stringify(e.save())));

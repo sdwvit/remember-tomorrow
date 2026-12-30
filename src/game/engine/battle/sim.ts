@@ -935,8 +935,22 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
     rocketImpacts.length = 0;
   };
 
+  // Recheck fleet radar after movement, including for cached and ordered targets.
+  const maxScannerRange = ships.reduce((max, s) => Math.max(max, s.ship.scannerRange ?? 0), 0);
+  const detected = (s: SimShip, target: SimShip): boolean => {
+    if ((target.typeNo ?? FIRST_LARGE_TYPE) >= FIRST_LARGE_TYPE) {
+      return true;
+    }
+    const pos = target.ship.pos;
+    return grids[s.ship.side].anyWithin(pos, maxScannerRange, (i) => {
+      const range = ships[i].ship.scannerRange ?? 0;
+      return range > 0 && onFieldNo(i) && dist(posOf(i), pos) <= range;
+    });
+  };
+
   const fire = (s: SimShip, guns: Weapons, target: SimShip | null): void => {
-    const now = target ?? null;
+    const now = target;
+    let contact: boolean | undefined;
     const fleeing = s.order?.kind === "retreat"; // 00457d40 states 8 / 9 return before the weapons
     scanned = false;
     let heading: number | undefined;
@@ -951,7 +965,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         return;
       }
       // The shooter's hull edge determines range. Only aiming needs the muzzle.
-      const inRange = now && targetDistance <= mount.range * scale;
+      const inRange = now && targetDistance <= mount.range * scale && (contact ??= detected(s, now));
       if (kind !== "rocket") {
         indexFlights();
       }

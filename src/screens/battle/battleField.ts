@@ -907,6 +907,7 @@ export const drawMinimap = (
     ox = (w - view.arena.width * k) / 2,
     oy = (h - view.arena.height * k) / 2;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h); // Keep the translucent background independent of how often the map redraws.
   ctx.fillStyle = "rgba(4, 8, 15, 0.85)";
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = "#1c2a40";

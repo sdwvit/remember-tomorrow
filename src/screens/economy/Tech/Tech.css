@@ -131,6 +131,20 @@
   align-items: center;
   flex: none;
 }
+.tech__category {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  color: #ffe08a;
+  font-size: 12px;
+}
+.tech__category select {
+  font: inherit;
+  color: #b5d5ed;
+  background: #081525;
+  border: 1px solid #426387;
+}
 .tech .tech__area-title {
   color: #ffe08a;
   font-size: 12px;
@@ -173,6 +187,51 @@
 .tech__field.is-closed {
   color: #9a9a9a;
 }
+.tech [data-category="standard"] {
+  --field-accent: color-mix(in srgb, var(--cell-standard-grid) 10%, #c49aff);
+}
+.tech [data-category="engine"] {
+  --field-accent: var(--cell-engine-grid);
+}
+.tech [data-category="weapons"] {
+  --field-accent: var(--cell-weapons-grid);
+}
+.tech [data-category="generator"] {
+  --field-accent: #ff9f1c;
+}
+.tech__category select,
+.tech__category select::picker(select) {
+  appearance: base-select;
+}
+.tech__category select::picker(select) {
+  background: #081525;
+  border: 1px solid #426387;
+  color: #b5d5ed;
+}
+.tech__category option {
+  padding: 4px 8px;
+  gap: 4px;
+}
+.tech__category option::checkmark {
+  display: none;
+}
+.tech__category option:is(:hover, :focus, :checked) {
+  background: #203957;
+}
+.tech__category option[data-category]::before {
+  content: "";
+}
+.tech__category option[data-category]::before,
+.tech__field-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 5px 0 2px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--field-accent, yellow);
+}
+
 .tech__field:hover,
 .tech__field:focus-visible {
   color: #fff;
@@ -190,7 +249,8 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(72px, 1fr) auto;
   padding: 5px 10px;
-  background: url(/ui/research/tech/galaxy.png) no-repeat right 10% bottom 10% / min(100%, max(240px, min(30vw, 48dvh))) auto;
+  background: url(/ui/research/tech/galaxy.png) no-repeat right 10% bottom 10% / min(100%, max(240px, min(30vw, 48dvh)))
+    auto;
 }
 .tech__app-title {
   text-align: center;

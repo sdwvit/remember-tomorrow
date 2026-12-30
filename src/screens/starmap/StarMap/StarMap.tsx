@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { GATE_COST, TEMPORAL } from "../../../game/engine/research";
 import { sliderHue } from "../../../components/ProgressSlider/ProgressSlider";
 import { RACES } from "../../../game/engine/races";
@@ -103,6 +104,48 @@ const step25 = (z: number) => {
   const n = ((Math.floor(Math.round(z * 1e4) / 2500) + 1) * 25) / 100;
   return n > ZMAX + 1e-9 ? ZMIN : Math.max(ZMIN, n);
 };
+function MapMenu({ at, children }: { at?: { x: number; y: number }; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = ref.current!;
+    const viewport = root.parentElement!;
+    const sub = viewport.querySelector<HTMLElement>(".starmap__menu--sub");
+    const anchor = root.querySelector<HTMLElement>('[aria-expanded="true"]');
+    const position = () => {
+      const w = viewport.clientWidth;
+      const h = viewport.clientHeight;
+      const place = (el: HTMLElement, x: number, y: number) => {
+        el.style.left = Math.max(0, Math.min(x, w - el.offsetWidth)) + "px";
+        el.style.top = Math.max(0, Math.min(y, h - el.offsetHeight)) + "px";
+      };
+      place(root, at?.x ?? w / 2, at?.y ?? h * 0.4);
+      if (sub && anchor) {
+        const right = root.offsetLeft + root.offsetWidth;
+        const left = root.offsetLeft - sub.offsetWidth;
+        const x = right + sub.offsetWidth <= w || w - right >= root.offsetLeft ? right : left;
+        place(sub, x, root.offsetTop + anchor.offsetTop - root.scrollTop);
+      }
+    };
+    const observer = new ResizeObserver(position);
+    observer.observe(viewport);
+    observer.observe(root);
+    if (sub) {
+      observer.observe(sub);
+    }
+    root.addEventListener("scroll", position);
+    position();
+    return () => {
+      observer.disconnect();
+      root.removeEventListener("scroll", position);
+    };
+  });
+  return (
+    <div ref={ref} className="starmap__menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
+      {children}
+    </div>
+  );
+}
+
 type View = Cam; // cx, cy: map point (0..1) at the viewport centre, zoom, yaw and pitch (see camera.ts)
 
 // Engine / save errors, shown under the side panel; nothing is drawn when there are none.
@@ -809,6 +852,9 @@ export const StarMap = ({
   useEffect(() => {
     const el = vp.current!;
     const on = (e: WheelEvent) => {
+      if ((e.target as Element).closest?.(".starmap__menu")) {
+        return;
+      }
       e.preventDefault();
       const r = el.getBoundingClientRect();
       zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
@@ -887,8 +933,8 @@ export const StarMap = ({
   const openContext = (sys: number | null, clientX: number, clientY: number) => {
     const r = vp.current!.getBoundingClientRect();
     const at = {
-      x: Math.min(clientX - r.left, size.w - 140),
-      y: Math.min(clientY - r.top, size.h - 130),
+      x: clientX - r.left,
+      y: clientY - r.top,
     };
     // with fleets selected the menu opens anywhere and the selection stays (the fleet orders will live here)
     if (selFleets.length) {
@@ -1032,8 +1078,8 @@ export const StarMap = ({
       setSelFleets([id]);
       setMenu({
         id: null,
-        x: Math.min(e.clientX - r.left, size.w - 140),
-        y: Math.min(e.clientY - r.top, size.h - 130),
+        x: e.clientX - r.left,
+        y: e.clientY - r.top,
       });
       return;
     }
@@ -1581,17 +1627,7 @@ export const StarMap = ({
             </div>
             {!preview && <GateProgress />}
             {menu && (
-              <div
-                className="starmap__menu"
-                onPointerDown={(e) => e.stopPropagation()}
-                /* else the viewport captures the pointer and the item never gets its click */ style={
-                  {
-                    "--mx": `${menu.x}px`,
-                    "--my": `${menu.y}px`,
-                  } as CSSProperties
-                }
-                role="menu"
-              >
+              <MapMenu at={menu}>
                 {selFleets.length > 0
                   ? [
                       ...availableOrders.flatMap((it) => {
@@ -1614,33 +1650,36 @@ export const StarMap = ({
                               >
                                 {t(FLEET_ORDERS[it].label)} ▸
                               </button>
-                              {planetMenu === it && landFleet?.starId != null && (
-                                <div className="starmap__menu starmap__menu--sub" role="menu">
-                                  {game.fleetSlots(landFleet.id, it).map((i) => (
+                              {planetMenu === it &&
+                                landFleet?.starId != null &&
+                                createPortal(
+                                  <div className="starmap__menu starmap__menu--sub" role="menu">
+                                    {game.fleetSlots(landFleet.id, it).map((i) => (
+                                      <button
+                                        key={i}
+                                        role="menuitem"
+                                        className="starmap__menu-item"
+                                        onClick={() => {
+                                          game.runCommand({
+                                            type: "fleetOrder",
+                                            fleetId: landFleet.id,
+                                            order: it,
+                                            slot: i,
+                                          });
+                                          setMenu(null);
+                                        }}
+                                      >{`${t(byId.get(landFleet.starId!)?.name ?? "")}-${numeral(i)}`}</button>
+                                    ))}
                                     <button
-                                      key={i}
                                       role="menuitem"
                                       className="starmap__menu-item"
-                                      onClick={() => {
-                                        game.runCommand({
-                                          type: "fleetOrder",
-                                          fleetId: landFleet.id,
-                                          order: it,
-                                          slot: i,
-                                        });
-                                        setMenu(null);
-                                      }}
-                                    >{`${t(byId.get(landFleet.starId!)?.name ?? "")}-${numeral(i)}`}</button>
-                                  ))}
-                                  <button
-                                    role="menuitem"
-                                    className="starmap__menu-item"
-                                    onClick={() => setPlanetMenu(null)}
-                                  >
-                                    {t("Exit menu")}
-                                  </button>
-                                </div>
-                              )}
+                                      onClick={() => setPlanetMenu(null)}
+                                    >
+                                      {t("Exit menu")}
+                                    </button>
+                                  </div>,
+                                  vp.current!,
+                                )}
                             </div>,
                           ];
                         }
@@ -1690,22 +1729,30 @@ export const StarMap = ({
                           >
                             {t(FLEET_ORDERS.boardColonists.label)} ▸
                           </button>
-                          {boardingOpen && (
-                            <div className="starmap__menu starmap__menu--sub" role="menu">
-                              {ownSelected.map((id) => {
-                                const reason = game.boardingProblem(id);
-                                return reason && (
-                                  <div key={id} role="menuitem" aria-disabled="true" className="starmap__menu-item">
-                                    {ownSelected.length > 1 && `${t("Fleet")} #${id} — `}
-                                    {t(reason)}
-                                  </div>
-                                );
-                              })}
-                              <button role="menuitem" className="starmap__menu-item" onClick={() => setBoardingOpen(false)}>
-                                {t("Exit menu")}
-                              </button>
-                            </div>
-                          )}
+                          {boardingOpen &&
+                            createPortal(
+                              <div className="starmap__menu starmap__menu--sub" role="menu">
+                                {ownSelected.map((id) => {
+                                  const reason = game.boardingProblem(id);
+                                  return (
+                                    reason && (
+                                      <div key={id} role="menuitem" aria-disabled="true" className="starmap__menu-item">
+                                        {ownSelected.length > 1 && `${t("Fleet")} #${id} — `}
+                                        {t(reason)}
+                                      </div>
+                                    )
+                                  );
+                                })}
+                                <button
+                                  role="menuitem"
+                                  className="starmap__menu-item"
+                                  onClick={() => setBoardingOpen(false)}
+                                >
+                                  {t("Exit menu")}
+                                </button>
+                              </div>,
+                              vp.current!,
+                            )}
                         </div>
                       ),
                       <div key="formation" className="starmap__menu-sub">
@@ -1725,127 +1772,134 @@ export const StarMap = ({
                         >
                           {t("Fleet formation")} ▸
                         </button>
-                        {formationOpen && (
-                          <div className="starmap__menu starmap__menu--sub" role="menu">
-                            {formationCards.map((c, i) => {
-                              const total = c.shipCount ?? 1;
-                              const picked = formationRows.get(i) ?? 0;
-                              const setPicked = (n: number) => setFormationRows((r) => new Map(r).set(i, n));
-                              return (
+                        {formationOpen &&
+                          createPortal(
+                            <div className="starmap__menu starmap__menu--sub" role="menu">
+                              {formationCards.map((c, i) => {
+                                const total = c.shipCount ?? 1;
+                                const picked = formationRows.get(i) ?? 0;
+                                const setPicked = (n: number) => setFormationRows((r) => new Map(r).set(i, n));
+                                return (
+                                  <button
+                                    key={i}
+                                    role="menuitemcheckbox"
+                                    aria-checked={picked > 0}
+                                    className={`starmap__menu-item starmap__menu-row${picked > 0 ? " starmap__menu-row--on" : ""}`}
+                                    onClick={() => setPicked(picked >= total ? 0 : picked + 1)}
+                                    onContextMenu={(e) => {
+                                      e.preventDefault();
+                                      setPicked(picked === 0 ? total : picked - 1);
+                                    }}
+                                    onWheel={(e) => {
+                                      const list = e.currentTarget.parentElement!;
+                                      if (list.scrollHeight <= list.clientHeight) {
+                                        setPicked(Math.min(total, Math.max(0, picked + (e.deltaY < 0 ? 1 : -1))));
+                                      }
+                                    }}
+                                  >
+                                    <span>
+                                      {t(c.model ?? "")}
+                                      {total > 1 ? ` ${picked}/${total}` : ""}
+                                    </span>
+                                    {picked > 0 && (
+                                      <i
+                                        className={`starmap__fleet-icon starmap__fleet-icon--g${fleetIconGen(formationFleet?.icon)}`}
+                                        style={{ "--c": color(formationFleet?.owner ?? playerRace) } as CSSProperties}
+                                      />
+                                    )}
+                                  </button>
+                                );
+                              })}
+                              {FORMATION_BUTTONS.map(({ label, needsSelection }) => (
                                 <button
-                                  key={i}
-                                  role="menuitemcheckbox"
-                                  aria-checked={picked > 0}
-                                  className={`starmap__menu-item starmap__menu-row${picked > 0 ? " starmap__menu-row--on" : ""}`}
-                                  onClick={() => setPicked(picked >= total ? 0 : picked + 1)}
-                                  onContextMenu={(e) => {
-                                    e.preventDefault();
-                                    setPicked(picked === 0 ? total : picked - 1);
+                                  key={label}
+                                  role="menuitem"
+                                  className="starmap__menu-item"
+                                  disabled={
+                                    (label === "Fill hangars" && !formationCards.some((card) => card.canBoard)) ||
+                                    (label === "Put into hangar" &&
+                                      !formationCards.some(
+                                        (card, i) => card.canBoard && (formationRows.get(i) ?? 0) > 0,
+                                      )) ||
+                                    (needsSelection && pickedTotal === 0) ||
+                                    (label === "Split fleet" && pickedTotal === shipTotal) ||
+                                    (label === "Destroy" && destroyTargets.length === 0)
+                                  }
+                                  onClick={() => {
+                                    if (label === "Invert") {
+                                      setFormationRows(
+                                        new Map(
+                                          formationCards.map((c, i) => [
+                                            i,
+                                            (c.shipCount ?? 1) - (formationRows.get(i) ?? 0),
+                                          ]),
+                                        ),
+                                      );
+                                    } else if (label === "Split fleet" && formationFleet) {
+                                      // the selected designs leave for a new fleet, the rest keeps this fleet
+                                      game.runCommand({
+                                        type: "splitFleet",
+                                        fleetId: formationFleet.id,
+                                        designs: pickedDesigns,
+                                        counts: pickedCounts,
+                                      });
+                                      setMenu(null);
+                                    } else if (label === "Transfer to another fleet" && formationFleet) {
+                                      setTransfer({
+                                        fleetId: formationFleet.id,
+                                        designs: pickedDesigns,
+                                        counts: pickedCounts,
+                                      });
+                                      setTransferPos(null);
+                                      setMenu(null);
+                                    } else if (label === "Fill hangars" && formationFleet) {
+                                      game.runCommand({ type: "fillHangars", fleetId: formationFleet.id });
+                                      setMenu(null);
+                                    } else if (label === "Put into hangar" && formationFleet) {
+                                      game.runCommand({
+                                        type: "putIntoHangar",
+                                        fleetId: formationFleet.id,
+                                        designs: pickedDesigns,
+                                        counts: pickedCounts,
+                                      });
+                                      setMenu(null);
+                                    } else if (label === "Destroy" && formationFleet) {
+                                      destroySelected();
+                                    }
                                   }}
-                                  onWheel={(e) =>
-                                    setPicked(Math.min(total, Math.max(0, picked + (e.deltaY < 0 ? 1 : -1))))
-                                  }
                                 >
-                                  <span>
-                                    {t(c.model ?? "")}
-                                    {total > 1 ? ` ${picked}/${total}` : ""}
-                                  </span>
-                                  {picked > 0 && (
-                                    <i
-                                      className={`starmap__fleet-icon starmap__fleet-icon--g${fleetIconGen(formationFleet?.icon)}`}
-                                      style={{ "--c": color(formationFleet?.owner ?? playerRace) } as CSSProperties}
-                                    />
-                                  )}
+                                  {t(label)}
                                 </button>
-                              );
-                            })}
-                            {FORMATION_BUTTONS.map(({ label, needsSelection }) => (
-                              <button
-                                key={label}
-                                role="menuitem"
-                                className="starmap__menu-item"
-                                disabled={
-                                  (label === "Fill hangars" && !formationCards.some((card) => card.canBoard)) ||
-                                  (label === "Put into hangar" &&
-                                    !formationCards.some((card, i) => card.canBoard && (formationRows.get(i) ?? 0) > 0)) ||
-                                  (needsSelection && pickedTotal === 0) ||
-                                  (label === "Split fleet" && pickedTotal === shipTotal) ||
-                                  (label === "Destroy" && destroyTargets.length === 0)
-                                }
-                                onClick={() => {
-                                  if (label === "Invert") {
-                                    setFormationRows(
-                                      new Map(
-                                        formationCards.map((c, i) => [
-                                          i,
-                                          (c.shipCount ?? 1) - (formationRows.get(i) ?? 0),
-                                        ]),
-                                      ),
-                                    );
-                                  } else if (label === "Split fleet" && formationFleet) {
-                                    // the selected designs leave for a new fleet, the rest keeps this fleet
-                                    game.runCommand({
-                                      type: "splitFleet",
-                                      fleetId: formationFleet.id,
-                                      designs: pickedDesigns,
-                                      counts: pickedCounts,
-                                    });
-                                    setMenu(null);
-                                  } else if (label === "Transfer to another fleet" && formationFleet) {
-                                    setTransfer({
-                                      fleetId: formationFleet.id,
-                                      designs: pickedDesigns,
-                                      counts: pickedCounts,
-                                    });
-                                    setTransferPos(null);
-                                    setMenu(null);
-                                  } else if (label === "Fill hangars" && formationFleet) {
-                                    game.runCommand({ type: "fillHangars", fleetId: formationFleet.id });
-                                    setMenu(null);
-                                  } else if (label === "Put into hangar" && formationFleet) {
-                                    game.runCommand({
-                                      type: "putIntoHangar",
-                                      fleetId: formationFleet.id,
-                                      designs: pickedDesigns,
-                                      counts: pickedCounts,
-                                    });
-                                    setMenu(null);
-                                  } else if (label === "Destroy" && formationFleet) {
-                                    destroySelected();
-                                  }
-                                }}
-                              >
-                                {t(label)}
-                              </button>
-                            ))}
-                            {availableOrders.includes("breakDownFleet") && (
+                              ))}
+                              {availableOrders.includes("breakDownFleet") && (
+                                <button
+                                  role="menuitem"
+                                  className="starmap__menu-item"
+                                  onClick={() => pickFleetItem("breakDownFleet")}
+                                >
+                                  {t(FLEET_ORDERS.breakDownFleet.label)}
+                                </button>
+                              )}
+                              {ownSelected.length > 1 && (
+                                <button
+                                  role="menuitem"
+                                  className="starmap__menu-item"
+                                  disabled={mergeFrom.length === 0}
+                                  onClick={mergeFleets}
+                                >
+                                  {t("Merge fleet")}
+                                </button>
+                              )}
                               <button
                                 role="menuitem"
                                 className="starmap__menu-item"
-                                onClick={() => pickFleetItem("breakDownFleet")}
+                                onClick={() => setFormationOpen(false)}
                               >
-                                {t(FLEET_ORDERS.breakDownFleet.label)}
+                                {t("Exit menu")}
                               </button>
-                            )}
-                            {ownSelected.length > 1 && (
-                              <button
-                                role="menuitem"
-                                className="starmap__menu-item"
-                                disabled={mergeFrom.length === 0}
-                                onClick={mergeFleets}
-                              >
-                                {t("Merge fleet")}
-                              </button>
-                            )}
-                            <button
-                              role="menuitem"
-                              className="starmap__menu-item"
-                              onClick={() => setFormationOpen(false)}
-                            >
-                              {t("Exit menu")}
-                            </button>
-                          </div>
-                        )}
+                            </div>,
+                            vp.current!,
+                          )}
                       </div>,
                     ]
                   : menu.id != null &&
@@ -1863,15 +1917,10 @@ export const StarMap = ({
                         {p.label}
                       </button>
                     ))}
-              </div>
+              </MapMenu>
             )}
             {slotPick && (
-              <div
-                className="starmap__menu"
-                onPointerDown={(e) => e.stopPropagation()}
-                style={{ "--mx": "50%", "--my": "40%" } as CSSProperties}
-                role="menu"
-              >
+              <MapMenu>
                 {slotPick.slots.map((i) => (
                   <button
                     key={i}
@@ -1883,7 +1932,7 @@ export const StarMap = ({
                 <button role="menuitem" className="starmap__menu-item" onClick={() => setSlotPick(null)}>
                   {t("Cancel")}
                 </button>
-              </div>
+              </MapMenu>
             )}
           </div>
         </div>
