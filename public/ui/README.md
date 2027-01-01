@@ -1,5 +1,17 @@
 # Remember Tomorrow equipment rendering
 
+## Ship and building assets
+
+Start with [tools/renders](../../tools/renders/README.md) for ship and building exports. Keep the asset-specific cameras, dimensions and frame counts from those tools. The camera table below applies to equipment.
+
+- For constructor decks in `design/pic`, follow the [ship runner](../../tools/renders/README.md#regenerate-ships) and [deck compositor](../../tools/renders/deck/README.md). The top render supplies the hull. The compositor adds deck surfaces, inset edges and shadows using masks aligned to the 10 px cell grid. For an art-only refresh, compare generated grids with `public/json/design/cellinfo` before replacing the numbered PNGs.
+- For `battle/ships`, use the ship runner’s 64 headings and zoom layouts. Use `--output DIR` to stage ship exports without updating game catalogs.
+- For `economy/buildings`, follow the [building renderer](../../tools/renders/README.md#economy-building-renders) for map crops and turntables. Run `python3 tools/renders/check.py` from the repository root to check the installed sprites.
+
+For the indexed style, apply the sharpening, light spill and palette steps below after compositing each deck or resizing each frame. Index frames separately before packing sheets. Keep the full-color renders outside the asset directories.
+
+## Equipment reference
+
 Use the [Satellite Bay comparison sheet](design/pic/SatelliteBay-Comparison.png) as the visual target for DOS-style equipment. Judge the silhouette and highlights at native size. The narrow bright edges, dark recesses and small pools of colored light should survive the reduction to 256 colors.
 
 ## Blender setup

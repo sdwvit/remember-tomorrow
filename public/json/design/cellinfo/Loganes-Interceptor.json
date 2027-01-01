@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 17,
+      "id": 65,
+      "race": "L",
+      "step": "2",
+      "raceIndex": 4,
+      "pictures": [
+        "Loganes-Interceptor-1"
+      ],
+      "pic": [
+        425,
+        400
+      ],
+      "cost": 30,
+      "typeNo": 1,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 42,
   "h": 40,
   "layers": [

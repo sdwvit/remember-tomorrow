@@ -1,4 +1,28 @@
 {
+  "hulls": [
+    {
+      "order": 74,
+      "id": 24,
+      "race": "E",
+      "step": "9",
+      "raceIndex": 1,
+      "pictures": [
+        "Erians-Dreadnought-1",
+        "Erians-Dreadnought-2",
+        "Erians-Dreadnought-3",
+        "Erians-Dreadnought-4"
+      ],
+      "pic": [
+        776,
+        1024
+      ],
+      "cost": 1600,
+      "typeNo": 8,
+      "class": 3,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 77,
   "h": 102,
   "layers": [

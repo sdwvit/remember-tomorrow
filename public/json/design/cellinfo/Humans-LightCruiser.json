@@ -1,4 +1,47 @@
 {
+  "hulls": [
+    {
+      "order": 50,
+      "id": 101,
+      "race": "Z",
+      "step": "6",
+      "raceIndex": 6,
+      "pictures": [
+        "Humans-LightCruiser-1",
+        "Humans-LightCruiser-2",
+        "Humans-LightCruiser-3"
+      ],
+      "pic": [
+        243,
+        700
+      ],
+      "cost": 600,
+      "typeNo": 5,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1,
+      "adjustments": [
+        {
+          "scaleX": 1.05,
+          "scaleY": 1.01,
+          "x": -6,
+          "y": -1
+        },
+        {
+          "x": -6,
+          "y": -1,
+          "scaleX": 1.05,
+          "scaleY": 1.01
+        },
+        {
+          "x": -6,
+          "y": -1,
+          "scaleX": 1.05,
+          "scaleY": 1.01
+        }
+      ]
+    }
+  ],
   "w": 24,
   "h": 70,
   "layers": [
@@ -138,7 +181,7 @@
       "  222222222   222222222 ",
       "  222222222   222222222 ",
       "  222222222   222222222 ",
-      "  222222222   222222221 ",
+      "  222222222   222222222 ",
       "                        ",
       "                        ",
       "                        ",

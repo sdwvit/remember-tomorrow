@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 32,
+      "id": 115,
+      "race": "V",
+      "step": "4",
+      "raceIndex": 7,
+      "pictures": [
+        "Vagalars-AssaultShuttle-1",
+        "Vagalars-AssaultShuttle-2"
+      ],
+      "pic": [
+        786,
+        456
+      ],
+      "cost": 40,
+      "typeNo": 3,
+      "class": 1,
+      "mulA": 0.33,
+      "mulB": 2
+    }
+  ],
   "w": 78,
   "h": 45,
   "layers": [

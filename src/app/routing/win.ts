@@ -25,8 +25,18 @@ function valid({ victory, summary: s }: Win) {
       s.history,
       (h) =>
         (h.end === undefined || h.end === "Merged" || h.end === "Eliminated") &&
+        (h.unlocks === undefined ||
+          (Array.isArray(h.unlocks) &&
+            h.unlocks.every(
+              (entry) =>
+                Array.isArray(entry) &&
+                entry.length === 2 &&
+                Number.isSafeInteger(entry[0]) &&
+                Array.isArray(entry[1]) &&
+                entry[1].every((id) => typeof id === "string" && /^[A-Za-z0-9_]+$/.test(id)),
+            ))) &&
         Array.isArray(h.samples) &&
-        h.samples.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isSafeInteger)),
+        h.samples.every((p) => Array.isArray(p) && (p.length === 3 || p.length === 4) && p.every(Number.isSafeInteger)),
     )
   );
 }

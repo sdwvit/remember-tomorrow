@@ -8,11 +8,12 @@ type Patch = { file: string; layer: number; changes: Changes };
 type Stroke = { mask: Uint8Array; pointer: number; last: Point; value: number; before: Changes; patch: Patch };
 
 export function brushRows(cx: number, cy: number, size: number, w: number, h: number) {
-  const radius = (size - 1) / 2;
+  const offset = Math.floor((size - 1) / 2);
+  const left = Math.max(0, cx - offset);
+  const right = Math.min(w, cx - offset + size);
   const rows = [];
-  for (let y = Math.max(0, cy - radius); y <= Math.min(h - 1, cy + radius); y++) {
-    const span = Math.floor(Math.sqrt(radius ** 2 - (y - cy) ** 2));
-    rows.push({ y, left: Math.max(0, cx - span), right: Math.min(w, cx + span + 1) });
+  for (let y = Math.max(0, cy - offset); y < Math.min(h, cy - offset + size); y++) {
+    rows.push({ y, left, right });
   }
   return rows;
 }

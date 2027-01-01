@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 24,
+      "id": 98,
+      "race": "Z",
+      "step": "3",
+      "raceIndex": 6,
+      "pictures": [
+        "Humans-HeavyFighter-1"
+      ],
+      "pic": [
+        458,
+        450
+      ],
+      "cost": 50,
+      "typeNo": 2,
+      "class": 1,
+      "mulA": 0.5,
+      "mulB": 1
+    }
+  ],
   "w": 45,
   "h": 45,
   "layers": [

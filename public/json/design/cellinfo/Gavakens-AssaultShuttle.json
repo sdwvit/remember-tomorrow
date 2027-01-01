@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 30,
+      "id": 51,
+      "race": "G",
+      "step": "4",
+      "raceIndex": 3,
+      "pictures": [
+        "Gavakens-AssaultShuttle-1",
+        "Gavakens-AssaultShuttle-2"
+      ],
+      "pic": [
+        595,
+        454
+      ],
+      "cost": 40,
+      "typeNo": 3,
+      "class": 1,
+      "mulA": 0.33,
+      "mulB": 2
+    }
+  ],
   "w": 59,
   "h": 45,
   "layers": [

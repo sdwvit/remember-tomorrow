@@ -1,4 +1,5 @@
 // Victory and failure (native 0049ffa0 verdict, main loop 004bf510 states 4 / 5): the engine records the outcome and stops time.
+import { empireScores } from "../../../src/game/engine/score";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -44,6 +45,7 @@ describe("game over", () => {
     const { e, g } = fresh();
     const start = e.snapshot().date.tick;
     const samples = g.empireHistory![g.player].samples;
+    expect(samples[0][3]).toBe(empireScores(g)[g.player].total);
     runSteps(e, 119);
     expect(samples.map(([turn]) => turn)).toEqual([start]);
     runSteps(e, 1);
@@ -186,6 +188,7 @@ describe("Tomorrow Gate", () => {
     expect(e.dispatch({ type: "setTechShare", techId: TEMPORAL, share: 1 }).ok).toBe(true);
     runSteps(e);
     const invested = r.techs[TEMPORAL].points;
+    expect(g.empireHistory![g.player].unlocks?.flatMap(([, ids]) => ids)).toContain(TEMPORAL);
     expect(invested).toBeGreaterThan(0);
     expect(g.messages.events.filter((event) => event.text.includes("Temporal Engineering")).map((event) => event.text))
       .toEqual([`${RACES[g.player].name} discovered Temporal Engineering.`]);

@@ -1,4 +1,27 @@
 {
+  "hulls": [
+    {
+      "order": 58,
+      "id": 102,
+      "race": "Z",
+      "step": "7",
+      "raceIndex": 6,
+      "pictures": [
+        "Humans-HeavyCruiser-1",
+        "Humans-HeavyCruiser-2",
+        "Humans-HeavyCruiser-3"
+      ],
+      "pic": [
+        254,
+        800
+      ],
+      "cost": 900,
+      "typeNo": 6,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 2
+    }
+  ],
   "w": 25,
   "h": 80,
   "layers": [

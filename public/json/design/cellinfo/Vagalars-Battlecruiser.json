@@ -1,4 +1,28 @@
 {
+  "hulls": [
+    {
+      "order": 62,
+      "id": 119,
+      "race": "V",
+      "step": "8",
+      "raceIndex": 7,
+      "pictures": [
+        "Vagalars-Battlecruiser-1",
+        "Vagalars-Battlecruiser-2",
+        "Vagalars-Battlecruiser-3",
+        "Vagalars-Battlecruiser-4"
+      ],
+      "pic": [
+        511,
+        997
+      ],
+      "cost": 1200,
+      "typeNo": 7,
+      "class": 3,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 51,
   "h": 99,
   "layers": [

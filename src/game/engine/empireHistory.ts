@@ -1,9 +1,12 @@
+import { empireScores } from "./score";
 import type { EngineCtx } from "./context";
 import { fleetStrength } from "./ai/strength";
 
 // An end marker retains the last sampled values before absorption or defeat.
 export type EmpireSeries = {
-  samples: [turn: number, population: number, fleet: number][];
+  samples: [turn: number, population: number, fleet: number, score?: number][];
+  pendingTechnologies?: string[];
+  unlocks?: [turn: number, ids: string[]][];
   end?: "Merged" | "Eliminated";
 };
 
@@ -19,13 +22,15 @@ export function recordEmpires({ galaxy: g, tick: turn, header, gameOver }: Engin
       series.end =
         g.mergers?.some((h) => h.absorbed.includes(race)) || g.mergedRaces?.includes(race) ? "Merged" : "Eliminated";
       if (last) {
-        series.samples.push([turn, last[1], last[2]]);
+        const [, ...values] = last;
+        series.samples.push([turn, ...values]);
       }
     }
   });
-  if (!sample) {
+  if (!sample && !history.some((series) => series.pendingTechnologies)) {
     return;
   }
+  const scores = empireScores(g);
   const population = g.races.map(() => 0);
   const fleet = g.races.map(() => 0);
   for (const p of g.planets) {
@@ -39,8 +44,11 @@ export function recordEmpires({ galaxy: g, tick: turn, header, gameOver }: Engin
     }
   }
   history.forEach((series, race) => {
-    if (!series.end) {
-      series.samples.push([turn, population[race], fleet[race]]);
+    const ids = series.pendingTechnologies;
+    delete series.pendingTechnologies;
+    if (!series.end && (sample || ids)) {
+      if (ids) (series.unlocks ??= []).push([turn, ids]);
+      series.samples.push([turn, population[race], fleet[race], scores[race].total]);
     }
   });
 }

@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 10,
+      "id": 33,
+      "race": "D",
+      "step": "2",
+      "raceIndex": 2,
+      "pictures": [
+        "Drils-Interceptor-1"
+      ],
+      "pic": [
+        431,
+        400
+      ],
+      "cost": 30,
+      "typeNo": 1,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 43,
   "h": 40,
   "layers": [

@@ -1,4 +1,27 @@
 {
+  "hulls": [
+    {
+      "order": 56,
+      "id": 54,
+      "race": "G",
+      "step": "7",
+      "raceIndex": 3,
+      "pictures": [
+        "Gavakens-HeavyCruiser-1",
+        "Gavakens-HeavyCruiser-2",
+        "Gavakens-HeavyCruiser-3"
+      ],
+      "pic": [
+        511,
+        800
+      ],
+      "cost": 900,
+      "typeNo": 6,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 2
+    }
+  ],
   "w": 51,
   "h": 80,
   "layers": [

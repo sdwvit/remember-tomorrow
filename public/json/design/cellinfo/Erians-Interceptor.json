@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 11,
+      "id": 17,
+      "race": "E",
+      "step": "2",
+      "raceIndex": 1,
+      "pictures": [
+        "Erians-Interceptor-1"
+      ],
+      "pic": [
+        447,
+        402
+      ],
+      "cost": 30,
+      "typeNo": 1,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 44,
   "h": 40,
   "layers": [

@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 38,
+      "id": 20,
+      "race": "E",
+      "step": "5",
+      "raceIndex": 1,
+      "pictures": [
+        "Erians-Corvette-1",
+        "Erians-Corvette-2"
+      ],
+      "pic": [
+        418,
+        552
+      ],
+      "cost": 300,
+      "typeNo": 4,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 41,
   "h": 55,
   "layers": [

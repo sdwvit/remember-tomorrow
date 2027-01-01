@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 26,
+      "id": 130,
+      "race": "U",
+      "step": "3",
+      "raceIndex": 8,
+      "pictures": [
+        "Urgans-HeavyFighter-1"
+      ],
+      "pic": [
+        574,
+        452
+      ],
+      "cost": 50,
+      "typeNo": 2,
+      "class": 1,
+      "mulA": 0.5,
+      "mulB": 1
+    }
+  ],
   "w": 57,
   "h": 45,
   "layers": [

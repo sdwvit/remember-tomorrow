@@ -1,4 +1,27 @@
 {
+  "hulls": [
+    {
+      "order": 49,
+      "id": 85,
+      "race": "M",
+      "step": "6",
+      "raceIndex": 5,
+      "pictures": [
+        "Magellanians-LightCruiser-1",
+        "Magellanians-LightCruiser-2",
+        "Magellanians-LightCruiser-3"
+      ],
+      "pic": [
+        453,
+        674
+      ],
+      "cost": 600,
+      "typeNo": 5,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 45,
   "h": 67,
   "layers": [

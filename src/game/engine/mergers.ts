@@ -1,3 +1,4 @@
+import { recordTechnology } from "./technologyHistory";
 import { logMessage, MESSAGE_KIND } from "./ai/messages";
 import { SCRIPT_TRUE, SCRIPT_FALSE } from "./ai/vm/interp";
 import type { EngineCtx } from "./context";
@@ -198,6 +199,9 @@ function inheritTechnology(g: Galaxy, a: number, b: number) {
   for (const tech of g.science.techs) {
     if (!tech.open[b]) {
       continue;
+    }
+    if (!(a === g.player && g.playerResearch ? g.playerResearch.techs[tech.id]?.open : tech.open[a])) {
+      recordTechnology(g, a, tech.id);
     }
     tech.open[a] = true;
     tech.points[a] = Math.max(tech.points[a], tech.points[b]);

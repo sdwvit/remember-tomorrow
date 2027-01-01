@@ -1,4 +1,27 @@
 {
+  "hulls": [
+    {
+      "order": 55,
+      "id": 22,
+      "race": "E",
+      "step": "7",
+      "raceIndex": 1,
+      "pictures": [
+        "Erians-HeavyCruiser-1",
+        "Erians-HeavyCruiser-2",
+        "Erians-HeavyCruiser-3"
+      ],
+      "pic": [
+        647,
+        832
+      ],
+      "cost": 900,
+      "typeNo": 6,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 2
+    }
+  ],
   "w": 64,
   "h": 83,
   "layers": [

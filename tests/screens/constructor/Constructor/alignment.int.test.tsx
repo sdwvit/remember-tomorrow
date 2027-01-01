@@ -1,8 +1,7 @@
 import { act, fireEvent, renderHook } from "@testing-library/react";
 import { expect, it, vi, beforeEach, afterEach } from "vitest";
 import { useAlignment } from "../../../../src/screens/constructor/Constructor/alignment";
-import { parseHulls } from "../../../../src/game/ships/hulls";
-import { readFileSync } from "node:fs";
+import { hulls as allHulls } from "../../../../src/game/ships/hulls";
 
 beforeEach(() => {
   vi.stubEnv("VITE_HULL_EDITOR", "1");
@@ -18,7 +17,7 @@ it("edits only the selected deck, persists changes and resets saved artwork to g
   vi.useFakeTimers();
   const storage = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) });
-  const hulls = parseHulls(readFileSync("public/json/design/hulls.json", "utf8")).map((h) => ({
+  const hulls = allHulls.map((h) => ({
     ...h,
     adjustments: [{}, { x: 4, y: -6, scaleX: 1.1, scaleY: 1.2 }],
   }));
@@ -56,7 +55,7 @@ it("retries unsaved browser edits and saves only the changed deck after a burst 
   });
   const post = vi.fn().mockResolvedValueOnce({ status: 403 }).mockResolvedValue({ status: 204 });
   vi.stubGlobal("fetch", post);
-  const hull = parseHulls(readFileSync("public/json/design/hulls.json", "utf8")).find((h) => h.id === 100)!;
+  const hull = allHulls.find((h) => h.id === 100)!;
   const view = renderHook(() => useAlignment(hull, 0, 10));
   const flush = () =>
     act(async () => {
@@ -67,7 +66,7 @@ it("retries unsaved browser edits and saves only the changed deck after a burst 
   expect(JSON.parse(backup)).toEqual({ "100/0": { x: 2 } });
   act(() => view.result.current.retrySave());
   await flush();
-  expect(view.result.current.status).toBe("Saved to hulls.json");
+  expect(view.result.current.status).toBe("Saved to cellinfo");
   expect(backup).toBe("{}");
   act(() => view.result.current.setEnabled(true));
   fireEvent.keyDown(window, { key: "ArrowRight" });

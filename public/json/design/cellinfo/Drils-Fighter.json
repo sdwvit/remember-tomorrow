@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 0,
+      "id": 32,
+      "race": "D",
+      "step": "1",
+      "raceIndex": 2,
+      "pictures": [
+        "Drils-Fighter-1"
+      ],
+      "pic": [
+        328,
+        350
+      ],
+      "cost": 20,
+      "typeNo": 0,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 0.5
+    }
+  ],
   "w": 32,
   "h": 35,
   "layers": [

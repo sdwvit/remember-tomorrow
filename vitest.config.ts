@@ -1,3 +1,4 @@
+import { cellFiles } from "./tools/cellFiles";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { groupGlobs, selectGroups, TEST_GROUPS } from "./tests/helpers/groups";
@@ -12,6 +13,7 @@ const groups = selectGroups(process.env.RT_TESTS);
 // Separate from vite.config.ts (which carries the dev-server scenario plugin). Pure logic tests run in node;
 // *.int.test.tsx render the real components in happy-dom.
 export default defineConfig({
+  define: { __CELL_FILES__: JSON.stringify(cellFiles()) },
   plugins: [react()],
   test: {
     setupFiles: ["tests/helpers/setup.ts"],

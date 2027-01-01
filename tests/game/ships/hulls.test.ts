@@ -4,12 +4,9 @@ import { resolve } from "node:path";
 import { cellInfoFromJson } from "../../../src/game/ships/cellinfo";
 import { parseEquip } from "../../../src/game/ships/equip";
 import type { Design } from "../../../src/game/ships/designs";
-import { hullById, parseHulls } from "../../../src/game/ships/hulls";
+import { hullById, hulls } from "../../../src/game/ships/hulls";
 
 const R = (p: string) => resolve(__dirname, "../../../", p);
-const hulls = parseHulls(
-  readFileSync(R("public/json/design/hulls.json"), "utf8"),
-);
 const cli = (h: { cells: string }) =>
   cellInfoFromJson(
     JSON.parse(

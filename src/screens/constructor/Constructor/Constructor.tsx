@@ -281,8 +281,15 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
 
   const hull = useMemo(() => data?.hulls.find((h) => h.id === draft?.bodyId), [data, draft?.bodyId]);
   const layer = Math.min(deck, (hull?.layers ?? 1) - 1);
-  const painter = useCellPainter(hull?.cells, layer, cells, setCells);
-  const { active: editingHull, setEnabled: setEditingHull, resetArtwork, status: alignmentStatus, retrySave, x: artX, y: artY, width: artW, height: artH } = useAlignment(hull, layer, CELL);
+  const painter = useCellPainter(hull?.cells, layer, cells, (next) => {
+    // Placement and design validation read the engine's flattened deck mask.
+    const body = hull && hullById(hull.id);
+    if (body) {
+      body.cells[layer] = next.cells[layer].join("");
+    }
+    setCells(next);
+  });
+  const { active: editingHull, setEnabled: setEditingHull, resetArtwork, setBounds, status: alignmentStatus, retrySave, x: artX, y: artY, width: artW, height: artH } = useAlignment(hull, layer, CELL);
   const picked = draft && pick !== undefined ? placeableItems(draft.bodyId, available).find((e) => e.tech === pick) : undefined;
   const placementAt = useCallback((x: number, y: number) => {
     if (!draft || !picked || picked.class === 4) {
@@ -1626,7 +1633,30 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         >
           {editingHull && (
             <div className="constructor__alignment constructor__paint">
-              <strong>{hullPic}</strong> · x {artX}, y {artY} · {artW} × {artH} px
+              <strong>{hullPic}</strong>
+              <label>
+                {" "}x, y, width, height (px){" "}
+                <input
+                  key={`${hull?.id}/${layer}/${artX}/${artY}/${artW}/${artH}`}
+                  defaultValue={`${artX}, ${artY}, ${artW}, ${artH}`}
+                  size={19}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" || event.key === "Enter") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      if (event.key === "Escape") {
+                        event.currentTarget.value = event.currentTarget.defaultValue;
+                      }
+                      event.currentTarget.blur();
+                    }
+                  }}
+                  onBlur={({ currentTarget: input }) => {
+                    if (input.value !== input.defaultValue && !setBounds(input.value)) {
+                      input.value = input.defaultValue;
+                    }
+                  }}
+                />
+              </label>
               <div>Arrows move · Shift + arrows resize</div>
               <div>Drag to paint · Right-drag to erase</div>
               <div>
@@ -1637,7 +1667,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
                 <label>
                   Brush size{" "}
                   <select value={painter.brushSize} onChange={(e) => painter.setBrushSize(Number(e.target.value))}>
-                    {[1, 3, 5, 7, 9, 11, 13, 15].map((size) => (
+                    {[1, 3, 4, 5, 6, 7, 8].map((size) => (
                       <option key={size} value={size}>{size} px</option>
                     ))}
                   </select>

@@ -1,4 +1,28 @@
 {
+  "hulls": [
+    {
+      "order": 69,
+      "id": 120,
+      "race": "V",
+      "step": "9",
+      "raceIndex": 7,
+      "pictures": [
+        "Vagalars-Dreadnought-1",
+        "Vagalars-Dreadnought-2",
+        "Vagalars-Dreadnought-3",
+        "Vagalars-Dreadnought-4"
+      ],
+      "pic": [
+        726,
+        1099
+      ],
+      "cost": 1600,
+      "typeNo": 8,
+      "class": 3,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 72,
   "h": 109,
   "layers": [

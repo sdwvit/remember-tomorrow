@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 19,
+      "id": 18,
+      "race": "E",
+      "step": "3",
+      "raceIndex": 1,
+      "pictures": [
+        "Erians-HeavyFighter-1"
+      ],
+      "pic": [
+        454,
+        438
+      ],
+      "cost": 50,
+      "typeNo": 2,
+      "class": 1,
+      "mulA": 0.5,
+      "mulB": 1
+    }
+  ],
   "w": 45,
   "h": 43,
   "layers": [

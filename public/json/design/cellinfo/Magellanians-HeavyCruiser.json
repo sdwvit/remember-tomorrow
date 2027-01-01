@@ -1,4 +1,47 @@
 {
+  "hulls": [
+    {
+      "order": 57,
+      "id": 86,
+      "race": "M",
+      "step": "7",
+      "raceIndex": 5,
+      "pictures": [
+        "Magellanians-HeavyCruiser-1",
+        "Magellanians-HeavyCruiser-2",
+        "Magellanians-HeavyCruiser-3"
+      ],
+      "pic": [
+        412,
+        758
+      ],
+      "cost": 900,
+      "typeNo": 6,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 2,
+      "adjustments": [
+        {
+          "scaleY": 1.0173333333333334,
+          "scaleX": 0.9951219512195122,
+          "x": 1,
+          "y": -3
+        },
+        {
+          "x": 1,
+          "y": -3,
+          "scaleX": 0.9951219512195122,
+          "scaleY": 1.0173333333333334
+        },
+        {
+          "x": 1,
+          "y": -3,
+          "scaleX": 0.9951219512195122,
+          "scaleY": 1.0173333333333334
+        }
+      ]
+    }
+  ],
   "w": 41,
   "h": 75,
   "layers": [

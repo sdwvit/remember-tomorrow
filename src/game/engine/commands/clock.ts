@@ -1,3 +1,4 @@
+import { recordTechnology } from "../technologyHistory";
 import { recordEmpires } from "../empireHistory";
 import { advanceGate } from "../tomorrowGate";
 import { raceOfScript } from "../views/dialogView";
@@ -30,6 +31,7 @@ const runResearch = (ctx: EngineCtx, speed: number): string[] => {
   const previous = ctx.galaxy.temporal?.[ctx.galaxy.player]?.points ?? 0;
   const opened = monthlyResearch(research, TECH_TREE);
   for (const id of opened) {
+    recordTechnology(ctx.galaxy, ctx.galaxy.player, id);
     announceResearch(ctx.galaxy, id);
   }
   if (ctx.galaxy.temporal && !ctx.gameOver) {

@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 40,
+      "id": 116,
+      "race": "V",
+      "step": "5",
+      "raceIndex": 7,
+      "pictures": [
+        "Vagalars-Corvette-1",
+        "Vagalars-Corvette-2"
+      ],
+      "pic": [
+        351,
+        570
+      ],
+      "cost": 300,
+      "typeNo": 4,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 35,
   "h": 57,
   "layers": [

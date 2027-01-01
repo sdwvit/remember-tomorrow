@@ -1,3 +1,4 @@
+import { cellFiles } from "./tools/cellFiles";
 import { hullAlignment, isAlignmentSave } from "./tools/hullAlignment";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -123,6 +124,7 @@ const publicAssets = (): Plugin => ({
 });
 
 export default defineConfig({
+  define: { __CELL_FILES__: JSON.stringify(cellFiles(publicDir)) },
   base,
   publicDir,
   build: { copyPublicDir: !linkPublic },

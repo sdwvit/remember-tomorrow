@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { Constructor } from "../../../../src/screens/constructor/Constructor/Constructor";
 import { fireEvent } from "@testing-library/react";
-import { designStats, itemRoles, ownHulls, placeableItems, placeCheck } from "../../../../src/game/engine/ai/designeditor";
+import { cellKind } from "../../../../src/game/engine/ai/fitmap";
+import { designStats, hullById, itemRoles, ownHulls, placeableItems, placeCheck } from "../../../../src/game/engine/ai/designeditor";
 import { cellCache, emptyDraft, loadDesignData } from "../../../../src/game/ships/designData";
 import { game, useGame } from "../../../../src/app/state/store";
 import { WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET } from "../../../../src/game/engine/ai/equip";
@@ -159,6 +160,24 @@ describe("Constructor", () => {
       "Battle corvette",
       "Carrier",
     ]);
+  });
+  it.each([false, true])("ties the satellite bay to colony research (open=%s)", async (open) => {
+    history.replaceState(null, "", "/design?class=4&design=Colonial");
+    const techs = { SCCOLONY: { open }, SCSATBAY: { open: !open } };
+    useGame.setState({ research: { techs, disciplines: {}, share: 0, locks: [] } as never });
+    try {
+      render(<Constructor />);
+      await screen.findByPlaceholderText("Design name");
+      await userEvent.setup().click(screen.getByText("Special equipment"));
+      const bay = screen.queryByRole("button", { name: "Satellite bay" });
+      expect(!!screen.queryByRole("button", { name: "Colony base" })).toBe(open);
+      expect(!!bay).toBe(open);
+      if (open) {
+        expect(bay?.querySelector("img")?.src).toContain("/LPSATBAY.png");
+      }
+    } finally {
+      useGame.setState({ research: undefined });
+    }
   });
   it("places a picked item on a click, removes it on a right click, and totals follow", async () => {
     render(<Constructor />);
@@ -553,7 +572,13 @@ it("hides the hull editor unless explicitly enabled", async () => {
   expect(screen.queryByRole("button", { name: "Edit hull artwork and cells" })).toBeNull();
 });
 
-it("moves artwork and paints, erases and undoes cells in one mode without editing modules", async () => {
+it("moves artwork and paints, erases and undoes cells in one mode without editing modules", async ({ onTestFinished }) => {
+  const fighter = hullById(ownHulls(6).find((body) => body.typeNo === 0)!.id)!;
+  const originalDeck = fighter.cells[0];
+  onTestFinished(() => {
+    fighter.cells[0] = originalDeck;
+    cellCache.clear();
+  });
   vi.stubEnv("VITE_HULL_EDITOR", "1");
   cellCache.clear();
   const original = fetch;
@@ -581,29 +606,47 @@ it("moves artwork and paints, erases and undoes cells in one mode without editin
   await user.click(screen.getByRole("button", { name: "Edit hull artwork and cells" }));
   await user.click(screen.getByRole("button", { name: "Weapon" }));
   const point = { pointerId: 1, clientX: 5, clientY: 5, button: 0 };
-  const position = screen.getByText(/x -?\d+, y /);
-  const initial = position.textContent?.match(/x (-?\d+), y /)?.[1];
+  const bounds = () => screen.getByRole<HTMLInputElement>("textbox", { name: "x, y, width, height (px)" });
+  await user.clear(bounds());
+  await user.type(bounds(), "-12, 7, 120, 90{Enter}");
+  expect(bounds().value).toBe("-12, 7, 120, 90");
   fireEvent.keyDown(window, { key: "ArrowRight" });
-  expect(position.textContent).toContain(`x ${Number(initial) + 1}, y `);
+  expect(bounds().value).toBe("-11, 7, 120, 90");
+  await user.clear(bounds());
+  await user.type(bounds(), "1, 2, 0, 90{Tab}");
+  expect(bounds().value).toBe("-11, 7, 120, 90");
   fireEvent.pointerDown(ship, point);
   fireEvent.pointerMove(ship, { ...point, clientX: 35 });
   fireEvent.pointerUp(ship, point);
   await waitFor(() => expect(patches[0]?.changes).toEqual({ 0: 3, 1: 3, 2: 3, 3: 3 }));
   fireEvent.pointerDown(ship, { ...point, button: 2 });
   fireEvent.pointerUp(ship, { ...point, button: 2 });
+  expect(cellKind(fighter, 0, 0, 0)).toBe(0);
   await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(cellKind(fighter, 0, 0, 0)).toBe(4);
   expect(patches.map(p => p.changes)).toEqual([{ 0: 3, 1: 3, 2: 3, 3: 3 }, { 0: 0 }, { 0: 3 }]);
-  await user.selectOptions(screen.getByRole("combobox", { name: "Brush size" }), "3");
+  const brushSize = screen.getByRole<HTMLSelectElement>("combobox", { name: "Brush size" });
+  expect(Array.from(brushSize.options, option => Number(option.value))).toEqual([1, 3, 4, 5, 6, 7, 8]);
+  await user.selectOptions(brushSize, "4");
   const width = Number(ship.style.getPropertyValue("--cw"));
   fireEvent.pointerDown(ship, point);
   fireEvent.pointerUp(ship, point);
-  expect(patches[3]?.changes).toEqual({ [width]: 3 });
+  expect(patches[3]?.changes).toEqual({
+    [width]: 3, [width + 1]: 3, [width + 2]: 3,
+    [2 * width]: 3, [2 * width + 1]: 3, [2 * width + 2]: 3,
+  });
   fireEvent.pointerDown(ship, { ...point, button: 2 });
   fireEvent.pointerUp(ship, { ...point, button: 2 });
-  await waitFor(() => expect(patches[4]?.changes).toEqual({ 0: 0, 1: 0, [width]: 0 }));
+  await waitFor(() => expect(patches[4]?.changes).toEqual({
+    0: 0, 1: 0, 2: 0,
+    [width]: 0, [width + 1]: 0, [width + 2]: 0,
+    [2 * width]: 0, [2 * width + 1]: 0, [2 * width + 2]: 0,
+  }));
   await user.click(screen.getByRole("button", { name: "Reset artwork (R)" }));
-  expect(position.textContent).toContain("x 0, y 0");
+  expect(bounds().value).toMatch(/^0, 0, /);
   await waitFor(() => expect(savedArtwork).toBe(true));
   expect(parts()).toEqual(before);
-  cellCache.clear();
+  await user.click(screen.getByRole("button", { name: "Edit hull artwork and cells" }));
+  expect(cellKind(fighter, 0, 0, 0)).toBe(0);
+  expect(cellKind(fighter, 3, 0, 0)).toBe(4);
 });

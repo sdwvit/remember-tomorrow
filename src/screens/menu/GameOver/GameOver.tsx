@@ -3,7 +3,7 @@ import { BAND_LABEL } from "../../../game/diplomacy/diplomacy";
 import type { VictorySummary } from "../../../game/engine/types";
 import { RACES } from "../../../game/engine/races";
 import { conditionLabels } from "../../../game/engine/winConditions";
-import { EmpireChart } from "./EmpireChart";
+import { EmpireChart, metrics, type Metric } from "./EmpireChart";
 import { useEffect, useState } from "react";
 import "./GameOver.css";
 import { Text } from "../../../components/Text/Text";
@@ -22,7 +22,7 @@ function EmpireSummary({ summary, technology }: { summary: VictorySummary; techn
   const lang = useGame((g) => g.settings.language);
   const number = new Intl.NumberFormat(lang);
   const name = (race: number) => t(RACES[race].name);
-  const [tab, setTab] = useState("Population");
+  const [tab, setTab] = useState<Metric | "Epilogue">("Population");
   const story = !technology && keyText("outcome.victory", lang);
   const percent = summary.totalTechnologies ? Math.floor((100 * summary.technologies) / summary.totalTechnologies) : 0;
   const stats = [
@@ -40,14 +40,7 @@ function EmpireSummary({ summary, technology }: { summary: VictorySummary; techn
       </>,
     ],
   ] as const;
-  const groups = [
-    [
-      "Merged",
-      summary.merged.map(({ race, into }) => (into === undefined ? name(race) : `${name(race)} → ${name(into)}`)),
-    ],
-    ["Eliminated", summary.eliminated.map(name)],
-    ["Surviving rivals", summary.survivors.map(({ race, band }) => `${name(race)} — ${t(BAND_LABEL[band])}`)],
-  ] as const;
+  const rivals = summary.survivors.map(({ race, band }) => `${name(race)} — ${t(BAND_LABEL[band])}`);
   return (
     <>
       <dl className="gameover__stats">
@@ -60,7 +53,12 @@ function EmpireSummary({ summary, technology }: { summary: VictorySummary; techn
       </dl>
       <section className="gameover__history" onClick={(event) => event.stopPropagation()}>
         <nav>
-          {["Population", "Fleet power", ...(story ? ["Epilogue"] : [])].map((label) => (
+          {[
+            ...metrics.filter(
+              (metric) => metric !== "Score" || summary.history.some((h) => h.samples.some((p) => p[3] !== undefined)),
+            ),
+            ...(story ? ["Epilogue" as const] : []),
+          ].map((label) => (
             <PlateButton
               key={label}
               ariaLabel={t(label)}
@@ -79,20 +77,16 @@ function EmpireSummary({ summary, technology }: { summary: VictorySummary; techn
             {story}
           </div>
         )}
-        {tab !== "Epilogue" && summary.history.length > 0 && (
-          <EmpireChart summary={summary} fleet={tab === "Fleet power"} />
-        )}
+        {tab !== "Epilogue" && summary.history.length > 0 && <EmpireChart summary={summary} metric={tab} />}
       </section>
-      <div className="gameover__rivals">
-        {groups.map(([label, rivals]) => (
-          <div key={label}>
-            <strong>
-              {t(label)} ({rivals.length})
-            </strong>
-            {rivals.length > 0 && <span>{rivals.join(", ")}</span>}
-          </div>
-        ))}
-      </div>
+      {rivals.length > 0 && (
+        <div className="gameover__rivals">
+          <strong>
+            {t("Surviving rivals")} ({rivals.length})
+          </strong>
+          <span>{rivals.join(", ")}</span>
+        </div>
+      )}
     </>
   );
 }

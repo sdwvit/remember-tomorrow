@@ -25,7 +25,7 @@ export type BodyData = {
   baseWeight: number; // +0x148 double (owner->_unk_0xe4 + 100)
 };
 
-/** One hull of public/json/design/hulls.json (the fields the engine reads). */
+/** One hull from a cell map (the fields the engine reads). */
 export type HullJson = {
   id: number;
   cells: string;
@@ -53,7 +53,7 @@ export type CellInfoJson = {
 const TYPES_PER_RACE = 11;
 const RACES = 9;
 
-/** The body table, filled from hulls.json and the cell maps by setEngineData (engine/data.ts); null where a race has no body of a type. */
+/** The body table, filled from the cell maps by setEngineData (engine/data.ts); null where a race has no body of a type. */
 export const BODY_TABLE: (BodyData | null)[] = [];
 export const setBodies = (hulls: readonly HullJson[], cells: Readonly<Record<string, CellInfoJson>>): void => {
   const table: (BodyData | null)[] = Array.from({ length: RACES * TYPES_PER_RACE }, () => null);

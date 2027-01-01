@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 43,
+      "id": 4,
+      "race": "S",
+      "step": "5",
+      "raceIndex": 0,
+      "pictures": [
+        "Sharatars-Corvette-1",
+        "Sharatars-Corvette-2"
+      ],
+      "pic": [
+        195,
+        579
+      ],
+      "cost": 300,
+      "typeNo": 4,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 0.5
+    }
+  ],
   "w": 19,
   "h": 57,
   "layers": [

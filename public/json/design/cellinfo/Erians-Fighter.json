@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 2,
+      "id": 16,
+      "race": "E",
+      "step": "1",
+      "raceIndex": 1,
+      "pictures": [
+        "Erians-Fighter-1",
+        "Erians-Fighter-2"
+      ],
+      "pic": [
+        252,
+        352
+      ],
+      "cost": 20,
+      "typeNo": 0,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 0.5
+    }
+  ],
   "w": 25,
   "h": 35,
   "layers": [

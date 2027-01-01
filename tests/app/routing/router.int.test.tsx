@@ -184,7 +184,9 @@ describe("victory links", () => {
     merged: [],
     eliminated: [1],
     survivors: [],
-    history: [{ samples: [[120, 200, 300] as [number, number, number]] }],
+    history: [
+      { samples: [[0, 100, 150, 25] as [number, number, number, number], [120, 200, 300] as [number, number, number]] },
+    ],
   };
   const victory = { winner: 0, condition: "conquest" as const };
 

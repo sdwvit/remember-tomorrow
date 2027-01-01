@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 29,
+      "id": 19,
+      "race": "E",
+      "step": "4",
+      "raceIndex": 1,
+      "pictures": [
+        "Erians-AssaultShuttle-1",
+        "Erians-AssaultShuttle-2"
+      ],
+      "pic": [
+        734,
+        517
+      ],
+      "cost": 40,
+      "typeNo": 3,
+      "class": 1,
+      "mulA": 0.33,
+      "mulB": 2
+    }
+  ],
   "w": 73,
   "h": 51,
   "layers": [

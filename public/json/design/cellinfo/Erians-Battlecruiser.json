@@ -1,4 +1,27 @@
 {
+  "hulls": [
+    {
+      "order": 65,
+      "id": 23,
+      "race": "E",
+      "step": "8",
+      "raceIndex": 1,
+      "pictures": [
+        "Erians-Battlecruiser-1",
+        "Erians-Battlecruiser-2",
+        "Erians-Battlecruiser-3"
+      ],
+      "pic": [
+        562,
+        987
+      ],
+      "cost": 1200,
+      "typeNo": 7,
+      "class": 3,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 56,
   "h": 98,
   "layers": [

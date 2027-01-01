@@ -3,16 +3,15 @@
 // them from disk (test/setup.ts). The tables are filled in place, so the modules that hold them are imported as before.
 import { setTechTree, type TechJson } from "./research";
 import { setEquipment, type EquipJson } from "./ai/equip";
-import { setBodies, type CellInfoJson, type HullJson } from "./ai/bodyTable";
+import { setBodies } from "./ai/bodyTable";
+import { hulls, setHulls, type HullFile } from "../ships/hulls";
 import { setStockDesigns, type NativeDesignItemJson } from "./ai/playerdesign";
 import { setEconomyBase } from "./economy/economyBase";
 
 export interface EngineDataJson {
   tech: TechJson[];
   equip: EquipJson[];
-  hulls: HullJson[];
-  /** by file name, as HullJson.cells names them */
-  cells: Record<string, CellInfoJson>;
+  cells: Record<string, HullFile>;
   designs: { name: string; bodyId: number; layers: NativeDesignItemJson[][] }[];
   economyBase: unknown;
 }
@@ -20,23 +19,24 @@ export interface EngineDataJson {
 export const setEngineData = (d: EngineDataJson): void => {
   setTechTree(d.tech);
   setEquipment(d.equip);
-  setBodies(d.hulls, d.cells);
+  setHulls(d.cells);
+  setBodies(hulls, d.cells);
   setStockDesigns(d.designs);
   setEconomyBase(d.economyBase);
 };
 
-/** Reads the files through `get` (a public path such as "/json/TECH.json" -> its parsed JSON) and fills the engine's tables. */
+// Vite enumerates the public directory for both static builds and development.
+declare const __CELL_FILES__: string[];
+
 export const loadEngineData = async (get: (path: string) => Promise<unknown>): Promise<void> => {
-  const [tech, equip, hulls, designs, economyBase] = (await Promise.all([
-    get("/json/TECH.json"),
-    get("/json/design/equip.json"),
-    get("/json/design/hulls.json"),
-    get("/json/design/default.json"),
+  const [tech, equip, designs, economyBase, files] = await Promise.all([
+    get("/json/TECH.json") as Promise<TechJson[]>,
+    get("/json/design/equip.json") as Promise<EquipJson[]>,
+    get("/json/design/default.json") as Promise<EngineDataJson["designs"]>,
     get("/json/economy/base.json"),
-  ])) as [TechJson[], EquipJson[], HullJson[], EngineDataJson["designs"], unknown];
-  const files = [...new Set(hulls.map((h) => h.cells))];
-  const cells = Object.fromEntries(
-    await Promise.all(files.map(async (f) => [f, (await get(`/json/design/cellinfo/${f}`)) as CellInfoJson] as const)),
-  );
-  setEngineData({ tech, equip, hulls, cells, designs, economyBase });
+    Promise.all(__CELL_FILES__.map(async (file) =>
+      [file, (await get(`/json/design/cellinfo/${file}`)) as HullFile] as const,
+    )),
+  ]);
+  setEngineData({ tech, equip, cells: Object.fromEntries(files), designs, economyBase });
 };

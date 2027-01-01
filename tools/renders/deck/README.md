@@ -46,7 +46,7 @@ The generator passes masks to the renderer in memory. Inspect the numbered PNGs 
 
 Generated decks from index 2 onward require a full one-cell ring in the preceding deck, including diagonals. The generator reports the available capacity if a target cannot fit. Move cells to earlier inner decks or increase grid dimensions.
 
-Before adopting a hull, compare total, engine and weapon cells and mount counts with the same typeNo in public/json/design/hulls.json and its cellinfo files. Compare weapon-only hulls separately. These counts do not measure combat performance.
+Before adopting a hull, compare total, engine and weapon cells and mount counts with the same typeNo in the files under public/json/design/cellinfo/. Compare weapon-only hulls separately. These counts do not measure combat performance.
 
 ## Estimate balance from other races
 

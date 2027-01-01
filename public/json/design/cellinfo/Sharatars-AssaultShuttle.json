@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 34,
+      "id": 3,
+      "race": "S",
+      "step": "4",
+      "raceIndex": 0,
+      "pictures": [
+        "Sharatars-AssaultShuttle-1",
+        "Sharatars-AssaultShuttle-2"
+      ],
+      "pic": [
+        670,
+        499
+      ],
+      "cost": 40,
+      "typeNo": 3,
+      "class": 1,
+      "mulA": 0.33,
+      "mulB": 2
+    }
+  ],
   "w": 67,
   "h": 49,
   "layers": [

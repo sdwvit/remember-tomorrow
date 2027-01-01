@@ -7,6 +7,7 @@
 // DAT_005868d4 MATHEMATICS (gets the leftovers), DAT_005868c0 PHYSICS, DAT_005868cc BIOLOGY, DAT_005868bc CHEMISTRY (set by 0048a930).
 // Tech object fields: +0x10 kind (0 = research tech), +0x8c need count, needs at +0x14 + 12k = {parent, required points},
 // +0x90[race] scientists, +0xb4[race] points, +0xd8[race] open, +0xf0 scratch weight.
+import { recordTechnology } from "../technologyHistory";
 import { agreementsOf, exchangeGain } from "../scientificExchange";
 import type { AiCtx } from "./aictx";
 import type { Galaxy } from "./model";
@@ -285,6 +286,7 @@ export function researchQueue(ctx: AiCtx): [number, string][] {
       }
       growPoints(g.science, t, race, eff[race]);
       if (unlockTech(g, t, race)) {
+        recordTechnology(g, race, t.id);
         opened.push([race, t.id]);
       }
     }

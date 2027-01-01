@@ -1,4 +1,27 @@
 {
+  "hulls": [
+    {
+      "order": 67,
+      "id": 87,
+      "race": "M",
+      "step": "8",
+      "raceIndex": 5,
+      "pictures": [
+        "Magellanians-Battlecruiser-1",
+        "Magellanians-Battlecruiser-2",
+        "Magellanians-Battlecruiser-3"
+      ],
+      "pic": [
+        822,
+        893
+      ],
+      "cost": 1200,
+      "typeNo": 7,
+      "class": 3,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 82,
   "h": 89,
   "layers": [

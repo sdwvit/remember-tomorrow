@@ -1,4 +1,28 @@
 {
+  "hulls": [
+    {
+      "order": 72,
+      "id": 8,
+      "race": "S",
+      "step": "9",
+      "raceIndex": 0,
+      "pictures": [
+        "Sharatars-Dreadnought-1",
+        "Sharatars-Dreadnought-2",
+        "Sharatars-Dreadnought-3",
+        "Sharatars-Dreadnought-4"
+      ],
+      "pic": [
+        677,
+        1045
+      ],
+      "cost": 1600,
+      "typeNo": 8,
+      "class": 3,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 67,
   "h": 104,
   "layers": [

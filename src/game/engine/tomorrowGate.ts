@@ -1,3 +1,4 @@
+import { recordTechnology } from "./technologyHistory";
 import { recordVictory } from "./winConditions";
 import type { Galaxy, Star } from "./ai/model";
 import type { EngineCtx } from "./context";
@@ -55,6 +56,7 @@ export function revealGate(ctx: EngineCtx) {
     }
     const field = { open: true, points: 0, weight: 0, scientists: 0 };
     fields[e] = field;
+    recordTechnology(g, e, TEMPORAL);
     if (player && ctx.research) {
       ctx.research.techs[TEMPORAL] = field;
       logMessage(g, MESSAGE_KIND.research, null, temporalDiscovery(RACES[e].name), [TEMPORAL]);

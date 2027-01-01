@@ -2,8 +2,8 @@
 // and the editable draft of one design. Pure helpers, no React.
 import { type Equip, EQUIP_KINDS, type EquipKind } from "./equip";
 import { findEquip, type Design } from "./designs";
-import { parseHulls, type Hull } from "./hulls";
-import { cellInfoFromJson, type CellInfo, type CellInfoJson } from "./cellinfo";
+import { hullFiles, hulls, type Hull } from "./hulls";
+import { cellInfoFromJson, type CellInfo } from "./cellinfo";
 import { assetUrl } from "../../resources/assetUrl";
 import { withArmour } from "../engine/ai/designeditor";
 import { draftOfNative } from "../engine/ai/playerdesign";
@@ -37,25 +37,20 @@ let cache: Promise<DesignData> | null = null;
 export const loadDesignData = (): Promise<DesignData> =>
   (cache ??= (async () => {
     const json = async <T>(url: string) => JSON.parse(await (await fetch(assetUrl(url))).text()) as T;
-    const [equip, hl, ds] = await Promise.all([
+    const [equip, ds] = await Promise.all([
       json<Equip[]>("/json/design/equip.json"),
-      fetch(assetUrl("/json/design/hulls.json")).then((r) => r.text()),
-      fetch(assetUrl("/json/design/default.json")).then(async (r) => JSON.parse(await r.text()) as Design[]),
+      json<Design[]>("/json/design/default.json"),
     ]);
     const stock = ds.map((d) => withArmour(draftOfNative(d.name, d.bodyId, d.layers)));
-    return { equip, hulls: parseHulls(hl), stock };
+    return { equip, hulls, stock };
   })().catch((e) => ((cache = null), Promise.reject(e))));
 
 export const cellCache = new Map<string, Promise<CellInfo>>();
 export const loadCells = (file: string) => {
   let p = cellCache.get(file);
   if (!p) {
-    cellCache.set(
-      file,
-      (p = fetch(assetUrl(`/json/design/cellinfo/${file}`)).then(async (r) =>
-        cellInfoFromJson((await r.json()) as CellInfoJson),
-      )),
-    );
+    p = Promise.resolve().then(() => cellInfoFromJson(hullFiles[file]));
+    cellCache.set(file, p);
   }
   return p;
 };

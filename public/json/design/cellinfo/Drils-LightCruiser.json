@@ -1,4 +1,27 @@
 {
+  "hulls": [
+    {
+      "order": 46,
+      "id": 37,
+      "race": "D",
+      "step": "6",
+      "raceIndex": 2,
+      "pictures": [
+        "Drils-LightCruiser-1",
+        "Drils-LightCruiser-2",
+        "Drils-LightCruiser-3"
+      ],
+      "pic": [
+        387,
+        700
+      ],
+      "cost": 600,
+      "typeNo": 5,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 38,
   "h": 70,
   "layers": [

@@ -1,14 +1,23 @@
 import type { Plugin } from "vite";
 import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
-import type { Hull, HullAdjustment } from "../src/game/ships/hulls";
+import { cellFiles } from "./cellFiles";
+import type { HullFile, HullAdjustment } from "../src/game/ships/hulls";
 
-export function patchHullTable(source: string, edits: Record<string, HullAdjustment>) {
-  const hulls: Hull[] = JSON.parse(source);
+export function patchHullFiles(sources: Map<string, string>, edits: Record<string, HullAdjustment>) {
+  const records = new Map<number, { file: string; data: HullFile }>();
+  for (const [file, source] of sources) {
+    const data: HullFile = JSON.parse(source);
+    for (const hull of data.hulls) records.set(hull.id, { file, data });
+  }
+  const changed = new Map<string, HullFile>();
   if (!edits || typeof edits !== "object" || Array.isArray(edits)) throw Error("Invalid edits");
   for (const [key, value] of Object.entries(edits)) {
     const [id, layer] = key.split("/").map(Number);
-    const hull = hulls.find((h) => h.id === id);
+    const entry = records.get(id);
+    if (!entry) throw Error("Invalid hull");
+    changed.set(entry.file, entry.data);
+    const hull = entry.data.hulls.find((h) => h.id === id);
     if (
       !hull ||
       key !== `${id}/${layer}` ||
@@ -32,19 +41,18 @@ export function patchHullTable(source: string, edits: Record<string, HullAdjustm
     if (adjustments.some((a) => Object.keys(a).length)) hull.adjustments = adjustments;
     else delete hull.adjustments;
   }
-  // Keep the existing single-line picture lists and dimensions.
-  return (
-    JSON.stringify(hulls, null, 2).replace(
-      /("(?:pictures|pic)": )(\[[^\]]+\])/g,
-      (_, prefix, array) =>
-        prefix +
-        "[" +
-        JSON.parse(array)
-          .map((v: unknown) => JSON.stringify(v))
-          .join(", ") +
-        "]",
-    ) + "\n"
-  );
+  const result = new Map<string, string>();
+  for (const [file, data] of changed) {
+    // Leave masks, tallies and arcs in their original formatting.
+    const source = sources.get(file)!;
+    const block = (file: HullFile) => JSON.stringify(file.hulls, null, 2).replaceAll("\n", "\n  ");
+    const before = block(JSON.parse(source));
+    const next = source.includes(before)
+      ? source.replace(before, () => block(data))
+      : JSON.stringify(data, null, 2) + "\n";
+    result.set(file, next);
+  }
+  return result;
 }
 
 export function patchCellMask(source: string, layer: number, changes: Record<string, number>) {
@@ -91,7 +99,7 @@ export function isAlignmentSave(file: string) {
 export const hullAlignment = (): Plugin => ({
   name: "rt-hull-alignment",
   configureServer(server) {
-    const table = resolve("public/json/design/hulls.json");
+    const dir = resolve("public/json/design/cellinfo");
     if (!server.config.env.DEV || server.config.env.VITE_HULL_EDITOR !== "1" || server.config.publicDir !== resolve("public")) return;
     for (const route of ["hull-alignment", "hull-cells"]) {
       server.middlewares.use("/api/" + route, async (req, res) => {
@@ -112,20 +120,18 @@ export const hullAlignment = (): Plugin => ({
             if (body.length > 65536) return void res.writeHead(413).end();
           }
           const patch = JSON.parse(body);
-          let file = table;
+          const files = cellFiles();
+          const read = (name: string) => readFileSync(resolve(dir, name), "utf8");
+          let updates: Map<string, string>;
           if (route === "hull-cells") {
-            if (
-              typeof patch.file !== "string" ||
-              !/^[a-zA-Z0-9-]+\.json$/.test(patch.file) ||
-              !JSON.parse(readFileSync(table, "utf8")).some((h: Hull) => h.cells === patch.file)
-            )
-              throw Error("Invalid hull");
-            file = resolve("public/json/design/cellinfo", patch.file);
+            if (!files.includes(patch.file)) throw Error("Invalid hull");
+            updates = new Map([[patch.file, patchCellMask(read(patch.file), patch.layer, patch.changes)]]);
+          } else {
+            updates = patchHullFiles(new Map(files.map((name) => [name, read(name)])), patch);
           }
-          const source = readFileSync(file, "utf8");
-          const next =
-            route === "hull-cells" ? patchCellMask(source, patch.layer, patch.changes) : patchHullTable(source, patch);
-          if (next !== source) {
+          for (const [name, next] of updates) {
+            const file = resolve(dir, name);
+            if (next === read(name)) continue;
             const temp = file + "." + process.pid + ".tmp";
             writeFileSync(temp, next, { flag: "wx" });
             renameSync(temp, file);

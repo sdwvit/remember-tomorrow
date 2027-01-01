@@ -1,4 +1,27 @@
 {
+  "hulls": [
+    {
+      "order": 47,
+      "id": 21,
+      "race": "E",
+      "step": "6",
+      "raceIndex": 1,
+      "pictures": [
+        "Erians-LightCruiser-1",
+        "Erians-LightCruiser-2",
+        "Erians-LightCruiser-3"
+      ],
+      "pic": [
+        485,
+        741
+      ],
+      "cost": 600,
+      "typeNo": 5,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 48,
   "h": 74,
   "layers": [

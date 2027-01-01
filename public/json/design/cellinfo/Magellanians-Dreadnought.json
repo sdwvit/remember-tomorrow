@@ -1,4 +1,28 @@
 {
+  "hulls": [
+    {
+      "order": 73,
+      "id": 88,
+      "race": "M",
+      "step": "9",
+      "raceIndex": 5,
+      "pictures": [
+        "Magellanians-Dreadnought-1",
+        "Magellanians-Dreadnought-2",
+        "Magellanians-Dreadnought-3",
+        "Magellanians-Dreadnought-4"
+      ],
+      "pic": [
+        666,
+        975
+      ],
+      "cost": 1600,
+      "typeNo": 8,
+      "class": 3,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 66,
   "h": 97,
   "layers": [

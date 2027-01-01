@@ -1,4 +1,36 @@
 {
+  "hulls": [
+    {
+      "order": 70,
+      "id": 104,
+      "race": "Z",
+      "step": "9",
+      "raceIndex": 6,
+      "pictures": [
+        "Humans-Dreadnought-1",
+        "Humans-Dreadnought-2",
+        "Humans-Dreadnought-3",
+        "Humans-Dreadnought-4"
+      ],
+      "pic": [
+        579,
+        1400
+      ],
+      "cost": 1600,
+      "typeNo": 8,
+      "class": 3,
+      "mulA": 1,
+      "mulB": 1,
+      "adjustments": [
+        {},
+        {
+          "x": -2
+        },
+        {},
+        {}
+      ]
+    }
+  ],
   "w": 57,
   "h": 140,
   "layers": [

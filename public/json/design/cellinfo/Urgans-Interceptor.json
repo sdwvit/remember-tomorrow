@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 16,
+      "id": 129,
+      "race": "U",
+      "step": "2",
+      "raceIndex": 8,
+      "pictures": [
+        "Urgans-Interceptor-1"
+      ],
+      "pic": [
+        294,
+        446
+      ],
+      "cost": 30,
+      "typeNo": 1,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 29,
   "h": 44,
   "layers": [

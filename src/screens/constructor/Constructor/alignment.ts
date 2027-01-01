@@ -64,7 +64,7 @@ export function useAlignment(hull: Hull | undefined, layer: number, cell: number
             backup({});
           }
           if (current) {
-            setStatus("Saved to hulls.json");
+            setStatus("Saved to cellinfo");
           }
         } catch {
           if (current) {
@@ -138,6 +138,17 @@ export function useAlignment(hull: Hull | undefined, layer: number, cell: number
     active,
     setEnabled,
     resetArtwork,
+    setBounds(value: string) {
+      const values = value.trim().split(/\s*[,×x]\s*|\s+/).map((part) => part ? Number(part) : NaN);
+      const [x, y, width, height] = values;
+      if (values.length !== 4 || !values.every(Number.isInteger) ||
+          Math.abs(x) > 4096 || Math.abs(y) > 4096 ||
+          width < 1 || width > 16 * w || height < 1 || height > 16 * h) {
+        return false;
+      }
+      setEdits((prev) => ({ ...prev, [key]: { x, y, scaleX: width / w, scaleY: height / h } }));
+      return true;
+    },
     status,
     retrySave: () => setRetry((n) => n + 1),
     x,

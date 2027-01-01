@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 7,
+      "id": 0,
+      "race": "S",
+      "step": "1",
+      "raceIndex": 0,
+      "pictures": [
+        "Sharatars-Fighter-1"
+      ],
+      "pic": [
+        311,
+        350
+      ],
+      "cost": 20,
+      "typeNo": 0,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 0.5
+    }
+  ],
   "w": 31,
   "h": 35,
   "layers": [

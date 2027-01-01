@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 28,
+      "id": 35,
+      "race": "D",
+      "step": "4",
+      "raceIndex": 2,
+      "pictures": [
+        "Drils-AssaultShuttle-1",
+        "Drils-AssaultShuttle-2"
+      ],
+      "pic": [
+        589,
+        600
+      ],
+      "cost": 40,
+      "typeNo": 3,
+      "class": 1,
+      "mulA": 0.33,
+      "mulB": 2
+    }
+  ],
   "w": 58,
   "h": 60,
   "layers": [

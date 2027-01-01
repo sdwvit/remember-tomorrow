@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 5,
+      "id": 80,
+      "race": "M",
+      "step": "1",
+      "raceIndex": 5,
+      "pictures": [
+        "Magellanians-Fighter-1"
+      ],
+      "pic": [
+        620,
+        368
+      ],
+      "cost": 20,
+      "typeNo": 0,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 0.5
+    }
+  ],
   "w": 62,
   "h": 36,
   "layers": [

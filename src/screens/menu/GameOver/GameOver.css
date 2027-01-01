@@ -91,8 +91,6 @@
   border-top: 1px solid #99ecbe42;
   padding-top: 8px;
   font-size: 15px;
-}
-.gameover__rivals > div {
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;

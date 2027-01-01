@@ -1,4 +1,27 @@
 {
+  "hulls": [
+    {
+      "order": 52,
+      "id": 5,
+      "race": "S",
+      "step": "6",
+      "raceIndex": 0,
+      "pictures": [
+        "Sharatars-LightCruiser-1",
+        "Sharatars-LightCruiser-2",
+        "Sharatars-LightCruiser-3"
+      ],
+      "pic": [
+        337,
+        692
+      ],
+      "cost": 600,
+      "typeNo": 5,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 33,
   "h": 69,
   "layers": [

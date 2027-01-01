@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 39,
+      "id": 84,
+      "race": "M",
+      "step": "5",
+      "raceIndex": 5,
+      "pictures": [
+        "Magellanians-Corvette-1",
+        "Magellanians-Corvette-2"
+      ],
+      "pic": [
+        641,
+        586
+      ],
+      "cost": 300,
+      "typeNo": 4,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 64,
   "h": 58,
   "layers": [

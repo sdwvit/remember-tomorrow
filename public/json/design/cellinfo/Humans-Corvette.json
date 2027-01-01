@@ -1,4 +1,40 @@
 {
+  "hulls": [
+    {
+      "order": 41,
+      "id": 100,
+      "race": "Z",
+      "step": "5",
+      "raceIndex": 6,
+      "pictures": [
+        "Humans-Corvette-1",
+        "Humans-Corvette-2"
+      ],
+      "pic": [
+        303,
+        600
+      ],
+      "cost": 300,
+      "typeNo": 4,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 0.5,
+      "adjustments": [
+        {
+          "scaleY": 1.02,
+          "y": -10,
+          "x": -6,
+          "scaleX": 1.03
+        },
+        {
+          "scaleX": 1.03,
+          "x": -6,
+          "y": -10,
+          "scaleY": 1.02
+        }
+      ]
+    }
+  ],
   "w": 30,
   "h": 60,
   "layers": [

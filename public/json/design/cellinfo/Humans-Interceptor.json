@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 9,
+      "id": 97,
+      "race": "Z",
+      "step": "2",
+      "raceIndex": 6,
+      "pictures": [
+        "Humans-Interceptor-1"
+      ],
+      "pic": [
+        454,
+        350
+      ],
+      "cost": 30,
+      "typeNo": 1,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 45,
   "h": 35,
   "layers": [

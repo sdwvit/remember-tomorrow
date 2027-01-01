@@ -1,4 +1,46 @@
 {
+  "hulls": [
+    {
+      "order": 54,
+      "id": 38,
+      "race": "D",
+      "step": "7",
+      "raceIndex": 2,
+      "pictures": [
+        "Drils-HeavyCruiser-1",
+        "Drils-HeavyCruiser-2",
+        "Drils-HeavyCruiser-3"
+      ],
+      "pic": [
+        333,
+        800
+      ],
+      "cost": 900,
+      "typeNo": 6,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 2,
+      "adjustments": [
+        {
+          "x": 5,
+          "y": 5,
+          "scaleY": 0.99875
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "scaleX": 1,
+          "scaleY": 0.99875
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "scaleX": 1,
+          "scaleY": 0.99875
+        }
+      ]
+    }
+  ],
   "w": 33,
   "h": 80,
   "layers": [

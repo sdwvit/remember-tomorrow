@@ -1,8 +1,11 @@
 // node balance.mjs config.json > output/balanced.json
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
-const design = (file) => read(new URL("../../../public/json/design/" + file, import.meta.url));
-const hulls = design("hulls.json");
+const dir = new URL("../../../public/json/design/cellinfo/", import.meta.url);
+const hulls = readdirSync(dir).filter((file) => file.endsWith(".json")).flatMap((cells) => {
+  const grid = read(new URL(cells, dir));
+  return grid.hulls.map((h) => ({ ...h, cells, grid }));
+});
 if (!process.argv[2]) throw Error("Expected a hull configuration file");
 const config = read(process.argv[2]);
 
@@ -27,7 +30,7 @@ function split(total, weights) {
 }
 
 function measure(hull) {
-  const { layers, turrets } = design("cellinfo/" + hull.cells);
+  const { layers, turrets } = hull.grid;
   const cells = layers.flat().join("");
   if (!cells.includes("1")) return null;
   const mounts = [0, 0, 0, 0],

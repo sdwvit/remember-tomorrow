@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 3,
+      "id": 48,
+      "race": "G",
+      "step": "1",
+      "raceIndex": 3,
+      "pictures": [
+        "Gavakens-Fighter-1"
+      ],
+      "pic": [
+        236,
+        350
+      ],
+      "cost": 20,
+      "typeNo": 0,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 0.5
+    }
+  ],
   "w": 23,
   "h": 35,
   "layers": [

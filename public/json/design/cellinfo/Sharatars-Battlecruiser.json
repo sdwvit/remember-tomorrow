@@ -1,4 +1,27 @@
 {
+  "hulls": [
+    {
+      "order": 64,
+      "id": 7,
+      "race": "S",
+      "step": "8",
+      "raceIndex": 0,
+      "pictures": [
+        "Sharatars-Battlecruiser-1",
+        "Sharatars-Battlecruiser-2",
+        "Sharatars-Battlecruiser-3"
+      ],
+      "pic": [
+        519,
+        894
+      ],
+      "cost": 1200,
+      "typeNo": 7,
+      "class": 3,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 51,
   "h": 89,
   "layers": [

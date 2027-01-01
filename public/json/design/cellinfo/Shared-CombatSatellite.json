@@ -1,4 +1,195 @@
 {
+  "hulls": [
+    {
+      "order": 76,
+      "id": 41,
+      "race": "S",
+      "step": "p",
+      "raceIndex": 2,
+      "pictures": [
+        "Shared-CombatSatellite-1",
+        "Shared-CombatSatellite-2",
+        "Shared-CombatSatellite-3"
+      ],
+      "pic": [
+        448,
+        448
+      ],
+      "cost": 400,
+      "typeNo": 9,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    },
+    {
+      "order": 77,
+      "id": 105,
+      "race": "S",
+      "step": "p",
+      "raceIndex": 6,
+      "pictures": [
+        "Shared-CombatSatellite-1",
+        "Shared-CombatSatellite-2",
+        "Shared-CombatSatellite-3"
+      ],
+      "pic": [
+        448,
+        448
+      ],
+      "cost": 400,
+      "typeNo": 9,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    },
+    {
+      "order": 78,
+      "id": 25,
+      "race": "S",
+      "step": "p",
+      "raceIndex": 1,
+      "pictures": [
+        "Shared-CombatSatellite-1",
+        "Shared-CombatSatellite-2",
+        "Shared-CombatSatellite-3"
+      ],
+      "pic": [
+        448,
+        448
+      ],
+      "cost": 400,
+      "typeNo": 9,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    },
+    {
+      "order": 79,
+      "id": 57,
+      "race": "S",
+      "step": "p",
+      "raceIndex": 3,
+      "pictures": [
+        "Shared-CombatSatellite-1",
+        "Shared-CombatSatellite-2",
+        "Shared-CombatSatellite-3"
+      ],
+      "pic": [
+        448,
+        448
+      ],
+      "cost": 400,
+      "typeNo": 9,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    },
+    {
+      "order": 80,
+      "id": 73,
+      "race": "S",
+      "step": "p",
+      "raceIndex": 4,
+      "pictures": [
+        "Shared-CombatSatellite-1",
+        "Shared-CombatSatellite-2",
+        "Shared-CombatSatellite-3"
+      ],
+      "pic": [
+        448,
+        448
+      ],
+      "cost": 400,
+      "typeNo": 9,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    },
+    {
+      "order": 81,
+      "id": 89,
+      "race": "S",
+      "step": "p",
+      "raceIndex": 5,
+      "pictures": [
+        "Shared-CombatSatellite-1",
+        "Shared-CombatSatellite-2",
+        "Shared-CombatSatellite-3"
+      ],
+      "pic": [
+        448,
+        448
+      ],
+      "cost": 400,
+      "typeNo": 9,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    },
+    {
+      "order": 82,
+      "id": 121,
+      "race": "S",
+      "step": "p",
+      "raceIndex": 7,
+      "pictures": [
+        "Shared-CombatSatellite-1",
+        "Shared-CombatSatellite-2",
+        "Shared-CombatSatellite-3"
+      ],
+      "pic": [
+        448,
+        448
+      ],
+      "cost": 400,
+      "typeNo": 9,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    },
+    {
+      "order": 83,
+      "id": 9,
+      "race": "S",
+      "step": "p",
+      "raceIndex": 0,
+      "pictures": [
+        "Shared-CombatSatellite-1",
+        "Shared-CombatSatellite-2",
+        "Shared-CombatSatellite-3"
+      ],
+      "pic": [
+        448,
+        448
+      ],
+      "cost": 400,
+      "typeNo": 9,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    },
+    {
+      "order": 84,
+      "id": 137,
+      "race": "S",
+      "step": "p",
+      "raceIndex": 8,
+      "pictures": [
+        "Shared-CombatSatellite-1",
+        "Shared-CombatSatellite-2",
+        "Shared-CombatSatellite-3"
+      ],
+      "pic": [
+        448,
+        448
+      ],
+      "cost": 400,
+      "typeNo": 9,
+      "class": 2,
+      "mulA": 1,
+      "mulB": 1
+    }
+  ],
   "w": 44,
   "h": 44,
   "layers": [

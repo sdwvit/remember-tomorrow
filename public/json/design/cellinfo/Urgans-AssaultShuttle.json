@@ -1,4 +1,26 @@
 {
+  "hulls": [
+    {
+      "order": 35,
+      "id": 131,
+      "race": "U",
+      "step": "4",
+      "raceIndex": 8,
+      "pictures": [
+        "Urgans-AssaultShuttle-1",
+        "Urgans-AssaultShuttle-2"
+      ],
+      "pic": [
+        758,
+        513
+      ],
+      "cost": 40,
+      "typeNo": 3,
+      "class": 1,
+      "mulA": 0.33,
+      "mulB": 2
+    }
+  ],
   "w": 75,
   "h": 51,
   "layers": [

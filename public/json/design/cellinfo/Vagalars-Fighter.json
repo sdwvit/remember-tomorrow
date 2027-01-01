@@ -1,4 +1,25 @@
 {
+  "hulls": [
+    {
+      "order": 6,
+      "id": 112,
+      "race": "V",
+      "step": "1",
+      "raceIndex": 7,
+      "pictures": [
+        "Vagalars-Fighter-1"
+      ],
+      "pic": [
+        451,
+        307
+      ],
+      "cost": 20,
+      "typeNo": 0,
+      "class": 1,
+      "mulA": 1,
+      "mulB": 0.5
+    }
+  ],
   "w": 45,
   "h": 30,
   "layers": [

@@ -88,8 +88,14 @@ def economy_strip(sheet, dest, key):
     return dict(w=w, h=h, frames=len(frames), dx=left, dy=top, srcW=size[0], srcH=size[1])
 
 
+def read_hulls():
+    records = [dict(h, cells=path.name) for path in (ROOT / "public/json/design/cellinfo").glob("*.json")
+               for h in json.loads(path.read_text())["hulls"]]
+    return sorted(records, key=lambda h: h["order"])
+
+
 def ship_stems():
-    hulls = json.loads((ROOT / "public/json/design/hulls.json").read_text())
+    hulls = read_hulls()
     races = {h["race"]: h["cells"].split("-")[0] for h in hulls if h["typeNo"] == 0}
     classes = {h["step"]: Path(h["cells"]).stem.split("-")[1] for h in hulls if h["typeNo"] < 9}
     return {race + step: f"{species}-{kind}" for race, species in races.items() for step, kind in classes.items()}
@@ -104,8 +110,7 @@ def export(name, dest, output=None, preview_sheet=None):
         shutil.copy2(dest / filename, folder / filename)
 
     design = ROOT / "public/json/design"
-    table = design / "hulls.json"
-    hulls = json.loads(table.read_text())
+    hulls = read_hulls()
     if not re.fullmatch("[A-Z][789]", name) and name != "L6":
         raise ValueError(f"Unknown race or hull step: {name}")
     fighter = next(h for h in hulls if h["race"] == name[0] and h["typeNo"] == 0)
@@ -139,19 +144,20 @@ def export(name, dest, output=None, preview_sheet=None):
             race_name = fighter["cells"].split("-")[0]
             class_file = peer["cells"].split("-")[1]
             record = dict(peer, id=body, cells=f"{race_name}-{class_file}", race=name[0], raceIndex=race)
-            hulls.append(record)
+            record["order"] = max(h["order"] for h in hulls) + 1
+            record.pop("adjustments", None)
         if record["race"] + record["step"] != name:
             raise ValueError(f"Body {body} already uses {record['cells']}")
         stem = Path(record["cells"]).stem
         pictures = [f"{stem}-{i + 1}" for i in range(len(grid["layers"]))]
-        record.update(gridW=grid["w"], gridH=grid["h"], layers=len(pictures),
-                      pictures=pictures, pic=[grid["w"] * 10, grid["h"] * 10])
+        record.update(pictures=pictures, pic=[grid["w"] * 10, grid["h"] * 10])
         for i, picture in enumerate(pictures):
             shutil.copy2(dest / f"{name}_{i}.png", ROOT / "public/ui/design/pic" / f"{picture}.png")
-        shutil.copy2(dest / cells, design / "cellinfo" / record["cells"])
+        filename = record.pop("cells")
+        data = {"hulls": [record], **grid}
+        (design / "cellinfo" / filename).write_text(json.dumps(data, indent=2) + "\n")
         copy(name + ".png")
         copy("balanced.json")
-        write_catalog(table, hulls)
 
     if (dest / (name + "44.png")).exists():
         path = ROOT / "public/json/battle/ships/manifest.json"
