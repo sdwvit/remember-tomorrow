@@ -87,7 +87,8 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
           const neutral = !own && (p.owner === NEUTRAL_OWNER || !e || e.empire >= 9); // nobody lives there: neutral colour, no leader
           const mod = (m: number | undefined) => (m === undefined ? 0 : Math.trunc(m * 100 - 100));
           const current = own && p.id != null ? game.planetQueue(p.id)[0] : undefined; // the item being built (a project or a ship)
-          const tl = TYPE[p.type] ? t(TYPE[p.type]) : p.type;
+          const type = /^normal[0-9]+$/i.test(p.type) ? PLANET_TYPE.normal : p.type;
+          const tl = TYPE[type] ? t(TYPE[type]) : type;
           let planetKind = "is-other";
           if (own) {
             planetKind = "is-own is-link";

@@ -67,6 +67,12 @@ beforeEach(() => useGame.setState((g) => ({ settings: { ...g.settings, language:
 afterEach(() => vi.useRealTimers());
 
 describe("StarPanel", () => {
+  it.each(["Normal1", "Normal2", "Normal3", "normal1"])("labels %s as Normal", (type) => {
+    const system = { ...enemy, planetList: [{ ...enemy.planetList![0], type }] };
+    render(<StarPanel system={system} playerRace="Земляне" />);
+    expect(screen.getByText("(Normal)")).toBeTruthy();
+  });
+
   it("loads planet sprites under the GitHub Pages base", ({ onTestFinished }) => {
     vi.stubEnv("BASE_URL", "/remember-tomorrow/");
     onTestFinished(() => vi.unstubAllEnvs());
