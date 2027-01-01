@@ -1496,7 +1496,7 @@ export const StarMap = ({
         id: y.id,
         label: t(y.name),
         relic,
-        showLabel: relic || labels || on || hv,
+        showLabel: labels || on || hv,
         px,
         py,
         near,
