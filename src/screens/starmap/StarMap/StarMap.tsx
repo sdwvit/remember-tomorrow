@@ -308,14 +308,10 @@ const RaceScores = () => {
   const relics = useGame(g => g.relics);
   const target = useGame(g => g.scoreTarget);
   const deadline = useGame(g => g.scoreDeadline);
-  const relicScore = (race: string) => {
-    if (!relics) {
-      return null;
-    }
-    const total = relics.planets.length;
-    const held = relics.planets.filter(p => p.owner === race).length;
-    return <td>{held}/{total}{held === total && ` · ${100 - relics.years}%`}</td>;
-  };
+  const owner = relics?.planets[0]?.owner;
+  const countdown = owner && relics?.planets.every(p => p.owner === owner)
+    ? { owner, label: `${relics.years} ${relics.years === 1 ? t("year") : t("years")}` }
+    : undefined;
   const showProgress = rows.some((row) => row.temporalPoints !== undefined);
   return (
     <table
@@ -326,13 +322,13 @@ const RaceScores = () => {
     >
       <thead>
         {[target && t("Target score") + " " + target, deadline && t("Highest score on date") + " " + deadline].map(goal => goal && (
-          <tr key={goal}><th colSpan={2 + Number(showProgress) + Number(!!relics)}>{goal}</th></tr>
+          <tr key={goal}><th colSpan={2 + Number(showProgress) + Number(!!countdown)}>{goal}</th></tr>
         ))}
         <tr>
           <th>{t("Race")}</th>
           <th>{t("Score")}</th>
           {showProgress && <th>{t("Temporal Engineering")}</th>}
-          {relics && <th>{t("Relics")}</th>}
+          {countdown && <th>{t("Relics")}</th>}
         </tr>
       </thead>
       <tbody>
@@ -350,7 +346,7 @@ const RaceScores = () => {
               {score?.total ?? 0}
             </td>
             {showProgress && <td>{Math.min(100, Math.floor(((temporalPoints ?? 0) * 100) / GATE_COST))}%</td>}
-            {relicScore(race)}
+            {countdown && <td>{race === countdown.owner ? countdown.label : null}</td>}
           </tr>
         ))}
       </tbody>
