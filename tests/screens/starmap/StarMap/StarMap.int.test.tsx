@@ -1058,7 +1058,17 @@ describe("view buttons beside Journal", () => {
 });
 
 describe("view buttons", () => {
-  it("always lists race scores and shows percentages only while someone researches Temporal Engineering", () => {
+  it("keeps the score toggle available while the table is hidden", async () => {
+    setLang("en");
+    const user = userEvent.setup();
+    render(<Screen />);
+    await user.click(screen.getByRole("button", { name: "Hide scores" }));
+    expect(screen.queryByRole("table")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Show scores" }));
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("lists race scores and shows percentages only while someone researches Temporal Engineering", () => {
     setLang("en");
     const rows = [{ race: "Alpha" }, { race: "Beta" }];
     useGame.setState({ raceScores: rows });

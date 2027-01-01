@@ -302,6 +302,27 @@ const FORMATION_BUTTONS = [
   { label: "Empty hangars", needsSelection: true },
 ] as const;
 
+const ScorePanel = () => {
+  const t = useT();
+  const [visible, setVisible] = useState(true);
+  const label = visible ? t("Hide scores") : t("Show scores");
+  return (
+    <div
+      className="starmap__score-panel"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      {visible && <RaceScores />}
+      <div className="starmap__score-toggle">
+        <PlateButton h={22} grow={1} ariaLabel={label} onPress={() => setVisible(!visible)}>
+          {label}
+        </PlateButton>
+      </div>
+    </div>
+  );
+};
+
 const RaceScores = () => {
   const t = useT();
   const rows = useGame((g) => g.raceScores) ?? [];
@@ -314,12 +335,7 @@ const RaceScores = () => {
     : undefined;
   const showProgress = rows.some((row) => row.temporalPoints !== undefined);
   return (
-    <table
-      className="starmap__scores"
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
-    >
+    <table className="starmap__scores">
       <thead>
         {[target && t("Target score") + " " + target, deadline && t("Highest score on date") + " " + deadline].map(goal => goal && (
           <tr key={goal}><th colSpan={2 + Number(showProgress) + Number(!!countdown)}>{goal}</th></tr>
@@ -1716,7 +1732,7 @@ export const StarMap = ({
                 </PlateButton>
               </div>
             </div>
-            {!preview && <RaceScores />}
+            {!preview && <ScorePanel />}
             {menu && (
               <MapMenu at={menu}>
                 {selFleets.length > 0

@@ -245,11 +245,21 @@
   gap: 8px;
   z-index: 600;
 }
-.starmap__scores {
+.starmap__score-panel {
   position: absolute;
   right: 8px;
   bottom: 8px;
   z-index: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.starmap__score-toggle {
+  display: flex;
+  width: 108px;
+}
+.starmap__scores {
   background: rgb(0 0 0 / 65%);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -264,7 +274,7 @@
   text-align: left;
 }
 @container map-viewport (max-width: 740px) {
-  .starmap__scores {
+  .starmap__score-panel {
     bottom: 52px;
   }
 }
