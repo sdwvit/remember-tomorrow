@@ -1,30 +1,40 @@
 import { NO_EMPIRE, type Galaxy, type Star } from "./ai/model";
 import type { EngineCtx } from "./context";
+import { MsvcRng } from "./rng";
 import { RACES } from "./races";
 import { recordVictory } from "./winConditions";
 
 export const HOLD_TICKS = 100 * 120;
 
-export function placeRelics(g: Galaxy, reveal = false) {
+export function placeRelics(g: Galaxy, seed: number, reveal = false) {
   const occupied = g.stars.filter((s) => s.slots.some((p) => p.owner !== NO_EMPIRE));
   const candidates = g.planets.filter((p) => p.owner === NO_EMPIRE && !occupied.includes(p.star));
   const count = Math.min(9, 3 + 2 * Math.floor(g.stars.length / 50));
   const anchors = [...occupied];
-  const separation = (s: Star) => Math.min(...anchors.map((a) => Math.hypot(a.x - s.x, a.y - s.y, a.z - s.z)));
-  // Farthest first, breaking ties by native planet order without consuming scenario RNG.
+  // Keep layout draws independent of the simulation and scenario generation.
+  const rng = new MsvcRng(seed ^ 0x52454c49);
+  const systems = [...new Set(candidates.map((p) => p.star))];
   const planets = [];
-  while (planets.length < count) {
-    const available = candidates.filter((p) => !anchors.includes(p.star));
-    if (!available.length) {
-      break;
+  while (planets.length < count && systems.length) {
+    // Weight systems by distance to the closest starting colony or previous relic.
+    // Each system gets one draw regardless of how many planets it has.
+    const weights = systems.map((s) =>
+      anchors.length ? Math.max(1, Math.min(...anchors.map((a) => Math.hypot(a.x - s.x, a.y - s.y, a.z - s.z)))) : 1,
+    );
+    let roll = (rng.rand() / 32768) * weights.reduce((sum, weight) => sum + weight, 0);
+    let index = 0;
+    while (index < weights.length - 1 && roll >= weights[index]) {
+      roll -= weights[index++];
     }
-    const best = available.reduce((a, b) => (separation(a.star) >= separation(b.star) ? a : b));
-    planets.push(best);
-    best.relic = true;
-    anchors.push(best.star);
+    const [star] = systems.splice(index, 1);
+    const eligible = candidates.filter((p) => p.star === star);
+    const planet = eligible[rng.rand() % eligible.length];
+    planets.push(planet);
+    planet.relic = true;
+    anchors.push(planet.star);
     if (reveal) {
       for (const race of RACES) {
-        best.star.knownBy.add(race.slot);
+        planet.star.knownBy.add(race.slot);
       }
     }
   }

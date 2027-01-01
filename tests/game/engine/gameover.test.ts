@@ -403,8 +403,23 @@ describe("Relics", () => {
     const star = g.stars.find(s => s.slots.length && s.slots.every(p => p.owner === NO_EMPIRE))!;
     g.stars = [star];
     g.planets = g.planets.filter(p => p.star === star);
-    placeRelics(g);
+    placeRelics(g, 5);
     expect(g.relics?.planets).toHaveLength(1);
+  });
+
+  it("randomizes systems and planet slots by seed on the same scenario", () => {
+    const layout = (seed: number) => {
+      const { g } = fresh();
+      placeRelics(g, seed);
+      return g.relics!.planets.map(p => ({
+        star: p.star.id,
+        slot: p.star.planets.findIndex(q => q.id === p.planetId),
+      }));
+    };
+    const layouts = [1, 2, 3, 4, 5].map(layout);
+    expect(layout(1)).toEqual(layouts[0]);
+    expect(new Set(layouts.map(rows => rows.map(p => p.star).sort().join(","))).size).toBeGreaterThan(1);
+    expect(layouts.flat().some(p => p.slot > 0)).toBe(true);
   });
 
   it("increases AI pressure at majority and full control", () => {
