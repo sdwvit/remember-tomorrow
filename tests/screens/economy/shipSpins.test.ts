@@ -7,10 +7,10 @@ it("loads dedicated Logan economy strips for L6 through L9", async () => {
   try {
     await shipSpinsReady();
     for (const [body, name] of [
-      [69, "E45ES"],
-      [70, "E46ES"],
-      [71, "E47ES"],
-      [72, "E48ES"],
+      [69, "Loganes-LightCruiser"],
+      [70, "Loganes-HeavyCruiser"],
+      [71, "Loganes-Battlecruiser"],
+      [72, "Loganes-Dreadnought"],
     ] as const) {
       const spin = shipSpinOf(body);
       expect(spin?.url).toContain(`/ui/economy/ships/${name}.png`);

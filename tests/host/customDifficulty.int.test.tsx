@@ -56,7 +56,7 @@ it("Choosing Custom difficulty from the context menu opens the form; a changed A
       ...preview,
       presentRaces: [RACES[0].name, RACES[2].name],
       designs: preview.designs.filter((d) => d.race !== RACES[0].name && d.race !== RACES[2].name),
-      laterDesigns: (race, mode) => race === RACES[2].name ? [] : preview.laterDesigns(race, mode),
+      laterDesigns: (race, mode) => (race === RACES[2].name ? [] : preview.laterDesigns(race, mode)),
     };
   });
   const start = vi.spyOn(game, "newGame").mockImplementation((a) => {
@@ -80,6 +80,27 @@ it("Choosing Custom difficulty from the context menu opens the form; a changed A
   expect(technology.checked).toBe(true);
   await user.click(technology);
   const ui = within(dialog);
+  expect(technology.closest("label")?.title).toContain("Temporal Engineering");
+  expect(ui.getByLabelText("Conquest").closest("label")?.title).toContain("last empire");
+  for (const [field, rule, hint] of [
+    ["Points", "Target score", "180,000"],
+    ["Year", "Highest score on date", "December 28"],
+  ]) {
+    const input = ui.getByLabelText(field);
+    expect(input.title).toContain("If leaders tie");
+    expect(input.title).toContain("15 minutes");
+    expect(input.title).toContain(hint);
+    expect(input.closest("label")?.title).toBe(input.title);
+    expect(ui.getByLabelText(rule).closest("label")?.title).toBe(input.title);
+  }
+  expect(ui.getByLabelText("Year").title).toContain("2705"); // 2030 + 675 years at full speed
+  fireEvent.change(ui.getByLabelText("Points"), { target: { value: "321" } });
+  fireEvent.change(ui.getByLabelText("Year"), { target: { value: "2150" } });
+  for (const name of ["Target score", "Highest score on date"]) {
+    const toggle = ui.getByRole("checkbox", { name }) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    await user.click(toggle);
+  }
   const [main, first, disabled, second] = ui.getAllByRole("tab");
   expect((disabled as HTMLButtonElement).disabled).toBe(true);
   await user.click(disabled);
@@ -96,7 +117,9 @@ it("Choosing Custom difficulty from the context menu opens the form; a changed A
     const name = dialog.querySelector('[row-index="0"] [col-id="hull"]')?.textContent;
     return WIDTH_OF_TYPE[BODY_TYPE_NAMES.findIndex((n) => n === name)];
   };
-  await waitFor(() => expect(classHeader.closest('[role="columnheader"]')?.getAttribute("aria-sort")).toBe("ascending"));
+  await waitFor(() =>
+    expect(classHeader.closest('[role="columnheader"]')?.getAttribute("aria-sort")).toBe("ascending"),
+  );
   await waitFor(() => expect(firstWidth()).toBeDefined());
   const smallest = firstWidth();
   await user.click(classHeader);
@@ -155,6 +178,9 @@ it("Choosing Custom difficulty from the context menu opens the form; a changed A
       engine: { aiTuning: unknown; winConditions?: unknown };
     }
   ).engine;
-  expect(saved.winConditions).toEqual(["conquest"]);
+  expect(saved.winConditions).toEqual(["conquest", "scoreTarget", "scoreDeadline"]);
+  expect(saved).toMatchObject({ scoreTarget: 321, scoreDeadline: expect.any(Number) });
+  expect(useGame.getState().scoreTarget).toBe(321);
+  expect(useGame.getState().scoreDeadline).toBe("2150-12-28");
   expect(saved.aiTuning).toEqual({ [races[0]]: { payMultiplier: 9 } });
 }, 15000);

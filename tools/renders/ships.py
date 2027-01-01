@@ -118,7 +118,7 @@ def export(name, dest, output=None, preview_sheet=None):
     kind = int(name[1]) - 1
     body = race * 16 + kind
     cells = name.lower() + ".json"
-    key = f"E{race}{kind}ES"
+    key = ship_stems()[name]
     sheet = preview_sheet or dest / (name + "44.png")
     if preview_sheet or sheet.exists():
         spin = economy_strip(sheet, dest, key)

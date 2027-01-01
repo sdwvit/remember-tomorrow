@@ -6,6 +6,11 @@
 - Use the typed ship fixture builders in `tests/helpers/ships.ts` when creating synthetic engine ships.
 - Put new application tests in the matching `tests/` directory. Search `src/` for implementation details and `tests/` for behavioral expectations.
 
+## Shared UI components
+
+- Check `src/components/` before adding a control to a screen. Reuse shared components such as `Checkbox` and `NumberInput` for checkboxes and numeric fields.
+- Keep reusable styling and behavior in the component. Keep layout, game rules, and validation in the consuming screen. Extend an existing component when multiple screens need the same behavior.
+
 ## Verification
 
 - `npm test` runs the entire test suite. `npm run test:groups` lists the available groups.

@@ -164,6 +164,8 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
       races: ctx.header.races,
       technologyScale: ctx.header.technologyScale,
     },
+    scoreTarget: ctx.init.winConditions?.includes("scoreTarget") ? ctx.init.scoreTarget : undefined,
+    scoreDeadline: ctx.init.winConditions?.includes("scoreDeadline") ? ctx.dateOf(ctx.init.scoreDeadline!) : undefined,
     raceScores: RACES.filter(({ slot }) => ctx.galaxy.races[slot].present).map(({ slot, name }) => {
       const field = ctx.galaxy.temporal?.[slot];
       const active = field && (field.points || field.scientists || field.weight);

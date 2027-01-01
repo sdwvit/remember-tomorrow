@@ -75,7 +75,7 @@ type Sub = {
   ship?: Record<string, NonNullable<ProjectItem["design"]>>; // the ship picker: the design behind each row (none for the new prototype)
 };
 
-// A hull turning: the economy preview strip of its body (64 frames side by side, public/ui/economy/ships), the orbital platform (type 10, E98ES) for the blank "new prototype"
+// A hull turning: the economy preview strip of its body (64 frames side by side, public/ui/economy/ships), the orbital platform (type 10, Shared-OrbitalPlatform) for the blank "new prototype"
 const PLATFORM = 10;
 const NO_SCANNER_RANGE = 0x200; // a design without a scanner item keeps the base range (createDesign starts the sum at 0x200)
 const SPIN_FRAME_MS = 80;

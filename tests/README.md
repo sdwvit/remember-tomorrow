@@ -75,3 +75,10 @@ changes to the required engine fields during type checking.
 ## Before you push
 
 Run the whole suite (`npm test`). A screen subset does not cover engine or host regressions that a screen change can cause.
+
+## Score victory simulation
+
+Run `RT_SCORE_REPORT=1 npx vitest run tests/game/engine/scoreSimulation.test.ts` to check the guidance in Custom Difficulty.
+The report lists the unattended player's score and surviving AI scores every simulated minute for 15 minutes at maximum speed.
+It uses three fixed scenario and seed combinations where the unattended player survives. Victory rules are disabled so the
+run can reach the deadline. The scores illustrate possible outcomes and depend on the map and the players' decisions.

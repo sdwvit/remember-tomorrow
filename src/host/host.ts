@@ -324,6 +324,8 @@ export function createHost(over: Partial<HostDeps> = {}) {
       startStarId: startStar,
       mapUnit: mapUnitOf(snap, scene),
       fleets: toFleets(snap, scene),
+      scoreDeadline: fmtDate(snap.scoreDeadline),
+      scoreTarget: snap.scoreTarget,
       raceScores: snap.raceScores,
       research: snap.research,
       ...(snap.research
@@ -389,6 +391,8 @@ export function createHost(over: Partial<HostDeps> = {}) {
     }
     const snap = engine.snapshot();
     set({
+      scoreDeadline: fmtDate(snap.scoreDeadline),
+      scoreTarget: snap.scoreTarget,
       raceScores: snap.raceScores,
       research: snap.research,
       ...(snap.research
@@ -636,6 +640,8 @@ export function createHost(over: Partial<HostDeps> = {}) {
       aiTuning?: AiTuning;
       aiDesigns?: AiDesigns;
       gameRules?: GameRules;
+      scoreTarget?: number;
+      scoreDeadline?: number; // absolute game tick
       winConditions?: WinCondition[];
       slot?: number; // the save slot the new game occupies
     }) {
@@ -658,6 +664,8 @@ export function createHost(over: Partial<HostDeps> = {}) {
             aiSkill: AI_SKILL[a.level ?? "NORM"] ?? 1,
             aiTuning: a.aiTuning,
             aiDesigns: a.aiDesigns,
+            scoreTarget: a.scoreTarget,
+            scoreDeadline: a.scoreDeadline,
             winConditions: a.winConditions,
             playerRace: (a.race && RACE_NAME[a.race]) || undefined,
           }),

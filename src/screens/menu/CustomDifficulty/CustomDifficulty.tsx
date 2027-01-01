@@ -5,8 +5,10 @@ import {
   type WinCondition,
 } from "../../../game/engine/winConditions";
 import { useEffect, useMemo, useState } from "react";
+import { SPEED_FRAMES, stepsPerSecond } from "../../../game/engine/types";
 import { RACES } from "../../../game/engine/races";
 import "./CustomDifficulty.css";
+import { NumberInput } from "../../../components/NumberInput/NumberInput";
 import { Checkbox } from "../../../components/Checkbox/Checkbox";
 import { Text } from "../../../components/Text/Text";
 import { Constructor, type DesignEdit } from "../../constructor/Constructor/Constructor";
@@ -36,6 +38,8 @@ const gameplayRules = [
     help: "Replaces the original joint-research bonus. Each scientific agreement swaps up to a tenth of the smaller race's scientists between the partners (at least one), and a scientist working abroad counts double. Gives up to +10% research per agreement; when a race runs out of scientists, the oldest agreements are served first.",
   },
 ] as const;
+const yearsAtFullSpeed = Math.round((15 * 60 * stepsPerSecond(SPEED_FRAMES.length - 1)) / 120);
+
 type Start = { scenario: string; race: string; level: string };
 
 export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: () => void }) => {
@@ -43,6 +47,42 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
   const [wins, setWins] = useState<readonly WinCondition[]>(DEFAULT_WIN_CONDITIONS);
   const t = useT();
   const [preview, setPreview] = useState<AiSetupPreview | null>(null);
+  const [target, setTarget] = useState<string>();
+  const [year, setYear] = useState<string>();
+  const date = preview?.startDate;
+  const tieHelp = t("If leaders tie, play continues until one leads alone.");
+  const victoryHelp: Record<WinCondition, string> = {
+    conquest: t("Be the last empire with a colony or fleet at a star."),
+    technology: t(
+      "Unlock all applied technologies, then finish Temporal Engineering before your rivals. Losing a colony resets your progress in Temporal Engineering.",
+    ),
+    scoreTarget: [
+      t("Enter a positive whole number. The first sole leader at or above the target wins."),
+      tieHelp,
+      t(
+        "Try 180,000 points for a longer game. After 15 minutes at full speed, AI leaders scored about 178,000 to 212,000 in three simulations.",
+      ),
+    ].join("\n"),
+    scoreDeadline: [
+      t(
+        "Enter a year. The highest score on December 28 wins. For about 15 minutes at full speed without pauses, choose {year}.",
+      ).replace("{year}", date ? String(date.year + yearsAtFullSpeed) : ""),
+      tieHelp,
+    ].join("\n"),
+  };
+  const deadlineYear = year ?? (date ? date.year + 20 : "");
+  const scoreTarget = wins.includes("scoreTarget") ? Number(target ?? preview?.suggestedTarget) : undefined;
+  // December 28 is the last playable day of the selected year.
+  const scoreDeadline =
+    wins.includes("scoreDeadline") && date
+      ? date.tick + (Number(deadlineYear) - date.year) * 120 + (12 - date.month) * 10 + (28 - date.day) / 3
+      : undefined;
+  const invalidTarget = scoreTarget !== undefined && (!Number.isSafeInteger(scoreTarget) || scoreTarget <= 0);
+  const invalidDate =
+    scoreDeadline !== undefined &&
+    (!Number.isSafeInteger(Number(deadlineYear)) ||
+      !Number.isSafeInteger(scoreDeadline) ||
+      scoreDeadline <= date!.tick);
   const [error, setError] = useState<string | null>(null);
   const [aiDesigns, setDesigns] = useState<AiDesigns>({});
   const [session, setSession] = useState<DesignEdit | null>(null);
@@ -93,7 +133,7 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
     });
   };
   const begin = () => {
-    if (!preview) {
+    if (!preview || invalidTarget || invalidDate) {
       return;
     }
     const changed: AiTuning = {}; // only what differs from the defaults of the difficulty
@@ -112,6 +152,8 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
     game.chooseNewGameSlot({
       ...start,
       gameRules,
+      scoreTarget,
+      scoreDeadline,
       winConditions: wins === DEFAULT_WIN_CONDITIONS ? undefined : [...wins],
       aiTuning: Object.keys(changed).length ? changed : undefined,
       aiDesigns: Object.keys(aiDesigns).length ? aiDesigns : undefined,
@@ -214,7 +256,9 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
                       }
                       e.preventDefault();
                       selectRace(enabledTabs[next]?.name ?? null);
-                      e.currentTarget.parentElement?.querySelectorAll("button")[tabs.indexOf(enabledTabs[next])].focus();
+                      e.currentTarget.parentElement
+                        ?.querySelectorAll("button")
+                        [tabs.indexOf(enabledTabs[next])].focus();
                     }}
                   >
                     {tab && <img width={32} height={32} src={tab.photo} alt="" />}
@@ -250,15 +294,43 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
                     {t("Victory conditions")}
                   </Text>
                   {WIN_CONDITIONS.map((rule) => (
-                    <label key={rule} className="custom-difficulty__flag">
-                      <Checkbox
-                        label={t(conditionLabels[rule])}
-                        checked={wins.includes(rule)}
-                        onChange={(on) => setWins((old) => (on ? [...old, rule] : old.filter((x) => x !== rule)))}
-                      />
-                      <Text size={14}>{t(conditionLabels[rule])}</Text>
-                    </label>
+                    <div key={rule} className="custom-difficulty__victory">
+                      <label className="custom-difficulty__flag" title={victoryHelp[rule]}>
+                        <Checkbox
+                          label={t(conditionLabels[rule])}
+                          checked={wins.includes(rule)}
+                          onChange={(on) => setWins((old) => (on ? [...old, rule] : old.filter((x) => x !== rule)))}
+                        />
+                        <Text size={14}>{t(conditionLabels[rule])}</Text>
+                      </label>
+                      {rule === "scoreTarget" && (
+                        <label title={victoryHelp[rule]}>
+                          {t("Points")}
+                          <NumberInput
+                            title={victoryHelp[rule]}
+                            aria-description={victoryHelp[rule]}
+                            min={1}
+                            value={target ?? preview.suggestedTarget}
+                            onChange={setTarget}
+                          />
+                        </label>
+                      )}
+                      {rule === "scoreDeadline" && (
+                        <label title={victoryHelp[rule]}>
+                          {t("Year")}
+                          <NumberInput
+                            title={victoryHelp[rule]}
+                            aria-description={victoryHelp[rule]}
+                            min={date?.year}
+                            value={deadlineYear}
+                            onChange={setYear}
+                          />
+                        </label>
+                      )}
+                    </div>
                   ))}
+                  {invalidTarget && <Text size={14}>{t("Enter a positive whole number.")}</Text>}
+                  {invalidDate && <Text size={14}>{t("Choose a future date.")}</Text>}
                 </>
               )}
               <Text size={18} bold>
@@ -282,14 +354,13 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
                     ) : (
                       <label title={t(p.help)}>
                         <Text size={14}>{t(p.label)}</Text>
-                        <input
-                          type="number"
+                        <NumberInput
                           min={p.min}
                           max={p.max}
                           step={p.step}
                           value={values[p.key] ?? p.default}
-                          onChange={(e) => {
-                            const n = Number(e.target.value);
+                          onChange={(value) => {
+                            const n = Number(value);
                             if (Number.isFinite(n)) {
                               set(p.key, Math.min(p.max, Math.max(p.min, n)));
                             }
@@ -327,7 +398,7 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
           </div>
         )}
         <div className="custom-difficulty__buttons">
-          <PlateButton h={44} disabled={!preview} onPress={begin}>
+          <PlateButton h={44} disabled={!preview || invalidTarget || invalidDate} onPress={begin}>
             {t("New game")}
           </PlateButton>
           <PlateButton h={44} onPress={onCancel}>

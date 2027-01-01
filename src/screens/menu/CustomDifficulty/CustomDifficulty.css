@@ -90,6 +90,14 @@
 .custom-difficulty__race > * {
   flex: none;
 }
+.custom-difficulty__victory {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.custom-difficulty__victory label,
 .custom-difficulty__race > .custom-difficulty__flag {
   display: flex;
   gap: 10px;
@@ -123,16 +131,8 @@
   font-size: 14px;
   padding: 3px;
 }
-.custom-difficulty__params input[type="number"] {
-  width: 100%;
-  text-align: center;
-  box-sizing: border-box;
-  background: #031412;
-  color: #e1efef;
-  border: 1px solid rgba(42, 143, 132, 0.8);
-  border-radius: 4px;
-  padding: 3px 6px;
-  font: inherit;
+.custom-difficulty__victory .number-input {
+  max-width: 90px;
 }
 .custom-difficulty__race .custom-difficulty__design-help {
   white-space: normal;

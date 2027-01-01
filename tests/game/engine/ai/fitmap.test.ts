@@ -10,12 +10,17 @@ describe("fitmap (0040a230 fit value)", () => {
   it("race 3 has a body with the native 6x6 fit 0.5211679", () => {
     expect(values(3, 6, 6).some((v) => Math.abs(v - 0.5211679) < 1e-6)).toBe(true);
   });
-  it("uses the Humans Corvette layout for the empty Urgans Corvette", () => {
+  it("packs five 6x6 items in the Urgans Corvette", () => {
     const urgans = raceBodies(8).find((body) => body?.typeNo === 4)!;
+    expect(fitValue(urgans, 6, 6)).toBeCloseTo(((5 + 0.9) * 36) / 335, 6);
+  });
+  it("uses the Humans Corvette layout for an empty Corvette", () => {
+    const urgans = raceBodies(8).find((body) => body?.typeNo === 4)!;
+    const empty = { ...urgans, cells: urgans.cells.map((layer) => "0".repeat(layer.length)) };
     const humans = raceBodies(6).find((body) => body?.typeNo === 4)!;
     // The revised Corvette still packs six 6x6 items, now in 315 free cells (previously 258).
     expect(fitValue(humans, 6, 6)).toBeCloseTo(((6 + 0.9) * 36) / 315, 6);
-    expect(fitValue(urgans, 6, 6)).toBe(fitValue(humans, 6, 6));
+    expect(fitValue(empty, 6, 6)).toBe(fitValue(humans, 6, 6));
   });
   it("an item that does not fit anywhere has fit 0, and bigger items never fit better than smaller ones in count terms", () => {
     const b = raceBodies(3)[0]!;

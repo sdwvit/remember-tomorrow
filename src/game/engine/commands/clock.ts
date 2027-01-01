@@ -1,3 +1,4 @@
+import { checkScoreVictory } from "../winConditions";
 import { recordTechnology } from "../technologyHistory";
 import { recordEmpires } from "../empireHistory";
 import { advanceGate } from "../tomorrowGate";
@@ -81,6 +82,7 @@ export function advance(ctx: EngineCtx, cmd: Advance): CommandResult {
     trackTreaties(ctx.galaxy, ctx.tick);
     aiMergers(ctx);
     if (ctx.aiGalaxy) {
+      checkScoreVictory(ctx);
       recordEmpires(ctx);
     }
     if (ctx.gameOver || stopsClock(ctx)) {

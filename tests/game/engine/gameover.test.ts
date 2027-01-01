@@ -18,13 +18,14 @@ import { EMPIRE_COUNT } from "../../../src/game/engine/races";
 import { validateWinConditions, type WinCondition } from "../../../src/game/engine/winConditions";
 import { readScriptText } from "../../../src/game/engine/ai/vm/scriptFile";
 
-const fresh = (winConditions?: WinCondition[]) => {
+const fresh = (winConditions?: WinCondition[], goals: { scoreTarget?: number; scoreDeadline?: number } = {}) => {
   installScriptData({ text: readScriptText() });
   const e = createEngine({
     scenario: new Uint8Array(
       readFileSync(resolve(__dirname, "../../../public/json/scenarios/TheKingOnAHill.scn.json")),
     ),
     seed: 5,
+    ...goals,
     ai: true,
     ...(winConditions ? { winConditions } : {}),
   });
@@ -77,7 +78,11 @@ describe("game over", () => {
     e.dispatch({ type: "advanceTick" });
     expect(e.gameOver!()).toBe("victory");
     expect(e.snapshot().gameOver).toBe("victory");
-    expect(e.snapshot().victorySummary).toMatchObject({ survivors: [], merged: [], elapsedTurns: e.snapshot().date.tick - e.snapshot().victorySummary!.startTurn });
+    expect(e.snapshot().victorySummary).toMatchObject({
+      survivors: [],
+      merged: [],
+      elapsedTurns: e.snapshot().date.tick - e.snapshot().victorySummary!.startTurn,
+    });
     expect(e.dispatch({ type: "advanceTick" }).ok).toBe(false);
   });
   it("conquest is enabled by default and can be listed; with no condition the game is not won (non-native option)", () => {
@@ -190,8 +195,9 @@ describe("Tomorrow Gate", () => {
     const invested = r.techs[TEMPORAL].points;
     expect(g.empireHistory![g.player].unlocks?.flatMap(([, ids]) => ids)).toContain(TEMPORAL);
     expect(invested).toBeGreaterThan(0);
-    expect(g.messages.events.filter((event) => event.text.includes("Temporal Engineering")).map((event) => event.text))
-      .toEqual([`${RACES[g.player].name} discovered Temporal Engineering.`]);
+    expect(
+      g.messages.events.filter((event) => event.text.includes("Temporal Engineering")).map((event) => event.text),
+    ).toEqual([`${RACES[g.player].name} discovered Temporal Engineering.`]);
     expect(e.dispatch({ type: "setTechShare", techId: TEMPORAL, share: 0 }).ok).toBe(true);
     runSteps(e);
     expect(r.techs[TEMPORAL].points).toBe(invested);
@@ -226,7 +232,9 @@ describe("Tomorrow Gate", () => {
     const loaded = restoreEngine(e.save());
     const restored = loaded.debugGalaxy!()!;
     expect(loaded.snapshot().raceScores).toEqual(e.snapshot().raceScores);
-    expect(loaded.snapshot().raceScores?.find(row => row.race === name)?.temporalPoints).toBe(restored.temporal![other].points);
+    expect(loaded.snapshot().raceScores?.find((row) => row.race === name)?.temporalPoints).toBe(
+      restored.temporal![other].points,
+    );
     runSteps(loaded);
     expect(alerts(restored)).toHaveLength(1);
     resetGate(restored, other, restored.stars[0], 0);
@@ -314,5 +322,76 @@ describe("Tomorrow Gate", () => {
     expect(score()).toBeGreaterThanOrEqual(65);
     resetGate(g, g.player, g.stars[0], 0);
     expect(score()).toBe(base);
+  });
+});
+
+describe("score victories", () => {
+  // Make one unit of production worth one point and isolate it from other categories.
+  function standings(g: Galaxy) {
+    g.scoreReference = { production: 250, attack: 0, research: 0, population: 0, colonies: 0 };
+    for (const p of g.planets) {
+      p.production = 0;
+    }
+    const player = g.planets.find((p) => p.owner === g.player)!;
+    const rival = g.planets.find((p) => p.owner !== g.player && g.races[p.owner]?.present)!;
+    return { player, rival };
+  }
+
+  it("requires positive whole points and a future deadline only for enabled rules", () => {
+    expect(() => fresh(["scoreTarget"], { scoreTarget: 0 })).toThrow(/positive/);
+    expect(() => fresh(["scoreTarget"], { scoreTarget: 2.5 })).toThrow(/positive/);
+    expect(() => fresh(["scoreDeadline"], { scoreDeadline: 0 })).toThrow(/deadline/);
+    const { e } = fresh(undefined, { scoreTarget: 1, scoreDeadline: 1 });
+    runSteps(e, 1);
+    expect(e.gameOver?.()).toBeNull();
+    expect(e.snapshot().scoreTarget).toBeUndefined();
+    expect(e.snapshot().scoreDeadline).toBeUndefined();
+  });
+
+  it.each([99, 100, 101])("checks %i points against a target of 100", (points) => {
+    const { e, g } = fresh(["scoreTarget"], { scoreTarget: 100 });
+    standings(g).player.production = points;
+    runSteps(e, 1);
+    expect(e.snapshot().victory).toEqual(points < 100 ? undefined : { winner: g.player, condition: "scoreTarget" });
+  });
+
+  it("waits on a tied crossing and awards the higher score", () => {
+    const { e, g } = fresh(["scoreTarget"], { scoreTarget: 100 });
+    const { player, rival } = standings(g);
+    player.production = rival.production = 110;
+    runSteps(e, 1);
+    expect(e.gameOver?.()).toBeNull();
+    rival.production = 120;
+    runSteps(e, 1);
+    expect(e.snapshot().victory).toEqual({ winner: rival.owner, condition: "scoreTarget" });
+  });
+
+  it("uses the final step's leader after restoring immediately before the deadline", () => {
+    const { e, g } = fresh(["scoreDeadline"], { scoreDeadline: 2 });
+    standings(g).rival.production = 110;
+    runSteps(e, 1);
+    expect(e.gameOver?.()).toBeNull();
+    const loaded = restoreEngine(e.save());
+    expect(loaded.snapshot().scoreDeadline?.tick).toBe(2);
+    standings(loaded.debugGalaxy!()!).player.production = 120;
+    runSteps(loaded, 1);
+    expect(loaded.snapshot().victory).toEqual({ winner: g.player, condition: "scoreDeadline" });
+  });
+
+  it("plays overtime until a unique leader emerges", () => {
+    const { e, g } = fresh(["scoreDeadline"], { scoreDeadline: 1 });
+    const { player } = standings(g);
+    runSteps(e, 1);
+    expect(e.gameOver?.()).toBeNull();
+    player.production = 50;
+    runSteps(e, 1);
+    expect(e.snapshot().victory).toEqual({ winner: g.player, condition: "scoreDeadline" });
+  });
+
+  it("preserves conquest on the scoring step", () => {
+    const { e, g } = fresh(["conquest", "scoreDeadline"], { scoreDeadline: 1 });
+    dropPresence(g, (i) => i === g.player);
+    runSteps(e, 1);
+    expect(e.snapshot().victory?.condition).toBe("conquest");
   });
 });

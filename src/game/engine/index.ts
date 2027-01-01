@@ -199,6 +199,12 @@ export function createEngine(init: EngineInit): Engine {
   }
   // game clock: header Time = tick, year offset, ... (see GameDate); the economy tick runs at ticks that are multiples of 10
   const t0 = header.time?.[0] ?? 0;
+  if (init.winConditions?.includes("scoreTarget") && (!Number.isSafeInteger(init.scoreTarget) || !(init.scoreTarget! > 0))) {
+    throw new Error("Expected a positive integer score target");
+  }
+  if (init.winConditions?.includes("scoreDeadline") && (!Number.isSafeInteger(init.scoreDeadline) || !(init.scoreDeadline! > t0))) {
+    throw new Error("Expected a score deadline after the scenario start");
+  }
   const y0 = header.time?.[1] ?? 0;
   const rng = new MsvcRng(init.seed);
   if (R) {
@@ -449,6 +455,8 @@ export function createEngine(init: EngineInit): Engine {
       extraPlanets: init.extraPlanets ?? [],
       ...(init.aiTuning ? { aiTuning: init.aiTuning } : {}),
       ...(init.aiDesigns ? { aiDesigns: init.aiDesigns } : {}),
+      ...(init.winConditions?.includes("scoreTarget") ? { scoreTarget: init.scoreTarget } : {}),
+      ...(init.winConditions?.includes("scoreDeadline") ? { scoreDeadline: init.scoreDeadline } : {}),
       winConditions: [...(init.winConditions ?? DEFAULT_WIN_CONDITIONS)],
     }),
   };
@@ -466,6 +474,8 @@ const initOf = (saved: SavedState): EngineInit => ({
   aiTuning: saved.aiTuning,
   aiDesigns: saved.aiDesigns,
   // Saves predating explicit defaults used conquest alone.
+  scoreTarget: saved.scoreTarget,
+  scoreDeadline: saved.scoreDeadline,
   winConditions: saved.winConditions ?? ["conquest"],
   extraPlanets: saved.extraPlanets,
 });

@@ -19,6 +19,8 @@ import { RACES } from "./races";
 import type { AiSkill } from "./types";
 
 export type AiSetupPreview = {
+  startDate: import("./types").GameDate;
+  suggestedTarget: number;
   params: typeof AI_TUNING_PARAMS;
   presentRaces: readonly string[];
   tuning: Record<string, AiTuningValues>; // every race with the default of the chosen difficulty
@@ -87,6 +89,7 @@ export const previewAiSetup = (
     aiSkill: opts.aiSkill ?? 1,
     playerRace: opts.playerRace,
   });
+  const { date: startDate, raceScores } = e.snapshot();
   e.dispatch({ type: "advanceStep" }); // the AI step installs the design context
   const g = e.debugGalaxy!()!;
   RACES.forEach((_, race) => {
@@ -130,6 +133,8 @@ export const previewAiSetup = (
       return rows;
     },
     presentRaces: RACES.filter((r) => g.races[r.slot].present).map((r) => r.name),
+    startDate,
+    suggestedTarget: Math.max(25, Math.ceil(3 * (raceScores?.[0]?.score?.total ?? 0) / 25) * 25),
     params: AI_TUNING_PARAMS,
     tuning: defaultAiTuning(opts.aiSkill ?? 1),
     designs: raceDesignRows(g),

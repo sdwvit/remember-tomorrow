@@ -305,6 +305,8 @@ const FORMATION_BUTTONS = [
 const RaceScores = () => {
   const t = useT();
   const rows = useGame((g) => g.raceScores) ?? [];
+  const target = useGame(g => g.scoreTarget);
+  const deadline = useGame(g => g.scoreDeadline);
   const showProgress = rows.some((row) => row.temporalPoints !== undefined);
   return (
     <table
@@ -314,6 +316,9 @@ const RaceScores = () => {
       onDoubleClick={(e) => e.stopPropagation()}
     >
       <thead>
+        {[target && t("Target score") + " " + target, deadline && t("Highest score on date") + " " + deadline].map(goal => goal && (
+          <tr key={goal}><th colSpan={showProgress ? 3 : 2}>{goal}</th></tr>
+        ))}
         <tr>
           <th>{t("Race")}</th>
           <th>{t("Score")}</th>

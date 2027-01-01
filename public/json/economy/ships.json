@@ -1,107 +1,107 @@
 {
  "table": [
-  "E00ES",
-  "E01ES",
-  "E02ES",
-  "E03ES",
-  "E04ES",
-  "E05ES",
-  "E06ES",
-  "E07ES",
-  "E08ES",
-  "E94ES",
-  "E98ES",
-  "E10ES",
-  "E11ES",
-  "E12ES",
-  "E13ES",
-  "E14ES",
-  "E15ES",
-  "E16ES",
-  "E17ES",
-  "E18ES",
-  "E94ES",
-  "E98ES",
-  "E00ES",
-  "E01ES",
-  "E02ES",
-  "E03ES",
-  "E04ES",
-  "E05ES",
-  "E06ES",
-  "E07ES",
-  "E08ES",
-  "E94ES",
-  "E98ES",
-  "E30ES",
-  "E31ES",
-  "E32ES",
-  "E33ES",
-  "E34ES",
-  "E35ES",
-  "E36ES",
-  "E37ES",
-  "E08ES",
-  "E94ES",
-  "E98ES",
-  "E00ES",
-  "E01ES",
-  "E02ES",
-  "E03ES",
-  "E04ES",
-  "E45ES",
-  "E46ES",
-  "E47ES",
-  "E48ES",
-  "E94ES",
-  "E98ES",
-  "E50ES",
-  "E51ES",
-  "E52ES",
-  "E53ES",
-  "E54ES",
-  "E55ES",
-  "E56ES",
-  "E57ES",
-  "E58ES",
-  "E94ES",
-  "E98ES",
-  "ESH1",
-  "ESH0",
-  "ESH2",
-  "ESH3",
-  "ESH4",
-  "ESH5",
-  "ESH6",
-  "ESH7",
-  "ESH8",
-  "E94ES",
-  "E98ES",
-  "E80ES",
-  "E81ES",
-  "E82ES",
-  "E83ES",
-  "E74ES",
-  "E75ES",
-  "E76ES",
-  "E77ES",
-  "E78ES",
-  "E94ES",
-  "E98ES",
-  "E00ES",
-  "E01ES",
-  "E02ES",
-  "E03ES",
-  "E04ES",
-  "E05ES",
-  "E06ES",
-  "E07ES",
-  "E08ES",
-  "E94ES",
-  "E98ES"
+  "Sharatars-Fighter",
+  "Sharatars-Interceptor",
+  "Sharatars-HeavyFighter",
+  "Sharatars-AssaultShuttle",
+  "Sharatars-Corvette",
+  "Sharatars-LightCruiser",
+  "Sharatars-HeavyCruiser",
+  "Sharatars-Battlecruiser",
+  "Sharatars-Dreadnought",
+  "Shared-CombatSatellite",
+  "Shared-OrbitalPlatform",
+  "Erians-Fighter",
+  "Erians-Interceptor",
+  "Erians-HeavyFighter",
+  "Erians-AssaultShuttle",
+  "Erians-Corvette",
+  "Erians-LightCruiser",
+  "Erians-HeavyCruiser",
+  "Erians-Battlecruiser",
+  "Erians-Dreadnought",
+  "Shared-CombatSatellite",
+  "Shared-OrbitalPlatform",
+  "Sharatars-Fighter",
+  "Sharatars-Interceptor",
+  "Sharatars-HeavyFighter",
+  "Sharatars-AssaultShuttle",
+  "Sharatars-Corvette",
+  "Sharatars-LightCruiser",
+  "Sharatars-HeavyCruiser",
+  "Sharatars-Battlecruiser",
+  "Sharatars-Dreadnought",
+  "Shared-CombatSatellite",
+  "Shared-OrbitalPlatform",
+  "Gavakens-Fighter",
+  "Gavakens-Interceptor",
+  "Gavakens-HeavyFighter",
+  "Gavakens-AssaultShuttle",
+  "Gavakens-Corvette",
+  "Gavakens-LightCruiser",
+  "Gavakens-HeavyCruiser",
+  "Gavakens-Battlecruiser",
+  "Sharatars-Dreadnought",
+  "Shared-CombatSatellite",
+  "Shared-OrbitalPlatform",
+  "Sharatars-Fighter",
+  "Sharatars-Interceptor",
+  "Sharatars-HeavyFighter",
+  "Sharatars-AssaultShuttle",
+  "Sharatars-Corvette",
+  "Loganes-LightCruiser",
+  "Loganes-HeavyCruiser",
+  "Loganes-Battlecruiser",
+  "Loganes-Dreadnought",
+  "Shared-CombatSatellite",
+  "Shared-OrbitalPlatform",
+  "Magellanians-Fighter",
+  "Magellanians-Interceptor",
+  "Magellanians-HeavyFighter",
+  "Magellanians-AssaultShuttle",
+  "Magellanians-Corvette",
+  "Magellanians-LightCruiser",
+  "Magellanians-HeavyCruiser",
+  "Magellanians-Battlecruiser",
+  "Magellanians-Dreadnought",
+  "Shared-CombatSatellite",
+  "Shared-OrbitalPlatform",
+  "Humans-Fighter",
+  "Humans-Interceptor",
+  "Humans-HeavyFighter",
+  "Humans-AssaultShuttle",
+  "Humans-Corvette",
+  "Humans-LightCruiser",
+  "Humans-HeavyCruiser",
+  "Humans-Battlecruiser",
+  "Humans-Dreadnought",
+  "Shared-CombatSatellite",
+  "Shared-OrbitalPlatform",
+  "Vagalars-Fighter",
+  "Vagalars-Interceptor",
+  "Vagalars-HeavyFighter",
+  "Vagalars-AssaultShuttle",
+  "Vagalars-Corvette",
+  "Vagalars-LightCruiser",
+  "Vagalars-HeavyCruiser",
+  "Vagalars-Battlecruiser",
+  "Vagalars-Dreadnought",
+  "Shared-CombatSatellite",
+  "Shared-OrbitalPlatform",
+  "Sharatars-Fighter",
+  "Sharatars-Interceptor",
+  "Sharatars-HeavyFighter",
+  "Sharatars-AssaultShuttle",
+  "Sharatars-Corvette",
+  "Sharatars-LightCruiser",
+  "Sharatars-HeavyCruiser",
+  "Sharatars-Battlecruiser",
+  "Sharatars-Dreadnought",
+  "Shared-CombatSatellite",
+  "Shared-OrbitalPlatform"
  ],
  "sets": {
-  "E00ES": {
+  "Sharatars-Fighter": {
    "w": 218,
    "h": 114,
    "frames": 64,
@@ -110,7 +110,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E01ES": {
+  "Sharatars-Interceptor": {
    "w": 217,
    "h": 115,
    "frames": 64,
@@ -119,7 +119,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E02ES": {
+  "Sharatars-HeavyFighter": {
    "w": 220,
    "h": 119,
    "frames": 64,
@@ -128,7 +128,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E03ES": {
+  "Sharatars-AssaultShuttle": {
    "w": 219,
    "h": 119,
    "frames": 64,
@@ -137,7 +137,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E04ES": {
+  "Sharatars-Corvette": {
    "w": 224,
    "h": 133,
    "frames": 64,
@@ -146,7 +146,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E05ES": {
+  "Sharatars-LightCruiser": {
    "w": 220,
    "h": 131,
    "frames": 64,
@@ -155,7 +155,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E06ES": {
+  "Sharatars-HeavyCruiser": {
    "w": 219,
    "h": 119,
    "frames": 64,
@@ -164,7 +164,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E07ES": {
+  "Sharatars-Battlecruiser": {
    "w": 220,
    "h": 126,
    "frames": 64,
@@ -173,7 +173,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E08ES": {
+  "Sharatars-Dreadnought": {
    "w": 219,
    "h": 116,
    "frames": 64,
@@ -182,7 +182,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E94ES": {
+  "Shared-CombatSatellite": {
    "w": 221,
    "h": 126,
    "frames": 64,
@@ -191,7 +191,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E98ES": {
+  "Shared-OrbitalPlatform": {
    "w": 213,
    "h": 128,
    "frames": 64,
@@ -200,7 +200,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E10ES": {
+  "Erians-Fighter": {
    "w": 200,
    "h": 125,
    "frames": 64,
@@ -209,7 +209,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E11ES": {
+  "Erians-Interceptor": {
    "w": 210,
    "h": 121,
    "frames": 64,
@@ -218,7 +218,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E12ES": {
+  "Erians-HeavyFighter": {
    "w": 200,
    "h": 122,
    "frames": 64,
@@ -227,7 +227,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E13ES": {
+  "Erians-AssaultShuttle": {
    "w": 185,
    "h": 136,
    "frames": 64,
@@ -236,7 +236,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E14ES": {
+  "Erians-Corvette": {
    "w": 224,
    "h": 146,
    "frames": 64,
@@ -245,7 +245,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E15ES": {
+  "Erians-LightCruiser": {
    "w": 223,
    "h": 137,
    "frames": 64,
@@ -254,7 +254,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E16ES": {
+  "Erians-HeavyCruiser": {
    "w": 217,
    "h": 131,
    "frames": 64,
@@ -263,7 +263,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E17ES": {
+  "Erians-Battlecruiser": {
    "w": 220,
    "h": 129,
    "frames": 64,
@@ -272,7 +272,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E18ES": {
+  "Erians-Dreadnought": {
    "w": 223,
    "h": 139,
    "frames": 64,
@@ -281,7 +281,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E30ES": {
+  "Gavakens-Fighter": {
    "w": 214,
    "h": 128,
    "frames": 64,
@@ -290,7 +290,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E31ES": {
+  "Gavakens-Interceptor": {
    "w": 221,
    "h": 123,
    "frames": 64,
@@ -299,7 +299,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E32ES": {
+  "Gavakens-HeavyFighter": {
    "w": 222,
    "h": 118,
    "frames": 64,
@@ -308,7 +308,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E33ES": {
+  "Gavakens-AssaultShuttle": {
    "w": 202,
    "h": 110,
    "frames": 64,
@@ -317,7 +317,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E34ES": {
+  "Gavakens-Corvette": {
    "w": 224,
    "h": 127,
    "frames": 64,
@@ -326,7 +326,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E35ES": {
+  "Gavakens-LightCruiser": {
    "w": 224,
    "h": 127,
    "frames": 64,
@@ -335,7 +335,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E36ES": {
+  "Gavakens-HeavyCruiser": {
    "w": 221,
    "h": 118,
    "frames": 64,
@@ -344,7 +344,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E37ES": {
+  "Gavakens-Battlecruiser": {
    "w": 224,
    "h": 132,
    "frames": 64,
@@ -353,7 +353,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E50ES": {
+  "Magellanians-Fighter": {
    "w": 215,
    "h": 118,
    "frames": 64,
@@ -362,7 +362,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E51ES": {
+  "Magellanians-Interceptor": {
    "w": 209,
    "h": 106,
    "frames": 64,
@@ -371,7 +371,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E52ES": {
+  "Magellanians-HeavyFighter": {
    "w": 214,
    "h": 125,
    "frames": 64,
@@ -380,7 +380,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E53ES": {
+  "Magellanians-AssaultShuttle": {
    "w": 219,
    "h": 117,
    "frames": 64,
@@ -389,7 +389,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E54ES": {
+  "Magellanians-Corvette": {
    "w": 219,
    "h": 121,
    "frames": 64,
@@ -398,7 +398,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E55ES": {
+  "Magellanians-LightCruiser": {
    "w": 221,
    "h": 133,
    "frames": 64,
@@ -407,7 +407,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E56ES": {
+  "Magellanians-HeavyCruiser": {
    "w": 217,
    "h": 127,
    "frames": 64,
@@ -416,7 +416,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E57ES": {
+  "Magellanians-Battlecruiser": {
    "w": 218,
    "h": 125,
    "frames": 64,
@@ -425,7 +425,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E58ES": {
+  "Magellanians-Dreadnought": {
    "w": 224,
    "h": 116,
    "frames": 64,
@@ -434,7 +434,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "ESH1": {
+  "Humans-Fighter": {
    "w": 222,
    "h": 149,
    "frames": 64,
@@ -443,7 +443,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "ESH0": {
+  "Humans-Interceptor": {
    "w": 222,
    "h": 140,
    "frames": 64,
@@ -452,7 +452,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "ESH2": {
+  "Humans-HeavyFighter": {
    "w": 222,
    "h": 152,
    "frames": 64,
@@ -461,7 +461,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "ESH3": {
+  "Humans-AssaultShuttle": {
    "w": 225,
    "h": 128,
    "frames": 64,
@@ -470,7 +470,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "ESH4": {
+  "Humans-Corvette": {
    "w": 221,
    "h": 126,
    "frames": 64,
@@ -479,7 +479,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "ESH5": {
+  "Humans-LightCruiser": {
    "w": 223,
    "h": 123,
    "frames": 64,
@@ -488,7 +488,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "ESH6": {
+  "Humans-HeavyCruiser": {
    "w": 224,
    "h": 130,
    "frames": 64,
@@ -497,7 +497,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "ESH7": {
+  "Humans-Battlecruiser": {
    "w": 220,
    "h": 117,
    "frames": 64,
@@ -506,7 +506,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "ESH8": {
+  "Humans-Dreadnought": {
    "w": 225,
    "h": 120,
    "frames": 64,
@@ -515,7 +515,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E80ES": {
+  "Vagalars-Fighter": {
    "w": 208,
    "h": 127,
    "frames": 64,
@@ -524,7 +524,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E81ES": {
+  "Vagalars-Interceptor": {
    "w": 200,
    "h": 121,
    "frames": 64,
@@ -533,7 +533,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E82ES": {
+  "Vagalars-HeavyFighter": {
    "w": 208,
    "h": 115,
    "frames": 64,
@@ -542,7 +542,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E83ES": {
+  "Vagalars-AssaultShuttle": {
    "w": 208,
    "h": 119,
    "frames": 64,
@@ -551,7 +551,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E74ES": {
+  "Vagalars-Corvette": {
    "w": 200,
    "h": 129,
    "frames": 64,
@@ -560,7 +560,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E75ES": {
+  "Vagalars-LightCruiser": {
    "w": 222,
    "h": 124,
    "frames": 64,
@@ -569,7 +569,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E76ES": {
+  "Vagalars-HeavyCruiser": {
    "w": 223,
    "h": 118,
    "frames": 64,
@@ -578,7 +578,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E77ES": {
+  "Vagalars-Battlecruiser": {
    "w": 220,
    "h": 131,
    "frames": 64,
@@ -587,7 +587,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E78ES": {
+  "Vagalars-Dreadnought": {
    "w": 212,
    "h": 124,
    "frames": 64,
@@ -596,7 +596,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E46ES": {
+  "Loganes-HeavyCruiser": {
    "w": 219,
    "h": 130,
    "frames": 64,
@@ -605,7 +605,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E47ES": {
+  "Loganes-Battlecruiser": {
    "w": 219,
    "h": 122,
    "frames": 64,
@@ -614,7 +614,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E48ES": {
+  "Loganes-Dreadnought": {
    "w": 219,
    "h": 124,
    "frames": 64,
@@ -623,7 +623,7 @@
    "srcW": 225,
    "srcH": 168
   },
-  "E45ES": {
+  "Loganes-LightCruiser": {
    "w": 219,
    "h": 130,
    "frames": 64,
