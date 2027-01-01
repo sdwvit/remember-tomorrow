@@ -17,13 +17,13 @@ import { assetUrl } from "../../../resources/assetUrl";
 // The picture is a static file (public/ui/menu/gameover/<BACKDROP>.jpg); the story (native WIN.RUS / LOSE.RUS, decrypted by tools/assets/web_gameover.py) is "outcome.<outcome>" of json/lang/{en,uk}.json, paragraphs split by blank lines.
 const BACKDROP = { victory: "COL4NEW", failure: "PERNEW" } as const;
 
-function EmpireSummary({ summary }: { summary: VictorySummary }) {
+function EmpireSummary({ summary, technology }: { summary: VictorySummary; technology: boolean }) {
   const t = useT();
   const lang = useGame((g) => g.settings.language);
   const number = new Intl.NumberFormat(lang);
   const name = (race: number) => t(RACES[race].name);
   const [tab, setTab] = useState("Population");
-  const story = useGame((g) => g.victory?.condition !== "technology") && keyText("outcome.victory", lang);
+  const story = !technology && keyText("outcome.victory", lang);
   const percent = summary.totalTechnologies ? Math.floor((100 * summary.technologies) / summary.totalTechnologies) : 0;
   const stats = [
     ["Years elapsed", (summary.elapsedTurns / 120).toLocaleString(lang, { maximumFractionDigits: 1 })],
@@ -98,9 +98,10 @@ function EmpireSummary({ summary }: { summary: VictorySummary }) {
 }
 
 export const GameOver = () => {
-  const summary = useGame((g) => g.victorySummary);
-  const victory = useGame((g) => g.victory);
-  const outcome = useGame((g) => g.gameOver);
+  const shared = useGame((g) => g.sharedWin);
+  const summary = useGame((g) => g.sharedWin?.summary ?? g.victorySummary);
+  const victory = useGame((g) => (g.sharedWin ? g.sharedWin.victory : g.victory));
+  const outcome = useGame((g) => (g.sharedWin ? "victory" : g.gameOver));
   const t = useT();
   const lang = useGame((g) => g.settings.language);
   useEffect(() => {
@@ -117,7 +118,7 @@ export const GameOver = () => {
     <div
       className={`gameover gameover--${outcome}`}
       role="dialog"
-      onClick={game.terminateGame}
+      onClick={shared ? () => useGame.setState({ sharedWin: undefined }) : game.terminateGame}
       style={{ backgroundImage: `url("${assetUrl(`/ui/menu/gameover/${BACKDROP[outcome]}.jpg`)}")` }}
     >
       <div className="gameover__text panel-frame">
@@ -131,11 +132,15 @@ export const GameOver = () => {
             </Text>
           )}
         </header>
-        {outcome === "victory" && summary && <EmpireSummary summary={summary} />}
+        {outcome === "victory" && summary && (
+          <EmpireSummary summary={summary} technology={victory?.condition === "technology"} />
+        )}
         {(!summary || outcome === "failure") && victory?.condition !== "technology" && (
           <Text size={16}>{keyText(`outcome.${outcome}`, lang)}</Text>
         )}
-        <Text className="gameover__continue" size={14}>{t("Click to continue")}</Text>
+        <Text className="gameover__continue" size={14}>
+          {t("Click to continue")}
+        </Text>
       </div>
     </div>
   );

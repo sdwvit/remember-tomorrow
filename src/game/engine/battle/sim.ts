@@ -530,7 +530,7 @@ export const createSim = (ships: SimShip[], rng: BattleRng, scale: number): Sim 
         turnInPlace(s, target.ship.pos);
       }
       s.ship.action = target ? "attacking" : "idle";
-    } else if (order?.kind === "wait" || s.ship.autonomy === "on-command") {
+    } else if (order?.kind === "wait" || (s.ship.autonomy === "on-command" && s.order?.kind !== "attack")) {
       s.ship.action = "idle";
     } else if (target && guns.longest > 0) {
       engage(s, target, guns);

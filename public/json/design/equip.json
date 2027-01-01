@@ -5433,5 +5433,39 @@
     "flags": ["DESCENT"],
     "stats": {},
     "shadowPx": [90, 90]
+  },
+  {
+    "kind": "SPECIAL",
+    "name": "Satellite bay",
+    "power": -2000,
+    "weight": 90000,
+    "forClass": 2,
+    "movie": "COLN",
+    "picture": "COLONY",
+    "shadow": "COLONYA",
+    "listPicture": "LPCOLN",
+    "tech": "SCSATBAY",
+    "cells": "Standart",
+    "resReq": [5, 50, 500, 50, 50, 500],
+    "flags": ["SATELLITE_BAY"],
+    "stats": {},
+    "shadowPx": [90, 90]
+  },
+  {
+    "kind": "SPECIAL",
+    "name": "Satellite bay",
+    "power": -14000,
+    "weight": 90000,
+    "forClass": 3,
+    "movie": "COLN",
+    "picture": "COLONY",
+    "shadow": "COLONYA",
+    "listPicture": "LPCOLN",
+    "tech": "SCSATBAY",
+    "cells": "Standart",
+    "resReq": [5, 50, 500, 50, 50, 500],
+    "flags": ["SATELLITE_BAY"],
+    "stats": {},
+    "shadowPx": [90, 90]
   }
 ]

@@ -6,7 +6,14 @@ import { createFleet } from "../../../../src/game/engine/ai/fleetops";
 import { buildGalaxy } from "../../../../src/game/engine/ai/galaxy";
 import { MESSAGE_KIND } from "../../../../src/game/engine/ai/messages";
 import type { Fleet, Galaxy, ShipDesign, ShipGroup } from "../../../../src/game/engine/ai/model";
-import { addGroupUpkeep, disbandUnpaidFleets } from "../../../../src/game/engine/economy/fleetUpkeep";
+import { makeShipDesign, makeShipGroup } from "../../../helpers/ships";
+import {
+  addFleetUpkeep,
+  addGroupUpkeep,
+  disbandUnpaidFleets,
+  fleetMonthlyUpkeep,
+  localFleetUpkeep,
+} from "../../../../src/game/engine/economy/fleetUpkeep";
 
 const design = (
   shipClass: number,
@@ -63,6 +70,37 @@ const world = (): {
 };
 
 describe("fleet upkeep (00425730 / 004251c0 / 004254c0)", () => {
+  it("charges the same upkeep for stacked and separate ships, including damaged carried fighters", () => {
+    const { g, fleet } = world();
+    const carrier = makeShipDesign({ shipClass: 3, sizeIndex: 10, shieldReload: 1 });
+    const fighter = makeShipDesign({ shipClass: 1, shieldReload: 1 });
+    const f = fleet(
+      [
+        makeShipGroup(carrier, {
+          owner: 0,
+          count: 20,
+          children: [makeShipGroup(fighter, { count: 21 })],
+        }),
+      ],
+      0,
+    );
+    const rows = new Float64Array(81);
+    addFleetUpkeep(rows, [f]);
+    const demand = Array.from(rows.slice(0, 6));
+    expect(demand[0]).toBeCloseTo(12 + 3 * 0.03);
+    expect(demand[5]).toBe(2 * 200 + 3 * 2);
+    expect(fleetMonthlyUpkeep(f)).toEqual(demand);
+    expect(localFleetUpkeep(g, 0)).toEqual(demand);
+    f.groups = [
+      makeShipGroup(carrier),
+      makeShipGroup(carrier),
+      makeShipGroup(fighter),
+      makeShipGroup(fighter),
+      makeShipGroup(fighter, { count: 1 }),
+    ];
+    fleetMonthlyUpkeep(f).forEach((amount, k) => expect(amount).toBeCloseTo(demand[k]));
+  });
+
   it("adds the small and big hull tables, with the shield and the child groups", () => {
     const rows = new Float64Array(81);
     addGroupUpkeep(
@@ -96,7 +134,7 @@ describe("fleet upkeep (00425730 / 004251c0 / 004254c0)", () => {
       produced: new Float64Array(81),
     };
     disbandUnpaidFleets(env, rows, counts);
-    // one ship of the first group goes for the 0.01 payback; the demand 0.5 is not paid by it yet, so the loop goes on to the second group
+    // the first group loses one hit point for the 0.01 payback; the demand 0.5 is not paid by it yet, so the loop goes on to the second group
     expect(first.count).toBe(1);
     expect(f.groups).toContain(first);
     const kinds = g.messages.kind.slice(before, g.messages.count);

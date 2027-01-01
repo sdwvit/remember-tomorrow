@@ -2,7 +2,7 @@
 // handled by 004a7580, and the star click that follows a route item is handled by 004a79f0 (route search 004aa200).
 import { findRoute as findRouteFor } from "./reach";
 import { partnersCover } from "./starlists";
-import { createFleet, moveToTransit, setFleetRoute } from "./fleetops";
+import { createFleet, removeFleet, moveToTransit, setFleetRoute } from "./fleetops";
 import {
   applyPartnerRange,
   colonyLoadingProblem,
@@ -16,7 +16,7 @@ import { enterOrbit } from "./orbit";
 import type { AiCtx } from "./aictx";
 import { clearFleetOrders, trimRoute } from "./ordercancel";
 import { NO_EMPIRE, type Empire, type Fleet, type Galaxy, type ShipGroup, type Star } from "./model";
-import { GroupState as S, hangarDivisor } from "./model";
+import { isSatellite, isHangarCraft, GroupState as S, hangarDivisor } from "./model";
 
 /** The entries of the fleet menu, in the order the native builder lists them (004a51e0). "Fleet formation" (004ddafc) is not an order and is left to the UI. */
 export type FleetMenuItem =
@@ -34,6 +34,8 @@ export type FleetMenuItem =
   | "autoTroops" // not native: playertroops.ts
   | "boardColonists" // 004ddac8
   | "boardTroops" // 004ddae4
+  | "pickUpSatellites"
+  | "deploySatellites"
   | "breakDownFleet";
 
 /** Hull size indices 0–3 are fighters and shuttles; Corvette starts at 4. */
@@ -72,6 +74,49 @@ export function boardingProblem(g: Galaxy, fleet: Fleet): string | null {
     return "No empty colony modules.";
   }
   return colonyLoadingProblem(g, fleet.star, fleet.owner);
+}
+
+const freeBays = (ship: ShipGroup) => (ship.design.satelliteBays ?? 0) - ship.children.filter(isSatellite).length;
+
+function* satellitesAt(star: Star, owner: Empire) {
+  for (const source of [...star.fleets]) {
+    if (source.owner !== owner || source.route.length || star.transit.includes(source)) {
+      continue;
+    }
+    for (const ship of [...source.groups]) {
+      if (isSatellite(ship) && (ship.owner ?? source.owner) === owner) {
+        yield { source, ship };
+      }
+    }
+  }
+}
+
+export function pickUpSatellites(g: Galaxy, fleet: Fleet) {
+  const available = satellitesAt(fleet.star!, fleet.owner);
+  for (const carrier of [...fleet.groups]) {
+    for (let slots = freeBays(carrier); slots > 0; slots--) {
+      const next = available.next();
+      if (next.done) {
+        return;
+      }
+      const { source, ship } = next.value;
+      source.groups.splice(source.groups.indexOf(ship), 1);
+      carrier.children.push(ship);
+      source.owners = new Set(source.groups.map((group) => group.owner ?? source.owner));
+      if (!source.groups.length) {
+        removeFleet(g, source);
+        g.fleets.splice(g.fleets.indexOf(source), 1);
+      }
+    }
+  }
+}
+
+export function deploySatellites(g: Galaxy, fleet: Fleet) {
+  const satellites = fleet.groups.flatMap((ship) => ship.children.filter(isSatellite));
+  for (const ship of fleet.groups) {
+    ship.children = ship.children.filter(isHangarCraft);
+  }
+  createFleet(g, satellites, fleet.star!);
 }
 
 /** 004a51e0: what the menu of a fleet offers. A fleet with a route only offers to abort it (and the auto colonization); the order of the items is the native order. */
@@ -125,6 +170,14 @@ export function fleetMenuItems(g: Galaxy, fleet: Fleet): FleetMenuItem[] {
   }
   if (troopsAboard(fleet) < troopCapacity(fleet) && hasAcademyAt(g, star, fleet.owner)) {
     items.push("boardTroops");
+  }
+  if (!star.transit.includes(fleet) && fleet.groups.some((ship) => ship.design.satelliteBays)) {
+    if (fleet.groups.some((ship) => freeBays(ship) > 0) && !satellitesAt(star, fleet.owner).next().done) {
+      items.push("pickUpSatellites");
+    }
+    if (fleet.groups.some((ship) => ship.children.some(isSatellite))) {
+      items.push("deploySatellites");
+    }
   }
   if (fleet.groups.length > 1 && !star.transit.includes(fleet) && fleet.groups.some(canSeparateShip)) {
     items.push("breakDownFleet");

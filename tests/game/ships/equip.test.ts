@@ -9,15 +9,15 @@ const file = (p: string) => readFileSync(resolve(__dirname, "../../../", p));
 const all = JSON.parse(file("public/json/design/equip.json").toString("utf8")) as Equip[];
 
 describe("equip.json (from equip.all)", () => {
-  it("parses 235 items: 108 weapons, 25 engines, 24 generators, 20 shields, 33 armours, 25 specials", () => {
-    expect(all).toHaveLength(235);
+  it("parses 237 items: 108 weapons, 25 engines, 24 generators, 20 shields, 33 armours, 27 specials", () => {
+    expect(all).toHaveLength(237);
     expect(Object.fromEntries(EQUIP_KINDS.map((k) => [k, byKind(all, k).length]))).toEqual({
       WEAPON: 108,
       ENGINE: 25,
       GENERATOR: 24,
       SHIELD: 20,
       ARMOUR: 33,
-      SPECIAL: 25,
+      SPECIAL: 27,
     });
   });
   it("resolves module pictures, list icons and tech previews", () => {

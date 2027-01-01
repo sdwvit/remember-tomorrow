@@ -16,12 +16,14 @@ import {
   cancelAutoTroops,
   boardColonists,
   boardTroops,
+  pickUpSatellites,
+  deploySatellites,
   breakDownFleet,
   unsafeStar,
 } from "../ai/playerorders";
 import { atWarWith, hostileTo } from "../ai/playercolony";
 import { createFleet, releaseGroupRefs, removeFleet } from "../ai/fleetops";
-import { hangarDivisor, type Fleet, type ShipGroup } from "../ai/model";
+import { isSatellite, isHangarCraft, hangarDivisor, type Fleet, type ShipGroup } from "../ai/model";
 import { accepted, fail } from "./result";
 
 /** An order for one of the player's fleets at a star; it must be one the fleet menu offers. */
@@ -74,6 +76,10 @@ export function fleetOrder(ctx: EngineCtx, cmd: Extract<Command, { type: "fleetO
     startAutoTroops(fleet);
   } else if (cmd.order === "cancelAutoTroops") {
     cancelAutoTroops(fleet);
+  } else if (cmd.order === "pickUpSatellites") {
+    pickUpSatellites(g, fleet);
+  } else if (cmd.order === "deploySatellites") {
+    deploySatellites(g, fleet);
   } else if (cmd.order === "breakDownFleet") {
     breakDownFleet(g, fleet);
   } else if (!(cmd.order === "boardColonists" ? boardColonists(g, fleet) : boardTroops(g, fleet))) {
@@ -108,7 +114,7 @@ function unload(carriers: Iterable<ShipGroup>, picked?: Set<ShipGroup>) {
   const moved: ShipGroup[] = [];
   for (const ship of carriers) {
     ship.children = ship.children.filter((child) => {
-      if (picked && !picked.has(child)) {
+      if (isSatellite(child) || (picked && !picked.has(child))) {
         return true;
       }
       ship.loaded += hangarDivisor(child.design);
@@ -181,7 +187,7 @@ export function loadHangars(
   if (cmd.type === "emptyHangars") {
     const selected = cmd.carriers.flatMap((row) =>
       carriersOf(fleet, row)
-        .filter((ship) => ship.children.length > 0)
+        .filter((ship) => ship.children.some(isHangarCraft))
         .slice(0, Math.max(0, row.count)),
     );
     const moved = unload(selected);

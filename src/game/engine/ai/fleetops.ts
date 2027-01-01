@@ -81,7 +81,7 @@ export function removeFleet(g: Galaxy, fleet: Fleet): void {
   }
   purgeFleetMessages(g, fleet); // 00490e50
   for (const s of fleet.groups) {
-    s.design.refs = s.design.refs! - 1;
+    releaseGroupRefs(s);
   } // 004aa960
   fleet.groups = [];
   const star = fleet.star!;

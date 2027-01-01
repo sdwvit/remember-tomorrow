@@ -16,6 +16,10 @@ export function resetGate(g: Galaxy, empire: number, star: Star, slot: number) {
   if (!field.points) {
     return;
   }
+  // Older saves with accumulated points already announced the discovery.
+  if (empire !== g.player) {
+    field.discoveryAnnounced = true;
+  }
   field.points = 0;
   delete g.attackScores;
   for (const ai of g.ai) {
@@ -88,7 +92,8 @@ export function advanceGate(ctx: EngineCtx, previous: number) {
       for (const ai of g.ai) {
         ai.due = true;
       }
-      if (!player) {
+      if (!player && !field.discoveryAnnounced) {
+        field.discoveryAnnounced = true;
         logMessage(
           g,
           MESSAGE_KIND.research,

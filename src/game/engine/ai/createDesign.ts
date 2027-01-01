@@ -12,6 +12,7 @@ import {
   SPECIAL_FUEL,
   SPECIAL_HANGAR,
   SPECIAL_COLONY,
+  SPECIAL_SATELLITE_BAY,
   SPECIAL_DESCENT,
   SPECIAL_SCANNER,
   WEAPON_ROCKET,
@@ -112,6 +113,7 @@ export type DesignRecord = {
   shieldReload: number; // +0x54
   shieldPass: number; // +0x58 float
   f5c: number; // +0x5c
+  satelliteBays: number;
   hangarLimit: number; // +0x60
   weight: number; // +0x68 double
   slotCount: number; // +0x7c
@@ -799,6 +801,7 @@ type ItemTotals = {
   costs: number[];
   weight: number;
   enginePower: number;
+  satelliteBays: number;
   hangarLimit: number;
   colony: number;
   descent: number;
@@ -825,6 +828,7 @@ const sumItems = (
   const costs = [0, 0, 0, 0, 0, 0];
   let weight = body.baseWeight; // +0x68 from body +0x148
   let enginePower = 0,
+    satelliteBays = 0,
     hangarLimit = 0; // local_68, +0x60
   let colony = 0,
     descent = 0,
@@ -905,6 +909,8 @@ const sumItems = (
           hangarLimit = trunc(hangarLimit + (it.value as number));
         } else if (it.kind === SPECIAL_DESCENT) {
           descent++;
+        } else if (it.kind === SPECIAL_SATELLITE_BAY) {
+          satelliteBays++;
         } else if (it.kind === SPECIAL_COLONY) {
           colony++;
         } else if (it.kind === SPECIAL_SCANNER) {
@@ -918,6 +924,7 @@ const sumItems = (
     weight,
     enginePower,
     hangarLimit,
+    satelliteBays,
     colony,
     descent,
     scanner,
@@ -964,6 +971,7 @@ export const buildRecord = (env: Pick<CreateEnv, "mode">, a: BuildArgs): DesignR
     body,
     range: cls < 2 || large ? 0 : a.range,
     f30: 0,
+    satelliteBays: t.satelliteBays,
     colonyModules: colony,
     descentModules: descent,
     scannerRange: scanner,

@@ -23,6 +23,8 @@ export const SPECIAL_SCANNER = 1;
 export const SPECIAL_FUEL = 2;
 export const SPECIAL_COLONY = 3;
 export const SPECIAL_DESCENT = 4;
+export const SPECIAL_SATELLITE_BAY = 5;
+export const equipmentResearch = (tech: string) => tech === "SCSATBAY" ? "SCCOLONY" : tech;
 
 export interface EquipItem {
   /** +0x80 */
@@ -119,6 +121,7 @@ const SPECIAL_KINDS: Record<string, number> = {
   SCANNER: SPECIAL_SCANNER,
   FUEL: SPECIAL_FUEL,
   COLONY: SPECIAL_COLONY,
+  SATELLITE_BAY: SPECIAL_SATELLITE_BAY,
   DESCENT: SPECIAL_DESCENT,
 };
 

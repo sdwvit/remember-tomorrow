@@ -5,9 +5,9 @@ import { ftol, PER_EMPIRE, PER_LI, type EconPlanet, type TickOutTables } from ".
 /** The economy tick runs once a month (game ticks that are multiples of 10, 12 months a year). */
 export const MONTHS_PER_YEAR = 12;
 /** Population stops growing at this size whatever the housing (00425730: `20000 > pop`). */
-const POPULATION_HARD_CAP = 20000;
+export const POPULATION_HARD_CAP = 20000;
 /** The growth cap of a planet is never below this (00425730: `sum5 < 2000 -> 2000`). */
-const POPULATION_CAP_MIN = 2000;
+export const POPULATION_CAP_MIN = 2000;
 
 export type PlanetStats = {
   /** +0x50: the free workers (population added by growth and spent by worker-hungry kind-6 costs); the native screen prints it as an integer. */

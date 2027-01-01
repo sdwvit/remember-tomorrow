@@ -144,3 +144,22 @@ it.each([9, 10])("stationary hull %i needs no engine and rejects propulsion equi
   const armour = catalogue.find((e) => e.class === 4)!;
   expect(designStats(body.id, [[{ ...armour, x: 0, y: 0 }]])!.problems).not.toContain("no-engine");
 });
+
+it("fits colony-shaped satellite bays only on large mobile hulls and counts each separately", () => {
+  for (const body of BODY_TABLE) {
+    if (!body) {
+      continue;
+    }
+    const catalogue = placeableItems(body.id);
+    const bay = catalogue.find((item) => item.tech === "SCSATBAY");
+    if (body.typeNo < 4 || body.typeNo >= 9) {
+      expect(bay).toBeUndefined();
+      continue;
+    }
+    const colony = catalogue.find((item) => item.tech === "SCCOLONY")!;
+    expect(bay?.cellsWH).toEqual(colony.cellsWH);
+    const generator = catalogue.find((item) => item.powerCons >= -2 * bay!.powerCons)!;
+    const items = [bay!, bay!, generator].map((item, x) => ({ tech: item.tech, forClass: item.forClass, x, y: 0 }));
+    expect(designStats(body.id, [items])).toMatchObject({ satelliteBays: 2, colonyModules: 0, hangarLimit: 0 });
+  }
+});

@@ -1,6 +1,6 @@
 // Strength cluster of the native AI (c15_ai_invasion): 00499070, 004990d0, 004991c0, 00499520.
 // The native code keeps every result in float32 (x87 temporaries stored to float), so each store is Math.fround'ed.
-import type { Empire, Fleet, ShipDesign, ShipGroup, Star } from "./model";
+import { isSatellite, type Empire, type Fleet, type ShipDesign, type ShipGroup, type Star } from "./model";
 
 /** Attack / defence pair (the two float out-parameters of the native functions). */
 export type Strength = { attack: number; defence: number };
@@ -49,6 +49,9 @@ export function groupStrength(group: ShipGroup): Strength {
   let attack = own.attack;
   let defence = own.defence;
   for (const child of group.children) {
+    if (isSatellite(child)) {
+      continue;
+    }
     const t = groupTerm(child, true);
     attack = f(t.attack + attack);
     defence = f(t.defence + defence);
@@ -61,6 +64,9 @@ export function groupStrength(group: ShipGroup): Strength {
 export function groupAttack(group: ShipGroup): number {
   let attack = f(f(group.count * shipAttack(group.design)) / group.design.health);
   for (const child of group.children) {
+    if (isSatellite(child)) {
+      continue;
+    }
     const hp = child.design.health;
     if (hp < child.count) {
       child.count = hp;
@@ -90,6 +96,9 @@ export function fleetStrength(fleet: Fleet, writeBack = true): Strength {
     let a = own.attack;
     let d = own.defence;
     for (const child of group.children) {
+      if (isSatellite(child)) {
+        continue;
+      }
       const t = groupTerm(child, true, writeBack);
       a = f(a + t.attack);
       d = f(t.defence + d);

@@ -179,6 +179,11 @@ const OwnCard = ({
           {t("Colony modules")} {f.colony.loaded}/{f.colony.capacity}
         </Text>
       )}
+      {f.satellites && (
+        <Text size={16}>
+          {t("Satellite bays")} {f.satellites.loaded}/{f.satellites.capacity}
+        </Text>
+      )}
       {f.troops != null && f.troops.capacity > 0 && (
         <Text size={16}>
           {t("Troop modules")} {f.troops.loaded}/{f.troops.capacity}

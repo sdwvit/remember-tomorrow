@@ -3,7 +3,7 @@
 // identical ships) and each hangar child of a group one more entry that hangs on its carrier.
 import { fightsWithFirst } from "../ai/battle";
 import type { Vec2 } from "./types";
-import { type Empire, type Fleet, type Galaxy, type ShipDesign, type ShipGroup, type Star } from "../ai/model";
+import { isSatellite, type Empire, type Fleet, type Galaxy, type ShipDesign, type ShipGroup, type Star } from "../ai/model";
 
 export type SideEntry = {
   group: ShipGroup;
@@ -34,6 +34,9 @@ const entriesOf = (fl: Fleet, retreatRange: number | null): SideEntry[] => {
       canRetreat,
     });
     for (const child of group.children) {
+      if (isSatellite(child)) {
+        continue;
+      }
       out.push({
         group: child,
         fleet: fl,

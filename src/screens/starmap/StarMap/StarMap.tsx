@@ -1,6 +1,5 @@
 import { createPortal } from "react-dom";
-import { GATE_COST, TEMPORAL } from "../../../game/engine/research";
-import { sliderHue } from "../../../components/ProgressSlider/ProgressSlider";
+import { GATE_COST } from "../../../game/engine/research";
 import { RACES } from "../../../game/engine/races";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PlateButton } from "../../../components/PlateButton/PlateButton";
@@ -303,37 +302,43 @@ const FORMATION_BUTTONS = [
   { label: "Empty hangars", needsSelection: true },
 ] as const;
 
-const GateProgress = () => {
+const RaceScores = () => {
   const t = useT();
-  const points = useGame((g) => {
-    const field = g.research?.techs[TEMPORAL];
-    return field?.open ? field.points : undefined;
-  });
-  if (points === undefined) {
-    return null;
-  }
-  const fraction = Math.min(1, points / GATE_COST);
-  const label = t("Technology victory");
+  const rows = useGame((g) => g.raceScores) ?? [];
+  const showProgress = rows.some((row) => row.temporalPoints !== undefined);
   return (
-    <div
-      className="starmap__gate"
-      title={`${t("Tomorrow Gate")} ${points} / ${GATE_COST}`}
+    <table
+      className="starmap__scores"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <Text size={12}>
-        {label} {Math.floor(fraction * 100)}%
-      </Text>
-      <div
-        className="pslider__range"
-        role="progressbar"
-        aria-label={label}
-        aria-valuenow={points}
-        aria-valuemax={GATE_COST}
-        style={{ "--v": `${fraction * 100}%`, "--hue": sliderHue(fraction) } as CSSProperties}
-      />
-    </div>
+      <thead>
+        <tr>
+          <th>{t("Race")}</th>
+          <th>{t("Score")}</th>
+          {showProgress && <th>{t("Temporal Engineering")}</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ race, temporalPoints, score }) => (
+          <tr key={race}>
+            <th scope="row" style={{ color: ownerColor(race) }}>{raceLabel(t, race)}</th>
+            <td
+              title={score && [
+                `${t("Economy")} ${score.economy.toFixed(2)}`,
+                `${t("Military")} ${score.military.toFixed(2)}`,
+                `${t("Technology")} ${score.technology.toFixed(2)}`,
+                `${t("Society")} ${score.society.toFixed(2)}`,
+              ].join("\n")}
+            >
+              {score?.total ?? 0}
+            </td>
+            {showProgress && <td>{Math.min(100, Math.floor(((temporalPoints ?? 0) * 100) / GATE_COST))}%</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 };
 
@@ -425,32 +430,42 @@ export const StarMap = ({
     }
     return best;
   };
+  // A parked fleet can see other fleets at its star, even outside colony sight.
+  const occupiedStars = useMemo(
+    () => new Set(fleets.flatMap((f) => (playerRace && f.owner === playerRace && f.starId != null ? [f.starId] : []))),
+    [fleets, playerRace],
+  );
   const seenNow = (f: FleetMark) => {
     if (f.owner === playerRace) {
+      return true;
+    }
+    if (f.starId != null && occupiedStars.has(f.starId)) {
       return true;
     }
     const at = f.starId ?? nearestStarId(f);
     return at != null && seeableIds.has(at);
   };
-  // once per fleet list: which fleets are seen (a fleet in flight looks for its nearest star) and the seen fleets parked at each star, in list order
+  // Group visible fleets by star when parked and by shared position in flight.
+  const fleetLocation = (f: FleetMark) => f.starId ?? `${f.x},${f.y},${f.z}`;
   const { seenFleets, matesAt } = useMemo(() => {
     const seenFleets = new Map<FleetMark, boolean>();
-    const matesAt = new Map<number, FleetMark[]>();
+    const matesAt = new Map<number | string, FleetMark[]>();
     for (const f of fleets) {
       const v = seenNow(f);
       seenFleets.set(f, v);
-      if (v && f.starId != null) {
-        const list = matesAt.get(f.starId);
+      if (v) {
+        const key = fleetLocation(f);
+        const list = matesAt.get(key);
         if (list) {
           list.push(f);
         } else {
-          matesAt.set(f.starId, [f]);
+          matesAt.set(key, [f]);
         }
       }
     }
     return { seenFleets, matesAt };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seenNow reads only the deps listed
-  }, [fleets, systems, seeableIds, playerRace]);
+  }, [fleets, systems, seeableIds, occupiedStars, playerRace]);
   const fleetSeen = (f: FleetMark) => seenFleets.get(f) ?? seenNow(f);
   // The star's context menu lists the player's own planets (name as in the star panel); a star with none of them, e.g. one only enemies own, gets no menu.
   const starMenuPlanets = (y: Sys) =>
@@ -460,7 +475,10 @@ export const StarMap = ({
   // where a fleet mark is drawn: its position, parked fleets spread over the ring round the star
   const fleetAt = (f: FleetMark) => {
     const q = toScreen({ x: f.x, y: f.y, z: f.z } as Sys);
-    const mates = f.starId == null ? [] : (matesAt.get(f.starId) ?? []);
+    const mates = matesAt.get(fleetLocation(f)) ?? [];
+    if (f.starId == null && mates.length === 1) {
+      return { q, px: q.px, py: q.py };
+    }
     const { a, r } = ringSlot(mates.indexOf(f), mates.length);
     return { q, px: q.px + Math.cos(a) * r, py: q.py + Math.sin(a) * r };
   };
@@ -1322,6 +1340,8 @@ export const StarMap = ({
     autoTroops: { label: "Auto troops", order: "autoTroops" },
     cancelAutoTroops: { label: "Cancel auto troops", order: "cancelAutoTroops" },
     boardColonists: { label: "Take colonists onboard", order: "boardColonists" },
+    pickUpSatellites: { label: "Pick up satellites", order: "pickUpSatellites" },
+    deploySatellites: { label: "Deploy satellites", order: "deploySatellites" },
     boardTroops: { label: "Take troops aboard", order: "boardTroops" },
     breakDownFleet: { label: "Break down fleet", order: "breakDownFleet" },
   };
@@ -1542,7 +1562,7 @@ export const StarMap = ({
             near,
             color: color(f.owner, dimAt(near)),
             glyph: fleetIconGen(f.icon),
-            rot: fleetHeading(f, px, py),
+            rot: fleetHeading(f, q.px, q.py),
             selected: selFleets.includes(f.id),
             moving: f.destStarId != null && f.starId == null,
           },
@@ -1681,7 +1701,7 @@ export const StarMap = ({
                 </PlateButton>
               </div>
             </div>
-            {!preview && <GateProgress />}
+            {!preview && <RaceScores />}
             {menu && (
               <MapMenu at={menu}>
                 {selFleets.length > 0

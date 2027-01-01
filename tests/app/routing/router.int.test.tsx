@@ -171,3 +171,40 @@ describe("router", () => {
     expect(location.pathname).toBe("/starmap");
   });
 });
+
+describe("victory links", () => {
+  const summary = {
+    startTurn: 0,
+    elapsedTurns: 120,
+    colonies: 2,
+    population: 200,
+    ships: 4,
+    technologies: 5,
+    totalTechnologies: 10,
+    merged: [],
+    eliminated: [1],
+    survivors: [],
+    history: [{ samples: [[120, 200, 300] as [number, number, number]] }],
+  };
+  const victory = { winner: 0, condition: "conquest" as const };
+
+  it("shares charts without a running game and dismisses without touching a save", async () => {
+    await start(withGame);
+    useGame.setState({ gameOver: "victory", victory, victorySummary: summary });
+    await vi.waitFor(() => expect(location.hash).toMatch(/^#data=[\w-]+$/));
+    expect(location.pathname).toBe("/win");
+    stop?.();
+    useGame.setState({ gameOver: null, victory: undefined, victorySummary: undefined });
+    await start(noGame);
+    expect(useGame.getState().sharedWin).toEqual({ victory, summary });
+    useGame.setState({ sharedWin: undefined });
+    expect(location.pathname + location.hash).toBe("/");
+  });
+
+  it("rejects invalid race indices", async () => {
+    const { encodeWin } = await import("../../../src/app/routing/win");
+    go("/win#data=" + (await encodeWin({ victory: { ...victory, winner: 999 }, summary })));
+    await start(noGame);
+    expect(location.pathname).toBe("/");
+  });
+});

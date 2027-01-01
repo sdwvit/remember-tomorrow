@@ -4,7 +4,7 @@ import { recordAid } from "../mergerHistory";
 import { INT32_MIN } from "./nativeInts";
 import type { EmpireSet } from "./empireSet";
 import { killFleet, type OrderHost } from "./arrival";
-import { hangarDivisor, type Empire, type Fleet, type Galaxy, type ShipGroup, type Star, type StarLink } from "./model";
+import { isHangarCraft, isSatellite, hangarDivisor, type Empire, type Fleet, type Galaxy, type ShipGroup, type Star, type StarLink } from "./model";
 import { groupStrength, shipStrength, winProbability } from "./strength";
 import type { MsvcRng } from "../rng";
 
@@ -99,7 +99,7 @@ const addFleetToSide = (side: Side, fl: Fleet): void => {
     side.races.add(fl.owner);
     side.attack = f32(s.attack + side.attack);
     side.defence = f32(s.defence + side.defence);
-    side.units += 1 + grp.children.length;
+    side.units += 1 + grp.children.filter(isHangarCraft).length;
   }
 };
 
@@ -119,6 +119,12 @@ const fightGroup = (fl: Fleet, grp: ShipGroup, survive: number, avg: number, rng
     scaleCount(grp, th, r);
   }
   for (const c of [...grp.children]) {
+    if (isSatellite(c)) {
+      if (dies) {
+        c.design.refs = c.design.refs! - 1;
+      }
+      continue;
+    }
     const cs = shipStrength(c.design);
     const r2 = rng.rand() % 1000;
     const th2 = threshold(survive, cs.defence, avg);

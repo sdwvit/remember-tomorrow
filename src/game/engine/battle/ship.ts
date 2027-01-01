@@ -1,5 +1,6 @@
 // 0045bcc0 / 0045bb90: one ship record of the battle from a side-list entry. Names follow the native record: +0x2c / +0x30 hit points now / full, +0x38 regeneration step,
 // +0x48 armour, +0x4c / +0x50 shield strength and recharge interval, +0x54 shield pass share, +0x44 hit points (the group's +0x24 health).
+import { isHangarCraft } from "../ai/model";
 import type { DesignCombat } from "./combat";
 import type { SideEntry } from "./sides";
 import type { BattleHullClass, BattleShip, BattleSide, Vec2 } from "./types";
@@ -98,7 +99,7 @@ export const createShip = (
     name: entry.design.name,
     bodyId: entry.design.bodyId,
     weapons: weaponsOf(combat),
-    hullClass: hullClassOf(entry.design.shipClass, entry.design.sizeIndex, entry.group.children.length > 0),
+    hullClass: hullClassOf(entry.design.shipClass, entry.design.sizeIndex, entry.group.children.some(isHangarCraft)),
     pos: entry.pos ? { ...entry.pos } : spawnPosition(side, rng),
     facing: side === "player" ? 0 : Math.PI,
     speed: 0,

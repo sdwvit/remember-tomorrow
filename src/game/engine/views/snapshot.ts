@@ -1,3 +1,4 @@
+import { empireScores } from "../score";
 import { mergerPowers, mergerView } from "../mergers";
 import type { PlanetEconView, Snapshot, VictorySummary } from "../types";
 import { planetQueue } from "../economy/projects";
@@ -12,7 +13,7 @@ import { localFleetUpkeep } from "../economy/fleetUpkeep";
 import { fleetViews } from "../fleetViews";
 import { DISCIPLINES, researchEfficiency, researchTotals, spreadTechScientists } from "../research";
 import { techStanding, type DiplomacyView } from "../diplomacy";
-import { EMPIRE_RACES } from "../races";
+import { EMPIRE_RACES, RACES } from "../races";
 import { playerKnows } from "../ai/playerorders";
 
 /** Native g_0042fb50: resource kinds 0..5 (icons MAINMIN0..5) show on the planet when the kind caps (+0x7c + 4 * kind) are > 0; they tell which of the six building-kind buttons the planet offers, in button order. */
@@ -145,6 +146,7 @@ function victorySummary(ctx: EngineCtx, fleets: Snapshot["fleets"], diplomacy: D
 
 /** The whole visible state (before it is frozen). */
 export function buildSnapshot(ctx: EngineCtx): Snapshot {
+  const scores = empireScores(ctx.galaxy);
   ctx.refreshTotal();
   if (ctx.research) {
     spreadTechScientists(ctx.research);
@@ -162,6 +164,11 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
       races: ctx.header.races,
       technologyScale: ctx.header.technologyScale,
     },
+    raceScores: RACES.filter(({ slot }) => ctx.galaxy.races[slot].present).map(({ slot, name }) => {
+      const field = ctx.galaxy.temporal?.[slot];
+      const active = field && (field.points || field.scientists || field.weight);
+      return { race: name, score: scores[slot], temporalPoints: active ? field.points : undefined };
+    }).sort((a, b) => b.score.total - a.score.total),
     stars: ctx.stars,
     knownStars: knownStarsOf(ctx.galaxy),
     diplomacy,

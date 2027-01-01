@@ -7,7 +7,7 @@ import { NO_EMPIRE, type Fleet, type Galaxy, type ShipDesign, type ShipGroup } f
 import { removeFleet } from "../ai/fleetops";
 
 const KINDS = 9;
-/** DAT_004e1c40..60: the upkeep of one group of a small hull (class < 2) per resource kind. */
+/** DAT_004e1c40..60: the upkeep of one small hull (class < 2) per resource kind. */
 const SMALL_HULL_UPKEEP = [0.01, 0.05, 0.1, 0.1, 0.5, 2.0, 0, 0, 0];
 /** DAT_004e1c1c..3c: the upkeep per class step above 1 of a bigger hull (class >= 2). */
 const BIG_HULL_UPKEEP = [0.5, 0.5, 0.5, 0.5, 0.5, 50.0, 0, 0, 0];
@@ -26,26 +26,28 @@ const sizeFactor = (design: ShipDesign): number => {
 };
 const hasShield = (design: ShipDesign): boolean => (design.shieldReload ?? 0) > 0; // design +0x54
 
-/** 004251c0(group, empire): add the group's upkeep (and its children's) to the empire's demand row. Counted once per group, not per ship. */
-export const addGroupUpkeep = (rows: Float64Array, empire: number, group: ShipGroup): void => {
-  const design = group.design;
-  const base = empire * KINDS;
-  if (design.shipClass < 2) {
-    for (let k = 0; k < KINDS; k++) {
-      rows[base + k] += SMALL_HULL_UPKEEP[k];
-    }
-    if (hasShield(design)) {
-      rows[base] += SHIELD_FACTOR * SMALL_HULL_UPKEEP[0];
-    }
-  } else {
-    const scale = (design.shipClass - 1) * sizeFactor(design);
-    for (let k = 0; k < KINDS; k++) {
-      rows[base + k] += scale * BIG_HULL_UPKEEP[k];
-    }
-    if (hasShield(design)) {
-      rows[base] += SHIELD_FACTOR * BIG_HULL_UPKEEP[0] * scale;
-    }
+const charge = (rows: Float64Array, base: number, design: ShipDesign, ships: number): void => {
+  const small = design.shipClass < 2;
+  const rates = small ? SMALL_HULL_UPKEEP : BIG_HULL_UPKEEP;
+  const scale = ships * (small ? 1 : (design.shipClass - 1) * sizeFactor(design));
+  for (let k = 0; k < KINDS; k++) {
+    rows[base + k] += scale * rates[k];
   }
+  if (hasShield(design)) {
+    rows[base] += SHIELD_FACTOR * rates[0] * scale;
+  }
+};
+
+export const shipMonthlyUpkeep = (design: ShipDesign): number[] => {
+  const row = new Float64Array(KINDS);
+  charge(row, 0, design, 1);
+  return Array.from(row.subarray(0, 6));
+};
+
+/** Charge surviving ships, including damaged ships and carried fighters. */
+export const addGroupUpkeep = (rows: Float64Array, empire: number, group: ShipGroup): void => {
+  const ships = Math.ceil(Math.max(0, group.count) / Math.max(1, group.design.health));
+  charge(rows, empire * KINDS, group.design, ships);
   for (const child of group.children) {
     addGroupUpkeep(rows, empire, child);
   }
@@ -91,7 +93,7 @@ const payBack = (rows: Float64Array, counts: number[], empire: number, kind: num
   }
 };
 
-/** 004254c0(counts, empire, group): the group leaves the demand (its ships are paid for by being lost), and loses max(1, health / 100) ships. */
+/** 004254c0(counts, empire, group): credit one upkeep installment and apply the native shortage damage in hit points. */
 export const disbandGroupStep = (rows: Float64Array, counts: number[], empire: number, group: ShipGroup): void => {
   const design = group.design;
   if (design.shipClass < 2) {

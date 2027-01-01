@@ -1,3 +1,5 @@
+import { buildBattleSides } from "../../../src/game/engine/battle/sides";
+import { groupStrength } from "../../../src/game/engine/ai/strength";
 import { makeShipDesign, makeShipGroup } from "../../helpers/ships";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -224,6 +226,41 @@ describe("fleetOrder command", () => {
     expect(other.groups).toEqual([]); // emptied: retired
     expect(fleet.star!.fleets).not.toContain(other);
     expect(g.fleets).not.toContain(other);
+  });
+
+  it("transports one satellite per bay outside combat and deploys a separate fleet", () => {
+    const e = createEngine({ scenario: scenario(), seed: 3, ai: true, playerRace: "Humans" });
+    const g = e.debugGalaxy!()!;
+    const owner = g.player;
+    const star = g.stars[0];
+    const carrier = makeShipGroup(makeShipDesign({ sizeIndex: 8, satelliteBays: 1, hangarLimit: 15 }), { owner, loaded: 15 });
+    const fleet = createFleet(g, [carrier], star);
+    const design = makeShipDesign({ name: "Orbiter", sizeIndex: 9, attack: 500 });
+    const sat = makeShipGroup(design, { owner, count: 7 });
+    const spare = makeShipGroup(design, { owner });
+    const source = createFleet(g, [sat, spare], star);
+    const order = (order: "pickUpSatellites" | "deploySatellites") =>
+      e.dispatch({ type: "fleetOrder", fleetId: fleet.id, order }).ok;
+    const strength = groupStrength(carrier);
+    expect(order("deploySatellites")).toBe(false);
+    expect(order("pickUpSatellites")).toBe(true);
+    expect(source.groups).toEqual([spare]);
+    expect(order("pickUpSatellites")).toBe(false);
+    expect(carrier.loaded).toBe(15);
+    expect(groupStrength(carrier)).toEqual(strength);
+    const inBattle = () => buildBattleSides(g, star, owner, null).player.some((entry) => entry.group === sat);
+    expect(inBattle()).toBe(false);
+    expect(e.snapshot().fleets.find((f) => f.id === fleet.id)).toMatchObject({
+      satellites: { loaded: 1, capacity: 1 }, cards: [{ hangarSpace: { used: 0, capacity: 15 } }],
+    });
+    expect(order("deploySatellites")).toBe(true);
+    expect(inBattle()).toBe(true);
+    expect(carrier.children).toEqual([]);
+    expect(star.fleets.at(-1)!.groups).toEqual([sat]);
+    expect(sat.count).toBe(7);
+    expect(order("pickUpSatellites")).toBe(true);
+    expect(g.fleets).not.toContain(source);
+    expect(star.fleets).not.toContain(source);
   });
 
   it("boards selected ships, then fills remaining hangars without splitting ships across carriers", () => {

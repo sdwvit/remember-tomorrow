@@ -1,3 +1,4 @@
+import { scoreReference } from "./score";
 import { recordEmpires } from "./empireHistory";
 import { revealGate } from "./tomorrowGate";
 import { DEFAULT_WIN_CONDITIONS } from "./winConditions";
@@ -386,6 +387,7 @@ export function createEngine(init: EngineInit): Engine {
   if (init.ai && econ) {
     finishShip = startAi(ctx, galaxy, R && { vm: R.vm, battle: R.battle, battleQueue: R.battleQueue });
   }
+  galaxy.scoreReference ??= scoreReference(ctx);
   revealGate(ctx);
   if (!galaxy.mergers && galaxy.planets.length) {
     const originalOwners = planets.map(p => EMPIRE_RACES.indexOf(scn.stars[p.starId].planets[stars[p.starId].planetIds.indexOf(p.id)]?.owner ?? ""));

@@ -1,5 +1,5 @@
 // The UI's fleet list, read from the AI galaxy (the single fleet state of the engine once the AI runs).
-import { hangarDivisor, GroupState, NO_EMPIRE, type Galaxy, type IdleReason } from "./ai/model";
+import { isHangarCraft, isSatellite, hangarDivisor, GroupState, NO_EMPIRE, type Galaxy, type IdleReason } from "./ai/model";
 import type { FleetCard, FleetIcon, FleetInit, FleetView } from "./types";
 import type { Fleet } from "./ai/model";
 import { availableHangar, boardingCost } from "./ai/playerorders";
@@ -91,6 +91,8 @@ const detailsOf = (f: Pick<Fleet, "groups">) => {
     colonyShips = 0,
     troopShips = 0,
     troopsLoaded = 0,
+    satelliteBays = 0,
+    satellites = 0,
     troopCapacity = 0;
   const tanks: number[] = [],
     reserves: number[] = [];
@@ -101,6 +103,8 @@ const detailsOf = (f: Pick<Fleet, "groups">) => {
     colonyShips += (g.design.colonyModules ?? 0) > 0 ? 1 : 0;
     troopShips += g.design.invasionModules > 0 ? 1 : 0;
     troopsLoaded += g.descent ?? 0;
+    satelliteBays += g.design.satelliteBays ?? 0;
+    satellites += g.children.filter(isSatellite).length;
     troopCapacity += g.design.invasionModules;
     const tank = g.design.range; // the design range is the tanks' volume (toShipDesign), the group's range the fuel left in them
     if (tank !== undefined) {
@@ -118,6 +122,7 @@ const detailsOf = (f: Pick<Fleet, "groups">) => {
     colony: { loaded: Math.floor(loaded / 300), capacity: Math.floor(capacity / 300) }, // shown per 300 ships
     colonyShips, // ships fitted with colony modules
     troopShips, // ships fitted with descent (troop) modules
+    ...(satelliteBays && { satellites: { loaded: satellites, capacity: satelliteBays } }),
     troops: { loaded: troopsLoaded, capacity: troopCapacity }, // descent modules on board / the designs' slots (playerorders troopsAboard / troopCapacity)
   };
 };
@@ -138,7 +143,7 @@ const hangarOf = (groups: Fleet["groups"]): Pick<FleetCard, "hangar" | "hangarSp
   const projects = new Map<string, { type: number; count: number }>();
   for (const group of groups) {
     capacity += group.design.hangarLimit ?? 0;
-    for (const { design } of group.children) {
+    for (const { design } of group.children.filter(isHangarCraft)) {
       used += hangarDivisor(design);
       const row = projects.get(design.name) ?? { type: design.sizeIndex, count: 0 };
       row.count++;
@@ -172,7 +177,7 @@ const cardsOf = (f: Fleet, details: ReturnType<typeof detailsOf>): FleetCard[] =
   return [...byKey.values()].map((groups) => ({
     shipCount: groups.length,
     ...hangarOf(groups),
-    ...(groups.some((group) => group.children.length) && { hangarOwner: groups[0].owner ?? f.owner }),
+    ...(groups.some((group) => group.children.some(isHangarCraft)) && { hangarOwner: groups[0].owner ?? f.owner }),
     ...(groups.some((group) => boardingCost(group) <= room) && { canBoard: true }),
     hp: groups.reduce((n, g) => n + g.count, 0),
     maxHp: groups.reduce((n, g) => n + g.design.health, 0),

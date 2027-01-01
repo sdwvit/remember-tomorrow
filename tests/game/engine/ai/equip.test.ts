@@ -15,13 +15,13 @@ import {
 
 describe("equipment catalogue (generated from game/equip.all)", () => {
   it("has the record counts of the file", () => {
-    expect(EQUIPMENT.length).toBe(235);
+    expect(EQUIPMENT.length).toBe(237);
     expect(equipOfClass(EQUIP_WEAPON).length).toBe(108);
     expect(equipOfClass(EQUIP_ARMOUR).length).toBe(33);
     expect(equipOfClass(EQUIP_ENGINE).length).toBe(25);
     expect(equipOfClass(EQUIP_GENERATOR).length).toBe(24);
     expect(equipOfClass(EQUIP_SHIELD).length).toBe(20);
-    expect(equipOfClass(EQUIP_SPECIAL).length).toBe(25);
+    expect(equipOfClass(EQUIP_SPECIAL).length).toBe(27);
   });
 
   it("uses behaviour 1 for rocket guidance and reserves MultiplyHoming for bolts", () => {

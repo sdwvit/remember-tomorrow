@@ -15,7 +15,7 @@ import weaponDps from "../../../game/engine/battle/weaponDps.json";
 import { stockForPlayer } from "../../../game/engine/ai/playerdesign";
 import { EMPIRE_RACES, slotOfName } from "../../../game/engine/races";
 import { BODY_TYPE_TECH } from "../../../game/engine/ai/bodies";
-import { EQUIP_ENGINE, EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, WEAPON_TURRET } from "../../../game/engine/ai/equip";
+import { equipmentResearch, EQUIP_ENGINE, EQUIP_SPECIAL, EQUIP_WEAPON, SPECIAL_FUEL, WEAPON_IMPULSE, WEAPON_LASER, WEAPON_ROCKET, WEAPON_TURRET } from "../../../game/engine/ai/equip";
 import type { EquipItem } from "../../../game/engine/ai/equip";
 import {
   designStats,
@@ -237,7 +237,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
   // In a game only the open techs of the player's race are offered: the player's research is the one record, the engine's isTechResearched reads the same flag.
   // Outside a game everything of the hull class is offered.
   const available = useCallback(
-    (e: EquipItem) => !!edit || !research || research.techs[e.tech]?.open === true,
+    (e: EquipItem) => !!edit || !research || research.techs[equipmentResearch(e.tech)]?.open === true,
     [research, edit],
   );
   const slot = slotOfName(playerRace);
@@ -1039,6 +1039,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         }
         break;
       case "SPECIAL":
+        if (it.flags.includes("SATELLITE_BAY")) {
+          out.push([t("Combat satellites"), 1]);
+        }
         if (it.flags.includes("HANGAR")) {
           // a hangar holds Capacity / HANGAR_DIVISOR[size index] craft of the four small hulls (invasion.ts loads by these units)
           (["Fighter", "Interceptor", "Heavy Fighter", "Assault Shuttle"] as const).forEach((name, i) =>
@@ -1435,6 +1438,9 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
     MATERIALS.forEach((name, k) => row({ label: t(name), value: stats.costs[k].toFixed(0) }));
     row(fact("Colony modules : {n}", stats.colonyModules));
     row(fact("Landing modules : {n}", stats.invasionModules));
+    if (stats.satelliteBays) {
+      row(fact("Satellite bays : {n}", stats.satelliteBays));
+    }
     row(fact("Hangar size : {n}", stats.hangarLimit));
     for (const p of stats.problems.filter((q) => q !== "bad-item")) {
       row({ label: t(PROBLEM_LABEL[p]) }, "is-bad");

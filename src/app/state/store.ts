@@ -125,6 +125,7 @@ export type FleetMark = {
   topDesign?: { name: string; count: number };
   colonyShips?: number;
   troopShips?: number;
+  satellites?: { loaded: number; capacity: number };
   troops?: { loaded: number; capacity: number };
   cards?: FleetCard[];
   auto?: "colonize" | "scout" | "troops";
@@ -162,6 +163,7 @@ export const useGame = create<{
   fleets: FleetMark[]; // from engine.snapshot().fleets
   techLocks: boolean[]; // per core science (BIOLOGY, CHEMISTRY, MATHEMATICS, PHYSICS): a locked science keeps its scientist share when the others change (native bar +0xcc), default all off
   techAllocation: number; // share of scientists on the core (fundamental) sciences 0..1, the rest on applied studies; native SABar_state/10000, default 0.5
+  raceScores?: import("../../game/engine").Snapshot["raceScores"];
   research?: ResearchView; // player research state from engine.snapshot().research (undefined until the engine has it)
   tunnels: Tunnel[]; // hyperlinks between stars
   mapUnit: number; // map units (0..1) per scenario unit: star coordinates are normalized, this turns a scenario distance into a map one
@@ -184,6 +186,7 @@ export const useGame = create<{
   journalOpen: boolean;
   techFocus?: string; // a tech id the journal sends the Tech screen to: its applied science opens with the tech selected; the screen clears it
   mapFocusN: number; // bumped when the journal sends the map to a star or fleet: the star map reads mapState.focusStar / focusFleet again, without remounting
+  sharedWin?: import("../routing/win").Win;
   victorySummary?: import("../../game/engine/types").VictorySummary;
   victory?: import("../../game/engine/winConditions").Victory;
   gameOver: GameOutcome | null; // snapshot.gameOver: set once the engine ended the game (victory / failure); the game-over screen shows until the player clicks it away

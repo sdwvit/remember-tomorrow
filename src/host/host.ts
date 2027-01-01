@@ -165,6 +165,7 @@ export const toFleets = (snap: Pick<Snapshot, "stars" | "scenario" | "fleets">, 
     topDesign: f.topDesign,
     colonyShips: f.colonyShips,
     troopShips: f.troopShips,
+    satellites: f.satellites,
     troops: f.troops,
     cards: f.cards,
     auto: f.auto,
@@ -323,6 +324,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       startStarId: startStar,
       mapUnit: mapUnitOf(snap, scene),
       fleets: toFleets(snap, scene),
+      raceScores: snap.raceScores,
       research: snap.research,
       ...(snap.research
         ? {
@@ -387,6 +389,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     }
     const snap = engine.snapshot();
     set({
+      raceScores: snap.raceScores,
       research: snap.research,
       ...(snap.research
         ? {

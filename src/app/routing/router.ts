@@ -1,6 +1,7 @@
 // Client-side routing (History API). The store stays the source of truth: store -> URL via pushState, URL -> store on popstate and at load.
 // A game screen with no game (no restored autosave) goes back to "/".
 // An open battle is /battle: Back does not leave it (the result must be accepted), and /battle with no battle open is the star map.
+import { decodeWin, encodeWin } from "./win";
 import { host } from "../../host/host";
 import { game, restored, useGame } from "../state/store";
 import { BATTLE_PATH, needsGame, pathFor, routeFor, withBase } from "./routes";
@@ -28,10 +29,27 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
   let applying = false; // true while a URL change is being applied to the store, so it is not pushed back
   let settled = false; // before the autosave is restored the URL is left alone
 
+  const winPath = withBase("/win");
+  let navigation = 0;
+  const publishWin = async () => {
+    const { victory, victorySummary } = useGame.getState();
+    const id = ++navigation;
+    history.replaceState(null, "", winPath);
+    if (victorySummary) {
+      try {
+        const data = await encodeWin({ victory, summary: victorySummary });
+        if (id === navigation) history.replaceState(null, "", winPath + "#data=" + data);
+      } catch {
+        // Keep the local result visible even if compression is unavailable.
+      }
+    }
+  };
+
   const apply = (path: string) => {
     const r = routeFor(path);
     applying = true;
     useGame.setState((g) => ({
+      sharedWin: undefined,
       screen: r.screen,
       economyPlanetId: r.screen === "economy" ? (r.planetId ?? null) : g.economyPlanetId,
       settingsOpen: r.settings,
@@ -51,17 +69,43 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
     }
   };
 
+  const navigate = async () => {
+    const id = ++navigation;
+    if (location.pathname === winPath) {
+      const sharedWin = await decodeWin(new URLSearchParams(location.hash.slice(1)).get("data") ?? "");
+      if (navigation !== id) return;
+      if (sharedWin) {
+        applying = true;
+        useGame.setState({ screen: "menu", settingsOpen: false, sharedWin });
+        applying = false;
+        return;
+      }
+      history.replaceState(null, "", withBase("/"));
+    }
+    apply(location.pathname);
+    guard();
+    if (useGame.getState().gameOver === "victory") await publishWin();
+  };
+
   const unsub = useGame.subscribe((g, prev) => {
     if (
       !settled ||
       applying ||
-      (g.screen === prev.screen &&
+      (g.gameOver === prev.gameOver &&
+        g.sharedWin === prev.sharedWin &&
+        g.screen === prev.screen &&
         g.settingsOpen === prev.settingsOpen &&
         g.economyPlanetId === prev.economyPlanetId &&
         !g.battle === !prev.battle)
     ) {
       return;
     }
+    if (g.sharedWin) return;
+    if (g.gameOver === "victory") {
+      void publishWin();
+      return;
+    }
+    ++navigation;
     const path = pathFor({
       screen: g.screen,
       settings: g.settingsOpen,
@@ -70,7 +114,7 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
     });
     if (path !== location.pathname) {
       // a finished battle's entry becomes the screen after it, so Back does not reopen /battle
-      if (prev.battle && !g.battle) {
+      if ((prev.battle && !g.battle) || prev.sharedWin || prev.gameOver === "victory") {
         history.replaceState(null, "", path);
       } else {
         history.pushState(null, "", path);
@@ -88,14 +132,13 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
       }
       return;
     }
-    apply(location.pathname);
-    guard();
+    void navigate();
   };
   addEventListener("popstate", onPop);
 
   const ready = d.restored
     .catch(() => false)
-    .then(() => {
+    .then(async () => {
       const scn = devScenario();
       if (scn) {
         history.replaceState(null, "", withBase("/starmap"));
@@ -103,8 +146,7 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
         settled = true;
         d.startScenario(scn);
       } else {
-        apply(location.pathname); // also marks inGame when a restored game is showing
-        guard();
+        await navigate();
         // a legacy "#starmap" hash with a saved game is the same as /starmap
         if (location.hash.startsWith("#starmap") && d.hasEngine()) {
           (history.replaceState(null, "", withBase("/starmap")), apply("/starmap"));
@@ -114,6 +156,6 @@ export function initRouter(over: Partial<RouterDeps> = {}) {
     });
   return {
     ready,
-    stop: () => (unsub(), removeEventListener("popstate", onPop)),
+    stop: () => (++navigation, unsub(), removeEventListener("popstate", onPop)),
   };
 }

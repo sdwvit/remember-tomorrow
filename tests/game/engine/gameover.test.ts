@@ -204,7 +204,7 @@ describe("Tomorrow Gate", () => {
     expect(summary.population).toBeGreaterThan(0);
     expect(loaded.snapshot().victorySummary).toEqual(summary);
   });
-  it("alerts once per AI attempt, resets and awards an AI win", () => {
+  it("alerts once per AI race, resets and awards an AI win", () => {
     const { g, e } = fresh(["technology"]);
     const other = g.races.findIndex((r, i) => r.present && i !== g.player);
     g.planets.find((p) => p.owner === other)!.items.push({ type: 6, costs: [{ kind: -1, amt: 20 }] });
@@ -222,12 +222,15 @@ describe("Tomorrow Gate", () => {
     expect(alerts(g)).toHaveLength(1);
     const loaded = restoreEngine(e.save());
     const restored = loaded.debugGalaxy!()!;
+    expect(loaded.snapshot().raceScores).toEqual(e.snapshot().raceScores);
+    expect(loaded.snapshot().raceScores?.find(row => row.race === name)?.temporalPoints).toBe(restored.temporal![other].points);
     runSteps(loaded);
     expect(alerts(restored)).toHaveLength(1);
     resetGate(restored, other, restored.stars[0], 0);
     expect(restored.temporal![other].points).toBe(0);
     runSteps(loaded);
-    expect(alerts(restored)).toHaveLength(2);
+    expect(restored.temporal![other].points).toBeGreaterThan(0);
+    expect(alerts(restored)).toHaveLength(1);
     for (let percent = 5; percent < 100; percent += 5) {
       restored.temporal![other].points = (GATE_COST * percent) / 100 - 1;
       runSteps(loaded);

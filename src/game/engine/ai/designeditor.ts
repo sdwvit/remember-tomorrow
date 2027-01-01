@@ -6,7 +6,7 @@
 import { BODY_TABLE, isStationaryHull, type BodyData } from "./bodyTable";
 import { buildRecord, type DesignRecord } from "./createDesign";
 import type { DesignList, Node } from "./designList";
-import { EQUIPMENT, EQUIP_ARMOUR, EQUIP_ENGINE, EQUIP_SPECIAL, SPECIAL_FUEL, EQUIP_WEAPON, WEAPON_TURRET, type EquipItem } from "./equip";
+import { equipmentResearch, SPECIAL_SATELLITE_BAY, EQUIPMENT, EQUIP_ARMOUR, EQUIP_ENGINE, EQUIP_SPECIAL, SPECIAL_FUEL, EQUIP_WEAPON, WEAPON_TURRET, type EquipItem } from "./equip";
 import { cellKind } from "./fitmap";
 import { isTechResearched } from "./designworld";
 import type { Empire, Galaxy } from "./model";
@@ -76,7 +76,7 @@ export const ownHulls = (race: Empire): HullInfo[] =>
 export const availabilityOf =
   (g: Galaxy, race: Empire): Availability =>
   (item) =>
-    isTechResearched(g, item.tech, race);
+    isTechResearched(g, equipmentResearch(item.tech), race);
 
 const isTurretMount = (it: EquipItem): boolean => it.class === EQUIP_WEAPON && it.kind === WEAPON_TURRET;
 const isArmour = (it: EquipItem): boolean => it.class === EQUIP_ARMOUR;
@@ -88,7 +88,7 @@ const isMountWeapon = (it: EquipItem, cls: number): boolean =>
 
 const fitsHull = (body: BodyData, it: EquipItem): boolean =>
   it.forClass === body.class &&
-  (!isStationaryHull(body.typeNo) || (it.class !== EQUIP_ENGINE && !(it.class === EQUIP_SPECIAL && it.kind === SPECIAL_FUEL)));
+  (!isStationaryHull(body.typeNo) || (it.class !== EQUIP_ENGINE && !(it.class === EQUIP_SPECIAL && (it.kind === SPECIAL_FUEL || it.kind === SPECIAL_SATELLITE_BAY))));
 
 /** The items a hull can carry (class of the hull) that pass the availability filter, in catalogue order. Turret weapons are listed too: they go into a mount, see `isMountWeapon`. */
 export const placeableItems = (bodyId: number, available: Availability = () => true): EquipItem[] => {
@@ -284,6 +284,7 @@ export type DesignStats = {
   health: number;
   shields: number;
   capacity: number;
+  satelliteBays: number;
   hangarLimit: number;
   colonyModules: number;
   invasionModules: number;
@@ -425,6 +426,7 @@ export const designStats = (
     health: d.health,
     shields: rec.shields,
     capacity: d.capacity,
+    satelliteBays: live ? rec.satelliteBays : 0,
     hangarLimit: live ? rec.hangarLimit : 0,
     colonyModules: live ? rec.colonyModules : 0,
     invasionModules: live ? rec.descentModules : 0,
@@ -444,6 +446,7 @@ const zeroStats = (): Omit<DesignStats, "problems"> => ({
   health: 0,
   shields: 0,
   capacity: 0,
+  satelliteBays: 0,
   hangarLimit: 0,
   colonyModules: 0,
   invasionModules: 0,

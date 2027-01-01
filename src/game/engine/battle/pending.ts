@@ -7,6 +7,7 @@ import { recordAid } from "../mergerHistory";
 import { killFleet } from "../ai/arrival";
 import type { BattleHost } from "../ai/battle";
 import {
+  isSatellite,
   hangarDivisor,
   type Empire,
   type Fleet,
@@ -88,6 +89,11 @@ const applySurvivors = (
       fleet.groups.splice(at, 1);
     }
     group.design.refs = group.design.refs! - 1;
+    for (const child of group.children) {
+      if (isSatellite(child)) {
+        child.design.refs = child.design.refs! - 1;
+      }
+    }
     group.children = [];
   }
   for (const fleet of new Set(entries.map((e) => e.fleet))) {

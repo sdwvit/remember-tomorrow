@@ -59,6 +59,7 @@ export const toShipDesign = (r: DesignRecord): ShipDesign => ({
   range: r.range > 0 ? fuelOfItems(r.items) : 0,
   speed: r.f30, // +0x30
   refs: 0,
+  ...(r.satelliteBays && { satelliteBays: r.satelliteBays }),
   hangarLimit: r.hangarLimit,
   attack: r.attack,
   defence: r.defence,

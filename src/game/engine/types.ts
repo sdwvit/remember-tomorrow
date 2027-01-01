@@ -84,6 +84,8 @@ export type Command =
         | "cancelAutoTroops"
         | "boardColonists"
         | "boardTroops"
+        | "pickUpSatellites"
+        | "deploySatellites"
         | "breakDownFleet"
         | "attack"
         | "colonize"
@@ -238,7 +240,7 @@ export type FleetCard = {
   hangar?: { project: string; hullClass: string; count: number }[];
 } & Pick<
   FleetView,
-  "shipCount" | "hullClass" | "model" | "designSpeed" | "fuelReserve" | "fuelTank" | "colony" | "troops"
+  "shipCount" | "hullClass" | "model" | "designSpeed" | "fuelReserve" | "fuelTank" | "colony" | "troops" | "satellites"
 >;
 export type FleetView = {
   id: number;
@@ -272,6 +274,7 @@ export type FleetView = {
   topDesign?: { name: string; count: number }; // the project of the highest hull class and its ship count
   colonyShips?: number; // ships fitted with colony modules
   troopShips?: number; // ships fitted with descent (troop) modules
+  satellites?: { loaded: number; capacity: number };
   troops?: { loaded: number; capacity: number }; // descent modules on board / the designs' slots
   cards?: FleetCard[]; // the panel shows one card per project name
   auto?: "colonize" | "scout" | "troops"; // the player's fleet is in auto-colonization / auto-scouting / auto-troops mode
@@ -382,6 +385,7 @@ export type Snapshot = {
   diplomacy?: DiplomacyView; // relations of the local empire to every other empire
   scientificExchange?: boolean; // the "Scientific exchange" rule is on (engine/scientificExchange.ts)
   separateColonyFleets?: boolean; // the "Separate Colonist ships on creation" rule is on (economy/shiporders.ts shipBuilt)
+  raceScores?: { race: string; temporalPoints?: number; score?: import("./score").EmpireScore }[];
   research?: ResearchView; // undefined until the tech state is bundled
   /** The game ended: the player's race is gone (failure) or is the last one standing (victory). Native: the end screens of 004bf510; time stops, the screen shows the story text and the player's click ends the game. */
   victorySummary?: VictorySummary;

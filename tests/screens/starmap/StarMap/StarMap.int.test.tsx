@@ -856,6 +856,40 @@ describe("what the player may know", () => {
     expect(screen.getAllByText(/Vagalars/).length).toBeGreaterThan(0);
   });
 
+  it("keeps enemy fleets flying together individually selectable", () => {
+    useGame.setState({
+      playerRace: "Humans",
+      systems: [E(0, true), { ...E(1, true), planetList: [{ ...E(1, true).planetList[0], owner: "Humans" }] }],
+      tunnels: [{ a: 0, b: 1, cost: 1 }],
+      fleets: [f(1, "Vagalars", null, 0.35), f(2, "Drils", null, 0.35)],
+    });
+    render(<Screen />);
+    const scene = mapScene();
+    expect(scene.fleets).toHaveLength(2);
+    for (const { id, px, py } of scene.fleets) {
+      expect(hitAt(scene, px, py)).toEqual({ kind: "fleet", id });
+    }
+  });
+
+  it("shows both merged fleets at a remote star while a player fleet is there", () => {
+    const enemies = [f(1, "Vagalars", 0), f(2, "Drils", 0), f(3, "Drils", 1, 0.5)];
+    const scout = f(4, "Humans", 0);
+    useGame.setState({
+      playerRace: "Humans",
+      systems: [E(0, true), E(1, true)],
+      tunnels: [{ a: 0, b: 1, cost: 1 }],
+      fleets: [...enemies, scout],
+    });
+    render(<Screen />);
+    const visible = () => mapScene().fleets.map((fleet) => fleet.id).sort();
+    expect(visible()).toEqual([1, 2, 4]);
+    const merged = enemies.map((fleet) => ({ ...fleet, owner: "Drils" }));
+    act(() => useGame.setState({ fleets: [...merged, scout] }));
+    expect(visible()).toEqual([1, 2, 4]);
+    act(() => useGame.setState({ fleets: merged }));
+    expect(visible()).toEqual([]);
+  });
+
   it("fleet sight extends one link from a player planet, even in a shared system", () => {
     useGame.setState({
       playerRace: "Humans",
@@ -1024,26 +1058,24 @@ describe("view buttons beside Journal", () => {
 });
 
 describe("view buttons", () => {
-  it("shows read-only technology victory progress after discovery and updates after a reset", () => {
+  it("always lists race scores and shows percentages only while someone researches Temporal Engineering", () => {
     setLang("en");
-    const core = { points: 0, scientists: 0 };
-    const research = (points: number) => ({
-      disciplines: { BIOLOGY: core, CHEMISTRY: core, MATHEMATICS: core, PHYSICS: core },
-      techs: { TEMPORAL_ENGINEERING: { open: true, points, scientists: 0, weight: 0 } },
-      share: 1,
-      locks: [false, false, false, false],
-    });
-    useGame.setState({ research: undefined });
+    const rows = [{ race: "Alpha" }, { race: "Beta" }];
+    useGame.setState({ raceScores: rows });
     render(<Screen />);
-    expect(screen.queryByRole("progressbar", { name: "Technology victory" })).toBeNull();
-    act(() => useGame.setState({ research: research(GATE_COST / 2) }));
-    const bar = screen.getByRole("progressbar", { name: "Technology victory" });
-    expect(bar).toHaveClass("pslider__range");
-    expect(bar.style.getPropertyValue("--v")).toBe("50%");
-    expect(screen.getByText("Technology victory 50%")).toBeTruthy();
-    act(() => useGame.setState({ research: research(0) }));
-    expect(bar.style.getPropertyValue("--v")).toBe("0%");
-    act(() => useGame.setState({ research: undefined }));
+    const table = within(screen.getByRole("table"));
+    expect(table.getAllByRole("columnheader")).toHaveLength(2);
+    expect(table.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["0", "0"]);
+    const score = { economy: 10, military: 20, technology: 5, society: 7, total: 42 };
+    act(() => useGame.setState({ raceScores: [{ ...rows[0], score }, rows[1]] }));
+    expect(table.getByText("42").title).toContain("Military 20.00");
+    act(() => useGame.setState({ raceScores: [rows[0], { ...rows[1], temporalPoints: GATE_COST / 2 }] }));
+    expect(table.getByRole("columnheader", { name: "Temporal Engineering" })).toBeTruthy();
+    expect(table.getByRole("row", { name: "Alpha 0 0%" })).toBeTruthy();
+    expect(table.getByRole("row", { name: "Beta 0 50%" })).toBeTruthy();
+    act(() => useGame.setState({ raceScores: rows }));
+    expect(table.getAllByRole("columnheader")).toHaveLength(2);
+    act(() => useGame.setState({ raceScores: undefined }));
   });
   it("sit in the bottom-left row after the Journal button, as plate buttons, and Reset view has a Ukrainian tooltip", () => {
     setLang("uk");

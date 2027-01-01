@@ -6,6 +6,7 @@ import { createDesignDirect, designFor } from "./designs";
 import { buildDistList, nearestOwnStar, UNREACHED } from "./starlists";
 import {
   hangarDivisor,
+  isSatellite,
   type Empire,
   type Galaxy,
   type PlanBucket,
@@ -122,6 +123,9 @@ export const refillStrength = (
     return { attack, defence };
   }
   for (const c of group.children) {
+    if (isSatellite(c)) {
+      continue;
+    }
     const s = shipStrength(c.design);
     attack = f32(attack + s.attack);
     defence = f32(defence + s.defence);

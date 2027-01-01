@@ -171,6 +171,7 @@ export type ShipDesign = {
   speed?: number; // +0x30 uint (createDesign f30 = 3 * v): 004aa780 takes the minimum over a fleet's groups (optional until the design source fills it)
   range?: number; // +0x2c (optional until the ship cluster fills it) jump range (uint), copied into the groups of non-player fleets by 004ab220
   refs?: number; // +0xf0 (optional until the ship cluster fills it) number of ship groups using the design (004aa960 decrements it)
+  satelliteBays?: number;
   hangarLimit?: number; // +0x60 int, read by 0049e380 (design type 4 / sub 0 of the race), capped at 300
   attack: number; // +0xb0 double
   defence: number; // +0xb8 double
@@ -188,6 +189,9 @@ export type ShipDesign = {
 
 /** DAT_004e21f0 int table indexed by the hull size index (read from Remember.exe .data; 11 and 12 entries are not read by the AI): the divisor of 00498880 and 0049e380. */
 export const HANGAR_DIVISOR = [10, 15, 25, 40, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 1024] as const;
+/** Stored satellites travel as children for upkeep and saves, but never occupy fighter space or fight. */
+export const isSatellite = (ship: ShipGroup) => ship.design.sizeIndex === 9;
+export const isHangarCraft = (ship: ShipGroup) => !isSatellite(ship);
 export const hangarDivisor = (d: ShipDesign): number => HANGAR_DIVISOR[d.sizeIndex];
 
 /** Plan node written by 00496170, 0x18 bytes: { empire +0, kind +1 (index of PTR_s_aisFighter_004ddc08), sub +2, flag +9, target +4, next in bucket +0xc, serial +0x18 }; bytes +8 and +0x10..+0x17 are zero. */
@@ -247,9 +251,10 @@ export type ReachState = {
 export type Galaxy = {
   empireHistory?: import("../empireHistory").EmpireSeries[];
   victory?: import("../winConditions").Victory;
-  temporal?: Record<number, import("../types").TechState>;
+  temporal?: Record<number, import("../types").TechState & { discoveryAnnounced?: boolean }>;
   gateCaptured?: Record<number,number>;
   conquestLeader?: number;
+  scoreReference?: import("../score").ScoreReference;
   conquestStart?: number[];
   attackScores?: Record<number,Record<number,import("./willingness").AttackScore>>;
   mergers?: import("../mergerHistory").MergerHistory[];

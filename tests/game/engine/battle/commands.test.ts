@@ -345,6 +345,18 @@ describe("orders", () => {
     expect(ship.action).toBe("attacking");
     expect(ship.speed).toBeGreaterThan(0);
   });
+  it("pursues an explicit attack target after waiting without enabling independent movement", () => {
+    const s = make(false, [{ ...rocket, range: 10 }]);
+    const id = idOf(s, "Cruiser");
+    const target = idOf(s, "Raider");
+    s.command({ type: "wait", ships: [id] });
+    s.step(1);
+    s.command({ type: "attack", ships: [id], target });
+    s.step(1);
+    const ship = s.view().ships.find((x) => x.id === id)!;
+    expect(ship).toMatchObject({ targetId: target, autonomy: "on-command", action: "attacking" });
+    expect(ship.speed).toBeGreaterThan(0);
+  });
   it("wait holds position and switches to on-command; forbidden missiles are not launched", () => {
     const s = make(false, [rocket]);
     const waiting = idOf(s, "Cruiser", 0);

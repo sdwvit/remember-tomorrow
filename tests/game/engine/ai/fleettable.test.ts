@@ -5,7 +5,7 @@ import { makeShipDesign, makeShipGroup } from "../../../helpers/ships";
 
 const star = { id: 1 } as Star;
 const group = (name: string, count: number, speed: number | undefined, range: number | undefined) =>
-  makeShipGroup(makeShipDesign({ name, speed, range }), { count, range: 1 });
+  makeShipGroup(makeShipDesign({ name, speed, range, health: 100 }), { count, range: 1 });
 const fleet = (id: number, owner: number, at: Star | null, groups: ShipGroup[], route: Star[] = []) =>
   ({ id, name: `N${id}`, owner, star: at, route, groups }) as unknown as Fleet;
 

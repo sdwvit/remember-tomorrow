@@ -1,3 +1,5 @@
+import { makeShipDesign, makeShipGroup } from "../../helpers/ships";
+import { createFleet } from "../../../src/game/engine/ai/fleetops";
 import { recordTransfer, recordAid } from "../../../src/game/engine/mergerHistory";
 import { readFileSync } from "node:fs";
 import { expect, it, afterEach } from "vitest";
@@ -93,6 +95,10 @@ it("offers AI unions only to AI allies", () => {
   const { e, g, a, b, c, state, h } = start();
   state.makeAlliance(b, c);
   state.setProposalPending(b, c);
+  for (const owner of [b, c]) {
+    const star = g.stars.find((s) => s.presence.has(owner))!;
+    createFleet(g, [makeShipGroup(makeShipDesign({ range: 100 }), { owner })], star);
+  }
   for (const [i, j] of [
     [a, b],
     [b, a],
@@ -103,6 +109,10 @@ it("offers AI unions only to AI allies", () => {
   }
   expect(e.dispatch({ type: "advanceTick" }).ok).toBe(true);
   expect(h.absorbed).toEqual([]);
+  const survivor = g.races[b].present ? b : c;
+  const fleets = e.snapshot().fleets.filter((f) => f.owner === b || f.owner === c);
+  expect(fleets.map((f) => f.owner)).toEqual([survivor, survivor]);
+  expect(fleets.map((f) => f.shipCount)).toEqual([1, 1]);
   expect(g.races[a].present).toBe(true);
   expect([g.races[b].present, g.races[c].present].filter(Boolean)).toHaveLength(1);
 });
