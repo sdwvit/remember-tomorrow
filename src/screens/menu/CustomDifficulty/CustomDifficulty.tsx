@@ -47,6 +47,7 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
   const [wins, setWins] = useState<readonly WinCondition[]>(DEFAULT_WIN_CONDITIONS);
   const t = useT();
   const [preview, setPreview] = useState<AiSetupPreview | null>(null);
+  const [revealRelics, setRevealRelics] = useState(false);
   const [target, setTarget] = useState<string>();
   const [year, setYear] = useState<string>();
   const date = preview?.startDate;
@@ -153,6 +154,7 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
     game.chooseNewGameSlot({
       ...start,
       gameRules,
+      revealRelics: wins.includes("relics") && revealRelics,
       scoreTarget,
       scoreDeadline,
       winConditions: wins === DEFAULT_WIN_CONDITIONS ? undefined : [...wins],
@@ -304,6 +306,12 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
                         />
                         <Text size={14}>{t(conditionLabels[rule])}</Text>
                       </label>
+                      {rule === "relics" && wins.includes(rule) && (
+                        <label title={t("All players start with relic systems explored.")}>
+                          <Checkbox label={t("Reveal relics")} checked={revealRelics} onChange={setRevealRelics} />
+                          <Text size={14}>{t("Reveal relics")}</Text>
+                        </label>
+                      )}
                       {rule === "scoreTarget" && (
                         <label title={victoryHelp[rule]}>
                           {t("Points")}

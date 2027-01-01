@@ -5,7 +5,7 @@ import { recordVictory } from "./winConditions";
 
 export const HOLD_TICKS = 100 * 120;
 
-export function placeRelics(g: Galaxy) {
+export function placeRelics(g: Galaxy, reveal = false) {
   const occupied = g.stars.filter((s) => s.slots.some((p) => p.owner !== NO_EMPIRE));
   const candidates = g.planets.filter((p) => p.owner === NO_EMPIRE && !occupied.includes(p.star));
   const count = Math.min(9, 3 + 2 * Math.floor(g.stars.length / 50));
@@ -22,8 +22,10 @@ export function placeRelics(g: Galaxy) {
     planets.push(best);
     best.relic = true;
     anchors.push(best.star);
-    for (const race of RACES) {
-      best.star.knownBy.add(race.slot);
+    if (reveal) {
+      for (const race of RACES) {
+        best.star.knownBy.add(race.slot);
+      }
     }
   }
   if (planets.length) {

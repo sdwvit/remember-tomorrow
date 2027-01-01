@@ -222,7 +222,7 @@ export function createEngine(init: EngineInit): Engine {
   }
   galaxy.planets = nativePlanets;
   if (!R && init.winConditions?.includes("relics")) {
-    placeRelics(galaxy);
+    placeRelics(galaxy, init.revealRelics);
   }
   if (R) {
     diplomacy.load(R.diplomacy);

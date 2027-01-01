@@ -1487,7 +1487,7 @@ export const StarMap = ({
       return [];
     }
     const near = Math.max(0, Math.min(1, 0.5 + depth / (scale * 1.5)));
-    const relic = !preview && !systemsProp && !!relics?.planets.some(p => p.starId === y.id);
+    const relic = !preview && !systemsProp && y.explored === true && !!relics?.planets.some(p => p.starId === y.id);
     const f = dimAt(near) * (y.explored === false ? 0.45 : 1);
     const on = selIds.includes(y.id),
       hv = hover === y.id;

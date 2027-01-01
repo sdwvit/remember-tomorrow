@@ -560,6 +560,7 @@ export type EngineInit = {
   aiTuning?: AiTuning; // custom difficulty: per-race AI knobs (ai/tuning.ts), saved in SavedState
   scoreTarget?: number;
   scoreDeadline?: number; // absolute game tick
+  revealRelics?: boolean;
   winConditions?: readonly WinCondition[]; // custom difficulty: when the player wins (winConditions.ts); saved in SavedState
   aiDesigns?: AiDesigns; // custom difficulty: replaces slots of a race's design table at game start (ai/racedesigns.ts), saved in SavedState
   newGameTick?: boolean; // run the economy tick that the native New game does once (InitECO1) on the economy snapshot before the first command; the snapshot dump is the state BEFORE it. Default false.

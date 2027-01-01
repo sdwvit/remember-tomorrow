@@ -19,7 +19,7 @@ import { EMPIRE_COUNT } from "../../../src/game/engine/races";
 import { validateWinConditions, type WinCondition } from "../../../src/game/engine/winConditions";
 import { readScriptText } from "../../../src/game/engine/ai/vm/scriptFile";
 
-const fresh = (winConditions?: WinCondition[], goals: { scoreTarget?: number; scoreDeadline?: number } = {}) => {
+const fresh = (winConditions?: WinCondition[], goals: { revealRelics?: boolean; scoreTarget?: number; scoreDeadline?: number } = {}) => {
   installScriptData({ text: readScriptText() });
   const e = createEngine({
     scenario: new Uint8Array(
@@ -423,7 +423,10 @@ describe("Relics", () => {
 
   it("reveals distinct neutral systems only when enabled", () => {
     expect(fresh().g.relics).toBeUndefined();
-    const { g, e } = fresh(["relics"]);
+    const hidden = fresh(["relics"]);
+    expect(hidden.e.snapshot().knownStars).toEqual(fresh().e.snapshot().knownStars);
+    expect(restoreEngine(hidden.e.save()).snapshot().knownStars).toEqual(hidden.e.snapshot().knownStars);
+    const { g, e } = fresh(["relics"], { revealRelics: true });
     const planets = g.relics!.planets;
     expect(planets.length).toBeGreaterThan(0);
     expect(planets.length).toBeLessThan(10);

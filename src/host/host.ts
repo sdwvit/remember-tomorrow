@@ -642,6 +642,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       aiTuning?: AiTuning;
       aiDesigns?: AiDesigns;
       gameRules?: GameRules;
+      revealRelics?: boolean;
       scoreTarget?: number;
       scoreDeadline?: number; // absolute game tick
       winConditions?: WinCondition[];
@@ -666,6 +667,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
             aiSkill: AI_SKILL[a.level ?? "NORM"] ?? 1,
             aiTuning: a.aiTuning,
             aiDesigns: a.aiDesigns,
+            revealRelics: a.revealRelics,
             scoreTarget: a.scoreTarget,
             scoreDeadline: a.scoreDeadline,
             winConditions: a.winConditions,

@@ -101,6 +101,9 @@ it("Choosing Custom difficulty from the context menu opens the form; a changed A
     expect(toggle.checked).toBe(false);
     await user.click(toggle);
   }
+  const reveal = ui.getByRole("checkbox", { name: "Reveal relics" }) as HTMLInputElement;
+  expect(reveal.checked).toBe(false);
+  await user.click(reveal);
   const [main, first, disabled, second] = ui.getAllByRole("tab");
   expect((disabled as HTMLButtonElement).disabled).toBe(true);
   await user.click(disabled);
@@ -183,5 +186,8 @@ it("Choosing Custom difficulty from the context menu opens the form; a changed A
   expect(useGame.getState().scoreTarget).toBe(321);
   expect(useGame.getState().scoreDeadline).toBe("2150-12-28");
   expect(useGame.getState().relics?.years).toBe(100);
+  for (const planet of useGame.getState().relics!.planets) {
+    expect(useGame.getState().systems.find(s => s.id === planet.starId)?.explored).toBe(true);
+  }
   expect(saved.aiTuning).toEqual({ [races[0]]: { payMultiplier: 9 } });
 }, 15000);

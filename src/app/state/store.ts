@@ -40,6 +40,7 @@ export type NewGameArgs = {
   level: string;
   aiTuning?: AiTuning;
   aiDesigns?: AiDesigns;
+  revealRelics?: boolean;
   scoreTarget?: number;
   scoreDeadline?: number; // absolute game tick
   winConditions?: WinCondition[];
@@ -336,6 +337,7 @@ export const game = {
         aiTuning: a.aiTuning,
         aiDesigns: a.aiDesigns,
         gameRules: a.gameRules,
+        revealRelics: a.revealRelics,
         scoreTarget: a.scoreTarget,
         scoreDeadline: a.scoreDeadline,
         winConditions: a.winConditions,
