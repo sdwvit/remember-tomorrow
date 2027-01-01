@@ -104,7 +104,9 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
                 {!neutral && e && e.empire >= 0 && e.empire < 9 && (
                   <img className="starpanel__leader" src={leaderSrc(e.empire)} alt="" />
                 )}
-                <Text className="starpanel__name">{relicSlot === i && <span title={t("Relics")} style={{ color: "#ffd700" }}>★ </span>}{`${t(system.name)}-${numeral(i)}`}</Text>
+                <Text className="starpanel__name" color={relicSlot === i ? "#ffd700" : undefined}>
+                  {`${t(system.name)}-${numeral(i)}`}
+                </Text>
               </div>
               <div className="starpanel__body">
                 <div className="starpanel__pic">
