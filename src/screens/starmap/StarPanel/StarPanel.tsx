@@ -63,6 +63,7 @@ const Sphere = ({ movie }: { movie: number }) => (
 );
 
 export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRace?: string }) => {
+  const relicSlot = useGame(g => g.relics?.planets.find(p => p.starId === system.id)?.slot);
   const mine = playerRace ?? useGame.getState().playerRace;
   const t = useT();
   const row = (k: keyof typeof ROW, n: number) =>
@@ -103,7 +104,7 @@ export const StarPanel = ({ system, playerRace }: { system: StarSystem; playerRa
                 {!neutral && e && e.empire >= 0 && e.empire < 9 && (
                   <img className="starpanel__leader" src={leaderSrc(e.empire)} alt="" />
                 )}
-                <Text className="starpanel__name">{`${t(system.name)}-${numeral(i)}`}</Text>
+                <Text className="starpanel__name">{relicSlot === i && <span title={t("Relics")} style={{ color: "#ffd700" }}>★ </span>}{`${t(system.name)}-${numeral(i)}`}</Text>
               </div>
               <div className="starpanel__body">
                 <div className="starpanel__pic">

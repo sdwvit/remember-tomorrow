@@ -1073,7 +1073,12 @@ describe("view buttons", () => {
     expect(table.getByRole("columnheader", { name: "Temporal Engineering" })).toBeTruthy();
     expect(table.getByRole("row", { name: "Alpha 0 0%" })).toBeTruthy();
     expect(table.getByRole("row", { name: "Beta 0 50%" })).toBeTruthy();
-    act(() => useGame.setState({ raceScores: rows }));
+    const planets = [{ starId: 1, slot: 0, name: "Sol", owner: "Alpha" }];
+    act(() => useGame.setState({ relics: { planets, years: 75 } }));
+    expect(table.getByRole("columnheader", { name: "Relics" })).toBeTruthy();
+    expect(table.getByRole("row", { name: "Alpha 0 0% 1/1 · 25%" })).toBeTruthy();
+    expect(table.getByRole("row", { name: "Beta 0 50% 0/1" })).toBeTruthy();
+    act(() => useGame.setState({ raceScores: rows, relics: undefined }));
     expect(table.getAllByRole("columnheader")).toHaveLength(2);
     act(() => useGame.setState({ raceScores: undefined }));
   });

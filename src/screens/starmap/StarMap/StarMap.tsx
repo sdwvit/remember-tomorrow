@@ -308,6 +308,14 @@ const RaceScores = () => {
   const relics = useGame(g => g.relics);
   const target = useGame(g => g.scoreTarget);
   const deadline = useGame(g => g.scoreDeadline);
+  const relicScore = (race: string) => {
+    if (!relics) {
+      return null;
+    }
+    const total = relics.planets.length;
+    const held = relics.planets.filter(p => p.owner === race).length;
+    return <td>{held}/{total}{held === total && ` · ${100 - relics.years}%`}</td>;
+  };
   const showProgress = rows.some((row) => row.temporalPoints !== undefined);
   return (
     <table
@@ -317,22 +325,14 @@ const RaceScores = () => {
       onDoubleClick={(e) => e.stopPropagation()}
     >
       <thead>
-        {relics && <>
-          <tr><th colSpan={showProgress ? 3 : 2}>{t("Relics")} · {relics.years} {relics.years === 1 ? t("year remaining") : t("years remaining")}</th></tr>
-          {relics.planets.map(p => (
-            <tr key={p.starId}>
-              <th style={{ color: "#ffd700" }}>{t(p.name)}-{numeral(p.slot)}</th>
-              <td colSpan={showProgress ? 2 : 1}>{p.owner ? raceLabel(t, p.owner) : t("Neutral")}</td>
-            </tr>
-          ))}
-        </>}
         {[target && t("Target score") + " " + target, deadline && t("Highest score on date") + " " + deadline].map(goal => goal && (
-          <tr key={goal}><th colSpan={showProgress ? 3 : 2}>{goal}</th></tr>
+          <tr key={goal}><th colSpan={2 + Number(showProgress) + Number(!!relics)}>{goal}</th></tr>
         ))}
         <tr>
           <th>{t("Race")}</th>
           <th>{t("Score")}</th>
           {showProgress && <th>{t("Temporal Engineering")}</th>}
+          {relics && <th>{t("Relics")}</th>}
         </tr>
       </thead>
       <tbody>
@@ -350,6 +350,7 @@ const RaceScores = () => {
               {score?.total ?? 0}
             </td>
             {showProgress && <td>{Math.min(100, Math.floor(((temporalPoints ?? 0) * 100) / GATE_COST))}%</td>}
+            {relicScore(race)}
           </tr>
         ))}
       </tbody>
