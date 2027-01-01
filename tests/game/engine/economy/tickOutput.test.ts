@@ -119,3 +119,15 @@ it("integration reduces factory work and materials while preserving food and res
   expect(planet.stock(2)).toBeCloseTo(3.4);
   expect(planet.research).toBe(5);
 });
+
+it("doubles relic materials and food before consumption, preserving work and research", () => {
+  const planet = mk(1, 1000);
+  planet.relic = true;
+  const t = tables();
+  expect(planetRate(t, planet)).toEqual([0, 0, 8, 0, 0, -800]);
+  tickPlanetOutput(t, [planet], 1);
+  expect(planet.stock(2)).toBe(8);
+  expect(t.prodB[9 + 5]).toBe(200);
+  expect(planet.production).toBe(4);
+  expect(planet.research).toBe(5);
+});

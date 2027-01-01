@@ -53,7 +53,9 @@ export function willingness(
   const own = g.ai[e].strength,
     other = g.ai[target].strength;
   const points = g.temporal?.[target]?.points ?? 0;
+  const share = g.relics ? g.relics.planets.filter(p => p.owner === target).length / g.relics.planets.length : 0;
   const factors = {
+    relics: (share > 0.5 ? 40 : 0) + (share === 1 ? 40 : 0),
     relations: (5 - relation) * 3,
     treaties: (row.allies.has(target) ? -18 : 0) + (row.scientific.has(target) ? -5 : 0),
     strength: Math.round((15 * (own - other)) / Math.max(1, own + other)),
@@ -66,7 +68,7 @@ export function willingness(
 }
 
 export function assessRivals(g: Galaxy, script: ScriptHost, tick: number, e: number) {
-  if (!g.temporal && !g.conquestStart) {
+  if (!g.temporal && !g.conquestStart && !g.relics) {
     return;
   }
   const counts = colonyCounts(g);

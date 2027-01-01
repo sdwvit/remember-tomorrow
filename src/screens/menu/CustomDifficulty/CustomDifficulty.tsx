@@ -52,6 +52,7 @@ export const CustomDifficulty = ({ start, onCancel }: { start: Start; onCancel: 
   const date = preview?.startDate;
   const tieHelp = t("If leaders tie, play continues until one leads alone.");
   const victoryHelp: Record<WinCondition, string> = {
+    relics: t("Hold all gold relic planets for 100 years. Losing one resets the timer. Relics double resource production."),
     conquest: t("Be the last empire with a colony or fleet at a star."),
     technology: t(
       "Unlock all applied technologies, then finish Temporal Engineering before your rivals. Losing a colony resets your progress in Temporal Engineering.",

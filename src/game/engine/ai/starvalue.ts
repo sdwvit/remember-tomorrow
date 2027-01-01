@@ -7,7 +7,7 @@ const f32 = Math.fround;
  *  base = trunc(100*pop-100)/2 + trunc(100*prod-100)/2 - trunc(100 - 100*sci)  (pop +0xb4, prod +0xac, sci +0xb0). */
 export const planetBaseValue = (g: Galaxy, kind: number, planetIndex: number): number => {
   const p = g.planets[planetIndex];
-  const base =
+  const base = (p.relic ? 200 : 0) +
     ((Math.trunc(f32(p.popMod) * 100 - 100) / 2) | 0) +
     ((Math.trunc(f32(p.prodMod) * 100 - 100) / 2) | 0) -
     Math.trunc(f32(p.sciMod) * -100 + 100);

@@ -7,6 +7,7 @@ import { assetUrl } from "../../../resources/assetUrl";
 export type SceneStar = {
   id: number;
   label: string; // the translated name
+  relic?: boolean;
   showLabel: boolean;
   px: number;
   py: number;
@@ -132,15 +133,15 @@ export const preloadStars = () => {
   }
 };
 const glyphSrc = (g: number) => assetUrl(`/ui/starmap/font/G${String(g).padStart(3, "0")}.png`);
-// A font glyph tinted with a colour (the CSS mask of the DOM version): one small canvas per glyph and colour.
+// Cache recoloured glyphs and gold stars by source and colour.
 const tinted = new Map<string, HTMLCanvasElement>();
-const tint = (g: number, color: string): HTMLCanvasElement | null => {
+const tint = (g: number | string, color: string): HTMLCanvasElement | null => {
   const key = `${g}|${color}`;
   const hit = tinted.get(key);
   if (hit) {
     return hit;
   }
-  const img = image(glyphSrc(g));
+  const img = image(typeof g === "string" ? g : glyphSrc(g));
   if (!ready(img)) {
     return null;
   }
@@ -152,7 +153,7 @@ const tint = (g: number, color: string): HTMLCanvasElement | null => {
     return null;
   }
   x.drawImage(img, 0, 0);
-  x.globalCompositeOperation = "source-in";
+  x.globalCompositeOperation = typeof g === "string" ? "source-atop" : "source-in";
   x.fillStyle = color;
   x.fillRect(0, 0, c.width, c.height);
   tinted.set(key, c);
@@ -303,8 +304,9 @@ export const drawScene = (canvas: HTMLCanvasElement, s: Scene) => {
   for (const y of s.stars) {
     const img = image(y.img);
     if (ready(img)) {
-      g.globalAlpha = y.dim;
-      g.drawImage(img, Math.round(y.px - img.naturalWidth / 2), Math.round(y.py - img.naturalHeight / 2));
+      const sprite = y.relic ? tint(y.img, "rgba(255, 196, 0, 0.74)") ?? img : img;
+      g.globalAlpha = y.relic ? 1 : y.dim;
+      g.drawImage(sprite, Math.round(y.px - img.naturalWidth / 2), Math.round(y.py - img.naturalHeight / 2));
       g.globalAlpha = 1;
     }
     y.owners.forEach((c, i) => {
@@ -317,7 +319,7 @@ export const drawScene = (canvas: HTMLCanvasElement, s: Scene) => {
       brackets(g, Math.round(y.px) - 10, Math.round(y.py) - 10, 20, 20);
     }
     if (y.showLabel) {
-      g.fillStyle = "#fff";
+      g.fillStyle = y.relic ? "#ffd700" : "#fff";
       g.fillText(y.label, Math.round(y.px), Math.round(y.py) + 12);
     }
   }

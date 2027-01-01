@@ -305,6 +305,7 @@ const FORMATION_BUTTONS = [
 const RaceScores = () => {
   const t = useT();
   const rows = useGame((g) => g.raceScores) ?? [];
+  const relics = useGame(g => g.relics);
   const target = useGame(g => g.scoreTarget);
   const deadline = useGame(g => g.scoreDeadline);
   const showProgress = rows.some((row) => row.temporalPoints !== undefined);
@@ -316,6 +317,15 @@ const RaceScores = () => {
       onDoubleClick={(e) => e.stopPropagation()}
     >
       <thead>
+        {relics && <>
+          <tr><th colSpan={showProgress ? 3 : 2}>{t("Relics")} · {relics.years} {relics.years === 1 ? t("year remaining") : t("years remaining")}</th></tr>
+          {relics.planets.map(p => (
+            <tr key={p.starId}>
+              <th style={{ color: "#ffd700" }}>{t(p.name)}-{numeral(p.slot)}</th>
+              <td colSpan={showProgress ? 2 : 1}>{p.owner ? raceLabel(t, p.owner) : t("Neutral")}</td>
+            </tr>
+          ))}
+        </>}
         {[target && t("Target score") + " " + target, deadline && t("Highest score on date") + " " + deadline].map(goal => goal && (
           <tr key={goal}><th colSpan={showProgress ? 3 : 2}>{goal}</th></tr>
         ))}
@@ -358,6 +368,7 @@ export const StarMap = ({
   preview,
 }: StarMapProps) => {
   const t = useT();
+  const relics = useGame(g => g.relics);
   const storeSystems = useGame((g) => g.systems);
   const storeTunnels = useGame((g) => g.tunnels);
   const mapUnit = useGame((g) => g.mapUnit);
@@ -1479,6 +1490,7 @@ export const StarMap = ({
       return [];
     }
     const near = Math.max(0, Math.min(1, 0.5 + depth / (scale * 1.5)));
+    const relic = !preview && !systemsProp && !!relics?.planets.some(p => p.starId === y.id);
     const f = dimAt(near) * (y.explored === false ? 0.45 : 1);
     const on = selIds.includes(y.id),
       hv = hover === y.id;
@@ -1486,7 +1498,8 @@ export const StarMap = ({
       {
         id: y.id,
         label: t(y.name),
-        showLabel: labels || on || hv,
+        relic,
+        showLabel: relic || labels || on || hv,
         px,
         py,
         near,

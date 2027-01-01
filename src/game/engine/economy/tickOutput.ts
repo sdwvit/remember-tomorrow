@@ -187,6 +187,7 @@ export class EconPlanet {
   // The AI reads the planet through the galaxy model (ai/model.ts PlanetMods): this object IS that planet record, no copy to keep in sync.
   star!: Star; // the star the planet orbits; set by the engine when it builds the galaxy
   integration?: { owner: number; until: number; autonomy: boolean };
+  declare relic?: boolean;
   planetId = -1; // the id of the planet in the UI and command lists (scenario file order, extra planets after it)
   nativeIndex = 0; // position in the native planet array (reverse star order); the economy and the AI scan planets in this order
   get prodMod(): number {
@@ -264,6 +265,9 @@ export const integrationRate = (p: EconPlanet, kind: number) => {
   return kind >= 0 && kind < 5 ? 0.85 : 1;
 };
 
+const outputRate = (p: EconPlanet, kind: number) =>
+  integrationRate(p, kind) * (p.relic && kind >= 0 && kind < 6 ? 2 : 1);
+
 export const PER_EMPIRE = 12;
 /** Values per li row of loVal / hiVal / work / subAmt. */
 export const PER_LI = 0x6c;
@@ -302,7 +306,7 @@ const collectItemOutput = (t: TickOutTables, p: EconPlanet): number => {
       continue;
     }
     for (const { kind, amt: base } of nodes!) {
-      const amt = base * integrationRate(p, kind);
+      const amt = base * outputRate(p, kind);
       const st = 0x34 + kind * 4; // stock slot of this kind (overlaps the named fields)
       if (kind === 5) {
         sum5 = ftol(sum5 + amt);
@@ -354,7 +358,7 @@ export const itemIncome = (t: TickOutTables, p: EconPlanet): number[] => {
     }
     for (const { kind, amt } of nodes) {
       if (kind >= 0 && kind < 6) {
-        out[kind] += amt * integrationRate(p, kind);
+        out[kind] += amt * outputRate(p, kind);
       }
     }
   }

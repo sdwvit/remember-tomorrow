@@ -1,4 +1,5 @@
 // Victory and failure (native 0049ffa0 verdict, main loop 004bf510 states 4 / 5): the engine records the outcome and stops time.
+import { placeRelics } from "../../../src/game/engine/relics";
 import { empireScores } from "../../../src/game/engine/score";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -393,5 +394,66 @@ describe("score victories", () => {
     dropPresence(g, (i) => i === g.player);
     runSteps(e, 1);
     expect(e.snapshot().victory?.condition).toBe("conquest");
+  });
+});
+
+describe("Relics", () => {
+  it("uses a single available neutral system only once", () => {
+    const { g } = fresh();
+    const star = g.stars.find(s => s.slots.length && s.slots.every(p => p.owner === NO_EMPIRE))!;
+    g.stars = [star];
+    g.planets = g.planets.filter(p => p.star === star);
+    placeRelics(g);
+    expect(g.relics?.planets).toHaveLength(1);
+  });
+
+  it("increases AI pressure at majority and full control", () => {
+    const { g } = fresh(["relics"]);
+    const rival = g.races.findIndex((r, i) => r.present && i !== g.player);
+    const threat = () => willingness(g, rival, g.player, 5, 10, colonyCounts(g)).factors.relics;
+    const planets = g.relics!.planets;
+    expect(planets).toHaveLength(3);
+    planets[0].owner = g.player;
+    expect(threat()).toBe(0);
+    planets[1].owner = g.player;
+    expect(threat()).toBe(40);
+    planets[2].owner = g.player;
+    expect(threat()).toBe(80);
+  });
+
+  it("reveals distinct neutral systems only when enabled", () => {
+    expect(fresh().g.relics).toBeUndefined();
+    const { g, e } = fresh(["relics"]);
+    const planets = g.relics!.planets;
+    expect(planets.length).toBeGreaterThan(0);
+    expect(planets.length).toBeLessThan(10);
+    expect(new Set(planets.map(p => p.star)).size).toBe(planets.length);
+    for (const p of planets) {
+      expect(p.owner).toBe(NO_EMPIRE);
+      expect(RACES.every(r => p.star.knownBy.has(r.slot))).toBe(true);
+      expect(e.snapshot().knownStars).toContain(p.star.id);
+    }
+  });
+
+  it("restores the countdown, resets on split control and awards uninterrupted control", () => {
+    const { g, e } = fresh(["relics"]);
+    for (const p of g.relics!.planets) {
+      p.owner = g.player;
+    }
+    runSteps(e, 1);
+    const loaded = restoreEngine(e.save());
+    const state = loaded.debugGalaxy!()!.relics!;
+    expect(state.held).toBe(1);
+    state.planets[0].owner = (g.player + 1) % EMPIRE_COUNT;
+    runSteps(loaded, 1);
+    expect(state.held).toBe(0);
+    state.planets[0].owner = g.player;
+    runSteps(loaded, 1);
+    expect(state.held).toBe(1);
+    state.held = 100 * 120 - 2;
+    runSteps(loaded, 1);
+    expect(loaded.gameOver!()).toBeNull();
+    runSteps(loaded, 1);
+    expect(loaded.snapshot().victory).toEqual({ winner: g.player, condition: "relics" });
   });
 });

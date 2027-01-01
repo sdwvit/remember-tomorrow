@@ -386,6 +386,7 @@ export type Snapshot = {
   scientificExchange?: boolean; // the "Scientific exchange" rule is on (engine/scientificExchange.ts)
   separateColonyFleets?: boolean; // the "Separate Colonist ships on creation" rule is on (economy/shiporders.ts shipBuilt)
   scoreTarget?: number;
+  relics?: ReturnType<typeof import("./relics").relicStatus>;
   scoreDeadline?: GameDate;
   raceScores?: { race: string; temporalPoints?: number; score?: import("./score").EmpireScore }[];
   research?: ResearchView; // undefined until the tech state is bundled

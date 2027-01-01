@@ -165,6 +165,7 @@ export const useGame = create<{
   fleets: FleetMark[]; // from engine.snapshot().fleets
   techLocks: boolean[]; // per core science (BIOLOGY, CHEMISTRY, MATHEMATICS, PHYSICS): a locked science keeps its scientist share when the others change (native bar +0xcc), default all off
   techAllocation: number; // share of scientists on the core (fundamental) sciences 0..1, the rest on applied studies; native SABar_state/10000, default 0.5
+  relics?: import("../../game/engine").Snapshot["relics"];
   scoreDeadline?: string;
   scoreTarget?: number;
   raceScores?: import("../../game/engine").Snapshot["raceScores"];

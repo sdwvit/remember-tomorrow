@@ -1,3 +1,4 @@
+import { relicStatus } from "../relics";
 import { empireScores } from "../score";
 import { mergerPowers, mergerView } from "../mergers";
 import type { PlanetEconView, Snapshot, VictorySummary } from "../types";
@@ -165,6 +166,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
       technologyScale: ctx.header.technologyScale,
     },
     scoreTarget: ctx.init.winConditions?.includes("scoreTarget") ? ctx.init.scoreTarget : undefined,
+    relics: relicStatus(ctx.galaxy),
     scoreDeadline: ctx.init.winConditions?.includes("scoreDeadline") ? ctx.dateOf(ctx.init.scoreDeadline!) : undefined,
     raceScores: RACES.filter(({ slot }) => ctx.galaxy.races[slot].present).map(({ slot, name }) => {
       const field = ctx.galaxy.temporal?.[slot];

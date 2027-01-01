@@ -104,6 +104,13 @@ export const changePlanetOwner = (
     logMessage(g, KIND_PLANET_NEWS, star, MSG_PLANET_CAPTURED + star.name, [star.name]);
   }
   if (previous !== newOwner) {
+    if (planet.relic && g.relics) {
+      g.relics.held = 0;
+      delete g.attackScores;
+      for (const ai of g.ai) {
+        ai.due = true;
+      }
+    }
     delete planet.integration;
     recordTransfer(g, planet.planetId, previous, newOwner);
   }

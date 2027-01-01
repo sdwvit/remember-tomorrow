@@ -257,7 +257,7 @@ export const bestInvasionTarget = (
         let bonus = 0;
         for (const slot of star.slots) {
           const assessment = scores?.[slot.owner];
-          if (!assessment || !(assessment.factors.technology || assessment.factors.conquest)) {
+          if (!assessment || !(assessment.factors.relics || assessment.factors.technology || assessment.factors.conquest)) {
             continue;
           }
           if (assessment.score >= 65 || row.enemies.has(slot.owner)) {

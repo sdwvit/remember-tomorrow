@@ -47,6 +47,9 @@ export const evaluateStar = (
       } else if (slot.quality !== 4) {
         v += 10;
       }
+      if (p.relic) {
+        v += 200;
+      }
       if (best < v) {
         bestIdx = k;
         best = v;

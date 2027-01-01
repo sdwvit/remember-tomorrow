@@ -1279,7 +1279,7 @@ export const Constructor = ({ edit }: { edit?: DesignEdit } = {}) => {
         return false;
       }
       if (renamedFrom !== undefined) {
-        game.runCommand({ type: "deleteDesign", name: renamedFrom });
+        game.runCommand({ type: "deleteDesign", name: renamedFrom, bodyId: d.bodyId });
       }
       setSavedAs(name);
       return true;

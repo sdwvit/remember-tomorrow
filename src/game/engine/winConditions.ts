@@ -10,10 +10,11 @@ export function recordVictory(ctx: EngineCtx, winner: number, condition: WinCond
   ctx.gameOver = winner === ctx.galaxy.player ? "victory" : "failure";
 }
 
-export type WinCondition = "conquest" | "technology" | "scoreTarget" | "scoreDeadline";
+export type WinCondition = "conquest" | "technology" | "scoreTarget" | "scoreDeadline" | "relics";
 export type Victory = { winner: number; condition: WinCondition };
-export const WIN_CONDITIONS: readonly WinCondition[] = ["conquest", "technology", "scoreTarget", "scoreDeadline"];
+export const WIN_CONDITIONS: readonly WinCondition[] = ["conquest", "technology", "scoreTarget", "scoreDeadline", "relics"];
 export const conditionLabels = {
+  relics: "Relics",
   conquest: "Conquest",
   technology: "Technology victory",
   scoreTarget: "Target score",

@@ -27,6 +27,7 @@ import type { AiSkill, EconSnapshot, Command, CommandResult, Engine, EngineInit,
 import type { EngineCtx } from "./context";
 import { startAi } from "./aiSetup";
 import { refreshFleetOwnership } from "./ai/fleetops";
+import { placeRelics } from "./relics";
 import { buildGalaxy } from "./ai/galaxy";
 import type { Galaxy } from "./ai/model";
 import { dispatchCommand } from "./commands";
@@ -220,6 +221,9 @@ export function createEngine(init: EngineInit): Engine {
     }
   }
   galaxy.planets = nativePlanets;
+  if (!R && init.winConditions?.includes("relics")) {
+    placeRelics(galaxy);
+  }
   if (R) {
     diplomacy.load(R.diplomacy);
   }

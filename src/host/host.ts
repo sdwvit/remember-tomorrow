@@ -324,6 +324,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
       startStarId: startStar,
       mapUnit: mapUnitOf(snap, scene),
       fleets: toFleets(snap, scene),
+      relics: snap.relics,
       scoreDeadline: fmtDate(snap.scoreDeadline),
       scoreTarget: snap.scoreTarget,
       raceScores: snap.raceScores,
@@ -391,6 +392,7 @@ export function createHost(over: Partial<HostDeps> = {}) {
     }
     const snap = engine.snapshot();
     set({
+      relics: snap.relics,
       scoreDeadline: fmtDate(snap.scoreDeadline),
       scoreTarget: snap.scoreTarget,
       raceScores: snap.raceScores,
