@@ -270,6 +270,20 @@
   padding: 1px 5px;
   text-align: inherit;
 }
+.starmap__scores tbody tr {
+  cursor: pointer;
+}
+.starmap__scores tbody tr:is(:hover, :focus-within) {
+  background: rgb(255 224 138 / 16%);
+}
+.starmap__scores button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: inherit;
+}
 .starmap__scores th:first-child {
   text-align: left;
 }

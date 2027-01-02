@@ -394,7 +394,10 @@ export const Diplomacy = () => {
   const t = useT();
   const view = useGame((g) => g.diplomacy);
   const reply = useGame((g) => g.diplomacyReply);
-  const [sel, setSel] = useState<string>();
+  const [sel, setSel] = useState(() => useGame.getState().diplomacyTarget);
+  useEffect(() => {
+    useGame.setState({ diplomacyTarget: undefined });
+  }, []);
   const [talkingSelf, setTalking] = useState(false);
   const dialog = useGame((g) => g.dialog);
   const scriptRace = dialog && dialog.speakerRace != null ? RACES[dialog.speakerRace]?.name : undefined; // a script conversation: the audience with its speaker, opened by the game itself
@@ -429,7 +432,9 @@ export const Diplomacy = () => {
     base.push({ ...ownRow(scriptRace), own: false });
   } // the speaker is met by the conversation itself
   const rows: Row[] = view ? base.sort((a, b) => slot(a.race) - slot(b.race)) : []; // always the fixed order of RACES (Sharatars ... Urgans), our own empire in its place
-  const cur = view ? (scriptRace ?? seatedRace(rows, sel, view.me)) : undefined; // entering the screen selects our own empire
+  // Scoreboard navigation can highlight an unmet empire without granting contact.
+  const unmet = rows.find(e => e.race === sel && !e.met && !e.fate);
+  const cur = view ? (scriptRace ?? unmet?.race ?? seatedRace(rows, sel, view.me)) : undefined;
   const seatedOwn = !!view && cur === view.me;
   useEffect(() => {
     if (seatedOwn) {
@@ -463,7 +468,7 @@ export const Diplomacy = () => {
         </ScrollBox>
       </div>
       <div className="dip__panel">
-        {chosen ? (
+        {chosen?.met ? (
           <Audience
             e={chosen}
             me={view?.me}
@@ -480,7 +485,7 @@ export const Diplomacy = () => {
             onEnd={() => setTalking(false)}
           />
         ) : (
-          <Text className="dip__hint">{t("Select an empire to open an audience")}</Text>
+          <Text className="dip__hint">{chosen ? t("Not met") : t("Select an empire to open an audience")}</Text>
         )}
       </div>
       <div className="dip__exit">

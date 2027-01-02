@@ -349,8 +349,10 @@ const RaceScores = () => {
       </thead>
       <tbody>
         {rows.map(({ race, temporalPoints, score }) => (
-          <tr key={race}>
-            <th scope="row" style={{ color: ownerColor(race) }}>{raceLabel(t, race)}</th>
+          <tr key={race} onClick={() => game.openDiplomacy(race)}>
+            <th scope="row" style={{ color: ownerColor(race) }}>
+              <button type="button" title={t("Diplomacy")}>{raceLabel(t, race)}</button>
+            </th>
             <td
               title={score && [
                 `${t("Economy")} ${score.economy.toFixed(2)}`,

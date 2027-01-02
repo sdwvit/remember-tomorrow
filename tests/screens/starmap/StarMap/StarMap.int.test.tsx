@@ -1058,6 +1058,30 @@ describe("view buttons beside Journal", () => {
 });
 
 describe("view buttons", () => {
+  it.each([true, false])("opens the clicked empire in diplomacy (met: %s)", async (met) => {
+    const race = "Erians";
+    useGame.setState({
+      raceScores: [{ race: "Humans" }, { race }],
+      diplomacy: { me: "Humans", entries: [{
+        race, met, attitude: 5, attitudeMax: 9, band: "neutral", status: "neutral",
+        partner: false, sharedScience: false,
+      }] },
+    });
+    render(<Screen />);
+    const row = screen.getByRole("row", { name: /Erians/ });
+    await userEvent.setup().click(within(row).getByRole(met ? "button" : "cell"));
+    expect(useGame.getState().screen).toBe("diplomacy");
+    const tab = screen.getByRole("button", { name: /Erians/ });
+    expect(tab).toHaveAttribute("aria-pressed", "true");
+    expect((tab as HTMLButtonElement).disabled).toBe(!met);
+    if (!met) {
+      expect(document.querySelector(".dip__panel")).toHaveTextContent("Not met");
+      expect(useGame.getState().diplomacy?.entries[0].met).toBe(false);
+    }
+    expect(useGame.getState().diplomacyTarget).toBeUndefined();
+    act(() => useGame.setState({ diplomacy: null, raceScores: undefined }));
+  });
+
   it("keeps the score toggle available while the table is hidden", async () => {
     setLang("en");
     const user = userEvent.setup();

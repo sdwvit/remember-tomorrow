@@ -180,6 +180,7 @@ export const useGame = create<{
   revision: number | null; // engine revision (null: no game)
   scenarioName: string;
   scenarioFile: string; // e.g. TheKingOnAHill.SCN: picks the map backdrop
+  diplomacyTarget?: string;
   diplomacy: DiplomacyView | null; // relations with the other empires (snapshot.diplomacy)
   battle: BattleSession | null; // an open tactical battle (engine battle session): the battle screen covers the game until the result is accepted
   battleNo: number; // counts the battles opened: the key of the battle screen, so a battle that follows another at once gets a fresh screen
@@ -446,6 +447,8 @@ export const game = {
   toMenu: () => useGame.setState({ screen: "menu" }),
   // StarPanel: click on a planet -> the economy screen of that planet (the star map keeps its selection in mapState)
   openPlanet: (planetId: number) => useGame.setState({ screen: "economy", economyPlanetId: planetId }),
+  openDiplomacy: (race: string) =>
+    useGame.setState({ screen: "diplomacy", diplomacyTarget: race, diplomacyReply: null }),
   openScreen: (screen: Exclude<ScreenName, "menu" | "starmap">) => useGame.setState({ screen }),
   // the lock / share go to the engine (research state, saved with the game); with no research state (no economy) they stay UI-only
   setTechLock: (i: number, v: boolean) => {
