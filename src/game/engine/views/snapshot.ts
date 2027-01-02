@@ -146,7 +146,7 @@ function victorySummary(ctx: EngineCtx, fleets: Snapshot["fleets"], diplomacy: D
 }
 
 /** The whole visible state (before it is frozen). */
-export function buildSnapshot(ctx: EngineCtx): Snapshot {
+export function buildSnapshot(ctx: EngineCtx, includeSummary = false): Snapshot {
   const scores = empireScores(ctx.galaxy);
   ctx.refreshTotal();
   if (ctx.research) {
@@ -193,7 +193,7 @@ export function buildSnapshot(ctx: EngineCtx): Snapshot {
       return e ? { ...p, econ: econView(e, ctx.tables) } : p;
     }),
     fleets,
-    ...(ctx.gameOver === "victory" ? { victorySummary: victorySummary(ctx, fleets, diplomacy) } : {}),
+    ...(includeSummary || ctx.gameOver === "victory" ? { victorySummary: victorySummary(ctx, fleets, diplomacy) } : {}),
     ...(ctx.galaxy.victory ? { victory: { ...ctx.galaxy.victory } } : {}),
     ...(ctx.gameOver ? { gameOver: ctx.gameOver } : {}),
     mergedRaces: [...(ctx.aiGalaxy?.mergedRaces ?? [])],

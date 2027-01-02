@@ -158,6 +158,16 @@ describe("MainMenu buttons", () => {
     expect(isInert(textButton("Select scenario for new game"))).toBe(true);
   });
 
+  it("offers surrender separately from terminating the game", async () => {
+    const surrender = vi.spyOn(host, "surrender").mockImplementation(() => {});
+    const terminate = vi.spyOn(host, "terminate");
+    useGame.setState({ inGame: true });
+    const user = setup();
+    await user.click(textButton("Surrender"));
+    expect(surrender).toHaveBeenCalledOnce();
+    expect(terminate).not.toHaveBeenCalled();
+  });
+
   it("Save game and Terminate game exist only in a game; Terminate ends it and both disappear", async () => {
     const spy = vi
       .spyOn(game, "terminateGame")
@@ -172,6 +182,7 @@ describe("MainMenu buttons", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     expect(useGame.getState().screen).toBe("menu");
     expect(screen.queryByText("Terminate game")).toBeNull();
+    expect(screen.queryByText("Surrender")).toBeNull();
     expect(screen.queryByText("Save game")).toBeNull();
     expect(isInert(textButton("Select scenario for new game"))).toBe(true); // nothing picked again
   });
@@ -368,7 +379,7 @@ describe("slot mode exit", () => {
       const user = setup();
       await user.click(textButton(opener));
       const other = opener === "Load game" ? "Save game" : "Load game";
-      for (const b of ["Terminate game", "Continue", "Settings", other, opener]) {
+      for (const b of ["Terminate game", "Surrender", "Continue", "Settings", other, opener]) {
         expect(isInert(textButton(b)), b).toBe(true);
       }
       expect(isInert(textButton(opener))).toBe(true);

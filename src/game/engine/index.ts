@@ -221,7 +221,7 @@ export function createEngine(init: EngineInit): Engine {
     }
   }
   galaxy.planets = nativePlanets;
-  if (!R && init.winConditions?.includes("relics")) {
+  if (!R && (init.winConditions ?? DEFAULT_WIN_CONDITIONS).includes("relics")) {
     placeRelics(galaxy, init.seed, init.revealRelics);
   }
   if (R) {
@@ -420,7 +420,7 @@ export function createEngine(init: EngineInit): Engine {
     ...planetViews(ctx),
     ...fleetMenus(ctx),
     dispatch: (cmd: Command): CommandResult => dispatchCommand(ctx, cmd),
-    snapshot: () => Object.freeze(buildSnapshot(ctx)),
+    snapshot: (options) => Object.freeze(buildSnapshot(ctx, options?.includeSummary)),
     /** Cheap reads for the host's timer loop, which asks every step and must not build the whole snapshot. */
     clock: () => clockView(ctx),
     dialogOpen: () => !!ctx.aiScript?.pendingDialog?.(),

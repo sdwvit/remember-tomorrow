@@ -326,6 +326,7 @@ const ScorePanel = () => {
 const RaceScores = () => {
   const t = useT();
   const rows = useGame((g) => g.raceScores) ?? [];
+  const playerRace = useGame((g) => g.playerRace);
   const relics = useGame(g => g.relics);
   const target = useGame(g => g.scoreTarget);
   const deadline = useGame(g => g.scoreDeadline);
@@ -341,7 +342,7 @@ const RaceScores = () => {
           <tr key={goal}><th colSpan={2 + Number(showProgress) + Number(!!countdown)}>{goal}</th></tr>
         ))}
         <tr>
-          <th>{t("Race")}</th>
+          <th />
           <th>{t("Score")}</th>
           {showProgress && <th>{t("Temporal Engineering")}</th>}
           {countdown && <th>{t("Relics")}</th>}
@@ -351,7 +352,9 @@ const RaceScores = () => {
         {rows.map(({ race, temporalPoints, score }) => (
           <tr key={race} onClick={() => game.openDiplomacy(race)}>
             <th scope="row" style={{ color: ownerColor(race) }}>
-              <button type="button" title={t("Diplomacy")}>{raceLabel(t, race)}</button>
+              <button type="button" title={t("Diplomacy")}>
+                {raceLabel(t, race)}{race === playerRace && ` ${t("(you)")}`}
+              </button>
             </th>
             <td
               title={score && [

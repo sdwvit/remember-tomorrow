@@ -1098,6 +1098,11 @@ describe("view buttons", () => {
     useGame.setState({ raceScores: rows });
     render(<Screen />);
     const table = within(screen.getByRole("table"));
+    expect(table.queryByText("Race")).toBeNull();
+    act(() => useGame.setState({ playerRace: "Beta" }));
+    expect(table.getByRole("button", { name: "Beta (you)" })).toBeTruthy();
+    expect(table.getByRole("button", { name: "Alpha" })).toBeTruthy();
+    act(() => useGame.setState({ playerRace: "Earth" }));
     expect(table.getAllByRole("columnheader")).toHaveLength(2);
     expect(table.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["0", "0"]);
     const score = { economy: 10, military: 20, technology: 5, society: 7, total: 42 };

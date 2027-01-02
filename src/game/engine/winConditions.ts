@@ -20,7 +20,7 @@ export const conditionLabels = {
   scoreTarget: "Target score",
   scoreDeadline: "Highest score on date",
 };
-export const DEFAULT_WIN_CONDITIONS: readonly WinCondition[] = ["conquest", "technology"];
+export const DEFAULT_WIN_CONDITIONS: readonly WinCondition[] = ["conquest", "technology", "relics"];
 
 /** A win condition list without duplicates, or the first problem. An empty list is allowed (the game cannot be won). */
 export const validateWinConditions = (

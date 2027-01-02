@@ -482,7 +482,7 @@ export type RoutePreview = {
 
 export interface Engine {
   dispatch(cmd: Command): CommandResult;
-  snapshot(): Readonly<Snapshot>;
+  snapshot(options?: { includeSummary?: boolean }): Readonly<Snapshot>;
   /** Cheap parts of the snapshot for per-step polling (the host timer): same values as snapshot().clock, a script conversation is open, a fleet has a route. */
   clock?(): Snapshot["clock"];
   dialogOpen?(): boolean;

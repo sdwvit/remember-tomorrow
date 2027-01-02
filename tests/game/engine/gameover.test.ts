@@ -110,8 +110,11 @@ describe("game over", () => {
     expect(validateWinConditions(["alliance"]).ok).toBe(false);
     expect(() => fresh(["nope" as WinCondition])).toThrow(/winConditions/);
     expect(fresh([]).e.save().winConditions).toEqual([]);
-    const saved = fresh().e.save();
-    expect(saved.winConditions).toEqual(["conquest", "technology"]);
+    const { e } = fresh();
+    expect(e.snapshot().victorySummary).toBeUndefined();
+    expect(e.snapshot({ includeSummary: true }).victorySummary).toBeDefined();
+    const saved = e.save();
+    expect(saved.winConditions).toEqual(["conquest", "technology", "relics"]);
     expect(restoreEngine(saved).debugGalaxy!()!.temporal).toBeDefined();
     const legacy = fresh(["conquest"]).e.save();
     delete legacy.winConditions;
@@ -437,9 +440,11 @@ describe("Relics", () => {
   });
 
   it("reveals distinct neutral systems only when enabled", () => {
-    expect(fresh().g.relics).toBeUndefined();
-    const hidden = fresh(["relics"]);
-    expect(hidden.e.snapshot().knownStars).toEqual(fresh().e.snapshot().knownStars);
+    const disabled = fresh(["conquest", "technology"]);
+    expect(disabled.g.relics).toBeUndefined();
+    const hidden = fresh();
+    expect(hidden.g.relics).toBeDefined();
+    expect(hidden.e.snapshot().knownStars).toEqual(disabled.e.snapshot().knownStars);
     expect(restoreEngine(hidden.e.save()).snapshot().knownStars).toEqual(hidden.e.snapshot().knownStars);
     const { g, e } = fresh(["relics"], { revealRelics: true });
     const planets = g.relics!.planets;

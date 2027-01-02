@@ -351,6 +351,7 @@ export const game = {
       }
     });
   },
+  surrender: () => host.surrender(),
   // Terminate game: the engine and the autosave go; the menu stays and its first button is New game again.
   terminateGame: () => {
     useGame.setState({ screen: "menu", inGame: false, gameOver: null, victory: undefined, victorySummary: undefined });

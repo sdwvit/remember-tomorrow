@@ -288,6 +288,11 @@ export function MainMenu() {
                 {t("Load game")}
               </PlateButton>
               {inGame && (
+                <PlateButton className="menu__button" disabled={modal} onPress={game.surrender}>
+                  {t("Surrender")}
+                </PlateButton>
+              )}
+              {inGame && (
                 <PlateButton
                   className="menu__button"
                   disabled={modal}

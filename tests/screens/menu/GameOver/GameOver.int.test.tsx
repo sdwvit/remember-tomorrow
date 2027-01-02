@@ -50,14 +50,14 @@ beforeEach(() => {
 });
 
 describe("game-over screen", () => {
-  it.each(["technology", "conquest"] as const)("shows the %s recap with each rival in one group", async (condition) => {
+  it.each(["technology", "conquest", "surrender"] as const)("shows the %s recap with each rival in one group", async (condition) => {
     const updateDelta = vi.fn();
     vi.spyOn(AgCharts, "create")
       .mockClear()
       .mockReturnValue({ updateDelta, destroy: vi.fn() } as never);
     useGame.setState({
-      gameOver: "victory",
-      victory: { winner: 0, condition },
+      gameOver: condition === "surrender" ? "failure" : "victory",
+      victory: condition === "surrender" ? undefined : { winner: 0, condition },
       victorySummary: {
         startTurn: 28000,
         elapsedTurns: 300,
@@ -83,6 +83,7 @@ describe("game-over screen", () => {
       },
     });
     render(<Screen />);
+    if (condition === "surrender") expect(screen.getByText("Defeat")).toBeTruthy();
     expect(screen.getByText("Years elapsed").nextElementSibling?.textContent).toBe("2.5");
     expect(screen.getByText("Technologies").nextElementSibling?.textContent).toBe("70% 42/60");
     fireEvent.click(screen.getByRole("button", { name: "Fleet power" }));
@@ -138,7 +139,7 @@ describe("game-over screen", () => {
     fireEvent(chart, Object.assign(new MouseEvent("wheel", { clientX: 600 }), { deltaY: 100 }));
     await new Promise(requestAnimationFrame);
     expect(updateDelta).toHaveBeenLastCalledWith({ axes: { x: { type: "number", min: 0, max: 300 } } });
-    if (condition === "conquest") {
+    if (condition !== "technology") {
       fireEvent.click(screen.getByRole("button", { name: "Epilogue" }));
     }
     expect(screen.getByText("Population", { selector: "dt" }).nextElementSibling?.textContent).toBe("123,456,789");

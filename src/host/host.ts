@@ -856,6 +856,12 @@ export function createHost(over: Partial<HostDeps> = {}) {
         return false;
       }
     },
+    surrender() {
+      if (!engine) return;
+      const { victorySummary } = engine.snapshot({ includeSummary: true });
+      stopClock();
+      set({ gameOver: "failure", victory: undefined, victorySummary });
+    },
     /** Terminate Game: drop the engine and the autosave (after queued writes, so none can bring the game back); the store goes back to the title state. */
     async terminate() {
       stopClock();

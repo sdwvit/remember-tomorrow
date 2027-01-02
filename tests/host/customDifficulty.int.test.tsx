@@ -96,11 +96,12 @@ it("Choosing Custom difficulty from the context menu opens the form; a changed A
   expect(ui.getByLabelText("Year").title).toContain("2705"); // 2030 + 675 years at full speed
   fireEvent.change(ui.getByLabelText("Points"), { target: { value: "321" } });
   fireEvent.change(ui.getByLabelText("Year"), { target: { value: "2150" } });
-  for (const name of ["Target score", "Highest score on date", "Relics"]) {
+  for (const name of ["Target score", "Highest score on date"]) {
     const toggle = ui.getByRole("checkbox", { name }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     await user.click(toggle);
   }
+  expect(ui.getByRole("checkbox", { name: "Relics" })).toBeChecked();
   const reveal = ui.getByRole("checkbox", { name: "Reveal relics" }) as HTMLInputElement;
   expect(reveal.checked).toBe(false);
   await user.click(reveal);
@@ -181,7 +182,7 @@ it("Choosing Custom difficulty from the context menu opens the form; a changed A
       engine: { aiTuning: unknown; winConditions?: unknown };
     }
   ).engine;
-  expect(saved.winConditions).toEqual(["conquest", "scoreTarget", "scoreDeadline", "relics"]);
+  expect(saved.winConditions).toEqual(["conquest", "relics", "scoreTarget", "scoreDeadline"]);
   expect(saved).toMatchObject({ scoreTarget: 321, scoreDeadline: expect.any(Number) });
   expect(useGame.getState().scoreTarget).toBe(321);
   expect(useGame.getState().scoreDeadline).toBe("2150-12-28");
